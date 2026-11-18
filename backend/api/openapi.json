@@ -68,6 +68,45 @@
           "required" : true
         },
         "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoStepChallenge"
+                }
+              }
+            },
+            "description" : "The second step is required"
+          },
+          "204" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoStepChallenge"
+                }
+              }
+            },
+            "description" : "Session opened"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/login/two-step" : {
+      "post" : {
+        "operationId" : "completeLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoStepLogin"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
           "204" : {
             "description" : "No Content"
           }
@@ -149,6 +188,83 @@
           }
         },
         "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/two-step/confirm" : {
+      "post" : {
+        "operationId" : "confirmTwoStep",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoStepConfirmation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodeList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/two-step/disable" : {
+      "post" : {
+        "operationId" : "disableTwoStep",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoStepDisable"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/two-step/setup" : {
+      "post" : {
+        "operationId" : "beginTwoStep",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoStepSetup"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Enrollment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
         "tags" : [ "auth-controller" ]
       }
     },
@@ -819,6 +935,18 @@
         },
         "required" : [ "enabled" ]
       },
+      "Enrollment" : {
+        "type" : "object",
+        "properties" : {
+          "secret" : {
+            "type" : "string"
+          },
+          "setupUri" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "secret", "setupUri" ]
+      },
       "GrantRequest" : {
         "type" : "object",
         "properties" : {
@@ -870,9 +998,12 @@
           },
           "person" : {
             "$ref" : "#/components/schemas/PersonProfile"
+          },
+          "twoStepEnabled" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "businesses", "confirmedEmail", "mustChangePassword", "person" ]
+        "required" : [ "businesses", "confirmedEmail", "mustChangePassword", "person", "twoStepEnabled" ]
       },
       "MyAccess" : {
         "type" : "object",
@@ -947,6 +1078,18 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "RecoveryCodeList" : {
+        "type" : "object",
+        "properties" : {
+          "recoveryCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "recoveryCodes" ]
       },
       "RegisterBusiness" : {
         "type" : "object",
@@ -1179,6 +1322,69 @@
           }
         },
         "required" : [ "temporaryPassword" ]
+      },
+      "TwoStepChallenge" : {
+        "type" : "object",
+        "properties" : {
+          "challengeToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "challengeToken" ]
+      },
+      "TwoStepConfirmation" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[0-9]{6}$"
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "TwoStepDisable" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "currentPassword" ]
+      },
+      "TwoStepLogin" : {
+        "type" : "object",
+        "properties" : {
+          "challengeToken" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "challengeToken", "code" ]
+      },
+      "TwoStepSetup" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "currentPassword" ]
       }
     },
     "securitySchemes" : {

@@ -26,6 +26,7 @@ export type StaffMember = Schemas["StaffView"];
 export type MyAccess = Schemas["MyAccess"];
 export type NewBusiness = Schemas["RegisterBusiness"];
 export type BusinessCategory = Schemas["CategoryView"];
+export type TwoStepEnrollment = Schemas["Enrollment"];
 export type NewStaff = Schemas["StaffRequest"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
@@ -91,7 +92,14 @@ const business = (businessId: string) => `/businesses/${businessId}`;
 
 export const api = {
   me: () => request<Me>("GET", "/me"),
-  login: (phone: string, password: string) => request<void>("POST", "/auth/login", { phone, password }),
+  login: (phone: string, password: string) =>
+    request<Schemas["TwoStepChallenge"] | undefined>("POST", "/auth/login", { phone, password }),
+  completeTwoStepLogin: (challengeToken: string, code: string) =>
+    request<void>("POST", "/auth/login/two-step", { challengeToken, code }),
+  beginTwoStep: (currentPassword: string) => request<TwoStepEnrollment>("POST", "/auth/two-step/setup", { currentPassword }),
+  confirmTwoStep: (code: string) => request<Schemas["RecoveryCodeList"]>("POST", "/auth/two-step/confirm", { code }),
+  disableTwoStep: (currentPassword: string, code: string) =>
+    request<void>("POST", "/auth/two-step/disable", { currentPassword, code }),
   logout: () => request<void>("POST", "/auth/logout"),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>("POST", "/auth/password", { currentPassword, newPassword }),

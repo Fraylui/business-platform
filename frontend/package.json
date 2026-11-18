@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "start": "next start -p 4173",
     "verify": "pnpm contract:check && vitest run && next build && tsc --noEmit",
-    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs",
+    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs && node e2e/two-step-journey.mjs",
     "contract:generate": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts",
     "contract:check": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts --check"
   },
@@ -18,7 +18,8 @@
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

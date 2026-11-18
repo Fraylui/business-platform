@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
 import { AccessBar } from "./session-gate";
+import { TwoStepPanel } from "./two-step-panel";
 
 export function AccountScreen({ me }: { me: Me }) {
   const { person, confirmedEmail } = me;
@@ -90,6 +91,8 @@ export function AccountScreen({ me }: { me: Me }) {
             </form>
           </div>
         </div>
+
+        <TwoStepPanel initiallyEnabled={me.twoStepEnabled} />
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ final class PublicActions {
 
     static final String[] PATHS = {
         "/api/v1/auth/login",
+        "/api/v1/auth/login/two-step",
         "/api/v1/auth/password-reset/request",
         "/api/v1/auth/password-reset/confirm",
         "/api/v1/auth/email/verify",

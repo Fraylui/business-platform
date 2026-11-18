@@ -33,6 +33,7 @@ Reference copy of the project's source documents. There is no application code y
 | `0004-access-and-business-isolation.md` | Sessions, permissions and one database per business |
 | `0005-architecture-combination.md` | Approved combination of architectures and the rules that enforce it |
 | `0006-business-categories-as-data.md` | Business categories are data, and how to add one |
+| `0007-two-step-verification.md` | Second login step, recovery codes and required key |
 
 ## `notes/`: working notes
 

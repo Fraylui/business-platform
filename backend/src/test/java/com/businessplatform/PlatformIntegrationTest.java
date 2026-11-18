@@ -58,6 +58,7 @@ public abstract class PlatformIntegrationTest {
         registry.add("platform.tenancy.admin-username", () -> "postgres");
         registry.add("platform.tenancy.admin-password", () -> "");
         registry.add("platform.tenancy.credential-key", () -> Base64.getEncoder().encodeToString(new byte[32]));
+        registry.add("platform.identity.two-step-key", () -> Base64.getEncoder().encodeToString(new byte[32]));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

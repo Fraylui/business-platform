@@ -29,6 +29,9 @@ public final class LocalPlatformApplication {
         System.setProperty("TENANT_DATABASE_ADMIN_USERNAME", "postgres");
         System.setProperty("TENANT_DATABASE_ADMIN_PASSWORD", "");
         System.setProperty("TENANT_CREDENTIAL_KEY", Base64.getEncoder().encodeToString(key));
+        var twoStepKey = new byte[32];
+        new SecureRandom().nextBytes(twoStepKey);
+        System.setProperty("TWO_STEP_SECRET_KEY", Base64.getEncoder().encodeToString(twoStepKey));
         System.setProperty("CLIENT_IP_HEADER", "X-Forwarded-For");
         System.setProperty("RATE_LIMIT_SENSITIVE_PER_MINUTE", "1000");
 

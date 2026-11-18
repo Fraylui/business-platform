@@ -27,6 +27,9 @@ springdoc:
   remove-broken-reference-definitions: false
 
 platform:
+  identity:
+    two-step-key: ${TWO_STEP_SECRET_KEY:}
+    two-step-issuer: ${TWO_STEP_ISSUER:Mi negocio}
   public-url: ${PUBLIC_APP_URL:http://localhost:4173}
   rate-limit:
     sensitive-per-minute: ${RATE_LIMIT_SENSITIVE_PER_MINUTE:20}

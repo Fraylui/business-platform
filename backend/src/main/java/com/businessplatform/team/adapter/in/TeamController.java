@@ -5,6 +5,7 @@ import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.PersonProfile;
+import com.businessplatform.identity.TwoStepService;
 import com.businessplatform.team.AccessScope;
 import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.LimitKey;
@@ -51,6 +52,7 @@ class TeamController {
     private final TenancyService tenancy;
     private final AccountRecoveryService recovery;
     private final IdempotencyGuard idempotency;
+    private final TwoStepService twoStep;
 
     TeamController(
             BusinessAccess access,
@@ -58,19 +60,22 @@ class TeamController {
             IdentityService identity,
             TenancyService tenancy,
             AccountRecoveryService recovery,
-            IdempotencyGuard idempotency) {
+            IdempotencyGuard idempotency,
+            TwoStepService twoStep) {
         this.access = access;
         this.team = team;
         this.identity = identity;
         this.tenancy = tenancy;
         this.recovery = recovery;
         this.idempotency = idempotency;
+        this.twoStep = twoStep;
     }
 
     record Me(
             PersonProfile person,
             String confirmedEmail,
             boolean mustChangePassword,
+            boolean twoStepEnabled,
             List<TenancyService.BusinessSummary> businesses) {}
 
     record MyAccess(
@@ -114,6 +119,7 @@ class TeamController {
                 identity.profile(person.personId()),
                 recovery.confirmedEmail(person.personId()).orElse(null),
                 person.mustChangePassword(),
+                twoStep.isActive(person.personId()),
                 tenancy.businessesOf(person.personId()));
     }
 
