@@ -59,7 +59,9 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | **Vender sin stock** | Avisar y permitir, o bloquear | Avisar y permitir | Negocio |
 | **Medios de pago** | Efectivo, Yape, Plin, transferencia y tarjeta | Efectivo, Yape y Plin | Negocio |
 | **Modo de caja** | Los cuatro modos | Solo ingresos | Sucursal |
-| **Ticket al cobrar** | Ofrecerlo con un toque, o imprimirlo siempre | Ofrecerlo con un toque | Sucursal |
+| **Cómo entrega el ticket** | WhatsApp, impresora o ambos | WhatsApp | Sucursal |
+| **Impresión** | Al tocar Imprimir o automática en cada venta | Al tocar Imprimir | Sucursal |
+| **Tamaño de papel** | 58 mm, 80 mm o A4 | 58 mm | Sucursal |
 | **Pantalla inicial** | Lo que más sale, o solo el buscador | Lo que más sale | Negocio |
 | **Quién atendió** | Pedirlo o no | Pedirlo si hay servicios | Negocio |
 | **Descuentos** | Límite por rol | Límites del rol | Rol |
@@ -83,7 +85,9 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 6. **Medios de pago:** efectivo, Yape, Plin, transferencia y tarjeta. Yape y Plin se marcan con un toque, sin mostrar QR.
 7. **Una venta cerrada no se edita.** La corrección llega con las devoluciones del Loop 8.
 8. **El ticket guarda los datos de su fecha,** aunque después cambien el precio o el nombre.
-9. **Toda venta tiene su ticket disponible, se entregue o no.** Al cobrar aparecen Imprimir y WhatsApp sin detener el trabajo: si el cliente no lo pide, la siguiente venta empieza al agregar otro producto. Si lo pide después, se reimprime desde las ventas del día.
+9. **Toda venta tiene su ticket disponible, se entregue o no.** Al cobrar aparecen solo las opciones que el negocio activó, sin detener el trabajo: si el cliente no lo pide, la siguiente venta empieza al agregar otro producto. Si lo pide después, se entrega desde las ventas del día.
+10. **Ningún negocio necesita ticketera.** Sin impresora, el botón Imprimir no aparece y el ticket se envía por WhatsApp. Si compra una después, la activa en los ajustes.
+11. **WhatsApp se envía a mano y sin costo.** La persona escribe el celular del cliente, se abre WhatsApp con el ticket ya escrito y ella toca enviar. Ese número no se guarda en este loop.
 
 ## Entregas
 
@@ -120,6 +124,8 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | El ticket nunca dice boleta ni factura | Prueba automática |
 | Dar ticket es opcional en cada venta y no frena la siguiente | Recorrido en navegador |
 | Una venta anterior se puede reimprimir o enviar por WhatsApp | Pruebas del servidor y recorrido en navegador |
+| Un negocio sin impresora vende y entrega tickets solo por WhatsApp | Recorrido en navegador |
+| El celular escrito para WhatsApp no queda guardado | Prueba automática |
 
 ## Fuera de este loop
 
