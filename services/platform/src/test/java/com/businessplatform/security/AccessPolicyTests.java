@@ -6,21 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.businessplatform.EmbeddedDatabaseConfiguration;
+import com.businessplatform.PlatformIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(EmbeddedDatabaseConfiguration.class)
-class AccessPolicyTests {
-
-    @Autowired
-    private MockMvc mvc;
+class AccessPolicyTests extends PlatformIntegrationTest {
 
     @Test
     void healthIsPublicAndRevealsNoDetails() throws Exception {
@@ -36,7 +25,8 @@ class AccessPolicyTests {
     @Test
     void unknownRoutesAreDeniedByDefault() throws Exception {
         mvc.perform(get("/api/v1/anything")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/v1/anything")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/anything")).andExpect(status().isForbidden());
+        mvc.perform(get("/outside-the-api")).andExpect(status().isUnauthorized());
     }
 
     @Test

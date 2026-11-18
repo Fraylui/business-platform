@@ -1,0 +1,236 @@
+package com.businessplatform.tenancy;
+
+import com.businessplatform.common.ApiException;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import jakarta.annotation.PreDestroy;
+import java.security.SecureRandom;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.flywaydb.core.Flyway;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Creates one isolated database per business and hands out connections to it. */
+@Service
+public class TenancyService {
+
+    private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^tenant_[0-9a-f]{32}(_app)?$");
+    private static final int PASSWORD_BYTES = 32;
+
+    public record NewBusiness(String tradeName, String districtCode, List<String> activities) {}
+
+    public record BusinessSummary(UUID id, String tradeName, String status) {}
+
+    private record ConnectionDetails(String databaseName, String role, byte[] encryptedPassword) {}
+
+    private final JdbcTemplate control;
+    private final TenancyProperties properties;
+    private final CredentialCipher cipher;
+    private final SecureRandom random = new SecureRandom();
+    private final Map<UUID, HikariDataSource> pools;
+
+    TenancyService(JdbcTemplate control, TenancyProperties properties, CredentialCipher cipher) {
+        this.control = control;
+        this.properties = properties;
+        this.cipher = cipher;
+        this.pools = new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<UUID, HikariDataSource> eldest) {
+                var full = size() > properties.openBusinessPools();
+                if (full) {
+                    eldest.getValue().close();
+                }
+                return full;
+            }
+        };
+    }
+
+    /** Registers the business and links its owner; the database is created afterwards. */
+    @Transactional
+    public UUID reserve(NewBusiness business, UUID ownerId) {
+        var suffix = UUID.randomUUID().toString().replace("-", "");
+        var databaseName = "tenant_" + suffix;
+        var role = databaseName + "_app";
+        var password = newPassword();
+        var businessId = control.queryForObject(
+                """
+                INSERT INTO tenant (trade_name, district_code, database_name, database_role, encrypted_password)
+                VALUES (?, ?, ?, ?, ?) RETURNING id
+                """,
+                UUID.class,
+                business.tradeName().strip(),
+                business.districtCode(),
+                databaseName,
+                role,
+                cipher.encrypt(password, databaseName));
+        for (var activity : business.activities().stream().map(String::strip).distinct().toList()) {
+            control.update("INSERT INTO tenant_activity (tenant_id, activity) VALUES (?, ?)", businessId, activity);
+        }
+        addMember(businessId, ownerId);
+        return businessId;
+    }
+
+    /** Creates the database and role, closes access to everyone else and applies the schema. */
+    public void provision(UUID businessId) {
+        var details = details(businessId);
+        var password = cipher.decrypt(details.encryptedPassword(), details.databaseName());
+        var database = requireSafe(details.databaseName());
+        var role = requireSafe(details.role());
+        try (var admin = adminConnection(); var statement = admin.createStatement()) {
+            statement.execute("CREATE ROLE \"%s\" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '%s'".formatted(role, password));
+            statement.execute("GRANT \"%s\" TO CURRENT_USER".formatted(role));
+            statement.execute("CREATE DATABASE \"%s\" OWNER \"%s\"".formatted(database, role));
+            statement.execute("REVOKE ALL ON DATABASE \"%s\" FROM PUBLIC".formatted(database));
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Could not create the business database", exception);
+        }
+        Flyway.configure()
+                .dataSource(properties.serverUrl() + database, role, password)
+                .locations("classpath:db/tenant")
+                .load()
+                .migrate();
+    }
+
+    public int registrationsInTheLastHour() {
+        var count = control.queryForObject("SELECT count(*) FROM tenant WHERE created_at > now() - interval '1 hour'", Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    public void activate(UUID businessId) {
+        control.update("UPDATE tenant SET status = 'active' WHERE id = ?", businessId);
+    }
+
+    /** Removes every trace of a registration that could not be completed. */
+    public void discard(UUID businessId) {
+        var details = details(businessId);
+        closePool(businessId);
+        try (var admin = adminConnection(); var statement = admin.createStatement()) {
+            statement.execute("DROP DATABASE IF EXISTS \"%s\" WITH (FORCE)".formatted(requireSafe(details.databaseName())));
+            statement.execute("DROP ROLE IF EXISTS \"%s\"".formatted(requireSafe(details.role())));
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Could not remove the business database", exception);
+        }
+        control.update("DELETE FROM tenant WHERE id = ?", businessId);
+    }
+
+    public BusinessDatabase open(UUID businessId) {
+        var pool = pool(businessId);
+        return new BusinessDatabase(
+                businessId, new JdbcTemplate(pool), new TransactionTemplate(new DataSourceTransactionManager(pool)));
+    }
+
+    public void addMember(UUID businessId, UUID personId) {
+        control.update(
+                """
+                INSERT INTO membership (person_id, tenant_id) VALUES (?, ?)
+                ON CONFLICT (person_id, tenant_id) DO UPDATE SET status = 'active', revoked_at = NULL
+                """,
+                personId,
+                businessId);
+    }
+
+    public void revokeMember(UUID businessId, UUID personId) {
+        control.update(
+                "UPDATE membership SET status = 'revoked', revoked_at = now() WHERE tenant_id = ? AND person_id = ? AND status = 'active'",
+                businessId,
+                personId);
+    }
+
+    /** Answers only for active members of active businesses. */
+    public boolean isActiveMember(UUID businessId, UUID personId) {
+        var count = control.queryForObject(
+                """
+                SELECT count(*) FROM membership m JOIN tenant t ON t.id = m.tenant_id
+                WHERE m.tenant_id = ? AND m.person_id = ? AND m.status = 'active' AND t.status = 'active'
+                """,
+                Integer.class,
+                businessId,
+                personId);
+        return count != null && count > 0;
+    }
+
+    public List<BusinessSummary> businessesOf(UUID personId) {
+        return control.query(
+                """
+                SELECT t.id, t.trade_name, t.status FROM membership m JOIN tenant t ON t.id = m.tenant_id
+                WHERE m.person_id = ? AND m.status = 'active' AND t.status = 'active'
+                ORDER BY t.trade_name
+                """,
+                (row, index) -> new BusinessSummary(
+                        row.getObject("id", UUID.class), row.getString("trade_name"), row.getString("status")),
+                personId);
+    }
+
+    @PreDestroy
+    synchronized void closePools() {
+        pools.values().forEach(HikariDataSource::close);
+        pools.clear();
+    }
+
+    private synchronized HikariDataSource pool(UUID businessId) {
+        var existing = pools.get(businessId);
+        if (existing != null) {
+            return existing;
+        }
+        var details = details(businessId);
+        var config = new HikariConfig();
+        config.setJdbcUrl(properties.serverUrl() + requireSafe(details.databaseName()));
+        config.setUsername(details.role());
+        config.setPassword(cipher.decrypt(details.encryptedPassword(), details.databaseName()));
+        config.setMaximumPoolSize(properties.connectionsPerBusiness());
+        config.setMinimumIdle(0);
+        config.setIdleTimeout(Duration.ofMinutes(2).toMillis());
+        config.setConnectionTimeout(Duration.ofSeconds(5).toMillis());
+        config.setPoolName("business-" + businessId);
+        var pool = new HikariDataSource(config);
+        pools.put(businessId, pool);
+        return pool;
+    }
+
+    private synchronized void closePool(UUID businessId) {
+        var pool = pools.remove(businessId);
+        if (pool != null) {
+            pool.close();
+        }
+    }
+
+    private ConnectionDetails details(UUID businessId) {
+        return control.query(
+                        "SELECT database_name, database_role, encrypted_password FROM tenant WHERE id = ?",
+                        (row, index) -> new ConnectionDetails(
+                                row.getString("database_name"), row.getString("database_role"), row.getBytes("encrypted_password")),
+                        businessId)
+                .stream()
+                .findFirst()
+                .orElseThrow(ApiException::notFound);
+    }
+
+    private Connection adminConnection() throws SQLException {
+        return DriverManager.getConnection(properties.serverUrl() + "postgres", properties.adminUsername(), properties.adminPassword());
+    }
+
+    private String newPassword() {
+        var bytes = new byte[PASSWORD_BYTES];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static String requireSafe(String identifier) {
+        if (!SAFE_IDENTIFIER.matcher(identifier).matches()) {
+            throw new IllegalStateException("Unsafe database identifier");
+        }
+        return identifier;
+    }
+}

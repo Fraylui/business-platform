@@ -1,0 +1,21 @@
+package com.businessplatform.team;
+
+/** Every action a role can be allowed to perform. Code checks these, never role names. */
+public enum Permission {
+    SALES_SELL,
+    DISCOUNT_APPLY,
+    SALES_VOID,
+    CASH_OPERATE,
+    CASH_VIEW,
+    COST_VIEW,
+    PRICE_CHANGE,
+    STOCK_ADJUST,
+    PURCHASE_REGISTER,
+    PURCHASE_VIEW,
+    CREDIT_AUTHORIZE,
+    REPORT_VIEW,
+    STAFF_MANAGE,
+    BUSINESS_CONFIGURE,
+    DATA_EXPORT,
+    SUBSCRIPTION_MANAGE
+}

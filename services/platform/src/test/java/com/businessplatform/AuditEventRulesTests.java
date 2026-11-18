@@ -5,14 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest
-@Import(EmbeddedDatabaseConfiguration.class)
-class AuditEventRulesTests {
+class AuditEventRulesTests extends PlatformIntegrationTest {
 
     private static final String INSERT_SYSTEM_EVENT =
             "INSERT INTO audit_event (actor_type, action, target_type) VALUES ('system', ?, 'platform')";

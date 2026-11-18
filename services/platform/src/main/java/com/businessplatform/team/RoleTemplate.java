@@ -1,0 +1,95 @@
+package com.businessplatform.team;
+
+import static com.businessplatform.team.AccessScope.ALL;
+import static com.businessplatform.team.AccessScope.BRANCH;
+import static com.businessplatform.team.AccessScope.OWN;
+import static com.businessplatform.team.LimitKey.CREDIT_CENTS;
+import static com.businessplatform.team.LimitKey.DISCOUNT_PERCENT;
+import static com.businessplatform.team.LimitKey.STOCK_ADJUST_UNITS;
+import static com.businessplatform.team.LimitKey.VOID_CENTS;
+import static com.businessplatform.team.Permission.BUSINESS_CONFIGURE;
+import static com.businessplatform.team.Permission.CASH_OPERATE;
+import static com.businessplatform.team.Permission.CASH_VIEW;
+import static com.businessplatform.team.Permission.COST_VIEW;
+import static com.businessplatform.team.Permission.CREDIT_AUTHORIZE;
+import static com.businessplatform.team.Permission.DATA_EXPORT;
+import static com.businessplatform.team.Permission.DISCOUNT_APPLY;
+import static com.businessplatform.team.Permission.PRICE_CHANGE;
+import static com.businessplatform.team.Permission.PURCHASE_REGISTER;
+import static com.businessplatform.team.Permission.PURCHASE_VIEW;
+import static com.businessplatform.team.Permission.REPORT_VIEW;
+import static com.businessplatform.team.Permission.SALES_SELL;
+import static com.businessplatform.team.Permission.SALES_VOID;
+import static com.businessplatform.team.Permission.STAFF_MANAGE;
+import static com.businessplatform.team.Permission.STOCK_ADJUST;
+
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Starting roles of every business. Each business can adjust them, except the owner. */
+enum RoleTemplate {
+    OWNER("Dueño", allPermissions(), Map.of()),
+    ADMINISTRATOR(
+            "Administrador",
+            Map.ofEntries(
+                    Map.entry(SALES_SELL, ALL), Map.entry(DISCOUNT_APPLY, ALL), Map.entry(SALES_VOID, ALL),
+                    Map.entry(CASH_OPERATE, ALL), Map.entry(CASH_VIEW, ALL), Map.entry(COST_VIEW, ALL),
+                    Map.entry(PRICE_CHANGE, ALL), Map.entry(STOCK_ADJUST, ALL), Map.entry(PURCHASE_REGISTER, ALL),
+                    Map.entry(PURCHASE_VIEW, ALL), Map.entry(CREDIT_AUTHORIZE, ALL), Map.entry(REPORT_VIEW, ALL),
+                    Map.entry(STAFF_MANAGE, ALL), Map.entry(BUSINESS_CONFIGURE, ALL)),
+            Map.of(DISCOUNT_PERCENT, 20L, VOID_CENTS, 50_000L, CREDIT_CENTS, 100_000L, STOCK_ADJUST_UNITS, 100_000L)),
+    MANAGER(
+            "Encargado",
+            Map.of(
+                    SALES_SELL, BRANCH, DISCOUNT_APPLY, BRANCH, SALES_VOID, BRANCH, CASH_OPERATE, BRANCH, CASH_VIEW, BRANCH,
+                    STOCK_ADJUST, BRANCH, PURCHASE_REGISTER, BRANCH, PURCHASE_VIEW, BRANCH, CREDIT_AUTHORIZE, BRANCH,
+                    REPORT_VIEW, BRANCH),
+            Map.of(DISCOUNT_PERCENT, 15L, VOID_CENTS, 10_000L, CREDIT_CENTS, 20_000L, STOCK_ADJUST_UNITS, 10_000L)),
+    CASHIER(
+            "Cajero",
+            Map.of(SALES_SELL, BRANCH, DISCOUNT_APPLY, BRANCH, CASH_OPERATE, OWN, CREDIT_AUTHORIZE, BRANCH, REPORT_VIEW, OWN),
+            Map.of(DISCOUNT_PERCENT, 5L, CREDIT_CENTS, 5_000L)),
+    WAREHOUSE(
+            "Almacén",
+            Map.of(STOCK_ADJUST, BRANCH, PURCHASE_REGISTER, BRANCH, PURCHASE_VIEW, BRANCH, COST_VIEW, BRANCH, REPORT_VIEW, BRANCH),
+            Map.of(STOCK_ADJUST_UNITS, 5_000L)),
+    SERVICE_PROFESSIONAL(
+            "Profesional de servicio",
+            Map.of(SALES_SELL, OWN, DISCOUNT_APPLY, OWN, REPORT_VIEW, OWN),
+            Map.of(DISCOUNT_PERCENT, 5L)),
+    ACCOUNTANT(
+            "Contador",
+            Map.of(CASH_VIEW, ALL, COST_VIEW, ALL, PURCHASE_VIEW, ALL, REPORT_VIEW, ALL, DATA_EXPORT, ALL),
+            Map.of()),
+    READ_ONLY("Solo lectura", Map.of(REPORT_VIEW, ALL), Map.of());
+
+    private final String displayName;
+    private final Map<Permission, AccessScope> permissions;
+    private final Map<LimitKey, Long> limits;
+
+    RoleTemplate(String displayName, Map<Permission, AccessScope> permissions, Map<LimitKey, Long> limits) {
+        this.displayName = displayName;
+        this.permissions = permissions;
+        this.limits = limits;
+    }
+
+    String displayName() {
+        return displayName;
+    }
+
+    Map<Permission, AccessScope> permissions() {
+        return permissions;
+    }
+
+    Map<LimitKey, Long> limits() {
+        return limits;
+    }
+
+    private static Map<Permission, AccessScope> allPermissions() {
+        return Arrays.stream(Permission.values())
+                .collect(Collectors.toMap(Function.identity(), permission -> ALL, (first, second) -> first, () -> new EnumMap<>(Permission.class)));
+    }
+}

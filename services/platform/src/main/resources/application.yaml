@@ -11,11 +11,20 @@ spring:
     hikari:
       maximum-pool-size: 10
       connection-timeout: 5000
+  flyway:
+    locations: classpath:db/control
   mvc:
     problemdetails:
       enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+
+platform:
+  tenancy:
+    server-url: ${TENANT_DATABASE_SERVER_URL}
+    admin-username: ${TENANT_DATABASE_ADMIN_USERNAME}
+    admin-password: ${TENANT_DATABASE_ADMIN_PASSWORD}
+    credential-key: ${TENANT_CREDENTIAL_KEY}
 
 server:
   port: ${PORT:8080}
