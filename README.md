@@ -20,6 +20,7 @@ Each project has its own README with its commands.
 
 - Every change follows the cycle in `docs/notes/rule-workflow.md`.
 - Important choices are recorded in `docs/decisions`.
+- Every version is tagged in git and described in `CHANGELOG.md`.
 - The brand name never appears in code, and secrets never enter the repository.
 
 ## Quality checks

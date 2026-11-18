@@ -1,0 +1,73 @@
+# Historial de versiones
+
+Todos los cambios importantes del proyecto quedan registrados aquí.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y los números siguen [Versionado Semántico](https://semver.org/lang/es/). Las reglas están en `docs/decisions/0008-versioning.md`.
+
+## [Sin publicar]
+
+Trabajo en curso del Loop 5: venta, cobro y caja.
+
+## [0.4.1] - 2026-11-18
+
+### Corregido
+
+- Se guardan en git 12 archivos del servidor que la regla `out/` de `.gitignore` dejaba fuera. Desde esta versión, el proyecto compila desde una copia limpia.
+
+### Agregado
+
+- Historial de versiones, etiquetas en git y reglas de versionado.
+
+## [0.4.0] - 2026-11-18
+
+Loop 4: productos e inventario.
+
+### Agregado
+
+- Productos y servicios con presentaciones, variantes, lotes, series e IMEI.
+- Historial de stock que no se puede editar ni borrar.
+- Entradas, salidas, conteo físico y avisos de vencimiento y stock bajo.
+- Pantalla de productos.
+
+### Problema conocido
+
+- Esta versión no compila desde una copia limpia. Usar 0.4.1 o una posterior.
+
+## [0.3.0] - 2026-11-18
+
+Loop 3: acceso, negocios y permisos, con el ciclo de calidad.
+
+### Agregado
+
+- Registro, inicio de sesión, recuperación de acceso y verificación en dos pasos.
+- Una base de datos por negocio, selector de negocios, equipo, roles y permisos.
+- Rubros de negocio como archivos de datos.
+- Contrato de la API, código de rastreo, límite de peticiones y protección contra operaciones repetidas.
+- Revisión automática de calidad con `quality.cmd`.
+
+### Cambiado
+
+- El repositorio se separó en los proyectos `frontend` y `backend`.
+- Los módulos de identidad y equipo pasaron a arquitectura hexagonal.
+
+### Problema conocido
+
+- Esta versión no compila desde una copia limpia. Usar 0.4.1 o una posterior.
+
+## [0.2.0] - 2026-11-18
+
+Loop 2: base del proyecto.
+
+### Agregado
+
+- Servidor seguro con acceso negado por defecto y registro de auditoría.
+- Base de datos local para desarrollo.
+
+## [0.1.0] - 2026-11-18
+
+Loop 1: prototipo de venta.
+
+### Agregado
+
+- Pantalla de venta con datos de ejemplo.
+- Sistema visual compartido.
