@@ -59,14 +59,14 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | **Vender sin stock** | Avisar y permitir, o bloquear | Avisar y permitir | Negocio |
 | **Medios de pago** | Efectivo, Yape, Plin, transferencia y tarjeta | Efectivo, Yape y Plin | Negocio |
 | **Modo de caja** | Los cuatro modos | Solo ingresos | Sucursal |
-| **Ticket al cobrar** | Preguntar, imprimir siempre o no imprimir | Preguntar | Sucursal |
+| **Ticket al cobrar** | Ofrecerlo con un toque, o imprimirlo siempre | Ofrecerlo con un toque | Sucursal |
 | **Pantalla inicial** | Lo que más sale, o solo el buscador | Lo que más sale | Negocio |
 | **Quién atendió** | Pedirlo o no | Pedirlo si hay servicios | Negocio |
 | **Descuentos** | Límite por rol | Límites del rol | Rol |
 
 | Negocio | Cómo se ve su venta |
 |---|---|
-| **Bodega con una persona** | Toques rápidos, sin caja formal y sin ticket |
+| **Bodega con una persona** | Toques rápidos, sin caja formal y ticket solo cuando el cliente lo pide |
 | **Botica con turnos** | Presentaciones, vencimientos, receta y caja por turno |
 | **Tienda de celulares** | Elegir IMEI, garantía en el ticket y bloqueo sin stock |
 | **Ropa y calzado** | Talla y color al agregar, con varias cajas si crece |
@@ -83,6 +83,7 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 6. **Medios de pago:** efectivo, Yape, Plin, transferencia y tarjeta. Yape y Plin se marcan con un toque, sin mostrar QR.
 7. **Una venta cerrada no se edita.** La corrección llega con las devoluciones del Loop 8.
 8. **El ticket guarda los datos de su fecha,** aunque después cambien el precio o el nombre.
+9. **Toda venta tiene su ticket disponible, se entregue o no.** Al cobrar aparecen Imprimir y WhatsApp sin detener el trabajo: si el cliente no lo pide, la siguiente venta empieza al agregar otro producto. Si lo pide después, se reimprime desde las ventas del día.
 
 ## Entregas
 
@@ -117,6 +118,8 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | Un negocio no ve las ventas de otro | Prueba de aislamiento |
 | Vender en 2 clics, también en celular y en tema oscuro | Recorrido y revisión de pantallas |
 | El ticket nunca dice boleta ni factura | Prueba automática |
+| Dar ticket es opcional en cada venta y no frena la siguiente | Recorrido en navegador |
+| Una venta anterior se puede reimprimir o enviar por WhatsApp | Pruebas del servidor y recorrido en navegador |
 
 ## Fuera de este loop
 
