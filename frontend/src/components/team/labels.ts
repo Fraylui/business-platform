@@ -20,6 +20,7 @@ export const permissionGroups: { title: string; permissions: { key: Permission; 
   {
     title: "Productos y compras",
     permissions: [
+      { key: "PRODUCT_MANAGE", label: "Puede crear y editar productos" },
       { key: "PRICE_CHANGE", label: "Puede cambiar precios" },
       { key: "COST_VIEW", label: "Puede ver costos y ganancia" },
       { key: "STOCK_ADJUST", label: "Puede ajustar el stock" },

@@ -402,6 +402,379 @@
         "tags" : [ "category-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/inventory/settings" : {
+      "put" : {
+        "operationId" : "changeSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InventorySettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/inventory/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InventorySummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/product-lines" : {
+      "get" : {
+        "operationId" : "lines",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "ARCHIVED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "attention",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ALL", "LOW_STOCK", "EXPIRING" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedProduct"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/movements" : {
+      "get" : {
+        "operationId" : "movements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MovementPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/restore" : {
+      "post" : {
+        "operationId" : "restore",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/roles" : {
       "get" : {
         "operationId" : "roles",
@@ -704,6 +1077,50 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/stock-movements" : {
+      "post" : {
+        "operationId" : "recordMovement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockMovementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "operationId" : "me",
@@ -883,6 +1300,16 @@
         },
         "required" : [ "currentPassword", "newPassword" ]
       },
+      "CreatedProduct" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id" ]
+      },
       "CreatedRole" : {
         "type" : "object",
         "properties" : {
@@ -952,7 +1379,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -960,6 +1387,43 @@
           }
         },
         "required" : [ "permission", "scope" ]
+      },
+      "InventorySettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expiryAlertDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1095,
+            "minimum" : 1
+          }
+        }
+      },
+      "InventorySummary" : {
+        "type" : "object",
+        "properties" : {
+          "expiring" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expiryAlertDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lowStock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "expiring", "expiryAlertDays", "lowStock", "products", "stockValueCents" ]
       },
       "LimitKey" : {
         "type" : "string",
@@ -980,6 +1444,27 @@
           }
         },
         "required" : [ "password", "phone" ]
+      },
+      "LotView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "code", "expiresOn", "id", "quantity" ]
       },
       "Me" : {
         "type" : "object",
@@ -1004,6 +1489,74 @@
           }
         },
         "required" : [ "businesses", "confirmedEmail", "mustChangePassword", "person", "twoStepEnabled" ]
+      },
+      "MovementPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MovementView"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextCursor" ]
+      },
+      "MovementView" : {
+        "type" : "object",
+        "properties" : {
+          "actorName" : {
+            "type" : "string"
+          },
+          "balanceAfter" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "operationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serial" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS" ]
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "actorName", "balanceAfter", "expiresOn", "id", "lotCode", "note", "occurredAt", "operationId", "quantity", "serial", "type", "valueCents", "variantName" ]
       },
       "MyAccess" : {
         "type" : "object",
@@ -1048,7 +1601,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -1078,6 +1631,315 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "PresentationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "factor" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "PresentationView" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "factor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "barcode", "factor", "id", "name", "priceCents" ]
+      },
+      "ProductDetail" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "compatibility" : {
+            "type" : "string"
+          },
+          "hasMovements" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PRODUCT", "SERVICE" ]
+          },
+          "lineName" : {
+            "type" : "string"
+          },
+          "lots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LotView"
+            }
+          },
+          "minimumStock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "presentations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PresentationView"
+            }
+          },
+          "requiresPrescription" : {
+            "type" : "boolean"
+          },
+          "serialKind" : {
+            "type" : "string",
+            "enum" : [ "GENERIC", "IMEI" ]
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SerialView"
+            }
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "ARCHIVED" ]
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tracking" : {
+            "type" : "string",
+            "enum" : [ "NONE", "LOT", "SERIAL" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VariantView"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warrantyMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "brand", "compatibility", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variants", "version", "warrantyMonths" ]
+      },
+      "ProductPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "nextCursor" ]
+      },
+      "ProductRequest" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "compatibility" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PRODUCT", "SERVICE" ]
+          },
+          "lineName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "minimumStock" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "presentations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PresentationRequest"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
+          "requiresPrescription" : {
+            "type" : "boolean"
+          },
+          "serialKind" : {
+            "type" : "string",
+            "enum" : [ "GENERIC", "IMEI" ]
+          },
+          "tracking" : {
+            "type" : "string",
+            "enum" : [ "NONE", "LOT", "SERIAL" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VariantRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "warrantyMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "name", "presentations", "tracking", "unit" ]
+      },
+      "ProductSummary" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "expiringSoon" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PRODUCT", "SERVICE" ]
+          },
+          "lineName" : {
+            "type" : "string"
+          },
+          "lowStock" : {
+            "type" : "boolean"
+          },
+          "minimumStock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nearestExpiry" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "ARCHIVED" ]
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tracking" : {
+            "type" : "string",
+            "enum" : [ "NONE", "LOT", "SERIAL" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          }
+        },
+        "required" : [ "brand", "expiringSoon", "id", "kind", "lineName", "lowStock", "minimumStock", "name", "nearestExpiry", "presentationName", "priceCents", "status", "stock", "stockValueCents", "tracking", "unit" ]
+      },
+      "ProductUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "product" : {
+            "$ref" : "#/components/schemas/ProductRequest"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "product" ]
       },
       "RecoveryCodeList" : {
         "type" : "object",
@@ -1246,6 +2108,23 @@
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
       },
+      "SerialView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "serial" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id", "serial", "variantId" ]
+      },
       "StaffRequest" : {
         "type" : "object",
         "properties" : {
@@ -1313,6 +2192,84 @@
           }
         },
         "required" : [ "assignments", "firstNames", "maternalSurname", "paternalSurname", "personId", "phone", "status" ]
+      },
+      "StockMovementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT" ]
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lotCode" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "totalCostCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "action", "branchId", "productId" ]
+      },
+      "StockResult" : {
+        "type" : "object",
+        "properties" : {
+          "movements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "operationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "movements", "operationId", "productId", "stock" ]
       },
       "TemporaryPassword" : {
         "type" : "object",
@@ -1385,6 +2342,46 @@
           }
         },
         "required" : [ "currentPassword" ]
+      },
+      "VariantRequest" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "VariantView" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "barcode", "id", "name", "stock" ]
       }
     },
     "securitySchemes" : {

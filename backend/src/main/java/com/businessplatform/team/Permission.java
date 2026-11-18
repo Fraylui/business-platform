@@ -8,6 +8,7 @@ public enum Permission {
     CASH_OPERATE,
     CASH_VIEW,
     COST_VIEW,
+    PRODUCT_MANAGE,
     PRICE_CHANGE,
     STOCK_ADJUST,
     PURCHASE_REGISTER,

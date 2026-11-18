@@ -44,6 +44,7 @@ Modular monolith. Business modules follow the hexagonal architecture, and a test
 | `tenancy` | One private database per business |
 | `team` | Branches, roles, permissions and staff |
 | `category` | Business categories and the abilities each business uses |
+| `inventory` | Products, prices, lots, serial numbers and the stock ledger |
 | `onboarding` | Business registration |
 | `audit` | History that cannot be altered |
 | `idempotency` | Operations that never run twice |

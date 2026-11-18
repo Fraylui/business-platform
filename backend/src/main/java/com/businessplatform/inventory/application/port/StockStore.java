@@ -1,0 +1,71 @@
+package com.businessplatform.inventory.application.port;
+
+import com.businessplatform.inventory.domain.InventoryModels.MovementPage;
+import com.businessplatform.inventory.domain.InventoryModels.MovementType;
+import com.businessplatform.inventory.domain.InventoryModels.ProductKind;
+import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
+import com.businessplatform.inventory.domain.InventoryModels.SerialKind;
+import com.businessplatform.inventory.domain.InventoryModels.Tracking;
+import com.businessplatform.inventory.application.port.ProductStore.BranchView;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+public interface StockStore {
+
+    record StockProduct(UUID id, ProductKind kind, Tracking tracking, SerialKind serialKind, ProductStatus status, List<UUID> variantIds) {}
+
+    record Lot(UUID id, String code, LocalDate expiresOn) {}
+
+    record Balance(UUID id, UUID lotId, long quantity, long valueCents) {}
+
+    record Serial(UUID id, UUID variantId, UUID locationId, boolean inStock) {}
+
+    record Movement(
+            UUID operationId,
+            MovementType type,
+            UUID productId,
+            UUID variantId,
+            UUID locationId,
+            UUID lotId,
+            UUID serialId,
+            long quantity,
+            long valueCents,
+            long balanceAfter,
+            String note,
+            UUID actorId) {}
+
+    <T> T inTransaction(UUID businessId, Supplier<T> work);
+
+    /** Serializes every stock change of one product, so its balance can never be raced. */
+    Optional<StockProduct> lockProduct(UUID businessId, UUID productId);
+
+    Optional<UUID> defaultLocation(UUID businessId, UUID branchId);
+
+    Optional<Lot> findLot(UUID businessId, UUID productId, String code);
+
+    Lot insertLot(UUID businessId, UUID productId, String code, LocalDate expiresOn);
+
+    Balance lockBalance(UUID businessId, UUID productId, UUID variantId, UUID locationId, UUID lotId);
+
+    /** Lots that still have stock, the ones that expire first at the top. */
+    List<Balance> lockLotBalances(UUID businessId, UUID variantId, UUID locationId);
+
+    void saveBalance(UUID businessId, UUID balanceId, long quantity, long valueCents);
+
+    Optional<Serial> findSerial(UUID businessId, UUID productId, String serial);
+
+    UUID insertSerial(UUID businessId, UUID productId, UUID variantId, UUID locationId, String serial);
+
+    void moveSerialIn(UUID businessId, UUID serialId, UUID variantId, UUID locationId);
+
+    void moveSerialOut(UUID businessId, UUID serialId);
+
+    void insertMovement(UUID businessId, Movement movement);
+
+    long totalStock(UUID businessId, UUID productId);
+
+    MovementPage movements(UUID businessId, UUID productId, BranchView branches, String cursor, int limit, boolean includeValue);
+}

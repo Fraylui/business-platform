@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CircleUser, LoaderCircle, LogOut, ShoppingBasket, Users } from "lucide-react";
+import { ChevronDown, CircleUser, LoaderCircle, LogOut, Package, ShoppingBasket, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -112,6 +112,10 @@ export function AccessBar() {
             <span className={labelClass}>Vender</span>
           </Link>
         )}
+        <Link href="/productos" aria-current={pathname === "/productos" ? "page" : undefined} className={itemClass}>
+          <Package className="size-4" aria-hidden />
+          <span className={labelClass}>Productos</span>
+        </Link>
         <Link href="/equipo" aria-current={pathname === "/equipo" ? "page" : undefined} className={itemClass}>
           <Users className="size-4" aria-hidden />
           <span className={labelClass}>Equipo</span>

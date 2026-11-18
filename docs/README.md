@@ -22,6 +22,7 @@ Reference copy of the project's source documents. There is no application code y
 | `01-sales-prototype.md` | Acceptance criteria and test guide for the sales screen prototype |
 | `02-project-foundation.md` | Acceptance criteria for the project foundation |
 | `03-access-and-team.md` | Acceptance criteria and pending work for access and permissions |
+| `04-products-and-inventory.md` | Analysis by business category, decisions and acceptance criteria for inventory |
 
 ## `decisions/`: decision records
 

@@ -27,6 +27,18 @@ export type MyAccess = Schemas["MyAccess"];
 export type NewBusiness = Schemas["RegisterBusiness"];
 export type BusinessCategory = Schemas["CategoryView"];
 export type TwoStepEnrollment = Schemas["Enrollment"];
+export type BusinessCapability = Schemas["CapabilitiesRequest"]["enabled"][number];
+export type InventorySummary = Schemas["InventorySummary"];
+export type ProductSummary = Schemas["ProductSummary"];
+export type ProductPage = Schemas["ProductPage"];
+export type ProductDetail = Schemas["ProductDetail"];
+export type ProductRequest = Schemas["ProductRequest"];
+export type ProductUpdate = Schemas["ProductUpdateRequest"];
+export type ProductAttention = "ALL" | "LOW_STOCK" | "EXPIRING";
+export type MovementView = Schemas["MovementView"];
+export type MovementPage = Schemas["MovementPage"];
+export type StockMovement = Schemas["StockMovementRequest"];
+export type StockAction = StockMovement["action"];
 export type NewStaff = Schemas["StaffRequest"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
@@ -126,6 +138,31 @@ export const api = {
   resetStaffPassword: (businessId: string, personId: string) =>
     request<{ temporaryPassword: string }>("POST", `${business(businessId)}/staff/${personId}/temporary-password`),
   revokeStaff: (businessId: string, personId: string) => request<void>("DELETE", `${business(businessId)}/staff/${personId}`),
+  capabilities: (businessId: string) => request<{ enabled: BusinessCapability[] }>("GET", `${business(businessId)}/capabilities`),
+  changeCapabilities: (businessId: string, enabled: BusinessCapability[]) =>
+    request<void>("PUT", `${business(businessId)}/capabilities`, { enabled }),
+  inventorySummary: (businessId: string) => request<InventorySummary>("GET", `${business(businessId)}/inventory/summary`),
+  changeInventorySettings: (businessId: string, expiryAlertDays: number) =>
+    request<void>("PUT", `${business(businessId)}/inventory/settings`, { expiryAlertDays }),
+  productLines: (businessId: string) => request<string[]>("GET", `${business(businessId)}/product-lines`),
+  products: (businessId: string, filter: { search?: string; attention?: ProductAttention; cursor?: string }) => {
+    const query = new URLSearchParams();
+    if (filter.search) query.set("search", filter.search);
+    if (filter.attention) query.set("attention", filter.attention);
+    if (filter.cursor) query.set("cursor", filter.cursor);
+    return request<ProductPage>("GET", `${business(businessId)}/products?${query}`);
+  },
+  product: (businessId: string, productId: string) => request<ProductDetail>("GET", `${business(businessId)}/products/${productId}`),
+  createProduct: (businessId: string, input: ProductRequest, idempotencyKey: string) =>
+    request<{ id: string }>("POST", `${business(businessId)}/products`, input, { "Idempotency-Key": idempotencyKey }),
+  updateProduct: (businessId: string, productId: string, input: ProductUpdate) =>
+    request<void>("PUT", `${business(businessId)}/products/${productId}`, input),
+  archiveProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/archive`),
+  restoreProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/restore`),
+  productMovements: (businessId: string, productId: string, cursor?: string) =>
+    request<MovementPage>("GET", `${business(businessId)}/products/${productId}/movements${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+  recordStock: (businessId: string, input: StockMovement, idempotencyKey: string) =>
+    request<Schemas["StockResult"]>("POST", `${business(businessId)}/stock-movements`, input, { "Idempotency-Key": idempotencyKey }),
 };
 
 export function errorMessage(error: unknown): string {

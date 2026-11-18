@@ -244,6 +244,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/inventory/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/product-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/roles": {
         parameters: {
             query?: never;
@@ -340,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -417,6 +561,10 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        CreatedProduct: {
+            /** Format: uuid */
+            id: string;
+        };
         CreatedRole: {
             /** Format: uuid */
             id: string;
@@ -438,9 +586,25 @@ export interface components {
         };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
+        };
+        InventorySettingsRequest: {
+            /** Format: int32 */
+            expiryAlertDays?: number;
+        };
+        InventorySummary: {
+            /** Format: int64 */
+            expiring: number;
+            /** Format: int32 */
+            expiryAlertDays: number;
+            /** Format: int64 */
+            lowStock: number;
+            /** Format: int64 */
+            products: number;
+            /** Format: int64 */
+            stockValueCents: number;
         };
         /** @enum {string} */
         LimitKey: "DISCOUNT_PERCENT" | "VOID_CENTS" | "CREDIT_CENTS" | "STOCK_ADJUST_UNITS";
@@ -448,12 +612,48 @@ export interface components {
             password: string;
             phone: string;
         };
+        LotView: {
+            code: string;
+            /** Format: date */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            quantity: number;
+        };
         Me: {
             businesses: components["schemas"]["BusinessSummary"][];
             confirmedEmail: string | null;
             mustChangePassword: boolean;
             person: components["schemas"]["PersonProfile"];
             twoStepEnabled: boolean;
+        };
+        MovementPage: {
+            items: components["schemas"]["MovementView"][];
+            nextCursor: string;
+        };
+        MovementView: {
+            actorName: string;
+            /** Format: int64 */
+            balanceAfter: number;
+            /** Format: date */
+            expiresOn: string;
+            /** Format: uuid */
+            id: string;
+            lotCode: string;
+            note: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: int64 */
+            quantity: number;
+            serial: string;
+            /** @enum {string} */
+            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS";
+            /** Format: int64 */
+            valueCents: number;
+            variantName: string;
         };
         MyAccess: {
             allBranches: boolean;
@@ -470,7 +670,7 @@ export interface components {
         };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -481,6 +681,118 @@ export interface components {
             maternalSurname: string;
             paternalSurname: string;
             phone: string;
+        };
+        PresentationRequest: {
+            barcode?: string;
+            /** Format: int64 */
+            factor?: number;
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            /** Format: int64 */
+            priceCents?: number;
+        };
+        PresentationView: {
+            barcode: string;
+            /** Format: int64 */
+            factor: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            priceCents: number;
+        };
+        ProductDetail: {
+            brand: string;
+            compatibility: string;
+            hasMovements: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PRODUCT" | "SERVICE";
+            lineName: string;
+            lots: components["schemas"]["LotView"][];
+            /** Format: int64 */
+            minimumStock: number;
+            name: string;
+            presentations: components["schemas"]["PresentationView"][];
+            requiresPrescription: boolean;
+            /** @enum {string} */
+            serialKind: "GENERIC" | "IMEI";
+            serials: components["schemas"]["SerialView"][];
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            /** Format: int64 */
+            stock: number;
+            /** Format: int64 */
+            stockValueCents: number;
+            /** @enum {string} */
+            tracking: "NONE" | "LOT" | "SERIAL";
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variants: components["schemas"]["VariantView"][];
+            /** Format: int32 */
+            version: number;
+            /** Format: int32 */
+            warrantyMonths: number;
+        };
+        ProductPage: {
+            items: components["schemas"]["ProductSummary"][];
+            nextCursor: string;
+        };
+        ProductRequest: {
+            brand?: string;
+            compatibility?: string;
+            /** @enum {string} */
+            kind: "PRODUCT" | "SERVICE";
+            lineName?: string;
+            /** Format: int64 */
+            minimumStock?: number;
+            name: string;
+            presentations: components["schemas"]["PresentationRequest"][];
+            requiresPrescription?: boolean;
+            /** @enum {string} */
+            serialKind?: "GENERIC" | "IMEI";
+            /** @enum {string} */
+            tracking: "NONE" | "LOT" | "SERIAL";
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variants?: components["schemas"]["VariantRequest"][];
+            /** Format: int32 */
+            warrantyMonths?: number;
+        };
+        ProductSummary: {
+            brand: string;
+            expiringSoon: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PRODUCT" | "SERVICE";
+            lineName: string;
+            lowStock: boolean;
+            /** Format: int64 */
+            minimumStock: number;
+            name: string;
+            /** Format: date */
+            nearestExpiry: string;
+            presentationName: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            /** Format: int64 */
+            stock: number;
+            /** Format: int64 */
+            stockValueCents: number;
+            /** @enum {string} */
+            tracking: "NONE" | "LOT" | "SERIAL";
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+        };
+        ProductUpdateRequest: {
+            product: components["schemas"]["ProductRequest"];
+            /** Format: int32 */
+            version?: number;
         };
         RecoveryCodeList: {
             recoveryCodes: string[];
@@ -527,6 +839,13 @@ export interface components {
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
         };
+        SerialView: {
+            /** Format: uuid */
+            id: string;
+            serial: string;
+            /** Format: uuid */
+            variantId: string;
+        };
         StaffRequest: {
             branchIds: string[];
             firstNames: string;
@@ -545,6 +864,35 @@ export interface components {
             personId: string;
             phone: string;
             status: string;
+        };
+        StockMovementRequest: {
+            /** @enum {string} */
+            action: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT";
+            /** Format: uuid */
+            branchId: string;
+            /** Format: date */
+            expiresOn?: string;
+            lotCode?: string;
+            note?: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity?: number;
+            serials?: string[];
+            /** Format: int64 */
+            totalCostCents?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        StockResult: {
+            /** Format: int32 */
+            movements: number;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            stock: number;
         };
         TemporaryPassword: {
             temporaryPassword: string;
@@ -565,6 +913,20 @@ export interface components {
         };
         TwoStepSetup: {
             currentPassword: string;
+        };
+        VariantRequest: {
+            barcode?: string;
+            /** Format: uuid */
+            id?: string;
+            name: string;
+        };
+        VariantView: {
+            barcode: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            stock: number;
         };
     };
     responses: never;
@@ -938,6 +1300,246 @@ export interface operations {
             };
         };
     };
+    changeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventorySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventorySummary"];
+                };
+            };
+        };
+    };
+    lines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: "ACTIVE" | "ARCHIVED";
+                attention?: "ALL" | "LOW_STOCK" | "EXPIRING";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductPage"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedProduct"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    movements: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MovementPage"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     roles: {
         parameters: {
             query?: never;
@@ -1147,6 +1749,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TemporaryPassword"];
+                };
+            };
+        };
+    };
+    recordMovement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockResult"];
                 };
             };
         };

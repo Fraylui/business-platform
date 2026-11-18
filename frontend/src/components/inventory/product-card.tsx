@@ -1,0 +1,246 @@
+"use client";
+
+import { Archive, ArchiveRestore, ArrowLeftRight, LoaderCircle, Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
+import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
+import { formatMoney } from "@/domain/sale";
+import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
+import { FormProblem } from "./controls";
+
+const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
+  OPENING: "Inventario inicial",
+  PURCHASE: "Compra",
+  ADJUSTMENT_IN: "Sobrante",
+  ADJUSTMENT_OUT: "Faltante",
+  LOSS: "Merma o daño",
+  EXPIRED: "Vencido",
+  INTERNAL_USE: "Consumo interno",
+  COUNT_GAIN: "Conteo: sobró",
+  COUNT_LOSS: "Conteo: faltó",
+};
+
+const dateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
+
+interface ProductCardProps {
+  businessId: string;
+  productId: string;
+  revision: number;
+  expiryAlertDays: number;
+  canManage: boolean;
+  canMoveStock: boolean;
+  onEdit: (product: ProductDetail) => void;
+  onMove: (product: ProductDetail) => void;
+  onChanged: () => void;
+}
+
+/** The full story of one product: what it is, what remains and everything that happened to it. */
+export function ProductCard({ businessId, productId, revision, expiryAlertDays, canManage, canMoveStock, onEdit, onMove, onChanged }: ProductCardProps) {
+  const [loaded, setLoaded] = useState<{ key: string; product: ProductDetail; movements: MovementPage } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [today] = useState(todayInPeru);
+  const key = `${productId}:${revision}`;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.product(businessId, productId), api.productMovements(businessId, productId)]).then(
+      ([product, movements]) => {
+        if (active) setLoaded({ key, product, movements });
+      },
+      (reason: unknown) => {
+        if (active) setFailure(errorMessage(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, productId, key]);
+
+  if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
+  if (!loaded || loaded.key !== key) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+
+  const { product, movements } = loaded;
+  const isService = product.kind === "SERVICE";
+  const archived = product.status === "ARCHIVED";
+  const low = !isService && product.minimumStock > 0 && product.stock <= product.minimumStock;
+
+  const changeStatus = async () => {
+    setProblem(null);
+    try {
+      if (archived) await api.restoreProduct(businessId, product.id);
+      else await api.archiveProduct(businessId, product.id);
+      onChanged();
+    } catch (reason) {
+      setProblem(errorMessage(reason));
+      setConfirming(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!movements.nextCursor) return;
+    setLoadingMore(true);
+    try {
+      const next = await api.productMovements(businessId, product.id, movements.nextCursor);
+      setLoaded({ key, product, movements: { items: [...movements.items, ...next.items], nextCursor: next.nextCursor } });
+    } catch (reason) {
+      setProblem(errorMessage(reason));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5 p-5">
+      <header>
+        <h3 className="text-xl leading-tight font-bold break-words">{product.name}</h3>
+        <p className="text-sm text-ink-soft">{[isService ? "Servicio" : null, product.brand, product.lineName].filter(Boolean).join(" · ")}</p>
+        {!isService && (
+          <p className={`mt-2 font-display text-6xl leading-none font-black tabular ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
+            {formatStock(product.stock, product.unit)}
+          </p>
+        )}
+        {low && <p className="mt-1 font-semibold text-warn">Quedan pocos: avisas desde {formatStock(product.minimumStock, product.unit)}</p>}
+        {product.stockValueCents != null && !isService && <p className="mt-1 text-ink-soft">Costo de lo que tienes: {formatMoney(product.stockValueCents)}</p>}
+      </header>
+
+      <div className="grid grid-cols-2 gap-2">
+        {canMoveStock && !isService && !archived && (
+          <button type="button" onClick={() => onMove(product)} className="col-span-2 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-sign font-bold text-on-sign hover:bg-sign-pressed">
+            <ArrowLeftRight className="size-5" aria-hidden />
+            Registrar entrada o salida
+          </button>
+        )}
+        {canManage && !archived && (
+          <button type="button" onClick={() => onEdit(product)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-rule-strong font-semibold hover:border-ink">
+            <Pencil className="size-4" aria-hidden />
+            Editar
+          </button>
+        )}
+        {canManage &&
+          (confirming ? (
+            <button type="button" onClick={() => void changeStatus()} className="inline-flex h-12 items-center justify-center rounded-xl bg-danger/10 font-bold text-danger">
+              Sí, archivar
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => (archived ? void changeStatus() : setConfirming(true))}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-rule-strong font-semibold hover:border-ink"
+            >
+              {archived ? <ArchiveRestore className="size-4" aria-hidden /> : <Archive className="size-4" aria-hidden />}
+              {archived ? "Restaurar" : "Archivar"}
+            </button>
+          ))}
+      </div>
+      <FormProblem message={problem} />
+
+      <section aria-label="Precios">
+        <h3 className="text-sm font-semibold text-ink-soft">Se vende</h3>
+        <ul className="mt-1 divide-y divide-rule-soft border-y border-rule-soft">
+          {product.presentations.map((item) => (
+            <li key={item.id} className="flex items-baseline justify-between gap-3 py-2">
+              <span className="min-w-0">{item.name}</span>
+              <span className="font-display text-2xl font-black tabular">{formatMoney(item.priceCents)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {product.variants.length > 1 && (
+        <section aria-label="Variantes">
+          <h3 className="text-sm font-semibold text-ink-soft">Variantes</h3>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {product.variants.map((variant) => (
+              <li key={variant.id} className={`rounded-lg px-3 py-1.5 font-semibold ${variant.stock === 0 ? "bg-danger/10 text-danger" : "bg-well"}`}>
+                {variant.name} · <span className="tabular">{formatStock(variant.stock, product.unit)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {product.lots.length > 0 && (
+        <section aria-label="Lotes">
+          <h3 className="text-sm font-semibold text-ink-soft">Lotes, primero el que vence antes</h3>
+          <ul className="mt-1 divide-y divide-rule-soft border-y border-rule-soft">
+            {product.lots.map((lot) => {
+              const state = expiryState(lot.expiresOn, today, expiryAlertDays);
+              return (
+                <li key={lot.id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className={`block font-semibold ${state === "expired" ? "text-danger" : state === "soon" ? "text-warn" : ""}`}>
+                      {lot.expiresOn ? `${state === "expired" ? "Venció" : "Vence"} ${formatDate(lot.expiresOn)}` : "Sin fecha"}
+                    </span>
+                    <span className="font-mono text-xs text-ink-soft">{lot.code}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold tabular">{formatStock(lot.quantity, product.unit)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {product.serials.length > 0 && (
+        <details>
+          <summary className="flex h-11 cursor-pointer items-center font-semibold">{product.serials.length} números de serie disponibles</summary>
+          <ul className="max-h-48 space-y-1 overflow-y-auto font-mono text-sm">
+            {product.serials.map((serial) => (
+              <li key={serial.id}>{serial.serial}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {(product.warrantyMonths || product.compatibility || product.requiresPrescription) && (
+        <dl className="space-y-1 text-sm">
+          {product.warrantyMonths && <div><dt className="inline text-ink-soft">Garantía: </dt><dd className="inline font-semibold">{product.warrantyMonths} meses</dd></div>}
+          {product.compatibility && <div><dt className="inline text-ink-soft">Sirve para: </dt><dd className="inline font-semibold">{product.compatibility}</dd></div>}
+          {product.requiresPrescription && <div className="font-semibold text-warn">Se vende solo con receta médica</div>}
+        </dl>
+      )}
+
+      {!isService && (
+        <section aria-label="Historial de movimientos" className="paper-shadow">
+          <div className="torn-paper px-4 pt-5 pb-6">
+            <h3 className="font-mono text-xs text-paper-ink-soft">HISTORIAL · {unitLabels[product.unit].name.toUpperCase()}</h3>
+            <div className="dashed-rule mt-2" />
+            {movements.items.length === 0 && <p className="pt-3 text-sm text-paper-ink-soft">Todavía no hay movimientos.</p>}
+            <ol>
+              {movements.items.map((movement) => (
+                <li key={movement.id} className="border-b border-dashed border-paper-rule py-2.5 last:border-b-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold">{MOVEMENT_LABELS[movement.type]}</span>
+                    <span className={`font-mono font-semibold tabular ${movement.quantity > 0 ? "text-paper-stamp" : ""}`}>
+                      {movement.quantity > 0 ? "+" : "−"}
+                      {formatStock(Math.abs(movement.quantity), product.unit)}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3 text-xs text-paper-ink-soft">
+                    <span className="min-w-0">
+                      {dateTime.format(new Date(movement.occurredAt))}
+                      {movement.actorName ? ` · ${movement.actorName}` : ""}
+                    </span>
+                    <span className="shrink-0 font-mono tabular">queda {formatStock(movement.balanceAfter, product.unit)}</span>
+                  </div>
+                  {(movement.lotCode || movement.serial || movement.note) && (
+                    <p className="mt-0.5 font-mono text-xs break-words text-paper-ink-soft">
+                      {[movement.lotCode, movement.serial, movement.note].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {movements.nextCursor && (
+              <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="mt-2 h-11 w-full font-semibold underline underline-offset-4">
+                {loadingMore ? "Cargando" : "Ver movimientos anteriores"}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
