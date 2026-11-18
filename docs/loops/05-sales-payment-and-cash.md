@@ -87,6 +87,9 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 9. **Toda venta tiene su ticket disponible, se entregue o no.** Al cobrar siempre aparecen Imprimir y Compartir, sin detener el trabajo: si el cliente no lo pide, la siguiente venta empieza al agregar otro producto. Si lo pide después, se entrega desde las ventas del día.
 10. **Cada negocio decide en el momento.** Imprimir usa la impresora que tenga el equipo, y ningún negocio está obligado a tener ticketera.
 11. **Compartir abre las opciones del equipo,** como WhatsApp, sin costo. La persona elige el contacto, así que el sistema no pide ni guarda el celular del cliente.
+12. **El efectivo es el camino más rápido, porque es como paga la mayoría.** Viene elegido al cobrar, con botones Exacto, S/ 10, S/ 20, S/ 50 y S/ 100 según el total, y el vuelto se muestra en grande. Escribir el monto recibido es opcional.
+13. **El modo solo ingresos también cuida el efectivo.** Muestra cuánto debe haber: sencillo inicial opcional, más ventas en efectivo, menos gastos en efectivo.
+14. **Anotar gasto y Contar efectivo son opcionales.** Nunca bloquean la venta y guardan quién lo hizo y a qué hora. Si el conteo no coincide, se muestra cuánto falta o sobra.
 
 ## Entregas
 
@@ -117,6 +120,9 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | Descuentos dentro del límite de cada rol | Pruebas por rol |
 | Los cuatro modos de caja funcionan | Pruebas del servidor y recorrido en navegador |
 | El arqueo muestra esperado, contado y diferencia | Prueba automática |
+| Cobrar en efectivo exacto toma 2 clics y el vuelto se calcula solo | Prueba automática y recorrido en navegador |
+| Solo ingresos muestra cuánto efectivo debe haber, sin abrir caja | Pruebas del servidor y recorrido en navegador |
+| Gastos y conteos de efectivo quedan registrados y no bloquean la venta | Pruebas del servidor y recorrido en navegador |
 | Ventas y movimientos de dinero no se pueden alterar | La base de datos rechaza editar o borrar |
 | Un negocio no ve las ventas de otro | Prueba de aislamiento |
 | Vender en 2 clics, también en celular y en tema oscuro | Recorrido y revisión de pantallas |
