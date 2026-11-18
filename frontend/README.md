@@ -10,7 +10,8 @@ Run them inside this folder.
 |---|---|
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Start in development mode |
-| `pnpm verify` | Run tests, the production build and type checks |
+| `pnpm verify` | Check the API contract, then run tests, the production build and type checks |
+| `pnpm contract:generate` | Regenerate the API types from `backend/api/openapi.json` |
 | `pnpm start` | Serve the production build on port 4173 |
 | `pnpm test:journeys` | Run full journeys in Chrome (needs `pnpm start`, the backend and `BACKEND_LOG`) |
 
@@ -24,6 +25,6 @@ The backend must be running on port 8080. Set `PLATFORM_URL` to use another addr
 | `src/components/` | Screens and panels |
 | `src/domain/` | Sale rules: money, stock, payments and search |
 | `src/data/` | Sample businesses |
-| `src/lib/` | Backend client |
+| `src/lib/` | Backend client and types generated from the API contract |
 | `src/state/` | Current sale and device storage |
 | `src/styles/` | Design tokens |

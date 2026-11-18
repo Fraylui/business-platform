@@ -19,6 +19,12 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
+springdoc:
+  api-docs:
+    enabled: false
+  writer-with-order-by-keys: true
+  override-with-generic-response: false
+
 platform:
   public-url: ${PUBLIC_APP_URL:http://localhost:4173}
   rate-limit:

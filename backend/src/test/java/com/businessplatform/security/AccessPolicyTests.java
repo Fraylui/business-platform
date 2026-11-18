@@ -33,6 +33,7 @@ class AccessPolicyTests extends PlatformIntegrationTest {
     void otherActuatorEndpointsAreNotPublic() throws Exception {
         mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/beans")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
     }
 
     @Test

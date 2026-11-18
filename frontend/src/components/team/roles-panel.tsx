@@ -4,7 +4,7 @@ import { Lock, Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { Field, FormError, SubmitButton } from "@/components/access/fields";
 import { Sheet } from "@/components/sheet";
-import { api, errorMessage, newIdempotencyKey, type AccessScope, type LimitKey, type Role, type RoleInput } from "@/lib/api";
+import { api, errorMessage, newIdempotencyKey, type AccessScope, type LimitKey, type Permission, type Role, type RoleInput } from "@/lib/api";
 import { limitFields, permissionGroups, scopeLabels, toDisplayLimit, toStoredLimit } from "./labels";
 
 interface RolesPanelProps {
@@ -126,7 +126,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
     }
     const input: RoleInput = {
       name: name.trim(),
-      permissions: Object.entries(grants).map(([permission, scope]) => ({ permission, scope })),
+      permissions: Object.entries(grants).map(([permission, scope]) => ({ permission: permission as Permission, scope })),
       limits: storedLimits,
     };
     void run(() => (role ? api.updateRole(businessId, role.id, input) : api.createRole(businessId, input, idempotencyKey.current)));

@@ -24,6 +24,7 @@
         <embedded-postgres-binaries.version>18.7.0</embedded-postgres-binaries.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <bucket4j.version>8.22.0</bucket4j.version>
+        <springdoc.version>3.2.0</springdoc.version>
     </properties>
 
     <dependencyManagement>
@@ -71,6 +72,11 @@
             <groupId>com.bucket4j</groupId>
             <artifactId>bucket4j_jdk17-core</artifactId>
             <version>${bucket4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>

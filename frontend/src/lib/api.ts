@@ -1,3 +1,5 @@
+import type { components } from "./api-contract";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -8,95 +10,22 @@ export class ApiError extends Error {
   }
 }
 
-export interface Person {
-  id: string;
-  firstNames: string;
-  paternalSurname: string;
-  maternalSurname: string;
-  phone: string;
-}
+type Schemas = components["schemas"];
 
-export interface BusinessSummary {
-  id: string;
-  tradeName: string;
-  status: string;
-}
-
-export interface Me {
-  person: Person;
-  confirmedEmail: string | null;
-  mustChangePassword: boolean;
-  businesses: BusinessSummary[];
-}
-
-export type AccessScope = "ALL" | "BRANCH" | "OWN";
+export type Person = Schemas["PersonProfile"];
+export type BusinessSummary = Schemas["BusinessSummary"];
+export type Me = Schemas["Me"];
+export type AccessScope = Schemas["GrantRequest"]["scope"];
+export type Permission = Schemas["GrantRequest"]["permission"];
 export type LimitKey = "DISCOUNT_PERCENT" | "VOID_CENTS" | "CREDIT_CENTS" | "STOCK_ADJUST_UNITS";
-
-export interface PermissionGrant {
-  permission: string;
-  scope: AccessScope;
-}
-
-export interface Role {
-  id: string;
-  name: string;
-  templateCode: string | null;
-  owner: boolean;
-  permissions: PermissionGrant[];
-  limits: Partial<Record<LimitKey, number>>;
-}
-
-export interface RoleInput {
-  name: string;
-  permissions: PermissionGrant[];
-  limits: Partial<Record<LimitKey, number>>;
-}
-
-export interface Branch {
-  id: string;
-  name: string;
-  main: boolean;
-}
-
-export interface StaffMember {
-  personId: string;
-  firstNames: string;
-  paternalSurname: string;
-  maternalSurname: string;
-  phone: string;
-  status: "active" | "revoked";
-  assignments: { roleId: string; roleName: string; branchId: string | null }[];
-}
-
-export interface MyAccess {
-  businessId: string;
-  owner: boolean;
-  permissions: Record<string, AccessScope>;
-  limits: Partial<Record<LimitKey, number>>;
-  branchIds: string[];
-  allBranches: boolean;
-}
-
-export interface NewBusiness {
-  tradeName: string;
-  districtCode: string;
-  activities: string[];
-  ownerFirstNames: string;
-  ownerPaternalSurname: string;
-  ownerMaternalSurname: string;
-  phone: string;
-  password: string;
-  email?: string;
-}
-
-export interface NewStaff {
-  firstNames: string;
-  paternalSurname: string;
-  maternalSurname: string;
-  phone: string;
-  roleId: string;
-  branchIds: string[];
-}
+export type PermissionGrant = Schemas["PermissionGrant"];
+export type Role = Schemas["RoleView"];
+export type RoleInput = Schemas["RoleRequest"];
+export type Branch = Schemas["BranchView"];
+export type StaffMember = Schemas["StaffView"];
+export type MyAccess = Schemas["MyAccess"];
+export type NewBusiness = Schemas["RegisterBusiness"];
+export type NewStaff = Schemas["StaffRequest"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";

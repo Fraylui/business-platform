@@ -13,6 +13,14 @@ Run them inside this folder.
 | `docker compose up -d` | Start the local PostgreSQL (first copy `.env.example` to `.env`) |
 | `.\\maven.cmd spring-boot:run` | Start against the configured database |
 
+## API contract
+
+`api/openapi.json` describes every endpoint, and the frontend generates its types from it. A test fails when the API changes without updating it:
+
+```
+.\maven.cmd test -Dtest=ApiContractTests -DupdateContract=true
+```
+
 ## Architecture
 
 Modular monolith. Business modules follow the hexagonal architecture, and a test fails the build when a layer breaks these rules.

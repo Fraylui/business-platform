@@ -1,6 +1,6 @@
-import type { AccessScope, LimitKey } from "@/lib/api";
+import type { AccessScope, LimitKey, Permission } from "@/lib/api";
 
-export const permissionGroups: { title: string; permissions: { key: string; label: string }[] }[] = [
+export const permissionGroups: { title: string; permissions: { key: Permission; label: string }[] }[] = [
   {
     title: "Ventas",
     permissions: [

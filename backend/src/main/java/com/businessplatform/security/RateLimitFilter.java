@@ -12,13 +12,11 @@ import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -66,13 +64,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
         var retryAfter = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()) + 1);
-        response.setStatus(429);
         response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter));
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("""
-                {"status":429,"code":"RATE_LIMITED","detail":"Hiciste demasiados intentos. Espera un momento.","requestId":"%s"}"""
-                .formatted(MDC.get("requestId")));
+        ProblemResponse.write(response, 429, "RATE_LIMITED", "Hiciste demasiados intentos. Espera un momento.");
     }
 
     /** The forwarded address is trusted only when the deployment says a proxy sets that header. */
