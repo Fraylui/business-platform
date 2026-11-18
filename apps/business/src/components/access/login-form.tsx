@@ -54,6 +54,9 @@ export function LoginForm() {
         <SubmitButton busy={busy} busyLabel="Ingresando">
           Ingresar
         </SubmitButton>
+        <Link href="/recuperar" className="mx-auto flex h-11 w-fit items-center font-semibold text-paper-ink-soft underline underline-offset-4 hover:text-paper-ink">
+          Olvidé mi contraseña
+        </Link>
       </form>
     </AuthShell>
   );

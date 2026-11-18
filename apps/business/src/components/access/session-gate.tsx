@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, LogOut, ShoppingBasket, Users } from "lucide-react";
+import { CircleUser, LoaderCircle, LogOut, ShoppingBasket, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -67,7 +67,9 @@ export function SessionGate({ children }: { children: (me: Me) => ReactNode }) {
 export function AccessBar({ me }: { me: Me }) {
   const router = useRouter();
   const pathname = usePathname();
-  const onTeam = pathname.startsWith("/equipo");
+  const onSales = pathname === "/";
+  const itemClass = "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm font-semibold hover:opacity-80";
+  const labelClass = "sr-only sm:not-sr-only";
 
   const signOut = async () => {
     await api.logout().catch(() => undefined);
@@ -78,13 +80,23 @@ export function AccessBar({ me }: { me: Me }) {
     <nav aria-label="Cuenta" className="flex items-center justify-between gap-2 bg-ink px-4 text-counter sm:px-6">
       <p className="min-w-0 truncate text-sm font-semibold">{me.businesses[0]?.tradeName ?? "Mi negocio"}</p>
       <div className="flex shrink-0 items-center">
-        <Link href={onTeam ? "/" : "/equipo"} className="inline-flex h-11 items-center gap-1.5 px-2.5 text-sm font-semibold hover:opacity-80">
-          {onTeam ? <ShoppingBasket className="size-4" aria-hidden /> : <Users className="size-4" aria-hidden />}
-          {onTeam ? "Vender" : "Equipo"}
+        {!onSales && (
+          <Link href="/" className={itemClass}>
+            <ShoppingBasket className="size-4" aria-hidden />
+            <span className={labelClass}>Vender</span>
+          </Link>
+        )}
+        <Link href="/equipo" aria-current={pathname === "/equipo" ? "page" : undefined} className={itemClass}>
+          <Users className="size-4" aria-hidden />
+          <span className={labelClass}>Equipo</span>
         </Link>
-        <button type="button" onClick={signOut} className="inline-flex h-11 items-center gap-1.5 px-2.5 text-sm font-semibold hover:opacity-80">
+        <Link href="/cuenta" aria-current={pathname === "/cuenta" ? "page" : undefined} className={itemClass}>
+          <CircleUser className="size-4" aria-hidden />
+          <span className={labelClass}>Mi cuenta</span>
+        </Link>
+        <button type="button" onClick={signOut} className={itemClass}>
           <LogOut className="size-4" aria-hidden />
-          Salir
+          <span className={labelClass}>Salir</span>
         </button>
       </div>
     </nav>

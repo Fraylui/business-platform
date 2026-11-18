@@ -103,6 +103,11 @@ export function StaffPanel({ businessId, currentPersonId, staff, roles, branches
             member={editing}
             roles={roles}
             branches={branches}
+            canReset={editing.personId !== currentPersonId && !editing.assignments.some((assignment) => roles.find((role) => role.id === assignment.roleId)?.owner)}
+            onReset={(password) => {
+              setEditing(null);
+              setDelivered({ name: editing.firstNames, phone: editing.phone, password });
+            }}
             onSaved={async () => {
               setEditing(null);
               await onChanged();
@@ -247,19 +252,37 @@ function EditStaffForm({
   member,
   roles,
   branches,
+  canReset,
+  onReset,
   onSaved,
 }: {
   businessId: string;
   member: StaffMember;
   roles: Role[];
   branches: Branch[];
+  canReset: boolean;
+  onReset: (temporaryPassword: string) => void;
   onSaved: () => Promise<void>;
 }) {
   const [roleId, setRoleId] = useState(member.assignments[0]?.roleId ?? "");
   const [branchIds, setBranchIds] = useState(member.assignments.flatMap((assignment) => (assignment.branchId ? [assignment.branchId] : [])));
   const [confirming, setConfirming] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const resetPassword = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.resetStaffPassword(businessId, member.personId);
+      onReset(result.temporaryPassword);
+    } catch (failure) {
+      setError(errorMessage(failure));
+      setBusy(false);
+      setConfirmingReset(false);
+    }
+  };
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -288,6 +311,25 @@ function EditStaffForm({
       <SubmitButton busy={busy} busyLabel="Guardando">
         Guardar
       </SubmitButton>
+
+      {canReset &&
+        (confirmingReset ? (
+          <div className="rounded-xl bg-warn-wash p-3">
+            <p className="font-semibold">¿Generar una clave temporal para {member.firstNames}? Se cerrarán sus sesiones abiertas.</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={busy} onClick={() => void resetPassword()} className="h-11 rounded-lg bg-ink px-4 font-bold text-counter">
+                Sí, generar
+              </button>
+              <button type="button" onClick={() => setConfirmingReset(false)} className="h-11 rounded-lg px-4 font-semibold">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmingReset(true)} className="block h-11 font-semibold underline underline-offset-4">
+            Generar clave temporal
+          </button>
+        ))}
 
       {confirming ? (
         <div className="rounded-xl bg-warn-wash p-3">

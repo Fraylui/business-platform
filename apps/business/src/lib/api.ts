@@ -24,6 +24,7 @@ export interface BusinessSummary {
 
 export interface Me {
   person: Person;
+  confirmedEmail: string | null;
   mustChangePassword: boolean;
   businesses: BusinessSummary[];
 }
@@ -85,6 +86,7 @@ export interface NewBusiness {
   ownerMaternalSurname: string;
   phone: string;
   password: string;
+  email?: string;
 }
 
 export interface NewStaff {
@@ -133,7 +135,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
 
   if (response.ok) {
-    return (response.status === 204 ? undefined : await response.json()) as T;
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
   const problem = (await response.json().catch(() => null)) as { code?: string; detail?: string } | null;
   const message = problem?.code ? (problem.detail ?? OFFLINE_MESSAGE) : messageForStatus(response.status);
@@ -156,6 +159,11 @@ export const api = {
   logout: () => request<void>("POST", "/auth/logout"),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>("POST", "/auth/password", { currentPassword, newPassword }),
+  requestPasswordReset: (phone: string) => request<void>("POST", "/auth/password-reset/request", { phone }),
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    request<void>("POST", "/auth/password-reset/confirm", { token, newPassword }),
+  changeEmail: (email: string, currentPassword: string) => request<void>("POST", "/auth/email", { email, currentPassword }),
+  confirmEmail: (token: string) => request<void>("POST", "/auth/email/verify", { token }),
   registerBusiness: (input: NewBusiness) => request<{ businessId: string }>("POST", "/onboarding/businesses", input),
   access: (businessId: string) => request<MyAccess>("GET", `${business(businessId)}/access`),
   branches: (businessId: string) => request<Branch[]>("GET", `${business(businessId)}/branches`),
@@ -169,6 +177,8 @@ export const api = {
     request<{ staff: StaffMember; temporaryPassword: string | null }>("POST", `${business(businessId)}/staff`, input),
   changeAssignment: (businessId: string, personId: string, roleId: string, branchIds: string[]) =>
     request<void>("PUT", `${business(businessId)}/staff/${personId}/assignment`, { roleId, branchIds }),
+  resetStaffPassword: (businessId: string, personId: string) =>
+    request<{ temporaryPassword: string }>("POST", `${business(businessId)}/staff/${personId}/temporary-password`),
   revokeStaff: (businessId: string, personId: string) => request<void>("DELETE", `${business(businessId)}/staff/${personId}`),
 };
 

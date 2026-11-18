@@ -55,6 +55,7 @@ export function RegisterForm() {
   const [maternalSurname, setMaternalSurname] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,6 +73,7 @@ export function RegisterForm() {
       if (!maternalSurname.trim()) found.maternalSurname = "Escribe tu apellido materno.";
       if (!/^9\d{8}$/.test(phone)) found.phone = "Escribe tu celular de 9 dígitos.";
       if ([...password].length < 12) found.password = "Usa al menos 12 caracteres.";
+      if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) found.email = "Revisa tu correo.";
     }
     return found;
   };
@@ -98,6 +100,7 @@ export function RegisterForm() {
         ownerMaternalSurname: maternalSurname.trim(),
         phone,
         password,
+        email: email.trim() || undefined,
       });
       router.replace("/");
     } catch (failure) {
@@ -200,6 +203,17 @@ export function RegisterForm() {
               autoComplete="new-password"
               hint="Mínimo 12 caracteres. Puede ser una frase."
               error={errors.password}
+            />
+            <Field
+              label="Correo (opcional)"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              maxLength={254}
+              hint="Te servirá para recuperar tu contraseña."
+              error={errors.email}
             />
           </>
         )}
