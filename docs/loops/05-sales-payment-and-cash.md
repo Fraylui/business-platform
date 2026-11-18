@@ -42,6 +42,37 @@ Ese sistema ya se probó simulando días de trabajo. Estas prácticas pasan a se
 
 Los filtros por línea de producto ordenan la búsqueda, y el resumen del día muestra cuánto vendió cada línea.
 
+## Cada negocio trabaja distinto
+
+Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta se adapta a lo que cada negocio activa, nunca a su rubro.
+
+**Reglas:**
+
+1. **Un solo sistema para todos.** El código pregunta por una capacidad o un ajuste, nunca por el rubro.
+2. **Solo se ve lo que se usa.** Quien no vende por talla nunca ve tallas.
+3. **El rubro solo propone el punto de partida.** El dueño puede cambiar cada ajuste después.
+4. **Mezclar está permitido.** Una botica puede vender juguetes y una barbería, productos.
+5. **Las reglas de integridad no se configuran:** dinero, stock, historial y vencidos funcionan igual para todos.
+
+| Lo que el dueño decide | Opciones | Empieza en | Alcance |
+|---|---|---|---|
+| **Vender sin stock** | Avisar y permitir, o bloquear | Avisar y permitir | Negocio |
+| **Medios de pago** | Efectivo, Yape, Plin, transferencia y tarjeta | Efectivo, Yape y Plin | Negocio |
+| **Modo de caja** | Los cuatro modos | Solo ingresos | Sucursal |
+| **Ticket al cobrar** | Preguntar, imprimir siempre o no imprimir | Preguntar | Sucursal |
+| **Pantalla inicial** | Lo que más sale, o solo el buscador | Lo que más sale | Negocio |
+| **Quién atendió** | Pedirlo o no | Pedirlo si hay servicios | Negocio |
+| **Descuentos** | Límite por rol | Límites del rol | Rol |
+
+| Negocio | Cómo se ve su venta |
+|---|---|
+| **Bodega con una persona** | Toques rápidos, sin caja formal y sin ticket |
+| **Botica con turnos** | Presentaciones, vencimientos, receta y caja por turno |
+| **Tienda de celulares** | Elegir IMEI, garantía en el ticket y bloqueo sin stock |
+| **Ropa y calzado** | Talla y color al agregar, con varias cajas si crece |
+| **Barbería que vende productos** | Servicio con quien atendió y productos en la misma venta |
+| **Ferretería** | Venta por metro, kilo o caja, con buscador directo |
+
 ## Decisiones
 
 1. **Vender sin stock:** se permite con una advertencia y cada dueño puede bloquearlo. El stock nunca baja de 0: lo vendido de más va a una lista "por regularizar".
@@ -69,6 +100,9 @@ Los filtros por línea de producto ordenan la búsqueda, y el resumen del día m
 | Criterio | Cómo se comprueba |
 |---|---|
 | Una venta mezcla todos los tipos de producto | Pruebas del servidor y recorrido en navegador |
+| Cada ajuste cambia la venta solo en ese negocio | Pruebas del servidor y recorrido con negocios distintos |
+| La pantalla oculta lo que el negocio no usa | Recorrido en navegador |
+| El código de venta nunca decide según el rubro | Prueba de arquitectura |
 | El total lo calcula el servidor | Prueba que envía un precio alterado |
 | Un precio cambiado se avisa antes de cobrar | Prueba automática |
 | Un reintento o doble clic no duplica la venta | Prueba automática |
