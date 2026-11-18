@@ -1,0 +1,21 @@
+{
+  "name": "business-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:business": "pnpm --filter @platform/business-app dev",
+    "dev:platform": "node scripts/maven.mjs spring-boot:run",
+    "database:up": "docker compose --env-file infrastructure/.env -f infrastructure/compose.yaml up -d",
+    "database:down": "docker compose --env-file infrastructure/.env -f infrastructure/compose.yaml down",
+    "verify:web": "turbo run test typecheck build",
+    "verify:platform": "node scripts/maven.mjs verify",
+    "verify": "pnpm verify:web && pnpm verify:platform"
+  },
+  "devDependencies": {
+    "turbo": "2.11.13"
+  }
+}

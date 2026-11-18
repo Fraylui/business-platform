@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Generated
+.next/
+out/
+.turbo/
+target/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Logs and editors
+*.log
+.idea/
+.vscode/
