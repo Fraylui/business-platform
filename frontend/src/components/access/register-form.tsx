@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -39,6 +39,7 @@ export function RegisterForm() {
   const [categoriesFailed, setCategoriesFailed] = useState(false);
   const [categoriesAttempt, setCategoriesAttempt] = useState(0);
   const [categorySearch, setCategorySearch] = useState("");
+  const [toggledGroups, setToggledGroups] = useState<string[]>([]);
   const [categoryCodes, setCategoryCodes] = useState<string[]>([]);
   const [otherActivity, setOtherActivity] = useState("");
   const [firstNames, setFirstNames] = useState("");
@@ -122,6 +123,9 @@ export function RegisterForm() {
       setBusy(false);
     }
   };
+
+  const toggleGroup = (group: string) =>
+    setToggledGroups((current) => (current.includes(group) ? current.filter((item) => item !== group) : [...current, group]));
 
   const toggleCategory = (code: string) =>
     setCategoryCodes((current) => (current.includes(code) ? current.filter((item) => item !== code) : [...current, code]));
@@ -207,30 +211,51 @@ export function RegisterForm() {
             {categories && visibleGroups.length === 0 && (
               <p role="status" className="text-sm text-paper-ink-soft">No encontramos ese rubro. Escríbelo aquí abajo.</p>
             )}
-            {visibleGroups.map(({ group, categories: members }) => (
-              <div key={group}>
-                <p className="text-xs font-bold tracking-wide text-paper-ink-soft uppercase">{group}</p>
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  {members.map((category) => {
-                    const selected = categoryCodes.includes(category.code);
-                    return (
+            {visibleGroups.length > 0 && (
+              <div className="border-t border-paper-rule">
+                {visibleGroups.map(({ group, categories: members }, index) => {
+                  const open = categorySearch.trim() !== "" || (index === 0) !== toggledGroups.includes(group);
+                  const marked = members.filter((category) => categoryCodes.includes(category.code)).length;
+                  return (
+                    <div key={group} className="border-b border-paper-rule">
                       <button
-                        key={category.code}
                         type="button"
-                        aria-pressed={selected}
-                        onClick={() => toggleCategory(category.code)}
-                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-left text-[0.9375rem] leading-tight font-semibold transition-colors ${
-                          selected ? "border-paper-ink bg-paper-ink text-paper" : "border-paper-rule hover:border-paper-ink"
-                        }`}
+                        aria-expanded={open}
+                        onClick={() => toggleGroup(group)}
+                        className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-bold"
                       >
-                        {selected && <Check className="size-4 shrink-0" aria-hidden />}
-                        {category.name}
+                        {group}
+                        <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-paper-ink-soft">
+                          {marked > 0 && `${marked} ${marked === 1 ? "marcado" : "marcados"}`}
+                          <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                        </span>
                       </button>
-                    );
-                  })}
-                </div>
+                      {open && (
+                        <div className="flex flex-wrap gap-2 pb-3">
+                          {members.map((category) => {
+                            const selected = categoryCodes.includes(category.code);
+                            return (
+                              <button
+                                key={category.code}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => toggleCategory(category.code)}
+                                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-left text-[0.9375rem] leading-tight font-semibold transition-colors ${
+                                  selected ? "border-paper-ink bg-paper-ink text-paper" : "border-paper-rule hover:border-paper-ink"
+                                }`}
+                              >
+                                {selected && <Check className="size-4 shrink-0" aria-hidden />}
+                                {category.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
             <Field
               label="¿No aparece? Escribe a qué te dedicas"
               value={otherActivity}

@@ -61,7 +61,13 @@ try {
   check("category search understands everyday words", (await page.getByRole("button", { name: "Calzado" }).count()) === 0);
   await page.getByLabel("Busca tu rubro").fill("");
   await page.getByRole("button", { name: "Bodega o abarrotes" }).click();
+  await page.getByRole("button", { name: "Vehículos" }).click();
   await page.getByRole("button", { name: "Repuestos de motos" }).click();
+  check("a closed group shows how many options are marked", await (async () => {
+    await page.getByRole("button", { name: "Vehículos" }).click();
+    return page.getByRole("button", { name: /Vehículos.*1 marcado/ }).isVisible();
+  })());
+  check("category list stays short on a phone", (await page.evaluate(() => document.documentElement.scrollHeight)) <= 1500);
   await page.screenshot({ path: shots + "42-register-2.png" });
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Nombres").fill("Rosa Elena");
