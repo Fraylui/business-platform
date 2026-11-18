@@ -9,6 +9,7 @@
   "scripts": {
     "dev:business": "pnpm --filter @platform/business-app dev",
     "dev:platform": "node scripts/maven.mjs spring-boot:run",
+    "dev:platform:local": "node scripts/maven.mjs spring-boot:test-run -Dspring-boot.run.main-class=com.businessplatform.LocalPlatformApplication",
     "database:up": "docker compose --env-file infrastructure/.env -f infrastructure/compose.yaml up -d",
     "database:down": "docker compose --env-file infrastructure/.env -f infrastructure/compose.yaml down",
     "verify:web": "turbo run test typecheck build",

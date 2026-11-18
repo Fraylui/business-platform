@@ -1,0 +1,93 @@
+"use client";
+
+import { LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AccessBar } from "@/components/access/session-gate";
+import { api, ApiError, errorMessage, type Branch, type Me, type Role, type StaffMember } from "@/lib/api";
+import { RolesPanel } from "./roles-panel";
+import { StaffPanel } from "./staff-panel";
+
+type Tab = "staff" | "roles";
+
+interface TeamData {
+  staff: StaffMember[];
+  roles: Role[];
+  branches: Branch[];
+}
+
+export function TeamScreen({ me }: { me: Me }) {
+  const businessId = me.businesses[0]?.id;
+  const [tab, setTab] = useState<Tab>("staff");
+  const [data, setData] = useState<TeamData | null>(null);
+  const [denied, setDenied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!businessId) return;
+    try {
+      const [staff, roles, branches] = await Promise.all([api.staff(businessId), api.roles(businessId), api.branches(businessId)]);
+      setData({ staff, roles, branches });
+      setError(null);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 403) setDenied(true);
+      else setError(errorMessage(failure));
+    }
+  }, [businessId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <div className="min-h-dvh">
+      <AccessBar me={me} />
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+        <h1 className="font-display text-6xl leading-none font-black uppercase">Tu equipo</h1>
+
+        {denied && <p className="mt-4 rounded-xl bg-warn-wash p-4 font-semibold">Solo quien gestiona el equipo puede ver esta sección.</p>}
+        {error && (
+          <div className="mt-4 rounded-xl bg-danger/10 p-4">
+            <p className="font-semibold text-danger">{error}</p>
+            <button type="button" onClick={() => void load()} className="mt-2 h-11 font-bold underline underline-offset-4">
+              Reintentar
+            </button>
+          </div>
+        )}
+        {!data && !denied && !error && <LoaderCircle className="mt-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
+
+        {data && businessId && (
+          <>
+            <div role="tablist" aria-label="Secciones del equipo" className="mt-4 mb-4 flex gap-1 border-b border-rule">
+              {(["staff", "roles"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === option}
+                  onClick={() => setTab(option)}
+                  className={`-mb-px h-12 border-b-[3px] px-3 font-semibold transition-colors ${
+                    tab === option ? "border-sign text-ink" : "border-transparent text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {option === "staff" ? "Personal" : "Roles"}
+                </button>
+              ))}
+            </div>
+            {tab === "staff" ? (
+              <StaffPanel
+                businessId={businessId}
+                currentPersonId={me.person.id}
+                staff={data.staff}
+                roles={data.roles}
+                branches={data.branches}
+                onChanged={load}
+              />
+            ) : (
+              <RolesPanel businessId={businessId} roles={data.roles} onChanged={load} />
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

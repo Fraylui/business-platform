@@ -27,7 +27,8 @@ Modular SaaS platform for small businesses in Peru. The brand name is configurat
 | `pnpm verify` | Run every test, type check and build |
 | `pnpm verify:web` | Verify only the web apps |
 | `pnpm verify:platform` | Verify only the server, with a real PostgreSQL 18 and no Docker |
-| `pnpm dev:business` | Start the business app |
+| `pnpm dev:platform:local` | Start the server with a temporary PostgreSQL 18, without Docker |
+| `pnpm dev:business` | Start the business app (needs the server running) |
 | `pnpm database:up` | Start the local database (first copy `infrastructure/.env.example` to `infrastructure/.env`) |
 | `pnpm dev:platform` | Start the server (requires `DATABASE_URL`, `DATABASE_USERNAME` and `DATABASE_PASSWORD`) |
 
