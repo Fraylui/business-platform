@@ -1,0 +1,42 @@
+# Project documentation
+
+Reference copy of the project's source documents. There is no application code yet.
+
+## `source/`: original texts, unedited
+
+| File | Content |
+|---|---|
+| `01-master-document.md` | Documento Maestro v1.0 (source of truth) |
+| `02-technology-annex.md` | Anexo Tecnológico 2027 |
+| `03-configuration-and-customer-experience.md` | Technology selection, business configuration and customer experience |
+| `04-previous-catalogs.md` | Earlier versions of the sector catalog |
+| `05-previous-chats.md` | Earlier conversations: Ayacucho market, candidate business types, architecture, capacity |
+| `06-frontend-directive.md` | Mandatory frontend, UI/UX and visual quality directive |
+| `07-initial-instructions.md` | Initial instructions for working in stages |
+| `08-business-individuality-principle.md` | Business individuality principle |
+
+## `loops/`: work cycles
+
+| File | Content |
+|---|---|
+| `01-sales-prototype.md` | Acceptance criteria and test guide for the sales screen prototype |
+| `02-project-foundation.md` | Acceptance criteria for the project foundation |
+
+## `decisions/`: decision records
+
+| File | Content |
+|---|---|
+| `0001-repository-structure.md` | Single repository for apps, packages and services |
+| `0002-backend-foundation.md` | Server stack, default-deny access and protected audit trail |
+| `0003-database-for-tests.md` | Real PostgreSQL in tests without Docker |
+
+## `notes/`: working notes
+
+| File | Content |
+|---|---|
+| `project-summary.md` | Decisions made, proposals and pending decisions |
+| `bodegas-research.md` | Market research on neighborhood stores in Peru |
+| `rule-workflow.md` | Working cycle and methodology |
+| `rule-no-brand-in-code.md` | The brand name never appears in code |
+| `rule-separate-fields.md` | Each piece of data has its own field |
+| `rule-frontend.md` | Frontend rules summary |
