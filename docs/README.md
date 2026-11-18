@@ -21,6 +21,7 @@ Reference copy of the project's source documents. There is no application code y
 |---|---|
 | `01-sales-prototype.md` | Acceptance criteria and test guide for the sales screen prototype |
 | `02-project-foundation.md` | Acceptance criteria for the project foundation |
+| `03-access-and-team.md` | Acceptance criteria and pending work for access and permissions |
 
 ## `decisions/`: decision records
 
@@ -29,6 +30,7 @@ Reference copy of the project's source documents. There is no application code y
 | `0001-repository-structure.md` | Single repository for apps, packages and services |
 | `0002-backend-foundation.md` | Server stack, default-deny access and protected audit trail |
 | `0003-database-for-tests.md` | Real PostgreSQL in tests without Docker |
+| `0004-access-and-business-isolation.md` | Sessions, permissions and one database per business |
 
 ## `notes/`: working notes
 
