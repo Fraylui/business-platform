@@ -3,6 +3,7 @@ package com.businessplatform;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.businessplatform.identity.MailSender;
 import com.jayway.jsonpath.JsonPath;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import jakarta.servlet.http.Cookie;
@@ -12,6 +13,9 @@ import java.sql.SQLException;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +24,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -39,6 +44,7 @@ public abstract class PlatformIntegrationTest {
     protected static final EmbeddedPostgres SERVER = startServer();
 
     private static final AtomicInteger PHONES = new AtomicInteger(10_000_000);
+    private static final BlockingQueue<MailSender.Mail> OUTBOX = new LinkedBlockingQueue<>();
 
     @Autowired
     protected MockMvc mvc;
@@ -59,6 +65,36 @@ public abstract class PlatformIntegrationTest {
         @Bean
         DataSource dataSource() {
             return SERVER.getDatabase("postgres", "control");
+        }
+
+        @Bean
+        @Primary
+        MailSender recordingMailSender() {
+            return OUTBOX::add;
+        }
+    }
+
+    /** Waits for the next message to this address, ignoring mail meant for other tests. */
+    protected static MailSender.Mail awaitMail(String to) throws InterruptedException {
+        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            var mail = OUTBOX.poll(200, TimeUnit.MILLISECONDS);
+            if (mail != null && mail.to().equals(to)) {
+                return mail;
+            }
+            if (mail != null) {
+                OUTBOX.add(mail);
+            }
+        }
+        throw new AssertionError("No mail arrived for " + to);
+    }
+
+    protected static boolean mailArrives(String to) throws InterruptedException {
+        try {
+            awaitMail(to);
+            return true;
+        } catch (AssertionError expected) {
+            return false;
         }
     }
 

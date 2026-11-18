@@ -1,9 +1,11 @@
 package com.businessplatform;
 
+import com.businessplatform.identity.MailSender;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.security.SecureRandom;
 import java.util.Base64;
 import org.springframework.boot.SpringApplication;
+import org.springframework.context.support.GenericApplicationContext;
 
 /** Starts the server on this computer with a temporary PostgreSQL 18, without Docker. */
 public final class LocalPlatformApplication {
@@ -27,6 +29,13 @@ public final class LocalPlatformApplication {
         System.setProperty("TENANT_DATABASE_ADMIN_USERNAME", "postgres");
         System.setProperty("TENANT_DATABASE_ADMIN_PASSWORD", "");
         System.setProperty("TENANT_CREDENTIAL_KEY", Base64.getEncoder().encodeToString(key));
-        SpringApplication.run(PlatformApplication.class, args);
+
+        var application = new SpringApplication(PlatformApplication.class);
+        application.addInitializers(context -> ((GenericApplicationContext) context).registerBean(
+                "localMailOutbox",
+                MailSender.class,
+                () -> mail -> System.out.printf("%n[CORREO LOCAL] Para: %s | %s%n%s%n%n", mail.to(), mail.subject(), mail.text()),
+                definition -> definition.setPrimary(true)));
+        application.run(args);
     }
 }

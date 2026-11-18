@@ -161,6 +161,12 @@ public class TenancyService {
         return count != null && count > 0;
     }
 
+    public int activeBusinessCount(UUID personId) {
+        var count = control.queryForObject(
+                "SELECT count(*) FROM membership WHERE person_id = ? AND status = 'active'", Integer.class, personId);
+        return count == null ? 0 : count;
+    }
+
     public List<BusinessSummary> businessesOf(UUID personId) {
         return control.query(
                 """

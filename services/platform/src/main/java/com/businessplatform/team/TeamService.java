@@ -2,6 +2,7 @@ package com.businessplatform.team;
 
 import com.businessplatform.audit.AuditLog;
 import com.businessplatform.common.ApiException;
+import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.PersonProfile;
 import com.businessplatform.tenancy.BusinessDatabase;
@@ -51,11 +52,13 @@ public class TeamService {
     private final IdentityService identity;
     private final TenancyService tenancy;
     private final AuditLog audit;
+    private final AccountRecoveryService recovery;
 
-    TeamService(IdentityService identity, TenancyService tenancy, AuditLog audit) {
+    TeamService(IdentityService identity, TenancyService tenancy, AuditLog audit, AccountRecoveryService recovery) {
         this.identity = identity;
         this.tenancy = tenancy;
         this.audit = audit;
+        this.recovery = recovery;
     }
 
     /** Prepares a new business: main branch, starting roles and its owner. */
@@ -222,6 +225,24 @@ public class TeamService {
             audit.recordByUser(jdbc, context.personId(), "staff.revoked", "person", personId.toString());
         });
         tenancy.revokeMember(context.database().businessId(), personId);
+    }
+
+    /**
+     * Lets a business help a worker who lost access. An account that also belongs to another
+     * business stays out of reach, so one business can never take over someone's access to another.
+     */
+    public String resetStaffPassword(AccessContext context, UUID personId) {
+        var jdbc = context.database().jdbc();
+        requireManageable(context, personId);
+        if (personId.equals(context.personId()) || isOwner(jdbc, personId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "RESET_NOT_ALLOWED", "Esta cuenta debe recuperarse con su correo o con soporte.");
+        }
+        if (tenancy.activeBusinessCount(personId) > 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "ACCOUNT_SHARED", "Esta persona usa su cuenta en otro negocio. Debe recuperarla con su correo.");
+        }
+        var temporary = recovery.issueTemporaryPassword(personId);
+        audit.recordByUser(jdbc, context.personId(), "staff.password_reset", "person", personId.toString());
+        return temporary;
     }
 
     private StaffView findStaff(AccessContext context, UUID personId) {

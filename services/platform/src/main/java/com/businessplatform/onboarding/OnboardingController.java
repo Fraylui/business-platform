@@ -1,6 +1,7 @@
 package com.businessplatform.onboarding;
 
 import com.businessplatform.common.ApiException;
+import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.SessionCookie;
 import com.businessplatform.identity.SessionService;
@@ -8,6 +9,7 @@ import com.businessplatform.team.TeamService;
 import com.businessplatform.tenancy.TenancyService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -37,6 +39,7 @@ class OnboardingController {
     private final TenancyService tenancy;
     private final TeamService team;
 
+    private final AccountRecoveryService recovery;
     private final int maximumRegistrationsPerHour;
 
     OnboardingController(
@@ -44,11 +47,13 @@ class OnboardingController {
             SessionService sessions,
             TenancyService tenancy,
             TeamService team,
+            AccountRecoveryService recovery,
             @Value("${platform.onboarding.maximum-registrations-per-hour:30}") int maximumRegistrationsPerHour) {
         this.identity = identity;
         this.sessions = sessions;
         this.tenancy = tenancy;
         this.team = team;
+        this.recovery = recovery;
         this.maximumRegistrationsPerHour = maximumRegistrationsPerHour;
     }
 
@@ -60,7 +65,8 @@ class OnboardingController {
             @NotBlank @Size(max = 60) String ownerPaternalSurname,
             @NotBlank @Size(max = 60) String ownerMaternalSurname,
             @NotBlank @Pattern(regexp = "^9[0-9]{8}$") String phone,
-            @NotBlank @Size(max = 128) String password) {}
+            @NotBlank @Size(max = 128) String password,
+            @Email @Size(max = 254) String email) {}
 
     record RegisteredBusiness(UUID businessId) {}
 
@@ -88,6 +94,9 @@ class OnboardingController {
             undo(businessId, ownerId);
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE, "BUSINESS_SETUP_FAILED", "No pudimos crear tu negocio. Inténtalo de nuevo en unos minutos.");
+        }
+        if (request.email() != null && !request.email().isBlank()) {
+            recovery.startEmailVerification(ownerId, request.email());
         }
         response.addHeader(HttpHeaders.SET_COOKIE, SessionCookie.issue(sessions.start(ownerId)));
         return new RegisteredBusiness(businessId);

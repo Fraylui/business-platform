@@ -1,13 +1,8 @@
 package com.businessplatform.identity;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,12 +12,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class SessionService {
 
-    private static final int TOKEN_BYTES = 32;
     private static final Duration TOUCH_INTERVAL = Duration.ofMinutes(1);
 
     private final JdbcTemplate database;
     private final IdentityProperties properties;
-    private final SecureRandom random = new SecureRandom();
 
     SessionService(JdbcTemplate database, IdentityProperties properties) {
         this.database = database;
@@ -31,15 +24,13 @@ public class SessionService {
 
     /** Returns the raw token. It is shown only to the browser and never stored. */
     public String start(UUID personId) {
-        var bytes = new byte[TOKEN_BYTES];
-        random.nextBytes(bytes);
-        var token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        var token = SecureTokens.generate();
         var now = Instant.now();
         var absolute = now.plus(properties.sessionAbsoluteTimeout());
         var idle = min(now.plus(properties.sessionIdleTimeout()), absolute);
         database.update(
                 "INSERT INTO auth_session (token_hash, person_id, idle_expires_at, absolute_expires_at) VALUES (?, ?, ?, ?)",
-                hash(token),
+                SecureTokens.hash(token),
                 personId,
                 Timestamp.from(idle),
                 Timestamp.from(absolute));
@@ -64,7 +55,7 @@ public class SessionService {
                     return new AuthenticatedPerson(
                             row.getObject("person_id", UUID.class), sessionId, row.getBoolean("must_change_password"));
                 },
-                (Object) hash(token));
+                (Object) SecureTokens.hash(token));
         return rows.stream().findFirst();
     }
 
@@ -92,13 +83,5 @@ public class SessionService {
 
     private static Instant min(Instant first, Instant second) {
         return first.isBefore(second) ? first : second;
-    }
-
-    private static byte[] hash(String token) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is required", exception);
-        }
     }
 }

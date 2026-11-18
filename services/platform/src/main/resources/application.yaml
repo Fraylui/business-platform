@@ -20,6 +20,10 @@ spring:
     timeout-per-shutdown-phase: 20s
 
 platform:
+  public-url: ${PUBLIC_APP_URL:http://localhost:4173}
+  mail:
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${MAIL_FROM:}
   tenancy:
     server-url: ${TENANT_DATABASE_SERVER_URL}
     admin-username: ${TENANT_DATABASE_ADMIN_USERNAME}

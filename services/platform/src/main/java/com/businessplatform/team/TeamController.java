@@ -1,5 +1,6 @@
 package com.businessplatform.team;
 
+import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.PersonProfile;
@@ -34,15 +35,28 @@ class TeamController {
     private final TeamService team;
     private final IdentityService identity;
     private final TenancyService tenancy;
+    private final AccountRecoveryService recovery;
 
-    TeamController(BusinessAccess access, TeamService team, IdentityService identity, TenancyService tenancy) {
+    TeamController(
+            BusinessAccess access,
+            TeamService team,
+            IdentityService identity,
+            TenancyService tenancy,
+            AccountRecoveryService recovery) {
         this.access = access;
         this.team = team;
         this.identity = identity;
         this.tenancy = tenancy;
+        this.recovery = recovery;
     }
 
-    record Me(PersonProfile person, boolean mustChangePassword, List<TenancyService.BusinessSummary> businesses) {}
+    record Me(
+            PersonProfile person,
+            String confirmedEmail,
+            boolean mustChangePassword,
+            List<TenancyService.BusinessSummary> businesses) {}
+
+    record TemporaryPassword(String temporaryPassword) {}
 
     record MyAccess(
             UUID businessId,
@@ -81,7 +95,11 @@ class TeamController {
 
     @GetMapping("/me")
     Me me(@AuthenticationPrincipal AuthenticatedPerson person) {
-        return new Me(identity.profile(person.personId()), person.mustChangePassword(), tenancy.businessesOf(person.personId()));
+        return new Me(
+                identity.profile(person.personId()),
+                recovery.confirmedEmail(person.personId()).orElse(null),
+                person.mustChangePassword(),
+                tenancy.businessesOf(person.personId()));
     }
 
     @GetMapping("/businesses/{businessId}/access")
@@ -151,6 +169,12 @@ class TeamController {
             @PathVariable UUID personId,
             @Valid @RequestBody AssignmentRequest request) {
         team.changeAssignment(access.require(person, businessId, Permission.STAFF_MANAGE), personId, request.roleId(), request.branchIds());
+    }
+
+    @PostMapping("/businesses/{businessId}/staff/{personId}/temporary-password")
+    TemporaryPassword resetPassword(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID personId) {
+        return new TemporaryPassword(team.resetStaffPassword(access.require(person, businessId, Permission.STAFF_MANAGE), personId));
     }
 
     @DeleteMapping("/businesses/{businessId}/staff/{personId}")

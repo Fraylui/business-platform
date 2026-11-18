@@ -19,8 +19,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
-    private static final String LOGIN = "/api/v1/auth/login";
-    private static final String BUSINESS_REGISTRATION = "/api/v1/onboarding/businesses";
+    /** Routes used before a session exists, so there is no session for a forged request to ride on. */
+    private static final String[] PUBLIC_ACTIONS = {
+        "/api/v1/auth/login",
+        "/api/v1/auth/password-reset/request",
+        "/api/v1/auth/password-reset/confirm",
+        "/api/v1/auth/email/verify",
+        "/api/v1/onboarding/businesses"
+    };
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SessionService sessions) throws Exception {
@@ -28,7 +34,7 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, LOGIN, BUSINESS_REGISTRATION)
+                        .requestMatchers(HttpMethod.POST, PUBLIC_ACTIONS)
                         .permitAll()
                         .requestMatchers("/api/v1/**")
                         .authenticated()
@@ -37,7 +43,7 @@ class SecurityConfiguration {
                 .addFilterBefore(new SessionAuthenticationFilter(sessions), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .csrf(csrf -> csrf.spa().ignoringRequestMatchers(LOGIN, BUSINESS_REGISTRATION))
+                .csrf(csrf -> csrf.spa().ignoringRequestMatchers(PUBLIC_ACTIONS))
                 .headers(Customizer.withDefaults())
                 .build();
     }
