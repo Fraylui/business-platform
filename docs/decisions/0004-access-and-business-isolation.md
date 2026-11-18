@@ -28,6 +28,7 @@ Cada negocio debe quedar aislado de los demás, y una persona puede trabajar en 
 ## Riesgos aceptados por ahora
 
 - **Contraseña de 12 caracteres sin doble verificación.** OWASP recomienda 15 cuando no hay doble verificación; se eligió 12 por facilidad de uso y se puede configurar.
-- **Sin recuperación de contraseña** ni doble verificación todavía. Deben existir antes del primer cliente real.
+- **Recuperación por correo sin envío real** hasta tener dominio y clave de Resend.
+- **Sin doble verificación** todavía. Debe existir antes del primer cliente real.
 - **Sin límite de peticiones por dirección IP.** Debe agregarse antes de publicar.
 - **El filtro "contratado"** se agrega con las suscripciones, en el Loop 13.

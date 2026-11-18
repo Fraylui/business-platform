@@ -30,8 +30,19 @@ Que cada negocio tenga su espacio privado y que cada persona solo pueda hacer lo
 
 ## Pendiente para cerrar el loop
 
-1. Recuperación de contraseña: falta elegir cómo verificar al usuario (SMS, WhatsApp o soporte).
-2. Doble verificación para dueños.
-3. Límite de peticiones por dirección IP.
-4. Probar el servidor con PostgreSQL en Docker Compose.
-5. Confirmar con la lista oficial del INEI los códigos de distrito de Jesús Nazareno y Andrés Avelino Cáceres.
+1. Doble verificación para dueños.
+2. Límite de peticiones por dirección IP.
+3. Probar el servidor con PostgreSQL en Docker Compose.
+4. Confirmar con la lista oficial del INEI los códigos de distrito de Jesús Nazareno y Andrés Avelino Cáceres.
+5. Comprar un dominio y configurar el envío real de correos con Resend.
+6. Definir cómo soporte verifica a un dueño sin correo; se construye con el panel interno.
+
+## Recuperación de acceso
+
+| Persona | Cómo recupera su acceso |
+|---|---|
+| Con correo confirmado | Enlace por correo que vence en 30 minutos y sirve una sola vez |
+| Trabajador sin correo | El dueño genera una clave temporal desde Equipo |
+| Dueño sin correo | Soporte verifica su identidad |
+
+Un negocio no puede cambiar la clave de una persona que también trabaja en otro negocio.
