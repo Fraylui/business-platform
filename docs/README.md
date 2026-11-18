@@ -23,6 +23,7 @@ Reference copy of the project's source documents. There is no application code y
 | `02-project-foundation.md` | Acceptance criteria for the project foundation |
 | `03-access-and-team.md` | Acceptance criteria and pending work for access and permissions |
 | `04-products-and-inventory.md` | Analysis by business category, decisions and acceptance criteria for inventory |
+| `05-sales-payment-and-cash.md` | How every product type is sold, decisions, deliveries and acceptance criteria for sales and cash |
 
 ## `decisions/`: decision records
 

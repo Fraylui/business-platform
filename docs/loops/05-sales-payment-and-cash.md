@@ -1,0 +1,98 @@
+# Loop 5: venta, cobro y caja
+
+## Objetivo
+
+Que cualquier negocio venda en segundos todo lo que ofrece, en una sola venta y con un trabajo ordenado: medicinas por pastilla, ropa por talla, arroz por kilo, un celular con su IMEI y un corte de cabello. Cada venta descuenta el stock, registra el dinero y deja rastro.
+
+Versión al cerrar este loop: `v0.5.0`.
+
+## Lo que se toma del sistema de la botica
+
+Ese sistema ya se probó simulando días de trabajo. Estas prácticas pasan a ser la base, sin copiar su código ni su diseño.
+
+| Práctica | Por qué se mantiene |
+|---|---|
+| Buscar a la izquierda y la venta a la derecha | Se ve todo sin cambiar de pantalla |
+| Vender en 2 clics: producto y Cobrar, con Efectivo ya elegido | Es la venta más común |
+| Buscar por nombre o escanear, sin obligar a escanear | El sistema antiguo fracasó por exigir el escáner |
+| `Enter` agrega el primer resultado | Atiende rápido con el teclado |
+| "Lo que más sale" a un toque | Evita buscar lo de siempre |
+| Elegir la presentación dentro de la línea de venta | Pastilla, blíster o caja se cambian sin volver a buscar |
+| Precio guardado por presentación, nunca multiplicado | Un blíster puede costar menos que 10 pastillas |
+| Atajos `F2` buscar, `F4` cómo paga, `F8` cobrar | Permite trabajar sin mouse |
+| La venta abierta se recupera al recargar | Un corte no hace perder lo ya marcado |
+| El servidor recalcula los precios | Nadie puede cobrar otro precio desde el navegador |
+| Si un precio cambió, se avisa antes de cobrar | Se cobra lo que se le dijo al cliente |
+| Todo o nada: si un producto falla, no se vende ninguno | No quedan ventas a medias |
+| Ticket con "CONTROL INTERNO" y código `CI-00000001` | Nunca se confunde con una boleta o factura |
+| Descuento visible, con tope y registrado | El dueño sabe quién rebajó qué |
+
+## Cómo vende cada tipo de producto
+
+| Lo que se vende | Qué pide la pantalla | Qué hace el stock |
+|---|---|---|
+| **Producto simple** | Nada: entra con un toque | Descuenta la cantidad |
+| **Presentaciones** | Pastilla, blíster, caja o pack | Descuenta según el factor |
+| **Peso o medida** | Cantidad o monto, como un cuarto de kilo | Descuenta en milésimas |
+| **Tallas y colores** | La variante | Descuenta esa variante |
+| **Lote y vencimiento** | Nada: sale primero lo que vence antes | Nunca toma lotes vencidos |
+| **Serie o IMEI** | La unidad exacta | Marca esa unidad como vendida |
+| **Con receta** | Confirmar que se revisó la receta | Queda registrado quién confirmó |
+| **Servicio** | Quién lo atendió, si hay varios | No toca el stock |
+
+Los filtros por línea de producto ordenan la búsqueda, y el resumen del día muestra cuánto vendió cada línea.
+
+## Decisiones
+
+1. **Vender sin stock:** se permite con una advertencia y cada dueño puede bloquearlo. El stock nunca baja de 0: lo vendido de más va a una lista "por regularizar".
+2. **Siempre se bloquea** lo vencido, lo archivado y lo que lleva lote o serie sin existencias, porque hay que saber qué unidad salió.
+3. **"Sin stock" no es "Agotado".** Sin stock significa que nunca se registró; agotado significa que se acabó.
+4. **Cuatro modos de caja por sucursal:** solo ingresos, caja compartida, caja por turno o usuario, y varias cajas. Empieza en solo ingresos, y cambiar de modo no borra el historial.
+5. **El dinero son movimientos** que no se editan ni se borran, igual que el stock.
+6. **Medios de pago:** efectivo, Yape, Plin, transferencia y tarjeta. Yape y Plin se marcan con un toque, sin mostrar QR.
+7. **Una venta cerrada no se edita.** La corrección llega con las devoluciones del Loop 8.
+8. **El ticket guarda los datos de su fecha,** aunque después cambien el precio o el nombre.
+
+## Entregas
+
+| # | Entrega | Resultado |
+|---|---|---|
+| 1 | Venta en el servidor | Registra la venta, descuenta el stock y aplica las reglas |
+| 2 | Cobro y caja en el servidor | Pagos, vuelto, turnos, arqueo y modos de caja |
+| 3 | Pantalla de venta real | Reemplaza los datos de ejemplo |
+| 4 | Pantalla de caja y ajustes | Abrir, cerrar, ingresos, retiros y modo de caja |
+| 5 | Ticket e historial | Imprimir, reimprimir, ventas del día y por regularizar |
+| 6 | Cierre | Recorrido completo, revisión de seguridad y versión `v0.5.0` |
+
+## Criterios para cerrar este loop
+
+| Criterio | Cómo se comprueba |
+|---|---|
+| Una venta mezcla todos los tipos de producto | Pruebas del servidor y recorrido en navegador |
+| El total lo calcula el servidor | Prueba que envía un precio alterado |
+| Un precio cambiado se avisa antes de cobrar | Prueba automática |
+| Un reintento o doble clic no duplica la venta | Prueba automática |
+| Ventas simultáneas nunca dejan stock negativo | Prueba de concurrencia |
+| Si una línea falla, no se guarda nada | Prueba automática |
+| Nunca se vende un lote vencido | Prueba automática |
+| Venta sin stock con aviso, bloqueo y lista por regularizar | Pruebas del servidor y recorrido en navegador |
+| Descuentos dentro del límite de cada rol | Pruebas por rol |
+| Los cuatro modos de caja funcionan | Pruebas del servidor y recorrido en navegador |
+| El arqueo muestra esperado, contado y diferencia | Prueba automática |
+| Ventas y movimientos de dinero no se pueden alterar | La base de datos rechaza editar o borrar |
+| Un negocio no ve las ventas de otro | Prueba de aislamiento |
+| Vender en 2 clics, también en celular y en tema oscuro | Recorrido y revisión de pantallas |
+| El ticket nunca dice boleta ni factura | Prueba automática |
+
+## Fuera de este loop
+
+- Fiado y clientes: Loop 6.
+- Devoluciones, cambios, anulaciones y separados: Loop 8.
+- Comisiones de servicios: Loop 9.
+- Venta sin internet: Loop 11.
+- Facturación electrónica: según lo que pida el piloto.
+
+## Riesgos abiertos
+
+- La salida de lotes del Loop 4 no distingue los vencidos. La venta debe excluirlos desde la entrega 1.
+- El ticket de control interno debe validarse con un contador antes del piloto.
