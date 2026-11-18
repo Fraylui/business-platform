@@ -1,0 +1,32 @@
+package com.businessplatform;
+
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.security.SecureRandom;
+import java.util.Base64;
+import org.springframework.boot.SpringApplication;
+
+/** Starts the server on this computer with a temporary PostgreSQL 18, without Docker. */
+public final class LocalPlatformApplication {
+
+    private LocalPlatformApplication() {}
+
+    public static void main(String[] args) throws Exception {
+        var database = EmbeddedPostgres.builder().start();
+        try (var connection = database.getPostgresDatabase().getConnection();
+                var statement = connection.createStatement()) {
+            statement.execute("CREATE DATABASE control");
+        }
+        var key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        var serverUrl = "jdbc:postgresql://localhost:%d/".formatted(database.getPort());
+
+        System.setProperty("DATABASE_URL", serverUrl + "control");
+        System.setProperty("DATABASE_USERNAME", "postgres");
+        System.setProperty("DATABASE_PASSWORD", "");
+        System.setProperty("TENANT_DATABASE_SERVER_URL", serverUrl);
+        System.setProperty("TENANT_DATABASE_ADMIN_USERNAME", "postgres");
+        System.setProperty("TENANT_DATABASE_ADMIN_PASSWORD", "");
+        System.setProperty("TENANT_CREDENTIAL_KEY", Base64.getEncoder().encodeToString(key));
+        SpringApplication.run(PlatformApplication.class, args);
+    }
+}
