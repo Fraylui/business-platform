@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "@platform/design-tokens/tokens.css";
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-text-size="extra"] {
+  font-size: 125%;
+}
+
+body {
+  background: var(--counter);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+input {
+  touch-action: manipulation;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--notebook);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thermal paper torn on both edges. */
+.torn-paper {
+  --tooth: 11px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  -webkit-mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 calc(var(--tooth) / 2) / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+  mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 calc(var(--tooth) / 2) / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) 50% 100% / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+}
+
+.paper-shadow {
+  filter: drop-shadow(0 10px 14px rgb(58 42 14 / 0.2));
+}
+
+/* Top edge of the phone bar: the strip coming out of the printer. */
+.torn-top {
+  --tooth: 11px;
+  -webkit-mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 calc(var(--tooth) / 2) / 100% 100% no-repeat;
+  mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+    linear-gradient(#000 0 0) 0 calc(var(--tooth) / 2) / 100% 100% no-repeat;
+}
+
+/* Price tag: cut corners and a punched hole. */
+.price-tag {
+  --cut: 13px;
+  -webkit-mask: radial-gradient(circle 5px at 16px 50%, #0000 88%, #000 100%);
+  mask: radial-gradient(circle 5px at 16px 50%, #0000 88%, #000 100%);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.dashed-rule {
+  background-image: linear-gradient(to right, var(--paper-rule) 55%, transparent 0);
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+  height: 1px;
+}
+
+/* A receipt coming out of the printer. */
+@keyframes print-out {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-34px);
+  }
+  to {
+    clip-path: inset(0 0 -20px 0);
+    transform: translateY(0);
+  }
+}
+
+.printing {
+  animation: print-out 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The rubber stamp lands once the receipt is out. */
+@keyframes stamp-down {
+  0% {
+    opacity: 0;
+    transform: rotate(-16deg) scale(2.3);
+  }
+  62% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(0.94);
+  }
+  100% {
+    opacity: 0.9;
+    transform: rotate(-9deg) scale(1);
+  }
+}
+
+.stamped {
+  animation: stamp-down 300ms 430ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+@keyframes tag-tap {
+  40% {
+    transform: scale(0.95) rotate(-1deg);
+  }
+}
+
+.tag-tapped {
+  animation: tag-tap 170ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .printing,
+  .stamped,
+  .tag-tapped {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+  }
+
+  #printable-receipt {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 80mm;
+    filter: none;
+    -webkit-mask: none;
+    mask: none;
+  }
+}
