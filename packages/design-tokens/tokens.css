@@ -1,0 +1,113 @@
+:root {
+  color-scheme: light dark;
+
+  /* The shop: a kraft counter under daylight. */
+  --counter: #ebe3d3;
+  --shelf: #f4eee1;
+  --shelf-raised: #fbf7ee;
+  --well: #e2d9c7;
+  --rule: rgb(46 36 20 / 0.14);
+  --rule-soft: rgb(46 36 20 / 0.08);
+  --rule-strong: rgb(46 36 20 / 0.32);
+
+  /* Ink levels. */
+  --ink: #211c14;
+  --ink-mid: #4f4737;
+  --ink-soft: #655c4b;
+  --ink-faint: #8b8270;
+
+  /* Thermal paper keeps its own colors in every theme. */
+  --paper: #fffdf7;
+  --paper-ink: #24201a;
+  --paper-ink-soft: #625b4e;
+  --paper-rule: rgb(36 32 26 / 0.28);
+  --paper-stamp: #1c6a44;
+  --paper-notebook: #2340a8;
+  --paper-well: #e6dfd0;
+  --paper-well-ink: #766d5c;
+
+  /* Meaning. */
+  --sign: #c22f16;
+  --sign-pressed: #a02510;
+  --on-sign: #fff8ef;
+  --notebook: #2340a8;
+  --notebook-wash: rgb(35 64 168 / 0.1);
+  --stamp: #1c6a44;
+  --stamp-wash: rgb(28 106 68 / 0.11);
+  --warn: #855400;
+  --warn-wash: rgb(176 112 0 / 0.14);
+  --danger: #ab2413;
+
+  --scrim: rgb(33 26 14 / 0.46);
+  --lift: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 1px 2px rgb(58 44 20 / 0.14);
+  --float: 0 18px 44px -18px rgb(45 32 10 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --counter: #1b1711;
+    --shelf: #241f17;
+    --shelf-raised: #2d271d;
+    --well: #15120d;
+    --rule: rgb(244 232 208 / 0.14);
+    --rule-soft: rgb(244 232 208 / 0.08);
+    --rule-strong: rgb(244 232 208 / 0.3);
+
+    --ink: #f4ecdc;
+    --ink-mid: #d6ccb9;
+    --ink-soft: #b5aa96;
+    --ink-faint: #8f8572;
+
+    --sign: #d9401f;
+    --sign-pressed: #bd3216;
+    --notebook: #9db2ff;
+    --notebook-wash: rgb(157 178 255 / 0.14);
+    --stamp: #6fcf9f;
+    --stamp-wash: rgb(111 207 159 / 0.13);
+    --warn: #eeb95c;
+    --warn-wash: rgb(238 185 92 / 0.14);
+    --danger: #ff8a75;
+
+    --scrim: rgb(5 4 2 / 0.66);
+    --lift: 0 1px 0 rgb(255 255 255 / 0.04) inset;
+    --float: 0 18px 44px -18px rgb(0 0 0 / 0.8);
+  }
+}
+
+@theme inline {
+  --color-counter: var(--counter);
+  --color-shelf: var(--shelf);
+  --color-shelf-raised: var(--shelf-raised);
+  --color-well: var(--well);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-mid: var(--ink-mid);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-ink-soft: var(--paper-ink-soft);
+  --color-paper-rule: var(--paper-rule);
+  --color-paper-stamp: var(--paper-stamp);
+  --color-paper-notebook: var(--paper-notebook);
+  --color-paper-well: var(--paper-well);
+  --color-paper-well-ink: var(--paper-well-ink);
+  --color-sign: var(--sign);
+  --color-sign-pressed: var(--sign-pressed);
+  --color-on-sign: var(--on-sign);
+  --color-notebook: var(--notebook);
+  --color-notebook-wash: var(--notebook-wash);
+  --color-stamp: var(--stamp);
+  --color-stamp-wash: var(--stamp-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-danger: var(--danger);
+  --color-scrim: var(--scrim);
+  --shadow-lift: var(--lift);
+  --shadow-float: var(--float);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-sign);
+  --font-mono: var(--font-receipt);
+}
