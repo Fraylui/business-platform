@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@platform/design-tokens/tokens.css";
+@import "../styles/tokens.css";
 
 html {
   font-size: 100%;

@@ -1,0 +1,28 @@
+# Frontend
+
+Web application used by business owners and their staff (Next.js, React, TypeScript and Tailwind CSS). The sales screen still works with sample data; it connects to the backend in later loops.
+
+## Commands
+
+Run them inside this folder.
+
+| Command | Purpose |
+|---|---|
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Start in development mode |
+| `pnpm verify` | Run tests, the production build and type checks |
+| `pnpm start` | Serve the production build on port 4173 |
+
+The backend must be running on port 8080. Set `PLATFORM_URL` to use another address.
+
+## Structure
+
+| Path | Content |
+|---|---|
+| `src/app/` | Routes |
+| `src/components/` | Screens and panels |
+| `src/domain/` | Sale rules: money, stock, payments and search |
+| `src/data/` | Sample businesses |
+| `src/lib/` | Backend client |
+| `src/state/` | Current sale and device storage |
+| `src/styles/` | Design tokens |

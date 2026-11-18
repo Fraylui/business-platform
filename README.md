@@ -1,39 +1,23 @@
 # Business platform
 
-Modular SaaS platform for small businesses in Peru. The brand name is configuration and never appears in code.
+Parent folder of the project. The frontend and the backend are independent projects.
 
-## Structure
-
-| Path | Content |
+| Folder | Content |
 |---|---|
-| `apps/business` | Workspace for business owners and staff (Next.js) |
-| `packages/design-tokens` | Colors, surfaces and type shared by every screen |
-| `services/platform` | Modular monolith (Java 25, Spring Boot) |
-| `infrastructure` | Local PostgreSQL with Docker Compose |
-| `scripts` | Project commands |
-| `docs` | Source documents, decisions and work cycles |
+| `frontend/` | Web application (Next.js) |
+| `backend/` | Server and database (Java, Spring Boot, PostgreSQL) |
+| `docs/` | Source documents, decisions and work cycles |
 
-## Requirements
+Each project has its own README with its commands.
 
-- Node.js 24 or later and pnpm 12
-- JDK 25
-- Docker, only to run the local database
+## Start locally
 
-## Commands
-
-| Command | Purpose |
-|---|---|
-| `pnpm install` | Install web dependencies |
-| `pnpm verify` | Run every test, type check and build |
-| `pnpm verify:web` | Verify only the web apps |
-| `pnpm verify:platform` | Verify only the server, with a real PostgreSQL 18 and no Docker |
-| `pnpm dev:platform:local` | Start the server with a temporary PostgreSQL 18, without Docker |
-| `pnpm dev:business` | Start the business app (needs the server running) |
-| `pnpm database:up` | Start the local database (first copy `infrastructure/.env.example` to `infrastructure/.env`) |
-| `pnpm dev:platform` | Start the server (requires `DATABASE_URL`, `DATABASE_USERNAME` and `DATABASE_PASSWORD`) |
+1. In `backend/`, run `.\\local.cmd`.
+2. In `frontend/`, run `pnpm install`, then `pnpm dev`.
+3. Open `http://localhost:3000`.
 
 ## Working rules
 
 - Every change follows the cycle in `docs/notes/rule-workflow.md`.
 - Important choices are recorded in `docs/decisions`.
-- Secrets never enter the repository.
+- The brand name never appears in code, and secrets never enter the repository.

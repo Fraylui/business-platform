@@ -16,16 +16,9 @@ Comprobar con personas reales que vender es fácil, antes de construir el sistem
 
 ## Cómo abrir el prototipo
 
-Desde la carpeta principal del proyecto:
-
-```
-pnpm install
-pnpm dev:platform:local
-pnpm verify:web
-pnpm --filter @platform/business-app start
-```
-
-`pnpm dev:platform:local` debe quedar abierto en su propia ventana. Regístrate con un negocio de prueba para entrar.
+1. En `backend/`, abre una ventana y ejecuta `.\local.cmd`. Déjala abierta.
+2. En `frontend/`, ejecuta `pnpm install`, `pnpm verify` y `pnpm start`.
+3. Regístrate con un negocio de prueba para entrar.
 
 - En la computadora: `http://localhost:4173`
 - En un celular conectado al mismo Wi-Fi: `http://IP-DE-LA-COMPUTADORA:4173`

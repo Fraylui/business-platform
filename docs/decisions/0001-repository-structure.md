@@ -1,17 +1,23 @@
-# 0001. Un solo repositorio para todo el proyecto
+# 0001. Carpeta padre con frontend y backend
 
-**Estado:** aceptada · 2026-11-18
+**Estado:** aceptada · 2026-11-18 · decidido por el usuario
 
 ## Contexto
 
-La plataforma tendrá aplicación de negocios, panel interno, web pública y servidor. Deben compartir diseño y evolucionar juntos, con un equipo pequeño.
+`business-platform` es solo la carpeta padre. Dentro deben vivir los proyectos, separados e independientes.
 
 ## Decisión
 
-Usar un monorepo con pnpm y Turborepo: `apps/` para pantallas, `packages/` para piezas compartidas y `services/` para el servidor. Cada aplicación se crea cuando le toca su loop.
+| Carpeta | Contenido |
+|---|---|
+| `frontend/` | Proyecto web con sus propias dependencias y comandos |
+| `backend/` | Proyecto del servidor con sus propias dependencias y comandos |
+| `docs/` | Documentos, decisiones y ciclos de trabajo |
+
+La carpeta padre no tiene código ni dependencias. Un solo repositorio git guarda el historial de ambos proyectos.
 
 ## Consecuencias
 
-- Un cambio de diseño llega a todas las pantallas desde `packages/design-tokens`.
-- Un solo comando verifica todo el proyecto.
-- Java queda fuera de pnpm; `scripts/maven.mjs` lo integra a los mismos comandos.
+- Cada proyecto se instala, prueba y ejecuta por separado.
+- El diseño compartido vive en `frontend/src/styles`.
+- La base de datos local se levanta desde `backend/compose.yaml`.

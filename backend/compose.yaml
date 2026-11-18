@@ -5,9 +5,9 @@ services:
     image: postgres:18.7-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DATABASE_NAME:?Set DATABASE_NAME in infrastructure/.env}
-      POSTGRES_USER: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in infrastructure/.env}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in infrastructure/.env}
+      POSTGRES_DB: ${DATABASE_NAME:?Set DATABASE_NAME in backend/.env}
+      POSTGRES_USER: ${DATABASE_USERNAME:?Set DATABASE_USERNAME in backend/.env}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in backend/.env}
     ports:
       - "127.0.0.1:${DATABASE_PORT:-5433}:5432"
     volumes:

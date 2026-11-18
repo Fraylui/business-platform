@@ -1,5 +1,5 @@
 {
-  "name": "@platform/business-app",
+  "name": "business-platform-frontend",
   "private": true,
   "version": "0.1.0",
   "scripts": {
@@ -7,15 +7,15 @@
     "build": "next build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "start": "next start -p 4173"
+    "start": "next start -p 4173",
+    "verify": "vitest run && next build && tsc --noEmit"
   },
   "dependencies": {
     "lucide-react": "^1.74.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@platform/design-tokens": "workspace:*"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -25,5 +25,9 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
   }
 }

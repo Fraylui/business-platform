@@ -27,7 +27,7 @@ Reference copy of the project's source documents. There is no application code y
 
 | File | Content |
 |---|---|
-| `0001-repository-structure.md` | Single repository for apps, packages and services |
+| `0001-repository-structure.md` | Parent folder with separate frontend and backend projects |
 | `0002-backend-foundation.md` | Server stack, default-deny access and protected audit trail |
 | `0003-database-for-tests.md` | Real PostgreSQL in tests without Docker |
 | `0004-access-and-business-isolation.md` | Sessions, permissions and one database per business |

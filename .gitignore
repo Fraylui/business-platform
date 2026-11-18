@@ -4,7 +4,6 @@ node_modules/
 # Generated
 .next/
 out/
-.turbo/
 target/
 *.tsbuildinfo
 next-env.d.ts
