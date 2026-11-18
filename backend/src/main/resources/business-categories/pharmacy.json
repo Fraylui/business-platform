@@ -1,0 +1,16 @@
+{
+  "code": "pharmacy",
+  "group": "Salud",
+  "name": "Botica o farmacia",
+  "keywords": [
+    "medicinas",
+    "pastillas",
+    "remedios",
+    "medicamentos"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "SALE_PRESENTATIONS",
+    "PRESCRIPTIONS"
+  ]
+}

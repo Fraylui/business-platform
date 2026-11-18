@@ -1,0 +1,17 @@
+{
+  "code": "phone-store",
+  "group": "Tecnología",
+  "name": "Celulares y accesorios",
+  "keywords": [
+    "imei",
+    "cargadores",
+    "fundas",
+    "reparación"
+  ],
+  "capabilities": [
+    "SERIAL_NUMBERS",
+    "WARRANTY",
+    "VARIANTS",
+    "SERVICES"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "code": "clothing",
+  "group": "Moda",
+  "name": "Ropa",
+  "keywords": [
+    "polos",
+    "pantalones",
+    "boutique",
+    "tallas"
+  ],
+  "capabilities": [
+    "VARIANTS",
+    "COMBOS"
+  ]
+}

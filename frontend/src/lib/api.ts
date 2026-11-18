@@ -17,7 +17,7 @@ export type BusinessSummary = Schemas["BusinessSummary"];
 export type Me = Schemas["Me"];
 export type AccessScope = Schemas["GrantRequest"]["scope"];
 export type Permission = Schemas["GrantRequest"]["permission"];
-export type LimitKey = "DISCOUNT_PERCENT" | "VOID_CENTS" | "CREDIT_CENTS" | "STOCK_ADJUST_UNITS";
+export type LimitKey = Schemas["LimitKey"];
 export type PermissionGrant = Schemas["PermissionGrant"];
 export type Role = Schemas["RoleView"];
 export type RoleInput = Schemas["RoleRequest"];
@@ -25,6 +25,7 @@ export type Branch = Schemas["BranchView"];
 export type StaffMember = Schemas["StaffView"];
 export type MyAccess = Schemas["MyAccess"];
 export type NewBusiness = Schemas["RegisterBusiness"];
+export type BusinessCategory = Schemas["CategoryView"];
 export type NewStaff = Schemas["StaffRequest"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
@@ -99,6 +100,7 @@ export const api = {
     request<void>("POST", "/auth/password-reset/confirm", { token, newPassword }),
   changeEmail: (email: string, currentPassword: string) => request<void>("POST", "/auth/email", { email, currentPassword }),
   confirmEmail: (token: string) => request<void>("POST", "/auth/email/verify", { token }),
+  businessCategories: () => request<BusinessCategory[]>("GET", "/business-categories"),
   registerBusiness: (input: NewBusiness) => request<{ businessId: string }>("POST", "/onboarding/businesses", input),
   access: (businessId: string) => request<MyAccess>("GET", `${business(businessId)}/access`),
   branches: (businessId: string) => request<Branch[]>("GET", `${business(businessId)}/branches`),

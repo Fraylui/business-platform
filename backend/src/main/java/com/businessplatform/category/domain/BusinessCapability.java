@@ -1,0 +1,19 @@
+package com.businessplatform.category.domain;
+
+/**
+ * Abilities the platform knows how to perform. Categories only combine them, so a new category
+ * needs code only when it requires an ability that does not exist here yet.
+ */
+public enum BusinessCapability {
+    EXPIRY_TRACKING,
+    SALE_PRESENTATIONS,
+    WEIGHT_AND_MEASURE,
+    VARIANTS,
+    SERIAL_NUMBERS,
+    WARRANTY,
+    VEHICLE_COMPATIBILITY,
+    PRESCRIPTIONS,
+    SERVICES,
+    STAFF_COMMISSIONS,
+    COMBOS
+}

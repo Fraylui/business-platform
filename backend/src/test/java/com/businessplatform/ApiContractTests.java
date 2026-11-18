@@ -54,8 +54,19 @@ class ApiContractTests extends PlatformIntegrationTest {
     }
 
     @Test
-    void privateRoutesRequireASession() throws Exception {
-        assertThat(contractTree().get("security").toString()).contains("session");
+    void theContractSaysWhichRoutesRequireASession() throws Exception {
+        var contract = contractTree();
+
+        assertThat(contract.get("security").toString()).contains("session");
+        assertThat(contract.at("/paths/~1api~1v1~1me/get").has("security")).isFalse();
+        assertThat(contract.at("/paths/~1api~1v1~1auth~1login/post/security").isEmpty()).isTrue();
+        assertThat(contract.at("/paths/~1api~1v1~1auth~1login/post").has("security")).isTrue();
+        assertThat(contract.at("/paths/~1api~1v1~1business-categories/get").has("security")).isTrue();
+    }
+
+    @Test
+    void theContractPublishesTheLimitNames() throws Exception {
+        assertThat(contractTree().at("/components/schemas/LimitKey/enum").toString()).contains("DISCOUNT_PERCENT");
     }
 
     private String currentContract() throws Exception {

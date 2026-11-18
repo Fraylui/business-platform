@@ -68,14 +68,14 @@ class RateLimitFilter extends OncePerRequestFilter {
         ProblemResponse.write(response, 429, "RATE_LIMITED", "Hiciste demasiados intentos. Espera un momento.");
     }
 
-    /** The forwarded address is trusted only when the deployment says a proxy sets that header. */
+    /** Only the last address is written by the trusted proxy; earlier ones come from the caller. */
     private String clientAddress(HttpServletRequest request) {
         if (!clientIpHeader.isBlank()) {
             var forwarded = request.getHeader(clientIpHeader);
             if (forwarded != null) {
-                var first = forwarded.split(",")[0].strip();
-                if (SAFE_ADDRESS.matcher(first).matches()) {
-                    return first;
+                var last = forwarded.substring(forwarded.lastIndexOf(',') + 1).strip();
+                if (SAFE_ADDRESS.matcher(last).matches()) {
+                    return last;
                 }
             }
         }

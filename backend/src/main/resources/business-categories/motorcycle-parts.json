@@ -1,0 +1,20 @@
+{
+  "code": "motorcycle-parts",
+  "group": "Vehículos",
+  "name": "Repuestos de motos",
+  "keywords": [
+    "motos",
+    "lubricantes",
+    "llantas",
+    "cascos"
+  ],
+  "capabilities": [
+    "VEHICLE_COMPATIBILITY",
+    "WARRANTY",
+    "SERIAL_NUMBERS",
+    "WEIGHT_AND_MEASURE",
+    "VARIANTS",
+    "SERVICES",
+    "STAFF_COMMISSIONS"
+  ]
+}

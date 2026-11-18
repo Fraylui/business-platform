@@ -1,0 +1,15 @@
+{
+  "code": "furniture",
+  "group": "Hogar",
+  "name": "Muebles y colchones",
+  "keywords": [
+    "camas",
+    "mesas",
+    "sillas",
+    "decoración"
+  ],
+  "capabilities": [
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

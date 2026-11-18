@@ -1,0 +1,17 @@
+{
+  "code": "barbershop",
+  "group": "Servicios",
+  "name": "Barbería o peluquería",
+  "keywords": [
+    "cortes",
+    "barba",
+    "cabello",
+    "tintes"
+  ],
+  "capabilities": [
+    "SERVICES",
+    "STAFF_COMMISSIONS",
+    "COMBOS",
+    "EXPIRY_TRACKING"
+  ]
+}

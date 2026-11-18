@@ -33,7 +33,7 @@ public class TenancyService {
     private static final String TENANT_MIGRATIONS = "classpath:db/tenant";
     private static final Logger log = LoggerFactory.getLogger(TenancyService.class);
 
-    public record NewBusiness(String tradeName, String districtCode, List<String> activities) {}
+    public record NewBusiness(String tradeName, String districtCode, List<String> categoryCodes, String otherActivity) {}
 
     public record BusinessSummary(UUID id, String tradeName, String status) {}
 
@@ -70,17 +70,18 @@ public class TenancyService {
         var password = newPassword();
         var businessId = control.queryForObject(
                 """
-                INSERT INTO tenant (trade_name, district_code, database_name, database_role, encrypted_password)
-                VALUES (?, ?, ?, ?, ?) RETURNING id
+                INSERT INTO tenant (trade_name, district_code, other_activity, database_name, database_role, encrypted_password)
+                VALUES (?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 UUID.class,
                 business.tradeName().strip(),
                 business.districtCode(),
+                business.otherActivity(),
                 databaseName,
                 role,
                 cipher.encrypt(password, databaseName));
-        for (var activity : business.activities().stream().map(String::strip).distinct().toList()) {
-            control.update("INSERT INTO tenant_activity (tenant_id, activity) VALUES (?, ?)", businessId, activity);
+        for (var categoryCode : business.categoryCodes().stream().distinct().toList()) {
+            control.update("INSERT INTO tenant_category (tenant_id, category_code) VALUES (?, ?)", businessId, categoryCode);
         }
         addMember(businessId, ownerId);
         return businessId;

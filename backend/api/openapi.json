@@ -50,6 +50,7 @@
             "description" : "No Content"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -71,6 +72,7 @@
             "description" : "No Content"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -124,6 +126,7 @@
             "description" : "No Content"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -145,7 +148,30 @@
             "description" : "Accepted"
           }
         },
+        "security" : [ ],
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/business-categories" : {
+      "get" : {
+        "operationId" : "categories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "category-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/access" : {
@@ -203,6 +229,61 @@
           }
         },
         "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/capabilities" : {
+      "get" : {
+        "operationId" : "capabilities",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnabledCapabilities"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeCapabilities",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CapabilitiesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "category-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/roles" : {
@@ -550,6 +631,7 @@
             "description" : "Created"
           }
         },
+        "security" : [ ],
         "tags" : [ "onboarding-controller" ]
       }
     }
@@ -634,6 +716,41 @@
         },
         "required" : [ "id", "status", "tradeName" ]
       },
+      "CapabilitiesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS" ]
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "CategoryView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "group" : {
+            "type" : "string"
+          },
+          "keywords" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "group", "keywords", "name" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -688,6 +805,20 @@
         },
         "required" : [ "token" ]
       },
+      "EnabledCapabilities" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS" ]
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "enabled" ]
+      },
       "GrantRequest" : {
         "type" : "object",
         "properties" : {
@@ -701,6 +832,10 @@
           }
         },
         "required" : [ "permission", "scope" ]
+      },
+      "LimitKey" : {
+        "type" : "string",
+        "enum" : [ "DISCOUNT_PERCENT", "VOID_CENTS", "CREDIT_CENTS", "STOCK_ADJUST_UNITS" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -816,7 +951,7 @@
       "RegisterBusiness" : {
         "type" : "object",
         "properties" : {
-          "activities" : {
+          "categoryCodes" : {
             "type" : "array",
             "items" : {
               "type" : "string",
@@ -835,6 +970,11 @@
             "type" : "string",
             "format" : "email",
             "maxLength" : 254,
+            "minLength" : 0
+          },
+          "otherActivity" : {
+            "type" : "string",
+            "maxLength" : 80,
             "minLength" : 0
           },
           "ownerFirstNames" : {
@@ -868,7 +1008,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "activities", "districtCode", "ownerFirstNames", "ownerMaternalSurname", "ownerPaternalSurname", "password", "phone", "tradeName" ]
+        "required" : [ "categoryCodes", "districtCode", "ownerFirstNames", "ownerMaternalSurname", "ownerPaternalSurname", "password", "phone", "tradeName" ]
       },
       "RegisteredBusiness" : {
         "type" : "object",

@@ -1,0 +1,15 @@
+{
+  "code": "computer-store",
+  "group": "Tecnología",
+  "name": "Computadoras e impresoras",
+  "keywords": [
+    "laptops",
+    "tintas",
+    "soporte técnico"
+  ],
+  "capabilities": [
+    "SERIAL_NUMBERS",
+    "WARRANTY",
+    "SERVICES"
+  ]
+}

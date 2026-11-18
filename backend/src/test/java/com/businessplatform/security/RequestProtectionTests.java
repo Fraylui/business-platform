@@ -48,6 +48,15 @@ class RequestProtectionTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void addressesInventedByTheCallerDoNotDodgeTheLimit() throws Exception {
+        for (var attempt = 0; attempt < SENSITIVE_LIMIT; attempt++) {
+            login("203.0.113.%d, 198.51.100.60".formatted(attempt)).andExpect(status().isUnauthorized());
+        }
+
+        login("203.0.113.99, 198.51.100.60").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
     void theGeneralLimitProtectsEveryApiRoute() throws Exception {
         for (var attempt = 0; attempt < GENERAL_LIMIT; attempt++) {
             mvc.perform(get("/api/v1/me").header("X-Forwarded-For", "198.51.100.30")).andExpect(status().isUnauthorized());

@@ -1,0 +1,15 @@
+{
+  "code": "pet-store",
+  "group": "Estilo de vida",
+  "name": "Productos para mascotas",
+  "keywords": [
+    "perros",
+    "gatos",
+    "alimento balanceado"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "code": "home-appliances",
+  "group": "Hogar",
+  "name": "Electrodomésticos",
+  "keywords": [
+    "cocinas",
+    "televisores",
+    "refrigeradoras"
+  ],
+  "capabilities": [
+    "SERIAL_NUMBERS",
+    "WARRANTY"
+  ]
+}

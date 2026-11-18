@@ -53,7 +53,11 @@ try {
   await page.getByLabel("Distrito").selectOption("050104");
   await page.screenshot({ path: shots + "41-register-1.png" });
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByRole("button", { name: "Abarrotes" }).click();
+  await page.getByLabel("Busca tu rubro").fill("medicinas");
+  await page.getByRole("button", { name: "Botica o farmacia" }).waitFor();
+  check("category search understands everyday words", (await page.getByRole("button", { name: "Calzado" }).count()) === 0);
+  await page.getByLabel("Busca tu rubro").fill("");
+  await page.getByRole("button", { name: "Bodega o abarrotes" }).click();
   await page.getByRole("button", { name: "Repuestos de motos" }).click();
   await page.screenshot({ path: shots + "42-register-2.png" });
   await page.getByRole("button", { name: "Continuar" }).click();

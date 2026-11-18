@@ -1,0 +1,15 @@
+{
+  "code": "wholesale",
+  "group": "Comercio",
+  "name": "Distribuidora o mayorista",
+  "keywords": [
+    "por mayor",
+    "reparto",
+    "distribución"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

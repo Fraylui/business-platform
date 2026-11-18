@@ -1,0 +1,17 @@
+{
+  "code": "neighborhood-store",
+  "group": "Comercio",
+  "name": "Bodega o abarrotes",
+  "keywords": [
+    "tienda",
+    "abarrotes",
+    "bebidas",
+    "golosinas"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE",
+    "COMBOS"
+  ]
+}

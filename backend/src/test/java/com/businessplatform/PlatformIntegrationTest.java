@@ -29,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Runs against a real PostgreSQL 18 server, with one control database and one per business. */
@@ -109,8 +110,12 @@ public abstract class PlatformIntegrationTest {
                         .content(registration(phone, PASSWORD)))
                 .andExpect(status().isCreated())
                 .andReturn();
-        var businessId = JsonPath.<String>read(result.getResponse().getContentAsString(), "$.businessId");
-        return new Owner(sessionFrom(result.getResponse().getHeaders("Set-Cookie")), UUID.fromString(businessId), phone);
+        return ownerFrom(result, phone);
+    }
+
+    protected static Owner ownerFrom(MvcResult registration, String phone) throws Exception {
+        var businessId = JsonPath.<String>read(registration.getResponse().getContentAsString(), "$.businessId");
+        return new Owner(sessionFrom(registration.getResponse().getHeaders("Set-Cookie")), UUID.fromString(businessId), phone);
     }
 
     protected Cookie login(String phone, String password) throws Exception {
@@ -132,7 +137,7 @@ public abstract class PlatformIntegrationTest {
 
     protected static String registration(String phone, String password) {
         return """
-                {"tradeName":"Bodega de prueba","districtCode":"050101","activities":["Abarrotes","Ropa"],
+                {"tradeName":"Bodega de prueba","districtCode":"050101","categoryCodes":["neighborhood-store","clothing"],
                  "ownerFirstNames":"Ana María","ownerPaternalSurname":"Quispe","ownerMaternalSurname":"Rojas",
                  "phone":"%s","password":"%s"}
                 """.formatted(phone, password);

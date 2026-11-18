@@ -1,0 +1,18 @@
+{
+  "code": "auto-parts",
+  "group": "Vehículos",
+  "name": "Repuestos de autos",
+  "keywords": [
+    "autos",
+    "lubricantes",
+    "baterías",
+    "llantas"
+  ],
+  "capabilities": [
+    "VEHICLE_COMPATIBILITY",
+    "WARRANTY",
+    "SERIAL_NUMBERS",
+    "WEIGHT_AND_MEASURE",
+    "VARIANTS"
+  ]
+}

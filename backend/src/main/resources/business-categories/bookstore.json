@@ -1,0 +1,17 @@
+{
+  "code": "bookstore",
+  "group": "Comercio",
+  "name": "Librería o papelería",
+  "keywords": [
+    "útiles",
+    "cuadernos",
+    "fotocopias",
+    "escolar"
+  ],
+  "capabilities": [
+    "SALE_PRESENTATIONS",
+    "VARIANTS",
+    "COMBOS",
+    "SERVICES"
+  ]
+}

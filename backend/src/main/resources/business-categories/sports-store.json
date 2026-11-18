@@ -1,0 +1,14 @@
+{
+  "code": "sports-store",
+  "group": "Estilo de vida",
+  "name": "Artículos deportivos",
+  "keywords": [
+    "deporte",
+    "pelotas",
+    "camisetas"
+  ],
+  "capabilities": [
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

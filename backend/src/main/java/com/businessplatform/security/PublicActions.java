@@ -11,5 +11,8 @@ final class PublicActions {
         "/api/v1/onboarding/businesses"
     };
 
+    /** Information the registration form needs before the person has an account. */
+    static final String[] READS = {"/api/v1/business-categories"};
+
     private PublicActions() {}
 }

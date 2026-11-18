@@ -32,6 +32,7 @@ Reference copy of the project's source documents. There is no application code y
 | `0003-database-for-tests.md` | Real PostgreSQL in tests without Docker |
 | `0004-access-and-business-isolation.md` | Sessions, permissions and one database per business |
 | `0005-architecture-combination.md` | Approved combination of architectures and the rules that enforce it |
+| `0006-business-categories-as-data.md` | Business categories are data, and how to add one |
 
 ## `notes/`: working notes
 

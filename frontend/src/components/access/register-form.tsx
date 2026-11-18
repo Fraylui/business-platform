@@ -3,8 +3,9 @@
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { api, ApiError, errorMessage } from "@/lib/api";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { filterCategories, groupCategories } from "@/domain/categories";
+import { api, ApiError, errorMessage, type BusinessCategory } from "@/lib/api";
 import { AuthShell } from "./auth-shell";
 import { Field, FormError, PasswordField, PhoneField, SubmitButton } from "./fields";
 
@@ -27,21 +28,6 @@ const DISTRICTS = [
   { code: "050114", name: "Vinchos" },
 ];
 
-const ACTIVITIES = [
-  "Abarrotes",
-  "Bebidas",
-  "Medicinas",
-  "Ropa y calzado",
-  "Repuestos de motos",
-  "Celulares",
-  "Ferretería",
-  "Librería",
-  "Comida",
-  "Belleza y barbería",
-  "Servicios",
-  "Otros productos",
-];
-
 const STEPS = ["Tu negocio", "Qué vendes", "Tus datos"];
 
 export function RegisterForm() {
@@ -49,7 +35,12 @@ export function RegisterForm() {
   const [step, setStep] = useState(0);
   const [tradeName, setTradeName] = useState("");
   const [districtCode, setDistrictCode] = useState("");
-  const [activities, setActivities] = useState<string[]>([]);
+  const [categories, setCategories] = useState<BusinessCategory[] | null>(null);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoriesAttempt, setCategoriesAttempt] = useState(0);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [categoryCodes, setCategoryCodes] = useState<string[]>([]);
+  const [otherActivity, setOtherActivity] = useState("");
   const [firstNames, setFirstNames] = useState("");
   const [paternalSurname, setPaternalSurname] = useState("");
   const [maternalSurname, setMaternalSurname] = useState("");
@@ -60,13 +51,33 @@ export function RegisterForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    api
+      .businessCategories()
+      .then((list) => {
+        if (active) setCategories(list);
+      })
+      .catch(() => {
+        if (active) setCategoriesFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categoriesAttempt]);
+
+  const visibleGroups = useMemo(
+    () => groupCategories(filterCategories(categories ?? [], categorySearch)),
+    [categories, categorySearch],
+  );
+
   const validate = (): Record<string, string> => {
     const found: Record<string, string> = {};
     if (step === 0) {
       if (!tradeName.trim()) found.tradeName = "Escribe el nombre de tu negocio.";
       if (!districtCode) found.districtCode = "Elige tu distrito.";
     }
-    if (step === 1 && activities.length === 0) found.activities = "Marca al menos una opción.";
+    if (step === 1 && categoryCodes.length === 0 && !otherActivity.trim()) found.categories = "Marca una opción o escribe a qué te dedicas.";
     if (step === 2) {
       if (!firstNames.trim()) found.firstNames = "Escribe tus nombres.";
       if (!paternalSurname.trim()) found.paternalSurname = "Escribe tu apellido paterno.";
@@ -94,7 +105,8 @@ export function RegisterForm() {
       await api.registerBusiness({
         tradeName: tradeName.trim(),
         districtCode,
-        activities,
+        categoryCodes,
+        otherActivity: otherActivity.trim() || undefined,
         ownerFirstNames: firstNames.trim(),
         ownerPaternalSurname: paternalSurname.trim(),
         ownerMaternalSurname: maternalSurname.trim(),
@@ -111,8 +123,8 @@ export function RegisterForm() {
     }
   };
 
-  const toggleActivity = (activity: string) =>
-    setActivities((current) => (current.includes(activity) ? current.filter((item) => item !== activity) : [...current, activity]));
+  const toggleCategory = (code: string) =>
+    setCategoryCodes((current) => (current.includes(code) ? current.filter((item) => item !== code) : [...current, code]));
 
   return (
     <AuthShell
@@ -163,28 +175,69 @@ export function RegisterForm() {
         )}
 
         {step === 1 && (
-          <fieldset>
-            <legend className="text-sm font-semibold">Marca todo lo que vendes</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {ACTIVITIES.map((activity) => {
-                const selected = activities.includes(activity);
-                return (
-                  <button
-                    key={activity}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleActivity(activity)}
-                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 font-semibold transition-colors ${
-                      selected ? "border-paper-ink bg-paper-ink text-paper" : "border-paper-rule hover:border-paper-ink"
-                    }`}
-                  >
-                    {selected && <Check className="size-4" aria-hidden />}
-                    {activity}
-                  </button>
-                );
-              })}
-            </div>
-            {errors.activities && <p className="mt-2 text-sm font-semibold text-danger">{errors.activities}</p>}
+          <fieldset className="space-y-4">
+            <legend className="text-sm font-semibold">Marca todo lo que hace tu negocio</legend>
+            <Field
+              label="Busca tu rubro"
+              type="search"
+              value={categorySearch}
+              onChange={(event) => setCategorySearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+              placeholder="Ejemplo: medicinas, zapatos, cortes"
+              maxLength={60}
+            />
+            {!categories && !categoriesFailed && <p role="status" className="text-sm text-paper-ink-soft">Cargando rubros…</p>}
+            {categoriesFailed && (
+              <p role="alert" className="text-sm text-paper-ink">
+                No pudimos cargar la lista.{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoriesFailed(false);
+                    setCategoriesAttempt((attempt) => attempt + 1);
+                  }}
+                  className="inline-block py-2 font-bold underline underline-offset-4"
+                >
+                  Intentar otra vez
+                </button>
+              </p>
+            )}
+            {categories && visibleGroups.length === 0 && (
+              <p role="status" className="text-sm text-paper-ink-soft">No encontramos ese rubro. Escríbelo aquí abajo.</p>
+            )}
+            {visibleGroups.map(({ group, categories: members }) => (
+              <div key={group}>
+                <p className="text-xs font-bold tracking-wide text-paper-ink-soft uppercase">{group}</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {members.map((category) => {
+                    const selected = categoryCodes.includes(category.code);
+                    return (
+                      <button
+                        key={category.code}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleCategory(category.code)}
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-left font-semibold transition-colors ${
+                          selected ? "border-paper-ink bg-paper-ink text-paper" : "border-paper-rule hover:border-paper-ink"
+                        }`}
+                      >
+                        {selected && <Check className="size-4 shrink-0" aria-hidden />}
+                        {category.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <Field
+              label="¿No aparece? Escribe a qué te dedicas"
+              value={otherActivity}
+              onChange={(event) => setOtherActivity(event.target.value)}
+              maxLength={80}
+            />
+            {errors.categories && <p className="text-sm font-semibold text-danger">{errors.categories}</p>}
           </fieldset>
         )}
 

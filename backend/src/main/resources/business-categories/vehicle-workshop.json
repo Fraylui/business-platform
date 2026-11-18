@@ -1,0 +1,17 @@
+{
+  "code": "vehicle-workshop",
+  "group": "Vehículos",
+  "name": "Taller mecánico",
+  "keywords": [
+    "mecánica",
+    "mantenimiento",
+    "motos",
+    "autos"
+  ],
+  "capabilities": [
+    "SERVICES",
+    "STAFF_COMMISSIONS",
+    "VEHICLE_COMPATIBILITY",
+    "WARRANTY"
+  ]
+}

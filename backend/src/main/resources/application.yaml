@@ -24,6 +24,7 @@ springdoc:
     enabled: false
   writer-with-order-by-keys: true
   override-with-generic-response: false
+  remove-broken-reference-definitions: false
 
 platform:
   public-url: ${PUBLIC_APP_URL:http://localhost:4173}

@@ -1,0 +1,14 @@
+{
+  "code": "laundry",
+  "group": "Servicios",
+  "name": "Lavandería",
+  "keywords": [
+    "lavado",
+    "planchado",
+    "ropa por kilo"
+  ],
+  "capabilities": [
+    "SERVICES",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

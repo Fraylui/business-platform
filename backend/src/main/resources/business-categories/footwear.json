@@ -1,0 +1,13 @@
+{
+  "code": "footwear",
+  "group": "Moda",
+  "name": "Calzado",
+  "keywords": [
+    "zapatos",
+    "zapatillas",
+    "sandalias"
+  ],
+  "capabilities": [
+    "VARIANTS"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "code": "hardware-store",
+  "group": "Comercio",
+  "name": "Ferretería",
+  "keywords": [
+    "clavos",
+    "herramientas",
+    "pintura",
+    "tornillos"
+  ],
+  "capabilities": [
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE",
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

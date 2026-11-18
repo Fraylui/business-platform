@@ -1,0 +1,14 @@
+{
+  "code": "jewelry",
+  "group": "Moda",
+  "name": "Joyas y bisutería",
+  "keywords": [
+    "accesorios",
+    "relojes",
+    "aretes"
+  ],
+  "capabilities": [
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

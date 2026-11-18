@@ -1,0 +1,16 @@
+{
+  "code": "minimarket",
+  "group": "Comercio",
+  "name": "Minimarket",
+  "keywords": [
+    "autoservicio",
+    "supermercado",
+    "abarrotes"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE",
+    "COMBOS"
+  ]
+}

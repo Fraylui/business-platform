@@ -1,0 +1,14 @@
+{
+  "code": "toy-store",
+  "group": "Estilo de vida",
+  "name": "Juguetería",
+  "keywords": [
+    "juguetes",
+    "niños",
+    "regalos"
+  ],
+  "capabilities": [
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

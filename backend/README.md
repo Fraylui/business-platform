@@ -21,6 +21,10 @@ Run them inside this folder.
 .\maven.cmd test -Dtest=ApiContractTests -DupdateContract=true
 ```
 
+## Adding a business category
+
+Add one file to `src/main/resources/business-categories/`. No code changes are needed unless the category requires a new ability. See `docs/decisions/0006-business-categories-as-data.md`.
+
 ## Architecture
 
 Modular monolith. Business modules follow the hexagonal architecture, and a test fails the build when a layer breaks these rules.
@@ -39,6 +43,7 @@ Modular monolith. Business modules follow the hexagonal architecture, and a test
 | `identity` | People, sessions, passwords and account recovery |
 | `tenancy` | One private database per business |
 | `team` | Branches, roles, permissions and staff |
+| `category` | Business categories and the abilities each business uses |
 | `onboarding` | Business registration |
 | `audit` | History that cannot be altered |
 | `idempotency` | Operations that never run twice |

@@ -1,0 +1,17 @@
+{
+  "code": "beauty-salon",
+  "group": "Servicios",
+  "name": "Salón de belleza o spa",
+  "keywords": [
+    "uñas",
+    "masajes",
+    "estética",
+    "maquillaje"
+  ],
+  "capabilities": [
+    "SERVICES",
+    "STAFF_COMMISSIONS",
+    "COMBOS",
+    "EXPIRY_TRACKING"
+  ]
+}

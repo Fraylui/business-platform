@@ -1,0 +1,15 @@
+{
+  "code": "cosmetics",
+  "group": "Estilo de vida",
+  "name": "Cosméticos y perfumería",
+  "keywords": [
+    "maquillaje",
+    "perfumes",
+    "belleza"
+  ],
+  "capabilities": [
+    "EXPIRY_TRACKING",
+    "VARIANTS",
+    "COMBOS"
+  ]
+}

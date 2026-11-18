@@ -1,0 +1,15 @@
+{
+  "code": "building-materials",
+  "group": "Hogar",
+  "name": "Materiales de construcción",
+  "keywords": [
+    "cemento",
+    "fierro",
+    "ladrillos",
+    "arena"
+  ],
+  "capabilities": [
+    "SALE_PRESENTATIONS",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

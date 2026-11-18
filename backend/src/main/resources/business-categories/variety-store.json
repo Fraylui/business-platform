@@ -1,0 +1,15 @@
+{
+  "code": "variety-store",
+  "group": "Comercio",
+  "name": "Bazar o tienda variada",
+  "keywords": [
+    "novedades",
+    "regalos",
+    "variedades"
+  ],
+  "capabilities": [
+    "SALE_PRESENTATIONS",
+    "VARIANTS",
+    "WARRANTY"
+  ]
+}

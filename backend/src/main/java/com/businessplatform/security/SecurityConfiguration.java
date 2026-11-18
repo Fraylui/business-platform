@@ -32,6 +32,8 @@ class SecurityConfiguration {
                             .permitAll()
                             .requestMatchers(HttpMethod.POST, PublicActions.PATHS)
                             .permitAll()
+                            .requestMatchers(HttpMethod.GET, PublicActions.READS)
+                            .permitAll()
                             .requestMatchers("/api/v1/**")
                             .authenticated()
                             .anyRequest()
