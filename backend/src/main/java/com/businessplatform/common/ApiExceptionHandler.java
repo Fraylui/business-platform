@@ -1,5 +1,6 @@
 package com.businessplatform.common;
 
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -13,6 +14,7 @@ class ApiExceptionHandler {
     ProblemDetail handle(DomainException exception) {
         var problem = ProblemDetail.forStatusAndDetail(statusOf(exception.kind()), exception.getMessage());
         problem.setProperty("code", exception.code());
+        problem.setProperty("requestId", MDC.get("requestId"));
         return problem;
     }
 

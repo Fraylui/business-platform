@@ -21,6 +21,10 @@ spring:
 
 platform:
   public-url: ${PUBLIC_APP_URL:http://localhost:4173}
+  rate-limit:
+    sensitive-per-minute: ${RATE_LIMIT_SENSITIVE_PER_MINUTE:20}
+    general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:600}
+    client-ip-header: ${CLIENT_IP_HEADER:}
   mail:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${MAIL_FROM:}

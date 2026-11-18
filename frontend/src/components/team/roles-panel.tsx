@@ -1,10 +1,10 @@
 "use client";
 
 import { Lock, Plus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Field, FormError, SubmitButton } from "@/components/access/fields";
 import { Sheet } from "@/components/sheet";
-import { api, errorMessage, type AccessScope, type LimitKey, type Role, type RoleInput } from "@/lib/api";
+import { api, errorMessage, newIdempotencyKey, type AccessScope, type LimitKey, type Role, type RoleInput } from "@/lib/api";
 import { limitFields, permissionGroups, scopeLabels, toDisplayLimit, toStoredLimit } from "./labels";
 
 interface RolesPanelProps {
@@ -85,6 +85,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const idempotencyKey = useRef(newIdempotencyKey());
 
   const toggle = (permission: string, enabled: boolean) =>
     setGrants((current) => {
@@ -128,7 +129,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
       permissions: Object.entries(grants).map(([permission, scope]) => ({ permission, scope })),
       limits: storedLimits,
     };
-    void run(() => (role ? api.updateRole(businessId, role.id, input) : api.createRole(businessId, input)));
+    void run(() => (role ? api.updateRole(businessId, role.id, input) : api.createRole(businessId, input, idempotencyKey.current)));
   };
 
   return (

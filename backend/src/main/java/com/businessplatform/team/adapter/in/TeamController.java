@@ -1,5 +1,6 @@
 package com.businessplatform.team.adapter.in;
 
+import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.identity.IdentityService;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,18 +50,21 @@ class TeamController {
     private final IdentityService identity;
     private final TenancyService tenancy;
     private final AccountRecoveryService recovery;
+    private final IdempotencyGuard idempotency;
 
     TeamController(
             BusinessAccess access,
             TeamUseCases team,
             IdentityService identity,
             TenancyService tenancy,
-            AccountRecoveryService recovery) {
+            AccountRecoveryService recovery,
+            IdempotencyGuard idempotency) {
         this.access = access;
         this.team = team;
         this.identity = identity;
         this.tenancy = tenancy;
         this.recovery = recovery;
+        this.idempotency = idempotency;
     }
 
     record Me(
@@ -131,8 +136,19 @@ class TeamController {
     @PostMapping("/businesses/{businessId}/roles")
     @ResponseStatus(HttpStatus.CREATED)
     CreatedRole createRole(
-            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody RoleRequest request) {
-        return new CreatedRole(team.createRole(access.require(person, businessId, Permission.STAFF_MANAGE), request.toDefinition()));
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody RoleRequest request) {
+        var context = access.require(person, businessId, Permission.STAFF_MANAGE);
+        return idempotency.run(
+                businessId,
+                person.personId(),
+                idempotencyKey,
+                "team.create-role",
+                request,
+                CreatedRole.class,
+                () -> new CreatedRole(team.createRole(context, request.toDefinition())));
     }
 
     @PutMapping("/businesses/{businessId}/roles/{roleId}")

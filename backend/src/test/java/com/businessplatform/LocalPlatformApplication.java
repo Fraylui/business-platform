@@ -29,6 +29,8 @@ public final class LocalPlatformApplication {
         System.setProperty("TENANT_DATABASE_ADMIN_USERNAME", "postgres");
         System.setProperty("TENANT_DATABASE_ADMIN_PASSWORD", "");
         System.setProperty("TENANT_CREDENTIAL_KEY", Base64.getEncoder().encodeToString(key));
+        System.setProperty("CLIENT_IP_HEADER", "X-Forwarded-For");
+        System.setProperty("RATE_LIMIT_SENSITIVE_PER_MINUTE", "1000");
 
         var application = new SpringApplication(PlatformApplication.class);
         application.addInitializers(context -> ((GenericApplicationContext) context).registerBean(

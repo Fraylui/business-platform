@@ -33,7 +33,8 @@ Modular monolith. Business modules follow the hexagonal architecture, and a test
 | `team` | Branches, roles, permissions and staff |
 | `onboarding` | Business registration |
 | `audit` | History that cannot be altered |
-| `security` | Access rules for every route |
+| `idempotency` | Operations that never run twice |
+| `security` | Access rules, request limits and request tracing |
 | `common` | Shared errors |
 
 Database changes live in `src/main/resources/db`: `control` for the central database and `tenant` for each business.

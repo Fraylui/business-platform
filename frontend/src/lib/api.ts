@@ -114,8 +114,14 @@ async function csrfToken(): Promise<string | null> {
   return csrfCookie();
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = {};
+/** Identifies one user action, so a retry after a lost connection never repeats it. */
+export function newIdempotencyKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function request<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
+  const headers: Record<string, string> = { ...extraHeaders };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (UNSAFE_METHODS.has(method)) {
     const token = await csrfToken();
@@ -168,7 +174,8 @@ export const api = {
   access: (businessId: string) => request<MyAccess>("GET", `${business(businessId)}/access`),
   branches: (businessId: string) => request<Branch[]>("GET", `${business(businessId)}/branches`),
   roles: (businessId: string) => request<Role[]>("GET", `${business(businessId)}/roles`),
-  createRole: (businessId: string, input: RoleInput) => request<{ id: string }>("POST", `${business(businessId)}/roles`, input),
+  createRole: (businessId: string, input: RoleInput, idempotencyKey: string) =>
+    request<{ id: string }>("POST", `${business(businessId)}/roles`, input, { "Idempotency-Key": idempotencyKey }),
   updateRole: (businessId: string, roleId: string, input: RoleInput) =>
     request<void>("PUT", `${business(businessId)}/roles/${roleId}`, input),
   deleteRole: (businessId: string, roleId: string) => request<void>("DELETE", `${business(businessId)}/roles/${roleId}`),
