@@ -8,6 +8,7 @@ mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
 const problems = [];
+let conflictExpected = false;
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? " -> " + extra : ""}`);
 const suffix = String(Date.now()).slice(-7);
 const ownerPhone = `91${suffix}`;
@@ -19,7 +20,9 @@ async function open(width, height, options = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 700, deviceScaleFactor: width < 700 ? 2 : 1, ...options });
   const page = await context.newPage();
   page.on("console", (m) => {
-    if (m.type() === "error" && !/status of 40[13]/.test(m.text())) problems.push(m.text());
+    if (m.type() !== "error" || /status of 40[13]/.test(m.text())) return;
+    if (conflictExpected && /status of 409/.test(m.text())) return;
+    problems.push(m.text());
   });
   page.on("pageerror", (e) => problems.push(`PAGEERROR ${e.message}`));
   return { context, page };
@@ -169,8 +172,10 @@ try {
   await page.getByRole("button", { name: /Rosa Elena Quispe/ }).click();
   await wait(page);
   await dlg(page).getByRole("button", { name: "Retirar del equipo" }).click();
+  conflictExpected = true;
   await dlg(page).getByRole("button", { name: "Sí, retirar" }).click();
   await page.getByText("El negocio debe tener al menos un dueño.").waitFor();
+  conflictExpected = false;
   check("last owner is protected in the screen", true);
   await page.screenshot({ path: shots + "52-last-owner.png" });
   await context.close();

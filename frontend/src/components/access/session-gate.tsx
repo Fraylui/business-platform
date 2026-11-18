@@ -1,10 +1,11 @@
 "use client";
 
-import { CircleUser, LoaderCircle, LogOut, ShoppingBasket, Users } from "lucide-react";
+import { ChevronDown, CircleUser, LoaderCircle, LogOut, ShoppingBasket, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
+import { ActiveBusinessProvider, useActiveBusiness } from "@/state/active-business";
 
 /** Shows its content only to a signed-in person who already replaced a temporary password. */
 export function SessionGate({ children }: { children: (me: Me) => ReactNode }) {
@@ -60,11 +61,36 @@ export function SessionGate({ children }: { children: (me: Me) => ReactNode }) {
       </main>
     );
   }
-  return children(me);
+  return <ActiveBusinessProvider businesses={me.businesses}>{children(me)}</ActiveBusinessProvider>;
+}
+
+/** Only people who work in several businesses have something to choose. */
+function BusinessName() {
+  const { business, businesses, select } = useActiveBusiness();
+  if (businesses.length < 2) {
+    return <p className="min-w-0 truncate text-sm font-semibold">{business?.tradeName ?? "Mi negocio"}</p>;
+  }
+  return (
+    <div className="relative max-w-72 min-w-0 flex-1">
+      <select
+        aria-label="Negocio activo"
+        value={business?.id}
+        onChange={(event) => select(event.target.value)}
+        className="h-11 w-full cursor-pointer appearance-none truncate bg-ink pr-7 text-sm font-semibold text-counter outline-offset-2 focus-visible:outline-2 focus-visible:outline-counter"
+      >
+        {businesses.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.tradeName}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-1 size-4 -translate-y-1/2" aria-hidden />
+    </div>
+  );
 }
 
 /** Thin strip that keeps the signed-in business and its main routes at hand. */
-export function AccessBar({ me }: { me: Me }) {
+export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
   const onSales = pathname === "/";
@@ -78,7 +104,7 @@ export function AccessBar({ me }: { me: Me }) {
 
   return (
     <nav aria-label="Cuenta" className="flex items-center justify-between gap-2 bg-ink px-4 text-counter sm:px-6">
-      <p className="min-w-0 truncate text-sm font-semibold">{me.businesses[0]?.tradeName ?? "Mi negocio"}</p>
+      <BusinessName />
       <div className="flex shrink-0 items-center">
         {!onSales && (
           <Link href="/" className={itemClass}>

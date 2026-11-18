@@ -219,7 +219,7 @@ export function RegisterForm() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleCategory(category.code)}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-left font-semibold transition-colors ${
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-left text-[0.9375rem] leading-tight font-semibold transition-colors ${
                           selected ? "border-paper-ink bg-paper-ink text-paper" : "border-paper-rule hover:border-paper-ink"
                         }`}
                       >

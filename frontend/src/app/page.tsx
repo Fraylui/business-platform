@@ -8,7 +8,7 @@ export default function Page() {
     <SessionGate>
       {(me) => (
         <>
-          <AccessBar me={me} />
+          <AccessBar />
           <CounterApp />
         </>
       )}
