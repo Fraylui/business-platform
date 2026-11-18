@@ -1,11 +1,11 @@
 package com.businessplatform.onboarding;
 
-import com.businessplatform.common.ApiException;
+import com.businessplatform.common.DomainException;
 import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.SessionCookie;
 import com.businessplatform.identity.SessionService;
-import com.businessplatform.team.TeamService;
+import com.businessplatform.team.BusinessPreparation;
 import com.businessplatform.tenancy.TenancyService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -37,7 +37,7 @@ class OnboardingController {
     private final IdentityService identity;
     private final SessionService sessions;
     private final TenancyService tenancy;
-    private final TeamService team;
+    private final BusinessPreparation preparation;
 
     private final AccountRecoveryService recovery;
     private final int maximumRegistrationsPerHour;
@@ -46,13 +46,13 @@ class OnboardingController {
             IdentityService identity,
             SessionService sessions,
             TenancyService tenancy,
-            TeamService team,
+            BusinessPreparation preparation,
             AccountRecoveryService recovery,
             @Value("${platform.onboarding.maximum-registrations-per-hour:30}") int maximumRegistrationsPerHour) {
         this.identity = identity;
         this.sessions = sessions;
         this.tenancy = tenancy;
-        this.team = team;
+        this.preparation = preparation;
         this.recovery = recovery;
         this.maximumRegistrationsPerHour = maximumRegistrationsPerHour;
     }
@@ -75,8 +75,8 @@ class OnboardingController {
     RegisteredBusiness register(@Valid @RequestBody RegisterBusiness request, HttpServletResponse response) {
         // Each registration creates a database, so this public route needs a ceiling.
         if (tenancy.registrationsInTheLastHour() >= maximumRegistrationsPerHour) {
-            throw new ApiException(
-                    HttpStatus.TOO_MANY_REQUESTS, "REGISTRATION_BUSY", "Estamos recibiendo muchos registros. Inténtalo de nuevo en unos minutos.");
+            throw new DomainException(
+                    DomainException.Kind.TOO_MANY_REQUESTS, "REGISTRATION_BUSY", "Estamos recibiendo muchos registros. Inténtalo de nuevo en unos minutos.");
         }
         var ownerId = identity.register(
                 new IdentityService.NewPerson(
@@ -87,13 +87,13 @@ class OnboardingController {
             businessId = tenancy.reserve(
                     new TenancyService.NewBusiness(request.tradeName(), request.districtCode(), request.activities()), ownerId);
             tenancy.provision(businessId);
-            team.prepareBusiness(tenancy.open(businessId), identity.profile(ownerId));
+            preparation.prepareBusiness(businessId, identity.profile(ownerId));
             tenancy.activate(businessId);
         } catch (RuntimeException exception) {
             log.error("Business registration failed for tenant {}", businessId, exception);
             undo(businessId, ownerId);
-            throw new ApiException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "BUSINESS_SETUP_FAILED", "No pudimos crear tu negocio. Inténtalo de nuevo en unos minutos.");
+            throw new DomainException(
+                    DomainException.Kind.UNAVAILABLE, "BUSINESS_SETUP_FAILED", "No pudimos crear tu negocio. Inténtalo de nuevo en unos minutos.");
         }
         if (request.email() != null && !request.email().isBlank()) {
             recovery.startEmailVerification(ownerId, request.email());

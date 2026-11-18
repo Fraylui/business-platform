@@ -1,6 +1,6 @@
 package com.businessplatform.tenancy;
 
-import com.businessplatform.common.ApiException;
+import com.businessplatform.common.DomainException;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
@@ -246,7 +246,7 @@ public class TenancyService {
                         businessId)
                 .stream()
                 .findFirst()
-                .orElseThrow(ApiException::notFound);
+                .orElseThrow(DomainException::notFound);
     }
 
     private Connection adminConnection() throws SQLException {

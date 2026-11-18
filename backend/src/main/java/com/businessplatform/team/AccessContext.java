@@ -1,6 +1,5 @@
 package com.businessplatform.team;
 
-import com.businessplatform.tenancy.BusinessDatabase;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -8,7 +7,7 @@ import java.util.UUID;
 /** What one person may do inside one business, loaded fresh for each request. */
 public record AccessContext(
         UUID personId,
-        BusinessDatabase database,
+        UUID businessId,
         boolean owner,
         Map<Permission, AccessScope> permissions,
         Map<LimitKey, Long> limits,

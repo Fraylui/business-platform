@@ -1,4 +1,4 @@
-package com.businessplatform.team;
+package com.businessplatform.team.domain;
 
 import static com.businessplatform.team.AccessScope.ALL;
 import static com.businessplatform.team.AccessScope.BRANCH;
@@ -23,6 +23,9 @@ import static com.businessplatform.team.Permission.SALES_VOID;
 import static com.businessplatform.team.Permission.STAFF_MANAGE;
 import static com.businessplatform.team.Permission.STOCK_ADJUST;
 
+import com.businessplatform.team.AccessScope;
+import com.businessplatform.team.LimitKey;
+import com.businessplatform.team.Permission;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -30,7 +33,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Starting roles of every business. Each business can adjust them, except the owner. */
-enum RoleTemplate {
+public enum RoleTemplate {
     OWNER("Dueño", allPermissions(), Map.of()),
     ADMINISTRATOR(
             "Administrador",
@@ -76,15 +79,15 @@ enum RoleTemplate {
         this.limits = limits;
     }
 
-    String displayName() {
+    public String displayName() {
         return displayName;
     }
 
-    Map<Permission, AccessScope> permissions() {
+    public Map<Permission, AccessScope> permissions() {
         return permissions;
     }
 
-    Map<LimitKey, Long> limits() {
+    public Map<LimitKey, Long> limits() {
         return limits;
     }
 

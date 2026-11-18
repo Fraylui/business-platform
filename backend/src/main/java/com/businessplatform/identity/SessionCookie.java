@@ -18,7 +18,7 @@ public final class SessionCookie {
         return build(token, Duration.ofDays(30)).toString();
     }
 
-    static String clear() {
+    public static String clear() {
         return build("", Duration.ZERO).toString();
     }
 

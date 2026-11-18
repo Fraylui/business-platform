@@ -1,9 +1,21 @@
-package com.businessplatform.team;
+package com.businessplatform.team.adapter.in;
 
 import com.businessplatform.identity.AccountRecoveryService;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.PersonProfile;
+import com.businessplatform.team.AccessScope;
+import com.businessplatform.team.BusinessAccess;
+import com.businessplatform.team.LimitKey;
+import com.businessplatform.team.Permission;
+import com.businessplatform.team.application.TeamUseCases;
+import com.businessplatform.team.domain.TeamModels.AddedStaff;
+import com.businessplatform.team.domain.TeamModels.BranchView;
+import com.businessplatform.team.domain.TeamModels.NewStaff;
+import com.businessplatform.team.domain.TeamModels.PermissionGrant;
+import com.businessplatform.team.domain.TeamModels.RoleDefinition;
+import com.businessplatform.team.domain.TeamModels.RoleView;
+import com.businessplatform.team.domain.TeamModels.StaffView;
 import com.businessplatform.tenancy.TenancyService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -32,14 +44,14 @@ import org.springframework.web.bind.annotation.RestController;
 class TeamController {
 
     private final BusinessAccess access;
-    private final TeamService team;
+    private final TeamUseCases team;
     private final IdentityService identity;
     private final TenancyService tenancy;
     private final AccountRecoveryService recovery;
 
     TeamController(
             BusinessAccess access,
-            TeamService team,
+            TeamUseCases team,
             IdentityService identity,
             TenancyService tenancy,
             AccountRecoveryService recovery) {
@@ -56,8 +68,6 @@ class TeamController {
             boolean mustChangePassword,
             List<TenancyService.BusinessSummary> businesses) {}
 
-    record TemporaryPassword(String temporaryPassword) {}
-
     record MyAccess(
             UUID businessId,
             boolean owner,
@@ -66,6 +76,8 @@ class TeamController {
             Set<UUID> branchIds,
             boolean allBranches) {}
 
+    record TemporaryPassword(String temporaryPassword) {}
+
     record GrantRequest(@NotNull Permission permission, @NotNull AccessScope scope) {}
 
     record RoleRequest(
@@ -73,11 +85,9 @@ class TeamController {
             @NotNull List<@Valid GrantRequest> permissions,
             @NotNull Map<LimitKey, @NotNull @PositiveOrZero Long> limits) {
 
-        TeamService.RoleDefinition toDefinition() {
-            var grants = permissions.stream()
-                    .map(grant -> new TeamService.PermissionGrant(grant.permission(), grant.scope()))
-                    .toList();
-            return new TeamService.RoleDefinition(name, grants, limits);
+        RoleDefinition toDefinition() {
+            var grants = permissions.stream().map(grant -> new PermissionGrant(grant.permission(), grant.scope())).toList();
+            return new RoleDefinition(name, grants, limits);
         }
     }
 
@@ -109,12 +119,12 @@ class TeamController {
     }
 
     @GetMapping("/businesses/{businessId}/branches")
-    List<TeamService.BranchView> branches(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+    List<BranchView> branches(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return team.branches(access.enter(person, businessId));
     }
 
     @GetMapping("/businesses/{businessId}/roles")
-    List<TeamService.RoleView> roles(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+    List<RoleView> roles(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return team.roles(access.require(person, businessId, Permission.STAFF_MANAGE));
     }
 
@@ -142,17 +152,17 @@ class TeamController {
     }
 
     @GetMapping("/businesses/{businessId}/staff")
-    List<TeamService.StaffView> staff(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+    List<StaffView> staff(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return team.staff(access.require(person, businessId, Permission.STAFF_MANAGE));
     }
 
     @PostMapping("/businesses/{businessId}/staff")
     @ResponseStatus(HttpStatus.CREATED)
-    TeamService.AddedStaff addStaff(
+    AddedStaff addStaff(
             @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody StaffRequest request) {
         return team.addStaff(
                 access.require(person, businessId, Permission.STAFF_MANAGE),
-                new TeamService.NewStaff(
+                new NewStaff(
                         request.firstNames(),
                         request.paternalSurname(),
                         request.maternalSurname(),

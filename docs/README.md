@@ -31,6 +31,7 @@ Reference copy of the project's source documents. There is no application code y
 | `0002-backend-foundation.md` | Server stack, default-deny access and protected audit trail |
 | `0003-database-for-tests.md` | Real PostgreSQL in tests without Docker |
 | `0004-access-and-business-isolation.md` | Sessions, permissions and one database per business |
+| `0005-architecture-combination.md` | Approved combination of architectures and the rules that enforce it |
 
 ## `notes/`: working notes
 

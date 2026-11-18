@@ -211,7 +211,7 @@ class AccountRecoveryTests extends PlatformIntegrationTest {
         return new Worker(JsonPath.read(added, "$.staff.personId"), phone, JsonPath.read(added, "$.temporaryPassword"));
     }
 
-    private static String tokenIn(com.businessplatform.identity.MailSender.Mail mail) {
+    private static String tokenIn(MailSender.Mail mail) {
         var matcher = TOKEN.matcher(mail.text());
         assertThat(matcher.find()).isTrue();
         return matcher.group(1);

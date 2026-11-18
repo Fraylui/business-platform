@@ -1,11 +1,11 @@
-package com.businessplatform.identity;
+package com.businessplatform.identity.application;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties("platform.identity")
-record IdentityProperties(
+public record IdentityProperties(
         @DefaultValue("12") int minimumPasswordLength,
         @DefaultValue("12h") Duration sessionIdleTimeout,
         @DefaultValue("72h") Duration sessionAbsoluteTimeout,

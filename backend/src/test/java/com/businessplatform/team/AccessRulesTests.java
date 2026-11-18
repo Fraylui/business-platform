@@ -2,6 +2,7 @@ package com.businessplatform.team;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.businessplatform.team.domain.RoleTemplate;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;

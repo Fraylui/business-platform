@@ -13,6 +13,17 @@ Run them inside this folder.
 | `docker compose up -d` | Start the local PostgreSQL (first copy `.env.example` to `.env`) |
 | `.\\maven.cmd spring-boot:run` | Start against the configured database |
 
+## Architecture
+
+Modular monolith. Business modules follow the hexagonal architecture, and a test fails the build when a layer breaks these rules.
+
+| Layer | Responsibility |
+|---|---|
+| `domain` | Business rules, free of frameworks and databases |
+| `application` | Use cases and the ports they need |
+| `adapter/in` | HTTP controllers |
+| `adapter/out` | Database and external services |
+
 ## Modules
 
 | Package | Responsibility |
