@@ -3,7 +3,7 @@ node_modules/
 
 # Generated
 .next/
-out/
+/frontend/out/
 target/
 frontend/e2e/screenshots/
 *.tsbuildinfo
