@@ -39,18 +39,18 @@ const TEXT_SIZES = ["normal", "large", "extra"] as const;
 type TextSize = (typeof TEXT_SIZES)[number];
 const TEXT_SIZE_KEY = "sales-counter:v1:text-size";
 
+function rememberedTextSize(): TextSize {
+  try {
+    const stored = window.localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
+    return stored && TEXT_SIZES.includes(stored) ? stored : "normal";
+  } catch {
+    return "normal";
+  }
+}
+
 export function CounterApp() {
   const [business, setBusiness] = useState<SampleBusiness | null>(null);
-  const [textSize, setTextSize] = useState<TextSize>("normal");
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
-      if (stored && TEXT_SIZES.includes(stored)) setTextSize(stored);
-    } catch {
-      // Default size is used when storage is blocked.
-    }
-  }, []);
+  const [textSize, setTextSize] = useState<TextSize>(rememberedTextSize);
 
   useEffect(() => {
     document.documentElement.dataset.textSize = textSize;
@@ -97,9 +97,10 @@ function Counter({ business, textSize, onCycleTextSize, onLeave }: CounterProps)
   const [notice, setNotice] = useState<string | null>(null);
   const [trialsVersion, setTrialsVersion] = useState(0);
 
-  const trial = useRef({ startedAt: Date.now(), taps: 0, finished: false });
+  const trial = useRef({ startedAt: 0, taps: 0, finished: false });
 
   useEffect(() => {
+    trial.current.startedAt = Date.now();
     const countTap = () => {
       trial.current.taps += 1;
     };

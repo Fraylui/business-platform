@@ -16,6 +16,11 @@ interface TeamData {
   branches: Branch[];
 }
 
+async function fetchTeam(businessId: string): Promise<TeamData> {
+  const [staff, roles, branches] = await Promise.all([api.staff(businessId), api.roles(businessId), api.branches(businessId)]);
+  return { staff, roles, branches };
+}
+
 export function TeamScreen({ me }: { me: Me }) {
   const { business } = useActiveBusiness();
   return (
@@ -33,21 +38,23 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const show = useCallback((team: TeamData) => {
+    setData(team);
+    setError(null);
+  }, []);
+
+  const fail = useCallback((failure: unknown) => {
+    if (failure instanceof ApiError && failure.status === 403) setDenied(true);
+    else setError(errorMessage(failure));
+  }, []);
+
   const load = useCallback(async () => {
-    if (!businessId) return;
-    try {
-      const [staff, roles, branches] = await Promise.all([api.staff(businessId), api.roles(businessId), api.branches(businessId)]);
-      setData({ staff, roles, branches });
-      setError(null);
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 403) setDenied(true);
-      else setError(errorMessage(failure));
-    }
-  }, [businessId]);
+    if (businessId) await fetchTeam(businessId).then(show, fail);
+  }, [businessId, show, fail]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (businessId) void fetchTeam(businessId).then(show, fail);
+  }, [businessId, show, fail]);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
