@@ -11,7 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.businessplatform.PlatformIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 class TeamManagementTests extends PlatformIntegrationTest {
@@ -39,6 +42,23 @@ class TeamManagementTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.owner").value(false))
                 .andExpect(jsonPath("$.permissions.SALES_SELL").value("BRANCH"))
                 .andExpect(jsonPath("$.limits.DISCOUNT_PERCENT").value(5));
+    }
+
+    @Test
+    void teamScreensKeepWorkingWhenRequestsArriveTogether() throws Exception {
+        var owner = registerBusiness();
+        var requests = new ArrayList<Callable<Integer>>();
+        for (var index = 0; index < 12; index++) {
+            var path = index % 2 == 0 ? "staff" : "roles";
+            requests.add(() -> mvc.perform(get("/api/v1/businesses/{id}/" + path, owner.businessId()).cookie(owner.session()))
+                    .andReturn().getResponse().getStatus());
+        }
+
+        try (var executor = Executors.newFixedThreadPool(6)) {
+            for (var result : executor.invokeAll(requests)) {
+                assertThat(result.get()).isEqualTo(200);
+            }
+        }
     }
 
     @Test

@@ -8,6 +8,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuditLog {
 
+    /** Records an event about a person's own account in the central database. */
+    public void recordAccountEvent(JdbcTemplate control, UUID personId, String action) {
+        recordByUser(control, personId, action, "person", personId.toString());
+    }
+
     public void recordByUser(JdbcTemplate database, UUID actorId, String action, String targetType, String targetId) {
         database.update(
                 "INSERT INTO audit_event (actor_type, actor_id, action, target_type, target_id) VALUES ('user', ?, ?, ?, ?)",

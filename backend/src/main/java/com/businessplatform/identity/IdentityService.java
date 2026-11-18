@@ -1,5 +1,6 @@
 package com.businessplatform.identity;
 
+import com.businessplatform.audit.AuditLog;
 import com.businessplatform.common.ApiException;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -26,12 +27,19 @@ public class IdentityService {
     private final PasswordRules passwords;
     private final SessionService sessions;
     private final IdentityProperties properties;
+    private final AuditLog audit;
 
-    IdentityService(JdbcTemplate database, PasswordRules passwords, SessionService sessions, IdentityProperties properties) {
+    IdentityService(
+            JdbcTemplate database,
+            PasswordRules passwords,
+            SessionService sessions,
+            IdentityProperties properties,
+            AuditLog audit) {
         this.database = database;
         this.passwords = passwords;
         this.sessions = sessions;
         this.properties = properties;
+        this.audit = audit;
     }
 
     public record NewPerson(String firstNames, String paternalSurname, String maternalSurname, String phone) {}
@@ -96,13 +104,16 @@ public class IdentityService {
         var person = candidate.get();
         var locked = person.lockedUntil() != null && person.lockedUntil().toInstant().isAfter(Instant.now());
         if (locked) {
+            audit.recordAccountEvent(database, person.id(), "auth.login_blocked");
             throw invalidCredentials();
         }
         if (!passwordMatches) {
             recordFailure(person.id(), person.failures());
+            audit.recordAccountEvent(database, person.id(), "auth.login_failed");
             throw invalidCredentials();
         }
         database.update("UPDATE person_credential SET failed_attempts = 0, locked_until = NULL WHERE person_id = ?", person.id());
+        audit.recordAccountEvent(database, person.id(), "auth.login_succeeded");
         return person.id();
     }
 
@@ -120,6 +131,7 @@ public class IdentityService {
                 passwords.hash(newPassword),
                 person.personId());
         sessions.revokeAllExcept(person.personId(), person.sessionId());
+        audit.recordAccountEvent(database, person.personId(), "auth.password_changed");
     }
 
     private Optional<PersonProfile> findByPhone(String phone) {

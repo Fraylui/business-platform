@@ -96,6 +96,23 @@ class AuthenticationTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void accessAttemptsStayInTheProtectedHistory() throws Exception {
+        var owner = registerBusiness();
+
+        attemptLogin(owner.phone(), "contraseña equivocada");
+        login(owner.phone(), PASSWORD);
+
+        var actions = control.queryForList(
+                """
+                SELECT a.action FROM audit_event a JOIN person p ON p.id = a.actor_id
+                WHERE p.phone = ? ORDER BY a.occurred_at
+                """,
+                String.class,
+                owner.phone());
+        assertThat(actions).containsExactly("auth.login_failed", "auth.login_succeeded");
+    }
+
+    @Test
     void anInvalidSessionTokenIsRejected() throws Exception {
         mvc.perform(get("/api/v1/me").cookie(new jakarta.servlet.http.Cookie(SESSION_COOKIE, "invented-token")))
                 .andExpect(status().isUnauthorized());

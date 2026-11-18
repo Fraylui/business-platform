@@ -37,6 +37,11 @@ server:
     include-message: never
     include-stacktrace: never
 
+logging:
+  structured:
+    format:
+      console: ecs
+
 management:
   endpoints:
     web:

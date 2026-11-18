@@ -14,5 +14,5 @@ record TenancyProperties(
         String adminUsername,
         String adminPassword,
         String credentialKey,
-        @DefaultValue("3") int connectionsPerBusiness,
-        @DefaultValue("50") int openBusinessPools) {}
+        @DefaultValue("2") int connectionsPerBusiness,
+        @DefaultValue("30") int openBusinessPools) {}

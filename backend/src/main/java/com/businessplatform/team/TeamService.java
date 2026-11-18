@@ -9,6 +9,7 @@ import com.businessplatform.tenancy.BusinessDatabase;
 import com.businessplatform.tenancy.TenancyService;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -93,6 +94,16 @@ public class TeamService {
 
     public List<RoleView> roles(AccessContext context) {
         var jdbc = context.database().jdbc();
+        var permissions = new HashMap<UUID, List<PermissionGrant>>();
+        jdbc.query("SELECT role_id, permission, scope FROM role_permission ORDER BY permission", row -> {
+            permissions.computeIfAbsent(row.getObject("role_id", UUID.class), id -> new ArrayList<>()).add(new PermissionGrant(
+                    Permission.valueOf(row.getString("permission")), AccessScope.valueOf(row.getString("scope"))));
+        });
+        var limits = new HashMap<UUID, Map<LimitKey, Long>>();
+        jdbc.query("SELECT role_id, limit_key, limit_value FROM role_limit", row -> {
+            limits.computeIfAbsent(row.getObject("role_id", UUID.class), id -> new EnumMap<>(LimitKey.class))
+                    .put(LimitKey.valueOf(row.getString("limit_key")), row.getLong("limit_value"));
+        });
         return jdbc.query(
                 "SELECT id, name, template_code, is_owner FROM role ORDER BY is_owner DESC, name",
                 (row, index) -> {
@@ -102,8 +113,8 @@ public class TeamService {
                             row.getString("name"),
                             row.getString("template_code"),
                             row.getBoolean("is_owner"),
-                            permissionsOf(jdbc, roleId),
-                            limitsOf(jdbc, roleId));
+                            permissions.getOrDefault(roleId, List.of()),
+                            limits.getOrDefault(roleId, Map.of()));
                 });
     }
 
@@ -158,6 +169,13 @@ public class TeamService {
 
     public List<StaffView> staff(AccessContext context) {
         var jdbc = context.database().jdbc();
+        var assignments = new HashMap<UUID, List<AssignmentView>>();
+        jdbc.query(
+                "SELECT a.person_id, a.role_id, r.name, a.branch_id FROM staff_assignment a JOIN role r ON r.id = a.role_id",
+                row -> {
+                    assignments.computeIfAbsent(row.getObject("person_id", UUID.class), id -> new ArrayList<>()).add(new AssignmentView(
+                            row.getObject("role_id", UUID.class), row.getString("name"), row.getObject("branch_id", UUID.class)));
+                });
         return jdbc.query(
                 "SELECT * FROM staff_member ORDER BY status, paternal_surname, first_names",
                 (row, index) -> {
@@ -169,7 +187,7 @@ public class TeamService {
                             row.getString("maternal_surname"),
                             row.getString("phone"),
                             row.getString("status"),
-                            assignmentsOf(jdbc, personId));
+                            assignments.getOrDefault(personId, List.of()));
                 });
     }
 
@@ -421,14 +439,6 @@ public class TeamService {
                 },
                 roleId);
         return limits;
-    }
-
-    private static List<AssignmentView> assignmentsOf(JdbcTemplate jdbc, UUID personId) {
-        return jdbc.query(
-                "SELECT a.role_id, r.name, a.branch_id FROM staff_assignment a JOIN role r ON r.id = a.role_id WHERE a.person_id = ?",
-                (row, index) -> new AssignmentView(
-                        row.getObject("role_id", UUID.class), row.getString("name"), row.getObject("branch_id", UUID.class)),
-                personId);
     }
 
     private static ApiException duplicateRoleName() {

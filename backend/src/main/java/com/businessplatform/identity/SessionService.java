@@ -49,14 +49,16 @@ public class SessionService {
                   AND s.idle_expires_at > now()
                   AND s.absolute_expires_at > now()
                 """,
-                (row, index) -> {
-                    var sessionId = row.getObject("id", UUID.class);
-                    touchIfStale(sessionId, row.getTimestamp("last_seen_at").toInstant(), row.getTimestamp("absolute_expires_at").toInstant());
-                    return new AuthenticatedPerson(
-                            row.getObject("person_id", UUID.class), sessionId, row.getBoolean("must_change_password"));
-                },
+                (row, index) -> new ActiveSession(
+                        new AuthenticatedPerson(
+                                row.getObject("person_id", UUID.class),
+                                row.getObject("id", UUID.class),
+                                row.getBoolean("must_change_password")),
+                        row.getTimestamp("last_seen_at").toInstant(),
+                        row.getTimestamp("absolute_expires_at").toInstant()),
                 (Object) SecureTokens.hash(token));
-        return rows.stream().findFirst();
+        rows.forEach(session -> touchIfStale(session.person().sessionId(), session.lastSeen(), session.absoluteExpiry()));
+        return rows.stream().map(ActiveSession::person).findFirst();
     }
 
     public void revoke(UUID sessionId) {
@@ -69,6 +71,8 @@ public class SessionService {
                 personId,
                 keptSessionId);
     }
+
+    private record ActiveSession(AuthenticatedPerson person, Instant lastSeen, Instant absoluteExpiry) {}
 
     private void touchIfStale(UUID sessionId, Instant lastSeen, Instant absolute) {
         var now = Instant.now();

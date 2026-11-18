@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.flywaydb.core.Flyway;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ public class TenancyService {
 
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^tenant_[0-9a-f]{32}(_app)?$");
     private static final int PASSWORD_BYTES = 32;
+    private static final String TENANT_MIGRATIONS = "classpath:db/tenant";
+    private static final Logger log = LoggerFactory.getLogger(TenancyService.class);
 
     public record NewBusiness(String tradeName, String districtCode, List<String> activities) {}
 
@@ -96,9 +100,31 @@ public class TenancyService {
         } catch (SQLException exception) {
             throw new IllegalStateException("Could not create the business database", exception);
         }
+        migrate(businessId, TENANT_MIGRATIONS);
+    }
+
+    /** Applies pending changes to every active business; one failure never blocks the others. */
+    public int migrateActiveBusinesses() {
+        var migrated = 0;
+        for (var businessId : control.queryForList("SELECT id FROM tenant WHERE status = 'active'", UUID.class)) {
+            try {
+                migrate(businessId, TENANT_MIGRATIONS);
+                migrated++;
+            } catch (RuntimeException exception) {
+                log.error("Could not update the database of business {}", businessId, exception);
+            }
+        }
+        return migrated;
+    }
+
+    void migrate(UUID businessId, String... locations) {
+        var details = details(businessId);
         Flyway.configure()
-                .dataSource(properties.serverUrl() + database, role, password)
-                .locations("classpath:db/tenant")
+                .dataSource(
+                        properties.serverUrl() + requireSafe(details.databaseName()),
+                        requireSafe(details.role()),
+                        cipher.decrypt(details.encryptedPassword(), details.databaseName()))
+                .locations(locations)
                 .load()
                 .migrate();
     }

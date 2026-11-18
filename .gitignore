@@ -5,6 +5,7 @@ node_modules/
 .next/
 out/
 target/
+frontend/e2e/screenshots/
 *.tsbuildinfo
 next-env.d.ts
 

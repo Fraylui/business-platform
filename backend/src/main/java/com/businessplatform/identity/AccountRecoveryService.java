@@ -1,5 +1,6 @@
 package com.businessplatform.identity;
 
+import com.businessplatform.audit.AuditLog;
 import com.businessplatform.common.ApiException;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -32,18 +33,21 @@ public class AccountRecoveryService {
     private final PasswordRules passwords;
     private final MailSender mail;
     private final String publicUrl;
+    private final AuditLog audit;
 
     AccountRecoveryService(
             JdbcTemplate database,
             TransactionTemplate transaction,
             PasswordRules passwords,
             MailSender mail,
-            @Value("${platform.public-url}") String publicUrl) {
+            @Value("${platform.public-url}") String publicUrl,
+            AuditLog audit) {
         this.database = database;
         this.transaction = transaction;
         this.passwords = passwords;
         this.mail = mail;
         this.publicUrl = publicUrl.replaceAll("/+$", "");
+        this.audit = audit;
     }
 
     /** Works in the background so the response never reveals whether the account exists. */
@@ -63,6 +67,7 @@ public class AccountRecoveryService {
             var phone = database.queryForObject("SELECT phone FROM person WHERE id = ?", String.class, personId);
             passwords.requireAcceptable(newPassword, phone);
             replacePassword(personId, passwords.hash(newPassword), false);
+            audit.recordAccountEvent(database, personId, "auth.password_reset");
             return verifiedEmail(personId);
         });
         if (email != null) {
@@ -125,7 +130,10 @@ public class AccountRecoveryService {
     public String issueTemporaryPassword(UUID personId) {
         var temporary = passwords.temporaryPassword();
         var hash = passwords.hash(temporary);
-        transaction.executeWithoutResult(status -> replacePassword(personId, hash, true));
+        transaction.executeWithoutResult(status -> {
+            replacePassword(personId, hash, true);
+            audit.recordAccountEvent(database, personId, "auth.temporary_password_issued");
+        });
         return temporary;
     }
 

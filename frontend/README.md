@@ -12,6 +12,7 @@ Run them inside this folder.
 | `pnpm dev` | Start in development mode |
 | `pnpm verify` | Run tests, the production build and type checks |
 | `pnpm start` | Serve the production build on port 4173 |
+| `pnpm test:journeys` | Run full journeys in Chrome (needs `pnpm start`, the backend and `BACKEND_LOG`) |
 
 The backend must be running on port 8080. Set `PLATFORM_URL` to use another address.
 
