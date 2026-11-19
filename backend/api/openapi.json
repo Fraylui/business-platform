@@ -701,6 +701,44 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/layaways" : {
+      "get" : {
+        "operationId" : "branchLayaways",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LayawayRow"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/purchases" : {
       "get" : {
         "operationId" : "branchPurchases",
@@ -1023,7 +1061,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_5",
+        "operationId" : "detail_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1237,7 +1275,7 @@
         "tags" : [ "customer-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1387,7 +1425,7 @@
     },
     "/api/v1/businesses/{businessId}/customers/{customerId}/payments" : {
       "post" : {
-        "operationId" : "pay_1",
+        "operationId" : "pay_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1492,6 +1530,231 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/layaways" : {
+      "post" : {
+        "operationId" : "create_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewLayawayRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayawayView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
+      "get" : {
+        "operationId" : "detail_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "layawayId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayawayView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/cancellation" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "layawayId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LayawayCancelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayawayView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/delivery" : {
+      "post" : {
+        "operationId" : "deliver",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "layawayId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayawayView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/payments" : {
+      "post" : {
+        "operationId" : "pay_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "layawayId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LayawayPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayawayView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "layaway-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/product-lines" : {
@@ -3918,6 +4181,257 @@
         },
         "required" : [ "alternatives", "availability", "available", "brand", "compatibility", "id", "lineName", "name", "nearestExpiry", "presentations", "requiresPrescription", "service", "tracking", "unit", "variants", "warrantyMonths" ]
       },
+      "LayawayCancelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "refundCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "refundMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "LayawayCustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "maternalSurname" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "paternalSurname" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        }
+      },
+      "LayawayLineView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "presentationName", "productName", "quantity", "serials", "totalCents", "unitPriceCents", "variantName" ]
+      },
+      "LayawayPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "method" ]
+      },
+      "LayawayPaymentView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "id", "method", "recordedAt", "recordedByName" ]
+      },
+      "LayawayRow" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "firstProductName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "DELIVERED", "CANCELLED" ]
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "code", "createdAt", "customerName", "dueOn", "firstProductName", "id", "lineCount", "overdue", "paidCents", "status", "totalCents" ]
+      },
+      "LayawayView" : {
+        "type" : "object",
+        "properties" : {
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedByName" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LayawayLineView"
+            }
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LayawayPaymentView"
+            }
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "refundCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refundMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "DELIVERED", "CANCELLED" ]
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "balanceCents", "branchId", "closedAt", "closedByName", "code", "createdAt", "createdByName", "customerName", "dueOn", "id", "lines", "overdue", "paidCents", "payments", "reason", "refundCents", "refundMethod", "saleCode", "saleId", "status", "totalCents" ]
+      },
       "LimitKey" : {
         "type" : "string",
         "enum" : [ "DISCOUNT_PERCENT", "VOID_CENTS", "CREDIT_CENTS", "STOCK_ADJUST_UNITS" ]
@@ -4091,7 +4605,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE", "RETURN" ]
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE", "RETURN", "LAYAWAY", "LAYAWAY_RELEASE" ]
           },
           "valueCents" : {
             "type" : "integer",
@@ -4170,6 +4684,34 @@
             "minLength" : 0
           }
         }
+      },
+      "NewLayawayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/LayawayCustomerRequest"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleLineRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/LayawayPaymentRequest"
+          }
+        },
+        "required" : [ "branchId", "customer", "dueOn", "lines", "payment" ]
       },
       "NewSaleRequest" : {
         "type" : "object",
@@ -5673,6 +6215,9 @@
           "firstProductName" : {
             "type" : "string"
           },
+          "fromLayaway" : {
+            "type" : "boolean"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -5707,7 +6252,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "code", "firstProductName", "id", "lineCount", "method", "returnedCents", "soldAt", "soldByName", "totalCents", "voided", "walletConfirmed" ]
+        "required" : [ "code", "firstProductName", "fromLayaway", "id", "lineCount", "method", "returnedCents", "soldAt", "soldByName", "totalCents", "voided", "walletConfirmed" ]
       },
       "SaleSettings" : {
         "type" : "object",

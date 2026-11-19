@@ -29,6 +29,20 @@ La investigación está en `docs/notes/returns-research.md`.
 | **Permisos** | `SALES_VOID` para anular y devolver, dentro del límite `VOID_CENTS` del rol. El dueño no tiene tope |
 | **Separados** | Cliente con sus nombres, productos reservados en la sucursal, abonos por cualquier medio que entran a la caja, fecha límite, entrega cuando está pagado y cancelación con devolución del adelanto |
 
+## Diseño de los separados (entrega 3)
+
+| Tema | Cómo funciona |
+|---|---|
+| **Reserva** | Al separar, el stock sale del estante como movimiento "separado", con los mismos lotes y series. Otro cliente no lo puede comprar. Si el negocio permite vender sin stock registrado, una venta puede pasar ese límite como cualquier otra y queda "por regularizar" |
+| **Qué se separa** | Solo productos registrados. No se separan servicios, productos varios ni medicamentos con receta |
+| **Precio** | Se fija al separar, con los mismos permisos de descuento que una venta |
+| **Adelanto** | Obligatorio y mayor que cero. Cada abono entra a la caja por su medio, como un cobro, y nunca pasa lo que falta pagar |
+| **Fecha límite** | Desde hoy y dentro de un año. Vencido, se marca en la lista; no se cancela solo |
+| **Entrega** | Solo cuando está pagado completo. El stock separado vuelve y sale como venta normal, al precio acordado. La caja no se toca otra vez porque el dinero ya entró |
+| **Cancelación** | Pide el permiso de anular y respeta el monto del rol. El stock vuelve al estante con su costo. Por defecto se devuelve todo lo pagado por el medio con que más se pagó; se puede devolver menos, y el efectivo nunca sale si no hay en caja |
+| **Quién** | Separar, abonar y entregar: quien vende en la sucursal. Cancelar: quien puede anular |
+| **Historial** | Separado, productos, abonos y cierre son registros que no se editan ni se borran |
+
 ## Entregas
 
 | # | Entrega | Resultado |

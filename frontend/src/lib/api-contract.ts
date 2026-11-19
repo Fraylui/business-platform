@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/layaways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branchLayaways"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/purchases": {
         parameters: {
             query?: never;
@@ -475,7 +491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_5"];
+        get: operations["detail_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -541,7 +557,7 @@ export interface paths {
         };
         get: operations["search_2"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -589,7 +605,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_1"];
+        post: operations["pay_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +638,86 @@ export interface paths {
         get: operations["summary"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/layaways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/layaways/{layawayId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1465,6 +1561,104 @@ export interface components {
             /** Format: int32 */
             warrantyMonths: number;
         };
+        LayawayCancelRequest: {
+            reason: string;
+            /** Format: int64 */
+            refundCents?: number;
+            /** @enum {string} */
+            refundMethod?: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+        };
+        LayawayCustomerRequest: {
+            firstNames?: string;
+            maternalSurname?: string;
+            paternalSurname?: string;
+        };
+        LayawayLineView: {
+            /** Format: uuid */
+            id: string;
+            presentationName: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            serials: string[];
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+            variantName: string;
+        };
+        LayawayPaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+        };
+        LayawayPaymentView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+        };
+        LayawayRow: {
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            customerName: string;
+            /** Format: date */
+            dueOn: string;
+            firstProductName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            lineCount: number;
+            overdue: boolean;
+            /** Format: int64 */
+            paidCents: number;
+            /** @enum {string} */
+            status: "OPEN" | "DELIVERED" | "CANCELLED";
+            /** Format: int64 */
+            totalCents: number;
+        };
+        LayawayView: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: date-time */
+            closedAt: string;
+            closedByName: string;
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            customerName: string;
+            /** Format: date */
+            dueOn: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["LayawayLineView"][];
+            overdue: boolean;
+            /** Format: int64 */
+            paidCents: number;
+            payments: components["schemas"]["LayawayPaymentView"][];
+            reason: string;
+            /** Format: int64 */
+            refundCents: number;
+            /** @enum {string} */
+            refundMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+            /** @enum {string} */
+            status: "OPEN" | "DELIVERED" | "CANCELLED";
+            /** Format: int64 */
+            totalCents: number;
+        };
         /** @enum {string} */
         LimitKey: "DISCOUNT_PERCENT" | "VOID_CENTS" | "CREDIT_CENTS" | "STOCK_ADJUST_UNITS";
         LoginRequest: {
@@ -1527,7 +1721,7 @@ export interface components {
             quantity: number;
             serial: string;
             /** @enum {string} */
-            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE" | "RETURN";
+            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE" | "RETURN" | "LAYAWAY" | "LAYAWAY_RELEASE";
             /** Format: int64 */
             valueCents: number;
             variantName: string;
@@ -1551,6 +1745,15 @@ export interface components {
             maternalSurname?: string;
             paternalSurname?: string;
             tradeName?: string;
+        };
+        NewLayawayRequest: {
+            /** Format: uuid */
+            branchId: string;
+            customer: components["schemas"]["LayawayCustomerRequest"];
+            /** Format: date */
+            dueOn: string;
+            lines: components["schemas"]["SaleLineRequest"][];
+            payment: components["schemas"]["LayawayPaymentRequest"];
         };
         NewSaleRequest: {
             /** Format: uuid */
@@ -2099,6 +2302,7 @@ export interface components {
         SaleRow: {
             code: string;
             firstProductName: string;
+            fromLayaway: boolean;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -2935,6 +3139,29 @@ export interface operations {
             };
         };
     };
+    branchLayaways: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayRow"][];
+                };
+            };
+        };
+    };
     branchPurchases: {
         parameters: {
             query?: never;
@@ -3126,7 +3353,7 @@ export interface operations {
             };
         };
     };
-    detail_5: {
+    detail_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3256,7 +3483,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: {
@@ -3355,7 +3582,7 @@ export interface operations {
             };
         };
     };
-    pay_1: {
+    pay_2: {
         parameters: {
             query?: never;
             header?: {
@@ -3426,6 +3653,140 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InventorySummary"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLayawayRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    detail_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                layawayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                layawayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayawayCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    deliver: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                layawayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    pay_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                layawayId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayawayPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LayawayView"];
                 };
             };
         };

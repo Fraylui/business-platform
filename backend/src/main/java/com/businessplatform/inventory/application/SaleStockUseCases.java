@@ -105,7 +105,7 @@ public class SaleStockUseCases implements SaleStock {
         var remaining = balance.quantity() - quantity;
         store.saveBalance(businessId, balance.id(), remaining, balance.valueCents() - value);
         store.insertMovement(businessId, new Movement(
-                withdrawal.operationId(), MovementType.SALE, withdrawal.productId(), withdrawal.variantId(), locationId, balance.lotId(), serialId,
+                withdrawal.operationId(), withdrawal.purpose() == Purpose.LAYAWAY ? MovementType.LAYAWAY : MovementType.SALE, withdrawal.productId(), withdrawal.variantId(), locationId, balance.lotId(), serialId,
                 -quantity, -value, remaining, null, withdrawal.actorId(), null));
         return value;
     }
@@ -124,7 +124,7 @@ public class SaleStockUseCases implements SaleStock {
     /** Lots refill in the order the sale took them, never beyond what it took from each. */
     private void takeBackLots(UUID businessId, TakeBack back, UUID locationId) {
         var pending = back.quantity();
-        for (var lot : store.lotsTakenBy(businessId, back.saleId(), back.variantId())) {
+        for (var lot : store.lotsTakenBy(businessId, back.saleId(), back.variantId(), out(back.purpose()), in(back.purpose()))) {
             if (pending == 0) {
                 break;
             }
@@ -146,7 +146,7 @@ public class SaleStockUseCases implements SaleStock {
         if (back.quantity() != serials.size() * ONE_UNIT) {
             throw new DomainException(Kind.UNPROCESSABLE, "SERIALS_DO_NOT_MATCH", "Indica el número de serie de cada unidad devuelta.");
         }
-        var taken = store.serialsTakenBy(businessId, back.saleId(), back.variantId());
+        var taken = store.serialsTakenBy(businessId, back.saleId(), back.variantId(), out(back.purpose()));
         for (var serial : serials) {
             var found = store.findSerial(businessId, back.productId(), serial)
                     .filter(item -> taken.stream().anyMatch(sold -> sold.id().equals(item.id())))
@@ -161,8 +161,16 @@ public class SaleStockUseCases implements SaleStock {
         var after = balance.quantity() + quantity;
         store.saveBalance(businessId, balance.id(), after, balance.valueCents() + value);
         store.insertMovement(businessId, new Movement(
-                back.returnId(), MovementType.RETURN, back.productId(), back.variantId(), locationId, lotId, serialId, quantity, value, after, null,
+                back.returnId(), in(back.purpose()), back.productId(), back.variantId(), locationId, lotId, serialId, quantity, value, after, null,
                 back.actorId(), back.saleId()));
+    }
+
+    private static MovementType out(Purpose purpose) {
+        return purpose == Purpose.LAYAWAY ? MovementType.LAYAWAY : MovementType.SALE;
+    }
+
+    private static MovementType in(Purpose purpose) {
+        return purpose == Purpose.LAYAWAY ? MovementType.LAYAWAY_RELEASE : MovementType.RETURN;
     }
 
     private static List<String> cleanSerials(List<String> serials) {

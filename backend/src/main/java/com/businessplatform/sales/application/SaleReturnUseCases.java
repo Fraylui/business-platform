@@ -145,7 +145,7 @@ public class SaleReturnUseCases {
             if (taking.destination() == ReturnDestination.SHELF && line.productId() != null) {
                 stock.takeBack(businessId, new TakeBack(
                         returnId, sale.id(), line.productId(), line.variantId(), sale.branchId(), taking.baseQuantity(), taking.costCents(), taking.serials(),
-                        context.personId()));
+                        context.personId(), SaleStock.Purpose.SALE));
             }
         }
         if (creditBack > 0) {

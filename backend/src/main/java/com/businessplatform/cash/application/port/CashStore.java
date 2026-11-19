@@ -96,6 +96,10 @@ public interface CashStore {
 
     void insertRefundMovement(UUID businessId, LocalDate day, UUID returnId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId);
 
+    void insertLayawayPaymentMovement(UUID businessId, LocalDate day, UUID paymentId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId);
+
+    void insertLayawayRefundMovement(UUID businessId, LocalDate day, UUID layawayId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId);
+
     void insertSupplierPaymentMovement(UUID businessId, LocalDate day, UUID purchasePaymentId, UUID branchId, UUID sessionId, long amountCents, UUID actorId);
 
     void insertCollectionMovement(

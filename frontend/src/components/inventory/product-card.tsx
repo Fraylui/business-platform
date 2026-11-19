@@ -20,6 +20,8 @@ const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
   COUNT_LOSS: "Conteo: faltó",
   SALE: "Venta",
   RETURN: "Devolución",
+  LAYAWAY: "Separado",
+  LAYAWAY_RELEASE: "Vuelve de un separado",
 };
 
 const dateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });

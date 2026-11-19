@@ -74,7 +74,8 @@ public class SaleUseCases {
     }
 
     /** The details shared by every line of one sale. */
-    private record Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context) {}
+    /** One operation taking goods: a sale, or a layaway holding them aside. */
+    record Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context, SaleStock.Purpose purpose) {}
 
     public SaleDetail sell(AccessContext context, SaleRequest request) {
         if (!context.allows(Permission.SALES_SELL, request.branchId(), context.personId())) {
@@ -87,7 +88,7 @@ public class SaleUseCases {
             }
             var checkout = new Checkout(
                     businessId, UUID.randomUUID(), request.branchId(), LocalDate.now(clock.withZone(BUSINESS_ZONE)),
-                    store.settings(businessId).allowSaleWithoutStock(), context);
+                    store.settings(businessId).allowSaleWithoutStock(), context, SaleStock.Purpose.SALE);
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
@@ -104,6 +105,44 @@ public class SaleUseCases {
             }
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
         });
+    }
+
+    /** A line whose product, presentation, quantity and price were agreed earlier. */
+    public record AgreedLine(UUID productId, UUID variantId, UUID presentationId, long quantity, long unitPriceCents, List<String> serials) {}
+
+    /**
+     * Records a layaway's delivery as a sale, at the prices agreed when it was made. It must run inside the caller's
+     * transaction. The money already entered the register as installments, so the register is left alone.
+     */
+    SaleDetail recordDelivery(AccessContext context, UUID branchId, List<AgreedLine> agreed, PaymentMethod method) {
+        var businessId = context.businessId();
+        var checkout = new Checkout(
+                businessId, UUID.randomUUID(), branchId, LocalDate.now(clock.withZone(BUSINESS_ZONE)), false, context, SaleStock.Purpose.SALE);
+        var lines = agreed.stream()
+                .sorted(Comparator.comparing(AgreedLine::productId))
+                .map(line -> agreedLine(checkout, line))
+                .toList();
+        var total = lines.stream().mapToLong(NewLine::totalCents).sum();
+        var payment = new NewPayment(method, total, method == PaymentMethod.CASH ? Long.valueOf(total) : null, 0, true);
+        store.save(businessId, new NewSale(checkout.saleId(), store.nextNumber(businessId), branchId, context.personId(), total, 0, total, payment, lines));
+        return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
+    }
+
+    private NewLine agreedLine(Checkout checkout, AgreedLine line) {
+        var product = stock.lockForSale(checkout.businessId(), line.productId()).orElseThrow(DomainException::notFound);
+        var variant = variantOf(product, line.variantId());
+        var presentation = product.presentations().stream()
+                .filter(item -> item.id().equals(line.presentationId()))
+                .findFirst()
+                .orElseThrow(DomainException::notFound);
+        var baseQuantity = SaleRules.baseQuantity(line.quantity(), presentation.factor(), product.wholeUnitsOnly());
+        var withdrawn = stock.withdraw(checkout.businessId(), new Withdrawal(
+                checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), false, checkout.today(),
+                checkout.context().personId(), SaleStock.Purpose.SALE));
+        var total = SaleRules.lineTotal(line.unitPriceCents(), line.quantity());
+        return new NewLine(
+                UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), line.quantity(),
+                baseQuantity, line.unitPriceCents(), line.unitPriceCents(), total, withdrawn.costCents(), 0, false, line.serials(), null);
     }
 
     public SaleDetail detail(AccessContext context, UUID saleId) {
@@ -277,7 +316,7 @@ public class SaleUseCases {
     }
 
     /** Products are always locked in the same order, so two sales can never block each other forever. */
-    private List<NewLine> prepareLines(Checkout checkout, List<LineRequest> requests) {
+    List<NewLine> prepareLines(Checkout checkout, List<LineRequest> requests) {
         if (requests.stream().anyMatch(request -> request.misc() != null)) {
             requireMiscItems(checkout);
         }
@@ -300,6 +339,10 @@ public class SaleUseCases {
     }
 
     private NewLine prepareLine(Checkout checkout, LineRequest request) {
+        var layaway = checkout.purpose() == SaleStock.Purpose.LAYAWAY;
+        if (layaway && request.misc() != null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "LAYAWAY_ONLY_PRODUCTS", "Solo se separan productos registrados.");
+        }
         if (request.misc() != null) {
             var line = prepareMiscLine(request);
             if (store.namesPrescriptionProduct(checkout.businessId(), line.productName())) {
@@ -313,6 +356,9 @@ public class SaleUseCases {
         }
         var product = stock.lockForSale(checkout.businessId(), request.productId()).orElseThrow(DomainException::notFound);
         requireSellable(product, request);
+        if (layaway && (product.service() || product.requiresPrescription())) {
+            throw new DomainException(Kind.UNPROCESSABLE, "LAYAWAY_NOT_ALLOWED", "%s no se puede separar.".formatted(product.name()));
+        }
         if (request.attendedBy() != null && !store.activeStaff(checkout.businessId(), request.attendedBy())) {
             throw new DomainException(Kind.UNPROCESSABLE, "ATTENDANT_NOT_FOUND", "Elige a una persona del equipo.");
         }
@@ -328,7 +374,7 @@ public class SaleUseCases {
         var baseQuantity = SaleRules.baseQuantity(request.quantity(), presentation.factor(), product.wholeUnitsOnly());
         var withdrawn = product.service() ? new Withdrawn(0, 0) : stock.withdraw(checkout.businessId(), new Withdrawal(
                 checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, request.serials(), checkout.allowShortage(),
-                checkout.today(), checkout.context().personId()));
+                checkout.today(), checkout.context().personId(), checkout.purpose()));
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), request.quantity(),
                 baseQuantity, presentation.priceCents(), unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),

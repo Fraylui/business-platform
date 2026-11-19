@@ -348,7 +348,9 @@ function TodayCash({ day, canOperate, onAction }: { day: CashDay; canOperate: bo
           <dl className="mt-3 max-w-md">
             <Row label="Sencillo inicial" value={formatMoney(day.floatCents ?? 0)} />
             <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashSales)}`} />
-            {cashCollected > 0 && <Row label="Cobros de fiado en efectivo" value={`+ ${formatMoney(cashCollected)}`} />}
+            {cashCollected > 0 && <Row label="Cobros de fiado y separados" value={`+ ${formatMoney(cashCollected)}`} />}
+            {(day.refundsCents ?? 0) > 0 && <Row label="Devoluciones en efectivo" value={`− ${formatMoney(day.refundsCents ?? 0)}`} />}
+            {(day.supplierPaymentsCents ?? 0) > 0 && <Row label="Pagos a proveedores" value={`− ${formatMoney(day.supplierPaymentsCents ?? 0)}`} />}
             <Row label="Gastos en efectivo" value={`− ${formatMoney(day.expensesCents ?? 0)}`} />
           </dl>
           {day.lastCount && <LastCount count={day.lastCount} />}
@@ -402,8 +404,10 @@ function OpenSession({ session, canOperate, onAction }: { session: CashSession; 
             <Row label="Sencillo inicial" value={formatMoney(session.openingCents)} />
             {cashOf(session.salesByMethod) > 0 && <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashOf(session.salesByMethod))}`} />}
             {cashOf(session.collectionsByMethod ?? []) > 0 && (
-              <Row label="Cobros de fiado en efectivo" value={`+ ${formatMoney(cashOf(session.collectionsByMethod ?? []))}`} />
+              <Row label="Cobros de fiado y separados" value={`+ ${formatMoney(cashOf(session.collectionsByMethod ?? []))}`} />
             )}
+            {(session.refundsCents ?? 0) > 0 && <Row label="Devoluciones en efectivo" value={`− ${formatMoney(session.refundsCents ?? 0)}`} />}
+            {(session.supplierPaymentsCents ?? 0) > 0 && <Row label="Pagos a proveedores" value={`− ${formatMoney(session.supplierPaymentsCents ?? 0)}`} />}
             <Row label="Ingresos" value={`+ ${formatMoney(session.cashInCents ?? 0)}`} />
             <Row label="Retiros" value={`− ${formatMoney(session.cashOutCents ?? 0)}`} />
           </dl>

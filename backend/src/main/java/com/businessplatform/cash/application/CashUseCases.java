@@ -71,16 +71,34 @@ public class CashUseCases implements SaleCash {
 
     @Override
     public void recordRefund(UUID businessId, Refund refund) {
-        var sessionId = sessionReceiving(businessId, refund.branchId(), refund.actorId());
-        if (refund.method() == Method.CASH) {
+        var sessionId = refundSession(businessId, refund.branchId(), refund.actorId(), refund.method(), refund.amountCents());
+        store.insertRefundMovement(businessId, today(), refund.returnId(), refund.branchId(), sessionId, refund.method(), refund.amountCents(), refund.actorId());
+    }
+
+    @Override
+    public void recordLayawayPayment(UUID businessId, LayawayIncome income) {
+        var sessionId = sessionReceiving(businessId, income.branchId(), income.receiverId());
+        store.insertLayawayPaymentMovement(businessId, today(), income.paymentId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.receiverId());
+    }
+
+    @Override
+    public void recordLayawayRefund(UUID businessId, LayawayRefund refund) {
+        var sessionId = refundSession(businessId, refund.branchId(), refund.actorId(), refund.method(), refund.amountCents());
+        store.insertLayawayRefundMovement(businessId, today(), refund.layawayId(), refund.branchId(), sessionId, refund.method(), refund.amountCents(), refund.actorId());
+    }
+
+    /** Cash given back needs the person's open register when the branch works with one, and never more than it holds. */
+    private UUID refundSession(UUID businessId, UUID branchId, UUID actorId, Method method, long amountCents) {
+        var sessionId = sessionReceiving(businessId, branchId, actorId);
+        if (method == Method.CASH) {
             var available = sessionId == null
-                    ? expectedToday(businessId, refund.branchId(), today())
+                    ? expectedToday(businessId, branchId, today())
                     : expectedCash(businessId, store.find(businessId, sessionId).orElseThrow(DomainException::notFound));
-            if (refund.amountCents() > available) {
+            if (amountCents > available) {
                 throw new DomainException(Kind.CONFLICT, "NOT_ENOUGH_CASH", "No hay suficiente efectivo en la caja para devolver.");
             }
         }
-        store.insertRefundMovement(businessId, today(), refund.returnId(), refund.branchId(), sessionId, refund.method(), refund.amountCents(), refund.actorId());
+        return sessionId;
     }
 
     /** Null in branches that only track income. Otherwise the register the person works must be open. */

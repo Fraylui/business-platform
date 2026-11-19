@@ -88,10 +88,10 @@ public interface StockStore {
     /** How much of each lot a sale took for a variant, minus what already came back to the shelf. */
     record LotTaken(UUID lotId, long quantity, long valueCents) {}
 
-    List<LotTaken> lotsTakenBy(UUID businessId, UUID saleId, UUID variantId);
+    List<LotTaken> lotsTakenBy(UUID businessId, UUID operationId, UUID variantId, MovementType out, MovementType back);
 
     /** The serials a sale took for a variant that are still out of stock. */
-    List<Serial> serialsTakenBy(UUID businessId, UUID saleId, UUID variantId);
+    List<Serial> serialsTakenBy(UUID businessId, UUID operationId, UUID variantId, MovementType out);
 
     long totalStock(UUID businessId, UUID productId);
 

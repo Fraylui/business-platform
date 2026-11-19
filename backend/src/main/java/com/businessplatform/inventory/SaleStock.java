@@ -23,6 +23,12 @@ public interface SaleStock {
             List<Variant> variants,
             List<Presentation> presentations) {}
 
+    /** A sale takes goods for good; a layaway holds them aside until it is delivered or cancelled. */
+    enum Purpose {
+        SALE,
+        LAYAWAY
+    }
+
     /** {@code quantity} is in thousandths of the base unit. */
     record Withdrawal(
             UUID operationId,
@@ -33,7 +39,8 @@ public interface SaleStock {
             List<String> serials,
             boolean allowShortage,
             LocalDate today,
-            UUID actorId) {}
+            UUID actorId,
+            Purpose purpose) {}
 
     /** {@code shortage} is what was sold beyond the registered stock. */
     record Withdrawn(long costCents, long shortage) {}
@@ -44,10 +51,20 @@ public interface SaleStock {
     Withdrawn withdraw(UUID businessId, Withdrawal withdrawal);
 
     /**
-     * Goods a customer returned that go back on the shelf, to the same lots and serials the sale took. {@code valueCents}
-     * is the cost they carried when sold. {@code quantity} is in thousandths of the base unit.
+     * Goods that go back on the shelf, to the same lots and serials the operation took: a sale's return or a layaway that
+     * ends. {@code valueCents} is the cost they carried when taken. {@code quantity} is in thousandths of the base unit.
      */
-    record TakeBack(UUID returnId, UUID saleId, UUID productId, UUID variantId, UUID branchId, long quantity, long valueCents, List<String> serials, UUID actorId) {}
+    record TakeBack(
+            UUID returnId,
+            UUID saleId,
+            UUID productId,
+            UUID variantId,
+            UUID branchId,
+            long quantity,
+            long valueCents,
+            List<String> serials,
+            UUID actorId,
+            Purpose purpose) {}
 
     void takeBack(UUID businessId, TakeBack takeBack);
 }

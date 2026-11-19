@@ -231,20 +231,21 @@ class JdbcCashStore implements CashStore {
 
     @Override
     public List<MethodTotal> dayCollections(UUID businessId, UUID branchId, LocalDate day) {
-        return dayTotals(businessId, branchId, day, "COLLECTION");
+        return dayTotals(businessId, branchId, day, "COLLECTION,LAYAWAY_PAYMENT");
     }
 
-    private List<MethodTotal> dayTotals(UUID businessId, UUID branchId, LocalDate day, String type) {
+    /** {@code types} is a comma-separated list. */
+    private List<MethodTotal> dayTotals(UUID businessId, UUID branchId, LocalDate day, String types) {
         return jdbc(businessId).query(
                 """
                 SELECT method, sum(amount_cents) AS total FROM cash_movement
-                WHERE branch_id = ? AND business_day = ? AND type = ? AND session_id IS NULL
+                WHERE branch_id = ? AND business_day = ? AND type = ANY(string_to_array(?, ',')) AND session_id IS NULL
                 GROUP BY method ORDER BY method
                 """,
                 (row, index) -> new MethodTotal(Method.valueOf(row.getString("method")), row.getLong("total")),
                 branchId,
                 Date.valueOf(day),
-                type);
+                types);
     }
 
     @Override
@@ -262,7 +263,7 @@ class JdbcCashStore implements CashStore {
         var total = jdbc(businessId).queryForObject(
                 """
                 SELECT coalesce(sum(amount_cents), 0) FROM cash_movement
-                WHERE branch_id = ? AND business_day = ? AND type = 'REFUND' AND method = 'CASH' AND session_id IS NULL
+                WHERE branch_id = ? AND business_day = ? AND type IN ('REFUND', 'LAYAWAY_REFUND') AND method = 'CASH' AND session_id IS NULL
                 """,
                 Long.class,
                 branchId,
@@ -273,7 +274,7 @@ class JdbcCashStore implements CashStore {
     @Override
     public long sessionRefunds(UUID businessId, UUID sessionId) {
         var total = jdbc(businessId).queryForObject(
-                "SELECT coalesce(sum(amount_cents), 0) FROM cash_movement WHERE session_id = ? AND type = 'REFUND' AND method = 'CASH'", Long.class, sessionId);
+                "SELECT coalesce(sum(amount_cents), 0) FROM cash_movement WHERE session_id = ? AND type IN ('REFUND', 'LAYAWAY_REFUND') AND method = 'CASH'", Long.class, sessionId);
         return total == null ? 0 : total;
     }
 
@@ -291,6 +292,26 @@ class JdbcCashStore implements CashStore {
                 amountCents,
                 returnId,
                 actorId);
+    }
+
+    @Override
+    public void insertLayawayPaymentMovement(UUID businessId, LocalDate day, UUID paymentId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId) {
+        jdbc(businessId).update(
+                """
+                INSERT INTO cash_movement (business_day, branch_id, session_id, type, method, amount_cents, layaway_payment_id, actor_id)
+                VALUES (?, ?, ?::uuid, 'LAYAWAY_PAYMENT', ?, ?, ?, ?)
+                """,
+                Date.valueOf(day), branchId, sessionId, method.name(), amountCents, paymentId, actorId);
+    }
+
+    @Override
+    public void insertLayawayRefundMovement(UUID businessId, LocalDate day, UUID layawayId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId) {
+        jdbc(businessId).update(
+                """
+                INSERT INTO cash_movement (business_day, branch_id, session_id, type, method, amount_cents, layaway_id, actor_id)
+                VALUES (?, ?, ?::uuid, 'LAYAWAY_REFUND', ?, ?, ?, ?)
+                """,
+                Date.valueOf(day), branchId, sessionId, method.name(), amountCents, layawayId, actorId);
     }
 
     @Override
@@ -393,19 +414,19 @@ class JdbcCashStore implements CashStore {
 
     @Override
     public List<MethodTotal> collectionsByMethod(UUID businessId, UUID sessionId) {
-        return sessionTotals(businessId, sessionId, "COLLECTION");
+        return sessionTotals(businessId, sessionId, "COLLECTION,LAYAWAY_PAYMENT");
     }
 
-    private List<MethodTotal> sessionTotals(UUID businessId, UUID sessionId, String type) {
+    private List<MethodTotal> sessionTotals(UUID businessId, UUID sessionId, String types) {
         return jdbc(businessId).query(
                 """
                 SELECT method, sum(amount_cents) AS total FROM cash_movement
-                WHERE session_id = ? AND type = ?
+                WHERE session_id = ? AND type = ANY(string_to_array(?, ','))
                 GROUP BY method ORDER BY method
                 """,
                 (row, index) -> new MethodTotal(Method.valueOf(row.getString("method")), row.getLong("total")),
                 sessionId,
-                type);
+                types);
     }
 
     @Override

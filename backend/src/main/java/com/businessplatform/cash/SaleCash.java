@@ -38,4 +38,14 @@ public interface SaleCash {
 
     /** Cash needs the person's open register when the branch works with one, and never takes more than it holds. */
     void recordRefund(UUID businessId, Refund refund);
+
+    /** An installment toward a layaway, which enters the register like any collection. */
+    record LayawayIncome(UUID paymentId, UUID branchId, UUID receiverId, Method method, long amountCents) {}
+
+    void recordLayawayPayment(UUID businessId, LayawayIncome income);
+
+    /** What a cancelled layaway gives back, under the same rules as any refund. */
+    record LayawayRefund(UUID layawayId, UUID branchId, UUID actorId, Method method, long amountCents) {}
+
+    void recordLayawayRefund(UUID businessId, LayawayRefund refund);
 }

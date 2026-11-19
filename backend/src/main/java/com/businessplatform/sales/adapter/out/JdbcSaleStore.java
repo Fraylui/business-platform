@@ -303,7 +303,8 @@ class JdbcSaleStore implements SaleStore {
                        (SELECT count(*) FROM sale_line l WHERE l.sale_id = s.id) AS line_count,
                        (SELECT l.product_name FROM sale_line l WHERE l.sale_id = s.id ORDER BY l.position LIMIT 1) AS first_product_name,
                        EXISTS (SELECT 1 FROM sale_return r WHERE r.sale_id = s.id AND r.kind = 'VOID') AS voided,
-                       coalesce((SELECT sum(r.total_cents) FROM sale_return r WHERE r.sale_id = s.id), 0) AS returned_cents
+                       coalesce((SELECT sum(r.total_cents) FROM sale_return r WHERE r.sale_id = s.id), 0) AS returned_cents,
+                       EXISTS (SELECT 1 FROM layaway_close c WHERE c.sale_id = s.id) AS from_layaway
                 FROM sale s
                 JOIN sale_payment p ON p.sale_id = s.id
                 LEFT JOIN wallet_review r ON r.sale_id = s.id
@@ -323,7 +324,8 @@ class JdbcSaleStore implements SaleStore {
                         row.getInt("line_count"),
                         row.getString("first_product_name"),
                         row.getBoolean("voided"),
-                        row.getLong("returned_cents")),
+                        row.getLong("returned_cents"),
+                        row.getBoolean("from_layaway")),
                 dayValues(branchId, from, to, soldBy, limit));
     }
 
