@@ -68,7 +68,10 @@ public class LayawayUseCases {
     public LayawayView create(AccessContext context, LayawayRequest request) {
         requireSeller(context, request.branchId());
         var customer = request.customer();
-        var firstNames = PartyFields.requiredName(customer == null ? null : customer.firstNames(), 80, "Escribe los nombres del cliente.");
+        if (customer == null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_NAME", "Escribe los nombres del cliente.");
+        }
+        var firstNames = PartyFields.requiredName(customer.firstNames(), 80, "Escribe los nombres del cliente.");
         var paternal = PartyFields.optionalName(customer.paternalSurname(), 60, "El apellido paterno");
         var maternal = PartyFields.optionalName(customer.maternalSurname(), 60, "El apellido materno");
         var today = today();
