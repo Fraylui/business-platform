@@ -6,7 +6,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
-Trabajo en curso del Loop 5: venta, cobro y caja.
+## [0.5.0] - 2026-11-19
+
+Loop 5: venta, cobro y caja.
 
 ### Agregado
 
@@ -28,8 +30,16 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - La ficha del producto permite elegir hasta 5 alternativos, que el mostrador ofrece cuando el producto se agota, vence o está bloqueado.
 - Pantalla de caja: modo de caja por sucursal, efectivo del día con sencillo, gastos y conteo, abrir y cerrar caja con conteo a ciegas, ingresos, retiros, ventas por medio de pago y pagos de Yape o Plin por confirmar.
 - Pantalla Ventas: ventas de cualquier día con total, cantidad, medios de pago, ventas de hasta S/ 5 para la boleta diaria del Nuevo RUS y ganancia estimada sin productos varios. Cada ticket se puede imprimir o compartir otra vez, y lo vendido sin stock queda por regularizar hasta que alguien lo revisa.
-- En celular, "Salir" está en Mi cuenta para que la barra muestre el nombre del negocio.
 - Ajustes de venta en Caja: el dueño decide si se vende sin stock y qué medio de pago viene marcado.
+
+### Cambiado
+
+- En celular, "Salir" está en Mi cuenta para que la barra muestre el nombre del negocio.
+
+### Seguridad
+
+- El resumen de ventas con montos solo llega a quien ve la caja o los reportes de toda la sucursal, para que el conteo a ciegas siga siendo honesto.
+- Un producto varios no puede llevar el nombre de un producto que se vende con receta.
 
 ### Eliminado
 

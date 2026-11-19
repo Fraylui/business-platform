@@ -196,9 +196,19 @@ Diseño de la regla 22, construido el 2026-11-19.
 - Venta sin internet: Loop 11.
 - Facturación electrónica: según lo que pida el piloto.
 
+## Revisión de seguridad del cierre
+
+Hecha el 2026-11-19 sobre todas las rutas nuevas del loop. Cada ruta revisa el negocio, la sucursal y el permiso en el servidor.
+
+| Hallazgo | Corrección |
+|---|---|
+| El cajero veía el efectivo vendido del día en Ventas y podía calcular lo que el conteo a ciegas debía encontrar | El resumen con montos solo llega a quien ve la caja o los reportes de toda la sucursal. El cajero sigue viendo la lista para reimprimir |
+| Producto varios permitía vender un medicamento con receta o controlado escribiendo su nombre | El servidor rechaza un producto varios cuyo nombre coincide con un producto registrado que pide receta |
+
 ## Riesgos abiertos
 
 - El ticket de control interno no reemplaza la boleta y debe validarse con un contador antes del piloto.
 - El producto es para todo el Perú, y los medios de pago cambian por región. Hay que validar con negocios reales, empezando por Huamanga.
 - El cobro por función se aplica en el Loop 13. Mientras tanto, las funciones de este loop quedan disponibles para probar (`docs/decisions/0009-paid-functions.md`).
+- El control de Producto varios compara con la primera palabra del nombre de los productos con receta. Un nombre mal escrito a propósito no se detecta; queda en la lista "Por registrar" con quién lo vendió, y se revisará con el químico farmacéutico.
 - Ferreterías y mayoristas necesitan proformas y listas de precios, que aún no tienen loop asignado.

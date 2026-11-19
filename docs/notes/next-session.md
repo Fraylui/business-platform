@@ -4,12 +4,12 @@ Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** `loop-5-sales-and-cash`.
-- **Versión estable:** `main` está en `v0.4.1`.
-- **Loop actual:** Loop 5, venta, cobro y caja. Cerrará como `v0.5.0`.
+- **Rama de trabajo:** ninguna abierta. El Loop 5 se unió a `main`.
+- **Versión estable:** `main` está en `v0.5.0`.
+- **Último loop cerrado:** Loop 5, venta, cobro y caja, como `v0.5.0` el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
-## Ya terminado en el Loop 5
+## Terminado en el Loop 5
 
 - Venta en el servidor para todos los tipos de producto.
 - Caja en cuatro modos, efectivo del día, gastos y conteo en el servidor.
@@ -26,7 +26,8 @@ Actualizado el 2026-11-19.
 
 ## Siguiente trabajo, en este orden
 
-1. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
+1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
+2. **Elegir el Loop 6:** fiado y clientes, según el plan.
 
 ## Se define al lanzar la prueba piloto
 
