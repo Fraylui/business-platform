@@ -1,6 +1,7 @@
 package com.businessplatform.sales.domain;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -82,6 +83,27 @@ public final class SaleModels {
             long totalCents,
             SalePaymentView payment,
             List<SaleLineView> lines) {}
+
+    /** One sale in the day's list. */
+    public record SaleRow(
+            UUID id, String code, Instant soldAt, String soldByName, PaymentMethod method, long totalCents, boolean walletConfirmed, int lineCount,
+            String firstProductName) {}
+
+    public record SaleMethodTotal(PaymentMethod method, long amountCents) {}
+
+    /**
+     * Small sales are those of up to S/ 5, which the Nuevo RUS lets a business group in one daily receipt. Gross profit is
+     * only shown to those who can see costs, and it leaves out misc items because their cost is unknown.
+     */
+    public record DaySummary(
+            long count, long totalCents, List<SaleMethodTotal> byMethod, long smallSalesCount, long smallSalesCents, long miscCents, Long grossProfitCents) {}
+
+    /** {@code onlyMine} says the list was limited to the sales of the person asking. */
+    public record DaySales(LocalDate day, boolean onlyMine, DaySummary summary, List<SaleRow> sales) {}
+
+    /** Sold beyond the registered stock, waiting for someone to review it. {@code quantity} is in thousandths of the base unit. */
+    public record ShortageView(
+            UUID id, UUID productId, String productName, String variantName, String unit, long quantity, Instant createdAt, String saleCode) {}
 
     public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod) {}
 

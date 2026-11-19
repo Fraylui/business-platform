@@ -733,6 +733,87 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sale-shortages" : {
+      "get" : {
+        "operationId" : "pendingShortages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShortageView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sales" : {
+      "get" : {
+        "operationId" : "daySales",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "day",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DaySales"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items" : {
       "get" : {
         "operationId" : "unregisteredItems",
@@ -1641,6 +1722,34 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/sale-shortages/{shortageId}/resolution" : {
+      "post" : {
+        "operationId" : "reviewShortage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "shortageId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/sales" : {
       "post" : {
         "operationId" : "sell",
@@ -2429,6 +2538,64 @@
           }
         },
         "required" : [ "type" ]
+      },
+      "DaySales" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "onlyMine" : {
+            "type" : "boolean"
+          },
+          "sales" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleRow"
+            }
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/DaySummary"
+          }
+        },
+        "required" : [ "day", "onlyMine", "sales", "summary" ]
+      },
+      "DaySummary" : {
+        "type" : "object",
+        "properties" : {
+          "byMethod" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleMethodTotal"
+            }
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "grossProfitCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "miscCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "smallSalesCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "smallSalesCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "byMethod", "count", "grossProfitCents", "miscCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
       },
       "EmailChange" : {
         "type" : "object",
@@ -3614,6 +3781,20 @@
         },
         "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "unregistered", "variantName" ]
       },
+      "SaleMethodTotal" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "amountCents", "method" ]
+      },
       "SalePaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -3656,6 +3837,44 @@
           }
         },
         "required" : [ "amountCents", "changeCents", "method", "tenderedCents", "walletConfirmed" ]
+      },
+      "SaleRow" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "firstProductName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "soldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "soldByName" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "walletConfirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "firstProductName", "id", "lineCount", "method", "soldAt", "soldByName", "totalCents", "walletConfirmed" ]
       },
       "SaleSettings" : {
         "type" : "object",
@@ -3779,6 +3998,40 @@
           }
         },
         "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status" ]
+      },
+      "ShortageView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "productId", "productName", "quantity", "saleCode", "unit", "variantName" ]
       },
       "StaffRequest" : {
         "type" : "object",

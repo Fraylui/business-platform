@@ -15,12 +15,14 @@ import com.businessplatform.sales.application.port.SaleStore.NewLine;
 import com.businessplatform.sales.application.port.SaleStore.NewPayment;
 import com.businessplatform.sales.application.port.SaleStore.NewSale;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
+import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
@@ -44,6 +46,9 @@ public class SaleUseCases {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
     private static final int FREQUENT_PRODUCTS = 12;
     private static final int CATALOG_PAGE = 30;
+    private static final int DAY_LIMIT = 500;
+    /** Compared with permissions that only reach one's own records, so it never matches a real person. */
+    private static final UUID SOMEONE_ELSE = new UUID(0, 0);
     private static final long ONE = 1_000;
     private static final int MISC_NAME_MAX = 80;
     private static final String MISC_VARIANT = "Única";
@@ -121,6 +126,54 @@ public class SaleUseCases {
     }
 
     public record CatalogPage(List<SaleCatalog.Item> items, boolean frequent) {}
+
+    /**
+     * Whoever sells sees the sales of their branch, so a ticket can be handed out again later. A role limited to its own
+     * records only sees its own sales.
+     */
+    public DaySales daySales(AccessContext context, UUID branchId, LocalDate requestedDay) {
+        var me = context.personId();
+        var sees = context.allows(Permission.SALES_SELL, branchId, me) || context.allows(Permission.REPORT_VIEW, branchId, me);
+        if (!sees) {
+            throw DomainException.forbidden();
+        }
+        var businessId = context.businessId();
+        if (!store.branchExists(businessId, branchId)) {
+            throw DomainException.notFound();
+        }
+        var everyone = context.allows(Permission.SALES_SELL, branchId, SOMEONE_ELSE) || context.allows(Permission.REPORT_VIEW, branchId, SOMEONE_ELSE);
+        var soldBy = everyone ? null : me;
+        var day = requestedDay == null ? LocalDate.now(clock.withZone(BUSINESS_ZONE)) : requestedDay;
+        var from = day.atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = day.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var withProfit = context.allows(Permission.COST_VIEW, branchId, me);
+        return new DaySales(
+                day, !everyone, store.summaryBetween(businessId, branchId, from, to, soldBy, withProfit),
+                store.salesBetween(businessId, branchId, from, to, soldBy, DAY_LIMIT));
+    }
+
+    /** What was sold beyond the registered stock, for whoever adjusts stock or sees the branch's reports. */
+    public List<ShortageView> pendingShortages(AccessContext context, UUID branchId) {
+        var visible = context.allows(Permission.STOCK_ADJUST, branchId, context.personId()) || context.allows(Permission.REPORT_VIEW, branchId, SOMEONE_ELSE);
+        if (!visible) {
+            throw DomainException.forbidden();
+        }
+        return store.pendingShortages(context.businessId(), branchId);
+    }
+
+    public void reviewShortage(AccessContext context, UUID shortageId) {
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            var branchId = store.shortageBranch(businessId, shortageId).orElseThrow(DomainException::notFound);
+            if (!context.allows(Permission.STOCK_ADJUST, branchId, context.personId())) {
+                throw DomainException.forbidden();
+            }
+            if (!store.reviewShortage(businessId, shortageId, context.personId())) {
+                throw new DomainException(Kind.CONFLICT, "SHORTAGE_ALREADY_REVIEWED", "Este producto ya fue revisado.");
+            }
+            return null;
+        });
+    }
 
     public SaleSettings settings(AccessContext context) {
         return store.settings(context.businessId());

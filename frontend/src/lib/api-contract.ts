@@ -356,6 +356,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sale-shortages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pendingShortages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["daySales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items": {
         parameters: {
             query?: never;
@@ -638,6 +670,22 @@ export interface paths {
         get: operations["settings"];
         put: operations["changeSettings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/sale-shortages/{shortageId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reviewShortage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -949,6 +997,28 @@ export interface components {
             note?: string;
             /** @enum {string} */
             type: "FLOAT" | "EXPENSE";
+        };
+        DaySales: {
+            /** Format: date */
+            day: string;
+            onlyMine: boolean;
+            sales: components["schemas"]["SaleRow"][];
+            summary: components["schemas"]["DaySummary"];
+        };
+        DaySummary: {
+            byMethod: components["schemas"]["SaleMethodTotal"][];
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            grossProfitCents: number;
+            /** Format: int64 */
+            miscCents: number;
+            /** Format: int64 */
+            smallSalesCents: number;
+            /** Format: int64 */
+            smallSalesCount: number;
+            /** Format: int64 */
+            totalCents: number;
         };
         EmailChange: {
             currentPassword: string;
@@ -1367,6 +1437,12 @@ export interface components {
             unregistered: boolean;
             variantName: string;
         };
+        SaleMethodTotal: {
+            /** Format: int64 */
+            amountCents: number;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+        };
         SalePaymentRequest: {
             /** @enum {string} */
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
@@ -1383,6 +1459,22 @@ export interface components {
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
             /** Format: int64 */
             tenderedCents: number;
+            walletConfirmed: boolean;
+        };
+        SaleRow: {
+            code: string;
+            firstProductName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            lineCount: number;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: date-time */
+            soldAt: string;
+            soldByName: string;
+            /** Format: int64 */
+            totalCents: number;
             walletConfirmed: boolean;
         };
         SaleSettings: {
@@ -1436,6 +1528,20 @@ export interface components {
             salesByMethod: components["schemas"]["MethodTotal"][];
             /** @enum {string} */
             status: "OPEN" | "CLOSED";
+        };
+        ShortageView: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            saleCode: string;
+            unit: string;
+            variantName: string;
         };
         StaffRequest: {
             branchIds: string[];
@@ -2104,6 +2210,54 @@ export interface operations {
             };
         };
     };
+    pendingShortages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShortageView"][];
+                };
+            };
+        };
+    };
+    daySales: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DaySales"];
+                };
+            };
+        };
+    };
     unregisteredItems: {
         parameters: {
             query?: never;
@@ -2697,6 +2851,27 @@ export interface operations {
                 "application/json": components["schemas"]["SaleSettingsRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewShortage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                shortageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

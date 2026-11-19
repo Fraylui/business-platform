@@ -529,7 +529,10 @@ class SalesApiTests extends PlatformIntegrationTest {
         var calm = stocked(owner, "Valeriana", 900, 5_000);
         mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), paracetamol.id()), owner.session())
                         .content("{\"productIds\":[\"%s\"]}".formatted(clonazepam.id())))
-                .andExpect(status().is2xxSuccessful());
+                .andExpect(status().isUnprocessableContent());
+        tenancy.open(owner.businessId()).jdbc().update(
+                "INSERT INTO product_alternative (product_id, alternative_id, position) VALUES (?, ?, 0)",
+                UUID.fromString(paracetamol.id()), UUID.fromString(clonazepam.id()));
         mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), clonazepam.id()), owner.session())
                         .content("{\"productIds\":[\"%s\"]}".formatted(calm.id())))
                 .andExpect(status().is2xxSuccessful());
@@ -548,6 +551,74 @@ class SalesApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.items[0].availability").value("OUT_OF_STOCK"))
                 .andExpect(jsonPath("$.items[0].alternatives", hasSize(0)));
         assertThat(stockOf(owner, clonazepam)).isEqualTo(5_000);
+    }
+
+    @Test
+    void theDayShowsEverySaleWithItsTotals() throws Exception {
+        var owner = registerBusiness();
+        var stranger = registerBusiness();
+        useMiscItems(owner);
+        var bread = item(owner, "Pan", "UNIT", "NONE", "", 300);
+        stock(owner, bread, "\"action\":\"OPENING\",\"quantity\":10000,\"totalCostCents\":1000");
+        var rice = stocked(owner, "Arroz", 1_200, 10_000);
+        sell(owner, CASH, bread.line(1000)).andExpect(status().isCreated());
+        sell(owner, "{\"method\":\"YAPE\"}", rice.line(1000)).andExpect(status().isCreated());
+        sell(owner, CASH, misc("Vela", 400, 1000)).andExpect(status().isCreated());
+        var day = "/api/v1/businesses/{id}/branches/{b}/sales";
+
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onlyMine").value(false))
+                .andExpect(jsonPath("$.sales", hasSize(3)))
+                .andExpect(jsonPath("$.sales[0].code").value("CI-00000003"))
+                .andExpect(jsonPath("$.sales[0].firstProductName").value("Vela"))
+                .andExpect(jsonPath("$.sales[1].method").value("YAPE"))
+                .andExpect(jsonPath("$.sales[1].walletConfirmed").value(false))
+                .andExpect(jsonPath("$.summary.count").value(3))
+                .andExpect(jsonPath("$.summary.totalCents").value(1_900))
+                .andExpect(jsonPath("$.summary.smallSalesCount").value(2))
+                .andExpect(jsonPath("$.summary.smallSalesCents").value(700))
+                .andExpect(jsonPath("$.summary.miscCents").value(400))
+                .andExpect(jsonPath("$.summary.grossProfitCents").value(1_400))
+                .andExpect(jsonPath("$.summary.byMethod[?(@.method=='CASH')].amountCents").value(700));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).param("day", "2020-01-01").cookie(owner.session()))
+                .andExpect(jsonPath("$.sales", hasSize(0)))
+                .andExpect(jsonPath("$.summary.totalCents").value(0));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "CASHIER")))
+                .andExpect(jsonPath("$.sales", hasSize(3)))
+                .andExpect(jsonPath("$.summary.grossProfitCents").doesNotExist());
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "SERVICE_PROFESSIONAL")))
+                .andExpect(jsonPath("$.onlyMine").value(true))
+                .andExpect(jsonPath("$.sales", hasSize(0)));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "WAREHOUSE"))).andExpect(jsonPath("$.onlyMine").value(false));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(stranger.session())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void whatWasSoldWithoutStockIsReviewedOnce() throws Exception {
+        var owner = registerBusiness();
+        var candy = stocked(owner, "Caramelo", 50, 1_000);
+        sell(owner, CASH, candy.line(3000)).andExpect(status().isCreated());
+        var pending = "/api/v1/businesses/{id}/branches/{b}/sale-shortages";
+
+        var listed = mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].productName").value("Caramelo"))
+                .andExpect(jsonPath("$[0].quantity").value(2_000))
+                .andExpect(jsonPath("$[0].unit").value("UNIT"))
+                .andExpect(jsonPath("$[0].saleCode").value("CI-00000001"))
+                .andReturn().getResponse().getContentAsString();
+        var shortageId = JsonPath.<String>read(listed, "$[0].id");
+        var resolve = "/api/v1/businesses/{id}/sale-shortages/{s}/resolution";
+
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(worker(owner, "CASHIER"))).andExpect(status().isForbidden());
+        mvc.perform(signed(post(resolve, owner.businessId(), shortageId), worker(owner, "CASHIER"))).andExpect(status().isForbidden());
+        mvc.perform(signed(post(resolve, owner.businessId(), shortageId), owner.session())).andExpect(status().isNoContent());
+        mvc.perform(signed(post(resolve, owner.businessId(), shortageId), owner.session()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SHORTAGE_ALREADY_REVIEWED"));
+        mvc.perform(signed(post(resolve, owner.businessId(), UUID.randomUUID()), owner.session())).andExpect(status().isNotFound());
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session())).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test

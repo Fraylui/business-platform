@@ -1,10 +1,14 @@
 package com.businessplatform.sales.application.port;
 
+import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.SaleRow;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
 import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,6 +76,18 @@ public interface SaleStore {
     void save(UUID businessId, NewSale sale);
 
     Optional<SaleDetail> find(UUID businessId, UUID saleId);
+
+    /** A null {@code soldBy} means every seller. Newest first. */
+    List<SaleRow> salesBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, int limit);
+
+    DaySummary summaryBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, boolean withProfit);
+
+    List<ShortageView> pendingShortages(UUID businessId, UUID branchId);
+
+    Optional<UUID> shortageBranch(UUID businessId, UUID shortageId);
+
+    /** False when someone already reviewed it. */
+    boolean reviewShortage(UUID businessId, UUID shortageId, UUID reviewedBy);
 
     List<UnregisteredItem> unregisteredItems(UUID businessId, UUID branchId);
 

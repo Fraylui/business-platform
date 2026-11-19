@@ -5,6 +5,7 @@ import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleUseCases;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
+import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.MiscItem;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
@@ -12,6 +13,7 @@ import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.team.BusinessAccess;
@@ -24,6 +26,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -170,5 +173,25 @@ class SalesController {
             @PathVariable UUID lineId,
             @Valid @RequestBody UnregisteredResolutionRequest request) {
         sales.resolveUnregistered(access.enter(person, businessId), lineId, request.productId());
+    }
+
+    @GetMapping("/branches/{branchId}/sales")
+    DaySales daySales(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId,
+            @RequestParam(required = false) LocalDate day) {
+        return sales.daySales(access.enter(person, businessId), branchId, day);
+    }
+
+    @GetMapping("/branches/{branchId}/sale-shortages")
+    List<ShortageView> pendingShortages(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId) {
+        return sales.pendingShortages(access.enter(person, businessId), branchId);
+    }
+
+    @PostMapping("/sale-shortages/{shortageId}/resolution")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reviewShortage(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID shortageId) {
+        sales.reviewShortage(access.enter(person, businessId), shortageId);
     }
 }

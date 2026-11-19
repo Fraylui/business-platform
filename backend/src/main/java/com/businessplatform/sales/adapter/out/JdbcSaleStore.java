@@ -1,7 +1,11 @@
 package com.businessplatform.sales.adapter.out;
 
 import com.businessplatform.sales.application.port.SaleStore;
+import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.SaleMethodTotal;
+import com.businessplatform.sales.domain.SaleModels.SaleRow;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleLineView;
 import com.businessplatform.sales.domain.SaleModels.SalePaymentView;
@@ -10,6 +14,8 @@ import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.tenancy.TenancyService;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -240,6 +246,127 @@ class JdbcSaleStore implements SaleStore {
                         saleId)
                 .stream()
                 .findFirst();
+    }
+
+    /** Same filter for the list and the totals, so both always speak of the same sales. */
+    private static final String DAY_FILTER = "s.branch_id = ? AND s.sold_at >= ? AND s.sold_at < ? AND (?::uuid IS NULL OR s.sold_by = ?::uuid)";
+
+    private static Object[] dayValues(UUID branchId, Instant from, Instant to, UUID soldBy, Object... extra) {
+        var values = new java.util.ArrayList<Object>(List.of(branchId, Timestamp.from(from), Timestamp.from(to)));
+        values.add(soldBy);
+        values.add(soldBy);
+        values.addAll(List.of(extra));
+        return values.toArray();
+    }
+
+    @Override
+    public List<SaleRow> salesBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, int limit) {
+        return jdbc(businessId).query(
+                """
+                SELECT s.id, s.number, s.sold_at, s.total_cents, p.method, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
+                       staff.first_names, staff.paternal_surname,
+                       (SELECT count(*) FROM sale_line l WHERE l.sale_id = s.id) AS line_count,
+                       (SELECT l.product_name FROM sale_line l WHERE l.sale_id = s.id ORDER BY l.position LIMIT 1) AS first_product_name
+                FROM sale s
+                JOIN sale_payment p ON p.sale_id = s.id
+                LEFT JOIN wallet_review r ON r.sale_id = s.id
+                LEFT JOIN staff_member staff ON staff.person_id = s.sold_by
+                WHERE %s
+                ORDER BY s.sold_at DESC, s.number DESC
+                LIMIT ?
+                """.formatted(DAY_FILTER),
+                (row, index) -> new SaleRow(
+                        row.getObject("id", UUID.class),
+                        SaleRules.code(row.getLong("number")),
+                        row.getTimestamp("sold_at").toInstant(),
+                        fullName(row.getString("first_names"), row.getString("paternal_surname")),
+                        PaymentMethod.valueOf(row.getString("method")),
+                        row.getLong("total_cents"),
+                        row.getBoolean("wallet_confirmed"),
+                        row.getInt("line_count"),
+                        row.getString("first_product_name")),
+                dayValues(branchId, from, to, soldBy, limit));
+    }
+
+    @Override
+    public DaySummary summaryBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, boolean withProfit) {
+        var jdbc = jdbc(businessId);
+        var byMethod = jdbc.query(
+                """
+                SELECT p.method, sum(p.amount_cents) AS amount_cents
+                FROM sale s JOIN sale_payment p ON p.sale_id = s.id
+                WHERE %s
+                GROUP BY p.method
+                ORDER BY p.method
+                """.formatted(DAY_FILTER),
+                (row, index) -> new SaleMethodTotal(PaymentMethod.valueOf(row.getString("method")), row.getLong("amount_cents")),
+                dayValues(branchId, from, to, soldBy));
+        return jdbc.queryForObject(
+                """
+                SELECT count(*) AS sales,
+                       coalesce(sum(s.total_cents), 0) AS total_cents,
+                       count(*) FILTER (WHERE s.total_cents <= ?) AS small_count,
+                       coalesce(sum(s.total_cents) FILTER (WHERE s.total_cents <= ?), 0) AS small_cents,
+                       coalesce((SELECT sum(l.total_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id WHERE l.product_id IS NULL AND %s), 0) AS misc_cents,
+                       coalesce((SELECT sum(l.total_cents - l.cost_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id
+                                 WHERE l.product_id IS NOT NULL AND %s), 0) AS profit_cents
+                FROM sale s
+                WHERE %s
+                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER),
+                (row, index) -> new DaySummary(
+                        row.getLong("sales"),
+                        row.getLong("total_cents"),
+                        byMethod,
+                        row.getLong("small_count"),
+                        row.getLong("small_cents"),
+                        row.getLong("misc_cents"),
+                        withProfit ? Long.valueOf(row.getLong("profit_cents")) : null),
+                concat(new Object[] {SMALL_SALE_CENTS, SMALL_SALE_CENTS}, dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
+                        dayValues(branchId, from, to, soldBy)));
+    }
+
+    /** The Nuevo RUS lets sales of up to S/ 5 go in one daily receipt. */
+    private static final long SMALL_SALE_CENTS = 500;
+
+    private static Object[] concat(Object[]... parts) {
+        return java.util.Arrays.stream(parts).flatMap(java.util.Arrays::stream).toArray();
+    }
+
+    @Override
+    public List<ShortageView> pendingShortages(UUID businessId, UUID branchId) {
+        return jdbc(businessId).query(
+                """
+                SELECT sh.id, sh.product_id, p.name, v.name AS variant_name, p.unit, sh.quantity, sh.created_at, s.number
+                FROM sale_shortage sh
+                JOIN product p ON p.id = sh.product_id
+                JOIN product_variant v ON v.id = sh.variant_id
+                JOIN sale_line l ON l.id = sh.sale_line_id
+                JOIN sale s ON s.id = l.sale_id
+                WHERE sh.branch_id = ? AND sh.resolved_at IS NULL
+                ORDER BY sh.created_at DESC, sh.id
+                LIMIT 200
+                """,
+                (row, index) -> new ShortageView(
+                        row.getObject("id", UUID.class),
+                        row.getObject("product_id", UUID.class),
+                        row.getString("name"),
+                        row.getString("variant_name"),
+                        row.getString("unit"),
+                        row.getLong("quantity"),
+                        row.getTimestamp("created_at").toInstant(),
+                        SaleRules.code(row.getLong("number"))),
+                branchId);
+    }
+
+    @Override
+    public Optional<UUID> shortageBranch(UUID businessId, UUID shortageId) {
+        return jdbc(businessId).queryForList("SELECT branch_id FROM sale_shortage WHERE id = ?", UUID.class, shortageId).stream().findFirst();
+    }
+
+    @Override
+    public boolean reviewShortage(UUID businessId, UUID shortageId, UUID reviewedBy) {
+        return jdbc(businessId).update(
+                "UPDATE sale_shortage SET resolved_at = now(), resolved_by = ? WHERE id = ? AND resolved_at IS NULL", reviewedBy, shortageId) == 1;
     }
 
     @Override
