@@ -1,0 +1,71 @@
+package com.businessplatform.customer.domain;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** The vocabulary of customers. Each part of a name is kept apart, and money is in cents. */
+public final class CustomerModels {
+
+    private CustomerModels() {}
+
+    public enum CustomerKind {
+        PERSON,
+        COMPANY
+    }
+
+    /** DNI for Peruvians, RUC for businesses and CE for foreign residents. */
+    public enum DocumentType {
+        DNI,
+        RUC,
+        CE
+    }
+
+    /** A person needs only first names; a company needs only its legal name. */
+    public record CustomerName(String firstNames, String paternalSurname, String maternalSurname, String legalName, String tradeName) {
+
+        public static CustomerName person(String firstNames, String paternalSurname, String maternalSurname) {
+            return new CustomerName(firstNames, paternalSurname, maternalSurname, null, null);
+        }
+
+        public static CustomerName company(String legalName, String tradeName) {
+            return new CustomerName(null, null, null, legalName, tradeName);
+        }
+
+        /** Built only to show it, never stored. */
+        public String display() {
+            if (legalName != null) {
+                return tradeName == null ? legalName : tradeName + " (" + legalName + ")";
+            }
+            return String.join(" ", java.util.stream.Stream.of(firstNames, paternalSurname, maternalSurname).filter(java.util.Objects::nonNull).toList());
+        }
+    }
+
+    /** A missing limit means nothing may be lent beyond what a role allows. */
+    public record CustomerDraft(
+            CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents) {}
+
+    public record CustomerSummary(
+            UUID id,
+            CustomerKind kind,
+            CustomerName name,
+            String displayName,
+            String phone,
+            DocumentType documentType,
+            String documentNumber,
+            Long creditLimitCents,
+            long balanceCents) {}
+
+    public record CustomerDetail(
+            UUID id,
+            int version,
+            CustomerKind kind,
+            CustomerName name,
+            String displayName,
+            String phone,
+            DocumentType documentType,
+            String documentNumber,
+            String note,
+            Long creditLimitCents,
+            long balanceCents,
+            Instant createdAt) {}
+}

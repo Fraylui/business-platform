@@ -947,7 +947,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_2",
+        "operationId" : "detail_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1082,6 +1082,158 @@
           }
         },
         "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/customers" : {
+      "get" : {
+        "operationId" : "search_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomerSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedCustomer"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/customers/{customerId}" : {
+      "get" : {
+        "operationId" : "detail_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "customer-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
@@ -1796,7 +1948,7 @@
     },
     "/api/v1/businesses/{businessId}/sales/{saleId}" : {
       "get" : {
-        "operationId" : "detail_1",
+        "operationId" : "detail_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2498,6 +2650,16 @@
           }
         }
       },
+      "CreatedCustomer" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id" ]
+      },
       "CreatedProduct" : {
         "type" : "object",
         "properties" : {
@@ -2517,6 +2679,166 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "CustomerDetail" : {
+        "type" : "object",
+        "properties" : {
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "creditLimitCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/CustomerName"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "balanceCents", "createdAt", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "phone", "version" ]
+      },
+      "CustomerName" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "maternalSurname" : {
+            "type" : "string"
+          },
+          "paternalSurname" : {
+            "type" : "string"
+          },
+          "tradeName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstNames", "legalName", "maternalSurname", "paternalSurname", "tradeName" ]
+      },
+      "CustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "creditLimitCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 0
+          },
+          "documentNumber" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/NameRequest"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "CustomerSummary" : {
+        "type" : "object",
+        "properties" : {
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "creditLimitCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/CustomerName"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "balanceCents", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "phone" ]
+      },
+      "CustomerUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customer" : {
+            "$ref" : "#/components/schemas/CustomerRequest"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "customer" ]
       },
       "DayMovementRequest" : {
         "type" : "object",
@@ -2994,6 +3316,36 @@
           }
         },
         "required" : [ "allBranches", "branchIds", "businessId", "limits", "owner", "permissions" ]
+      },
+      "NameRequest" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "legalName" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "maternalSurname" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "paternalSurname" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "tradeName" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        }
       },
       "NewSaleRequest" : {
         "type" : "object",

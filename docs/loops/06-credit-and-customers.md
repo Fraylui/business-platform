@@ -10,7 +10,8 @@ La investigación está en `docs/notes/credit-research.md`.
 
 ## Decisiones del usuario (2026-11-19)
 
-1. **Al anotar un cliente solo se pide el nombre.** Celular, DNI o RUC y nota son opcionales. Así el mostrador no se frena y se piden los datos mínimos que exige la Ley 29733.
+1. **Al anotar un cliente solo se piden sus nombres.** Apellidos, celular, DNI o RUC y nota son opcionales. Así el mostrador no se frena y se piden los datos mínimos que exige la Ley 29733.
+   - **Nombres y apellidos van por separado** (pedido del usuario el 2026-11-19, regla `docs/notes/rule-separate-fields.md`): una persona tiene nombres, apellido paterno y apellido materno; una empresa tiene razón social y nombre comercial. El nombre completo se arma solo para mostrarlo.
 2. **El límite de fiado por cliente es opcional, y pasarlo pide autorización.** Lo que excede el límite del cliente solo lo puede fiar alguien con permiso de autorizar fiado y dentro del monto de su rol. Un cliente sin límite se trata como límite cero para esta regla.
 3. **El fiado no cobra intereses ni recargos.** Fuera del sistema financiero la tasa máxima la fija el BCRP y cobrar de más puede ser usura.
 4. **Una venta puede pagarse en parte y fiar el resto.** "Te doy 5 soles y lo demás anótalo" queda en una sola venta.

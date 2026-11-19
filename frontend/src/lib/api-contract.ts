@@ -443,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_2"];
+        get: operations["detail_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -478,6 +478,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordMovement_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_1"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/customers/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_1"];
+        put: operations["update_1"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -715,7 +747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_1"];
+        get: operations["detail_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -983,6 +1015,10 @@ export interface components {
             countedCents?: number;
             note?: string;
         };
+        CreatedCustomer: {
+            /** Format: uuid */
+            id: string;
+        };
         CreatedProduct: {
             /** Format: uuid */
             id: string;
@@ -990,6 +1026,67 @@ export interface components {
         CreatedRole: {
             /** Format: uuid */
             id: string;
+        };
+        CustomerDetail: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            creditLimitCents: number;
+            displayName: string;
+            documentNumber: string;
+            /** @enum {string} */
+            documentType: "DNI" | "RUC" | "CE";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERSON" | "COMPANY";
+            name: components["schemas"]["CustomerName"];
+            note: string;
+            phone: string;
+            /** Format: int32 */
+            version: number;
+        };
+        CustomerName: {
+            firstNames: string;
+            legalName: string;
+            maternalSurname: string;
+            paternalSurname: string;
+            tradeName: string;
+        };
+        CustomerRequest: {
+            /** Format: int64 */
+            creditLimitCents?: number;
+            documentNumber?: string;
+            /** @enum {string} */
+            documentType?: "DNI" | "RUC" | "CE";
+            /** @enum {string} */
+            kind?: "PERSON" | "COMPANY";
+            name: components["schemas"]["NameRequest"];
+            note?: string;
+            phone?: string;
+        };
+        CustomerSummary: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: int64 */
+            creditLimitCents: number;
+            displayName: string;
+            documentNumber: string;
+            /** @enum {string} */
+            documentType: "DNI" | "RUC" | "CE";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERSON" | "COMPANY";
+            name: components["schemas"]["CustomerName"];
+            phone: string;
+        };
+        CustomerUpdateRequest: {
+            customer: components["schemas"]["CustomerRequest"];
+            /** Format: int32 */
+            version?: number;
         };
         DayMovementRequest: {
             /** Format: int64 */
@@ -1161,6 +1258,13 @@ export interface components {
             permissions: {
                 [key: string]: "ALL" | "BRANCH" | "OWN";
             };
+        };
+        NameRequest: {
+            firstNames?: string;
+            legalName?: string;
+            maternalSurname?: string;
+            paternalSurname?: string;
+            tradeName?: string;
         };
         NewSaleRequest: {
             /** Format: uuid */
@@ -2350,7 +2454,7 @@ export interface operations {
             };
         };
     };
-    detail_2: {
+    detail_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2428,6 +2532,106 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SessionView"];
                 };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerSummary"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedCustomer"];
+                };
+            };
+        };
+    };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2910,7 +3114,7 @@ export interface operations {
             };
         };
     };
-    detail_1: {
+    detail_2: {
         parameters: {
             query?: never;
             header?: never;
