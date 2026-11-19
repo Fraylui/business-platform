@@ -61,6 +61,14 @@ export type CustomerInput = Schemas["CustomerRequest"];
 export type CreditStatement = Schemas["CreditStatement"];
 export type CreditMovement = Schemas["CreditMovementView"];
 export type CreditWalletPending = Schemas["CreditWalletPending"];
+export type SupplierSummary = Schemas["SupplierSummary"];
+export type SupplierDetail = Schemas["SupplierDetail"];
+export type SupplierInput = Schemas["SupplierRequest"];
+export type PurchaseInput = Schemas["PurchaseRequest"];
+export type PurchaseLineInput = Schemas["PurchaseLineRequest"];
+export type PurchaseDetail = Schemas["PurchaseDetail"];
+export type PurchaseSummary = Schemas["PurchaseSummary"];
+export type Payable = Schemas["Payable"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -239,6 +247,22 @@ export const api = {
     request<CreditWalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/credit-wallet-reviews`),
   reviewCreditWallet: (businessId: string, movementId: string, received: boolean, note?: string) =>
     request<void>("POST", `${business(businessId)}/credit-payments/${movementId}/wallet-review`, { received, note }),
+  suppliers: (businessId: string, search: string) =>
+    request<SupplierSummary[]>("GET", `${business(businessId)}/suppliers?search=${encodeURIComponent(search)}`),
+  supplier: (businessId: string, supplierId: string) => request<SupplierDetail>("GET", `${business(businessId)}/suppliers/${supplierId}`),
+  createSupplier: (businessId: string, input: SupplierInput, idempotencyKey: string) =>
+    request<{ id: string }>("POST", `${business(businessId)}/suppliers`, input, { "Idempotency-Key": idempotencyKey }),
+  updateSupplier: (businessId: string, supplierId: string, version: number, supplier: SupplierInput) =>
+    request<void>("PUT", `${business(businessId)}/suppliers/${supplierId}`, { version, supplier }),
+  registerPurchase: (businessId: string, input: PurchaseInput, idempotencyKey: string) =>
+    request<PurchaseDetail>("POST", `${business(businessId)}/purchases`, input, { "Idempotency-Key": idempotencyKey }),
+  purchase: (businessId: string, purchaseId: string) => request<PurchaseDetail>("GET", `${business(businessId)}/purchases/${purchaseId}`),
+  branchPurchases: (businessId: string, branchId: string) => request<PurchaseSummary[]>("GET", `${business(businessId)}/branches/${branchId}/purchases`),
+  payPurchase: (businessId: string, purchaseId: string, input: Schemas["SupplierPaymentRequest"], idempotencyKey: string) =>
+    request<Schemas["SupplierPaymentResult"]>("POST", `${business(businessId)}/purchases/${purchaseId}/payments`, input, { "Idempotency-Key": idempotencyKey }),
+  payables: (businessId: string) => request<Payable[]>("GET", `${business(businessId)}/purchase-payables`),
+  purchaseSettings: (businessId: string) => request<Schemas["PurchaseSettings"]>("GET", `${business(businessId)}/purchase-settings`),
+  changePurchaseSettings: (businessId: string, usesTaxCredit: boolean) => request<void>("PUT", `${business(businessId)}/purchase-settings`, { usesTaxCredit }),
   walletsPending: (businessId: string, branchId: string) =>
     request<WalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/wallet-reviews`),
   reviewWallet: (businessId: string, saleId: string, received: boolean, note?: string) =>
