@@ -59,7 +59,7 @@ DARREV Group = empresa tecnológica SaaS B2B del usuario. Mercado inicial Perú 
 
 **Trabajo con git y versiones (decidido por el usuario 2026-11-18):** todo el trabajo se guarda en git local y las versiones se llevan de forma profesional con etiquetas y `CHANGELOG.md`. Las reglas están en `docs/decisions/0008-versioning.md`. Nada se publica sin orden expresa.
 
-**Pendientes del usuario y de campo (2026-11-18):** confirmar precios y límites de los planes; cotizar facturación electrónica como revendedor; validar con 5 negocios de Huamanga; revisión de un contador y de un químico farmacéutico; revisión legal de la Ley 29733.
+**Pendientes del usuario y de campo (2026-11-18):** los precios, los límites de los planes, la ganancia mensual esperada y la meta de clientes se definen al lanzar la prueba piloto, por decisión del usuario; cotizar facturación electrónica como revendedor; validar con 5 negocios de Huamanga; revisión de un contador y de un químico farmacéutico; revisión legal de la Ley 29733.
 
 **Estado del Loop 4 (2026-11-18):** productos, stock, lotes, series, conteo y pantalla de productos terminados y publicados en `main` como `v0.4.1`. Falta probar con negocios reales.
 

@@ -27,11 +27,16 @@ Actualizado el 2026-11-18 al cerrar la sesión.
 6. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar.
 7. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
 
-## Decisiones pendientes del usuario
+## Se define al lanzar la prueba piloto
 
-- Confirmar precios y límites de los planes.
-- Indicar cuánto necesitan ganar al mes para ajustar la meta de clientes.
-- Cotizar la facturación electrónica como revendedor.
+Decidido por el usuario el 2026-11-18. No volver a preguntarlo antes del piloto.
+
+- Precios y límites de los planes.
+- Cuánto necesitan ganar al mes y la meta de clientes.
+
+## Pendiente antes de vender facturación electrónica
+
+- Cotizarla como revendedor.
 
 ## Validaciones pendientes
 

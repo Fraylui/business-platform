@@ -1609,3 +1609,32 @@ para continuar en otra ocacion es que ya apagare la laptop
 ### Claude · 18/11/26, 9:51 p. m.
 
 Dejo todo listo para que puedas apagar: guardo la conversación, los próximos pasos y el estado exacto del trabajo.
+
+---
+
+### Claude · 18/11/26, 9:52 p. m.
+
+**Ya puedes apagar la laptop: todo quedó guardado en git y no hay nada pendiente.** También cerré los servidores de prueba y apagué la función que evitaba la suspensión de la pantalla.
+
+| Qué se guardó | Dónde está |
+|---|---|
+| **Toda la conversación** | `docs/notes/conversations/2026-11-18-sales-plans-and-market.md` |
+| **Cómo continuar** | `docs/notes/next-session.md` |
+| **Decisiones y pendientes** | `docs/notes/project-summary.md` |
+| **Plan de venta y caja** | `docs/loops/05-sales-payment-and-cash.md` |
+| **Planes y extras** | `docs/decisions/0009-paid-functions.md` |
+| **Precios, costos y metas** | `docs/notes/pricing-strategy.md` |
+
+**Cuando vuelvas:** abre el proyecto y escribe **"continua"**. Seguiré con "Producto varios" para bazares, en la rama `loop-5-sales-and-cash`.
+
+**Lo que queda por definir de tu parte:**
+- Confirmar los precios y límites de los planes.
+- Decirme cuánto necesitan ganar al mes.
+
+---
+
+### Usuario · 18/11/26, 9:53 p. m.
+
+Lo que queda por definir de tu parte:
+- Confirmar los precios y límites de los planes.
+- Decirme cuánto necesitan ganar al mes. eso ya defineremos al lanzar en prueba piloto
