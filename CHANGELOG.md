@@ -6,6 +6,32 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-11-19
+
+Loop 6: fiado y clientes.
+
+### Agregado
+
+- Clientes con nombres, apellido paterno y apellido materno por separado, o razón social y nombre comercial para empresas. Solo los nombres son obligatorios; celular, DNI, RUC o carné de extranjería y nota son opcionales.
+- Fiado como función propia (`CUSTOMER_CREDIT`), activa por defecto en bodega, minimarket, ferretería, distribuidora, repuestos y taller.
+- Una venta puede pagarse en parte y fiar el resto, o fiarse completa. Solo lo pagado entra a la caja.
+- Límite de fiado opcional por cliente: lo que lo pasa debe caber en el monto del rol de quien fía.
+- Cuenta del cliente que no se edita ni se borra, con el saldo después de cada movimiento y desde cuándo debe.
+- Abonos por cualquier medio de pago, nunca mayores que la deuda, que entran a la caja como cobros de fiado.
+- Los abonos por Yape o Plin que nadie vio llegar pasan por "Pagos por confirmar". Si no llegaron, la deuda vuelve a subir con un movimiento nuevo y una explicación.
+- Pantalla Clientes con saldos, filtro de los que deben, ficha con movimientos, registro de abonos y recordatorio por WhatsApp con el saldo.
+- Fiar desde el mostrador: elegir o anotar al cliente, pagar una parte y ticket con lo pagado, lo fiado y el saldo.
+- El resumen del día muestra lo fiado y lo cobrado.
+
+### Cambiado
+
+- Equipo, Mi cuenta y Salir pasan al menú "Más" en pantallas angostas, para que la barra muestre el nombre del negocio.
+- El desglose de la caja muestra las ventas en efectivo y los cobros de fiado.
+
+### Corregido
+
+- Un abono con una sucursal inexistente responde "no encontrado" en vez de un error interno.
+
 ## [0.5.0] - 2026-11-19
 
 Loop 5: venta, cobro y caja.

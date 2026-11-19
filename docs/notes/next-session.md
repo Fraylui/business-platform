@@ -4,9 +4,9 @@ Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** `loop-6-credit-and-customers`. Plan en `docs/loops/06-credit-and-customers.md`.
-- **Versión estable:** `main` está en `v0.5.0`.
-- **Último loop cerrado:** Loop 5, venta, cobro y caja, como `v0.5.0` el 2026-11-19.
+- **Rama de trabajo:** ninguna abierta. El Loop 6 se unió a `main`.
+- **Versión estable:** `main` está en `v0.6.0`.
+- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0` y Loop 6 (fiado y clientes) como `v0.6.0`, ambos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
 ## Terminado en el Loop 5
@@ -27,7 +27,8 @@ Actualizado el 2026-11-19.
 ## Siguiente trabajo, en este orden
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
-2. **Loop 6, fiado y clientes:** decisiones tomadas el 2026-11-19. Listas las entregas 1 (clientes), 2 (fiado en la venta, abonos y cobro en caja) , 3 (pantalla de clientes en `/clientes`) y 4 (fiar desde el mostrador con pago parcial y ticket con saldo). Sigue el cierre del loop: `quality.cmd`, revisión de seguridad y `v0.6.0`.
+2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
+3. **Elegir el Loop 7** según el plan maestro.
 
 ## Se define al lanzar la prueba piloto
 
