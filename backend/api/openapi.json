@@ -663,6 +663,68 @@
         "tags" : [ "cash-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog" : {
+      "get" : {
+        "operationId" : "catalog",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "line",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "brand",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CatalogPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews" : {
       "get" : {
         "operationId" : "walletsPending",
@@ -1148,6 +1210,81 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ProductUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/alternatives" : {
+      "get" : {
+        "operationId" : "alternatives",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeAlternatives",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlternativesRequest"
               }
             }
           },
@@ -1855,6 +1992,41 @@
         },
         "required" : [ "staff", "temporaryPassword" ]
       },
+      "Alternative" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "brand", "id", "name" ]
+      },
+      "AlternativesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "productIds" ]
+      },
       "AssignmentRequest" : {
         "type" : "object",
         "properties" : {
@@ -2049,6 +2221,21 @@
           }
         },
         "required" : [ "currentSession", "mode", "registers", "sessionRequired" ]
+      },
+      "CatalogPage" : {
+        "type" : "object",
+        "properties" : {
+          "frequent" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        },
+        "required" : [ "frequent", "items" ]
       },
       "CategoryView" : {
         "type" : "object",
@@ -2248,6 +2435,76 @@
           }
         },
         "required" : [ "expiring", "expiryAlertDays", "lowStock", "products", "stockValueCents" ]
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "alternatives" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Alternative"
+            }
+          },
+          "availability" : {
+            "type" : "string",
+            "enum" : [ "AVAILABLE", "SERVICE", "EXPIRED", "OUT_OF_STOCK", "NEVER_STOCKED" ]
+          },
+          "available" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "compatibility" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineName" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nearestExpiry" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "presentations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Presentation"
+            }
+          },
+          "requiresPrescription" : {
+            "type" : "boolean"
+          },
+          "service" : {
+            "type" : "boolean"
+          },
+          "tracking" : {
+            "type" : "string",
+            "enum" : [ "NONE", "LOT", "SERIAL" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Variant"
+            }
+          },
+          "warrantyMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "alternatives", "availability", "available", "brand", "compatibility", "id", "lineName", "name", "nearestExpiry", "presentations", "requiresPrescription", "service", "tracking", "unit", "variants", "warrantyMonths" ]
       },
       "LimitKey" : {
         "type" : "string",
@@ -2526,6 +2783,30 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "Presentation" : {
+        "type" : "object",
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "factor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "barcode", "factor", "id", "name", "priceCents" ]
       },
       "PresentationRequest" : {
         "type" : "object",
@@ -3589,6 +3870,32 @@
           }
         },
         "required" : [ "currentPassword" ]
+      },
+      "Variant" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "barcode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "available", "barcode", "id", "name", "serials" ]
       },
       "VariantRequest" : {
         "type" : "object",

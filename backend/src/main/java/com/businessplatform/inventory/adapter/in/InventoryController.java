@@ -3,6 +3,7 @@ package com.businessplatform.inventory.adapter.in;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
+import com.businessplatform.inventory.application.ProductAlternativeUseCases;
 import com.businessplatform.inventory.application.ProductUseCases;
 import com.businessplatform.inventory.application.StockUseCases;
 import com.businessplatform.inventory.domain.InventoryModels.Attention;
@@ -58,13 +59,33 @@ class InventoryController {
     private final BusinessAccess access;
     private final ProductUseCases products;
     private final StockUseCases stock;
+    private final ProductAlternativeUseCases alternatives;
     private final IdempotencyGuard idempotency;
 
-    InventoryController(BusinessAccess access, ProductUseCases products, StockUseCases stock, IdempotencyGuard idempotency) {
+    InventoryController(
+            BusinessAccess access, ProductUseCases products, StockUseCases stock, ProductAlternativeUseCases alternatives, IdempotencyGuard idempotency) {
         this.access = access;
         this.products = products;
         this.stock = stock;
+        this.alternatives = alternatives;
         this.idempotency = idempotency;
+    }
+
+    record AlternativesRequest(@NotNull @Size(max = 20) List<@NotNull UUID> productIds) {}
+
+    @GetMapping("/products/{productId}/alternatives")
+    List<UUID> alternatives(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
+        return alternatives.alternativesOf(access.enter(person, businessId), productId);
+    }
+
+    @PutMapping("/products/{productId}/alternatives")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeAlternatives(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID productId,
+            @Valid @RequestBody AlternativesRequest request) {
+        alternatives.replace(access.require(person, businessId, Permission.PRODUCT_MANAGE), productId, request.productIds());
     }
 
     record VariantRequest(UUID id, @NotBlank @Size(max = 60) String name, @Size(max = 32) String barcode) {}

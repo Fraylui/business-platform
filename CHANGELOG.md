@@ -18,6 +18,8 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - Apertura, ingresos, retiros, cierre con conteo a ciegas y diferencias explicadas.
 - Efectivo del día sin abrir caja: sencillo inicial, gastos y conteo opcional.
 - Confirmación posterior de pagos con Yape y Plin, y registro de quién atendió cada línea.
+- Catálogo de venta que busca por nombre, marca, código o moto compatible y filtra por línea.
+- Productos alternativos cuando uno no se puede vender, y lo más vendido antes de buscar.
 
 ## [0.4.1] - 2026-11-18
 

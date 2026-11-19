@@ -4,6 +4,7 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleUseCases;
+import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -102,6 +104,17 @@ class SalesController {
     @GetMapping("/sales/{saleId}")
     SaleDetail detail(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID saleId) {
         return sales.detail(access.enter(person, businessId), saleId);
+    }
+
+    @GetMapping("/branches/{branchId}/sale-catalog")
+    SaleUseCases.CatalogPage catalog(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId,
+            @RequestParam(required = false) @Size(max = 80) String search,
+            @RequestParam(required = false) @Size(max = 60) String line,
+            @RequestParam(required = false) @Size(max = 60) String brand) {
+        return sales.catalog(access.enter(person, businessId), new CatalogFilter(branchId, search, line, brand));
     }
 
     @GetMapping("/sale-settings")

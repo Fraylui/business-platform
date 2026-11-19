@@ -46,6 +46,24 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
+    public List<UUID> frequentProducts(UUID businessId, UUID branchId, int limit) {
+        return jdbc(businessId).queryForList(
+                """
+                SELECT l.product_id
+                FROM sale_line l
+                JOIN sale s ON s.id = l.sale_id
+                JOIN product p ON p.id = l.product_id AND p.status = 'ACTIVE'
+                WHERE s.branch_id = ? AND s.sold_at >= now() - interval '30 days'
+                GROUP BY l.product_id
+                ORDER BY count(*) DESC, l.product_id
+                LIMIT ?
+                """,
+                UUID.class,
+                branchId,
+                limit);
+    }
+
+    @Override
     public SaleSettings settings(UUID businessId) {
         return jdbc(businessId).queryForObject(
                 "SELECT allow_sale_without_stock, default_payment_method FROM sale_setting",

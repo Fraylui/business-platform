@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews": {
         parameters: {
             query?: never;
@@ -493,6 +509,22 @@ export interface paths {
         };
         get: operations["detail"];
         put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["alternatives"];
+        put: operations["changeAlternatives"];
         post?: never;
         delete?: never;
         options?: never;
@@ -764,6 +796,17 @@ export interface components {
             staff: components["schemas"]["StaffView"];
             temporaryPassword: string | null;
         };
+        Alternative: {
+            /** Format: int64 */
+            available: number;
+            brand: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AlternativesRequest: {
+            productIds: string[];
+        };
         AssignmentRequest: {
             branchIds: string[];
             /** Format: uuid */
@@ -835,6 +878,10 @@ export interface components {
             registers: components["schemas"]["RegisterView"][];
             sessionRequired: boolean;
         };
+        CatalogPage: {
+            frequent: boolean;
+            items: components["schemas"]["Item"][];
+        };
         CategoryView: {
             code: string;
             group: string;
@@ -901,6 +948,31 @@ export interface components {
             products: number;
             /** Format: int64 */
             stockValueCents: number;
+        };
+        Item: {
+            alternatives: components["schemas"]["Alternative"][];
+            /** @enum {string} */
+            availability: "AVAILABLE" | "SERVICE" | "EXPIRED" | "OUT_OF_STOCK" | "NEVER_STOCKED";
+            /** Format: int64 */
+            available: number;
+            brand: string;
+            compatibility: string;
+            /** Format: uuid */
+            id: string;
+            lineName: string;
+            name: string;
+            /** Format: date */
+            nearestExpiry: string;
+            presentations: components["schemas"]["Presentation"][];
+            requiresPrescription: boolean;
+            service: boolean;
+            /** @enum {string} */
+            tracking: "NONE" | "LOT" | "SERIAL";
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variants: components["schemas"]["Variant"][];
+            /** Format: int32 */
+            warrantyMonths: number;
         };
         /** @enum {string} */
         LimitKey: "DISCOUNT_PERCENT" | "VOID_CENTS" | "CREDIT_CENTS" | "STOCK_ADJUST_UNITS";
@@ -1002,6 +1074,16 @@ export interface components {
             maternalSurname: string;
             paternalSurname: string;
             phone: string;
+        };
+        Presentation: {
+            barcode: string;
+            /** Format: int64 */
+            factor: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            priceCents: number;
         };
         PresentationRequest: {
             barcode?: string;
@@ -1375,6 +1457,15 @@ export interface components {
         };
         TwoStepSetup: {
             currentPassword: string;
+        };
+        Variant: {
+            /** Format: int64 */
+            available: number;
+            barcode: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            serials: string[];
         };
         VariantRequest: {
             barcode?: string;
@@ -1919,6 +2010,33 @@ export interface operations {
             };
         };
     };
+    catalog: {
+        parameters: {
+            query?: {
+                search?: string;
+                line?: string;
+                brand?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogPage"];
+                };
+            };
+        };
+    };
     walletsPending: {
         parameters: {
             query?: never;
@@ -2229,6 +2347,54 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alternatives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    changeAlternatives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlternativesRequest"];
             };
         };
         responses: {

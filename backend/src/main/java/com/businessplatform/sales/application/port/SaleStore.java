@@ -49,6 +49,9 @@ public interface SaleStore {
 
     boolean activeStaff(UUID businessId, UUID personId);
 
+    /** What this branch sold most during the last 30 days. */
+    List<UUID> frequentProducts(UUID businessId, UUID branchId, int limit);
+
     SaleSettings settings(UUID businessId);
 
     void changeSettings(UUID businessId, SaleSettings settings);

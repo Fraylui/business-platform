@@ -4,6 +4,7 @@ import com.businessplatform.cash.SaleCash;
 import com.businessplatform.cash.SaleCash.SaleIncome;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.inventory.SaleCatalog;
 import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.SaleStock.Sellable;
 import com.businessplatform.inventory.SaleStock.Variant;
@@ -13,6 +14,7 @@ import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.SaleStore.NewLine;
 import com.businessplatform.sales.application.port.SaleStore.NewPayment;
 import com.businessplatform.sales.application.port.SaleStore.NewSale;
+import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
@@ -39,16 +41,20 @@ import org.springframework.stereotype.Service;
 public class SaleUseCases {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
+    private static final int FREQUENT_PRODUCTS = 12;
+    private static final int CATALOG_PAGE = 30;
 
     private final SaleStore store;
     private final SaleStock stock;
     private final SaleCash cash;
+    private final SaleCatalog catalog;
     private final Clock clock;
 
-    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, Clock clock) {
+    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, Clock clock) {
         this.store = store;
         this.stock = stock;
         this.cash = cash;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
@@ -88,6 +94,28 @@ public class SaleUseCases {
         }
         return sale;
     }
+
+    /** Before anyone types, the counter shows what sells most. */
+    public CatalogPage catalog(AccessContext context, CatalogFilter filter) {
+        if (!context.allows(Permission.SALES_SELL, filter.branchId(), context.personId())) {
+            throw DomainException.forbidden();
+        }
+        var businessId = context.businessId();
+        if (!store.branchExists(businessId, filter.branchId())) {
+            throw DomainException.notFound();
+        }
+        var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
+        if (filter.empty()) {
+            var frequent = store.frequentProducts(businessId, filter.branchId(), FREQUENT_PRODUCTS);
+            if (!frequent.isEmpty()) {
+                return new CatalogPage(catalog.byIds(businessId, filter.branchId(), frequent, today), true);
+            }
+        }
+        var query = new SaleCatalog.Query(filter.branchId(), filter.text(), filter.lineName(), filter.brand(), today, CATALOG_PAGE);
+        return new CatalogPage(catalog.search(businessId, query), false);
+    }
+
+    public record CatalogPage(List<SaleCatalog.Item> items, boolean frequent) {}
 
     public SaleSettings settings(AccessContext context) {
         return store.settings(context.businessId());

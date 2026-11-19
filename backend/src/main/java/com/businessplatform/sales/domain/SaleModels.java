@@ -72,4 +72,15 @@ public final class SaleModels {
             List<SaleLineView> lines) {}
 
     public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod) {}
+
+    public record CatalogFilter(UUID branchId, String text, String lineName, String brand) {
+
+        public boolean empty() {
+            return blank(text) && blank(lineName) && blank(brand);
+        }
+
+        private static boolean blank(String value) {
+            return value == null || value.isBlank();
+        }
+    }
 }
