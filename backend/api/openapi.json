@@ -317,6 +317,126 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/alert-mutes" : {
+      "put" : {
+        "operationId" : "mute",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlertMuteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/alert-settings" : {
+      "get" : {
+        "operationId" : "settings_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlertSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlertSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/alerts" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AlertList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "alert-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches" : {
       "get" : {
         "operationId" : "branches",
@@ -4279,6 +4399,144 @@
           }
         },
         "required" : [ "staff", "temporaryPassword" ]
+      },
+      "AlertList" : {
+        "type" : "object",
+        "properties" : {
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AlertView"
+            }
+          },
+          "muted" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LOW_STOCK", "EXPIRING", "OVERDUE_CREDIT", "WALLET_PENDING", "SUPPLIER_DUE", "LAYAWAY_OVERDUE", "WORK_ORDER_LATE", "NRUS_LIMIT" ]
+            }
+          }
+        },
+        "required" : [ "alerts", "muted" ]
+      },
+      "AlertMuteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "LOW_STOCK", "EXPIRING", "OVERDUE_CREDIT", "WALLET_PENDING", "SUPPLIER_DUE", "LAYAWAY_OVERDUE", "WORK_ORDER_LATE", "NRUS_LIMIT" ]
+          },
+          "muted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "AlertSettings" : {
+        "type" : "object",
+        "properties" : {
+          "dailySummaryHour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expiring" : {
+            "type" : "boolean"
+          },
+          "expiryAlertDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "layawayOverdue" : {
+            "type" : "boolean"
+          },
+          "lowStock" : {
+            "type" : "boolean"
+          },
+          "nrusCategory" : {
+            "type" : "string",
+            "enum" : [ "ONE", "TWO" ]
+          },
+          "overdueCreditDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "supplierDueDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "walletPending" : {
+            "type" : "boolean"
+          },
+          "workOrderLate" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dailySummaryHour", "expiring", "expiryAlertDays", "layawayOverdue", "lowStock", "nrusCategory", "overdueCreditDays", "supplierDueDays", "walletPending", "workOrderLate" ]
+      },
+      "AlertSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dailySummaryHour" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 23,
+            "minimum" : 0
+          },
+          "expiring" : {
+            "type" : "boolean"
+          },
+          "layawayOverdue" : {
+            "type" : "boolean"
+          },
+          "lowStock" : {
+            "type" : "boolean"
+          },
+          "nrusCategory" : {
+            "type" : "string",
+            "enum" : [ "ONE", "TWO" ]
+          },
+          "overdueCreditDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0
+          },
+          "supplierDueDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 0
+          },
+          "walletPending" : {
+            "type" : "boolean"
+          },
+          "workOrderLate" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AlertView" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "LOW_STOCK", "EXPIRING", "OVERDUE_CREDIT", "WALLET_PENDING", "SUPPLIER_DUE", "LAYAWAY_OVERDUE", "WORK_ORDER_LATE", "NRUS_LIMIT" ]
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "detail", "kind", "link", "title" ]
       },
       "Alternative" : {
         "type" : "object",

@@ -212,6 +212,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/alert-mutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["mute"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/alert-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_4"];
+        put: operations["changeSettings_5"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches": {
         parameters: {
             query?: never;
@@ -1547,6 +1595,56 @@ export interface components {
         AddedStaff: {
             staff: components["schemas"]["StaffView"];
             temporaryPassword: string | null;
+        };
+        AlertList: {
+            alerts: components["schemas"]["AlertView"][];
+            muted: ("LOW_STOCK" | "EXPIRING" | "OVERDUE_CREDIT" | "WALLET_PENDING" | "SUPPLIER_DUE" | "LAYAWAY_OVERDUE" | "WORK_ORDER_LATE" | "NRUS_LIMIT")[];
+        };
+        AlertMuteRequest: {
+            /** @enum {string} */
+            kind: "LOW_STOCK" | "EXPIRING" | "OVERDUE_CREDIT" | "WALLET_PENDING" | "SUPPLIER_DUE" | "LAYAWAY_OVERDUE" | "WORK_ORDER_LATE" | "NRUS_LIMIT";
+            muted?: boolean;
+        };
+        AlertSettings: {
+            /** Format: int32 */
+            dailySummaryHour: number;
+            expiring: boolean;
+            /** Format: int32 */
+            expiryAlertDays: number;
+            layawayOverdue: boolean;
+            lowStock: boolean;
+            /** @enum {string} */
+            nrusCategory: "ONE" | "TWO";
+            /** Format: int32 */
+            overdueCreditDays: number;
+            /** Format: int32 */
+            supplierDueDays: number;
+            walletPending: boolean;
+            workOrderLate: boolean;
+        };
+        AlertSettingsRequest: {
+            /** Format: int32 */
+            dailySummaryHour?: number;
+            expiring?: boolean;
+            layawayOverdue?: boolean;
+            lowStock?: boolean;
+            /** @enum {string} */
+            nrusCategory?: "ONE" | "TWO";
+            /** Format: int32 */
+            overdueCreditDays?: number;
+            /** Format: int32 */
+            supplierDueDays?: number;
+            walletPending?: boolean;
+            workOrderLate?: boolean;
+        };
+        AlertView: {
+            /** Format: int32 */
+            count: number;
+            detail: string;
+            /** @enum {string} */
+            kind: "LOW_STOCK" | "EXPIRING" | "OVERDUE_CREDIT" | "WALLET_PENDING" | "SUPPLIER_DUE" | "LAYAWAY_OVERDUE" | "WORK_ORDER_LATE" | "NRUS_LIMIT";
+            link: string;
+            title: string;
         };
         Alternative: {
             /** Format: int64 */
@@ -3581,6 +3679,100 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyAccess"];
+                };
+            };
+        };
+    };
+    mute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertMuteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    settings_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AlertSettings"];
+                };
+            };
+        };
+    };
+    changeSettings_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query: {
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AlertList"];
                 };
             };
         };
