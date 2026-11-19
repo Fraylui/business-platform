@@ -985,7 +985,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_3",
+        "operationId" : "detail_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1162,7 +1162,7 @@
     },
     "/api/v1/businesses/{businessId}/customers" : {
       "get" : {
-        "operationId" : "search_1",
+        "operationId" : "search_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1199,7 +1199,7 @@
         "tags" : [ "customer-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1243,7 +1243,7 @@
     },
     "/api/v1/businesses/{businessId}/customers/{customerId}" : {
       "get" : {
-        "operationId" : "detail_1",
+        "operationId" : "detail_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1276,7 +1276,7 @@
         "tags" : [ "customer-controller" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1488,7 +1488,7 @@
     },
     "/api/v1/businesses/{businessId}/products" : {
       "get" : {
-        "operationId" : "search",
+        "operationId" : "search_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1552,7 +1552,7 @@
         "tags" : [ "inventory-controller" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "create_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1596,7 +1596,7 @@
     },
     "/api/v1/businesses/{businessId}/products/{productId}" : {
       "get" : {
-        "operationId" : "detail",
+        "operationId" : "detail_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1629,7 +1629,7 @@
         "tags" : [ "inventory-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2111,7 +2111,7 @@
     },
     "/api/v1/businesses/{businessId}/sales/{saleId}" : {
       "get" : {
-        "operationId" : "detail_2",
+        "operationId" : "detail_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2397,6 +2397,158 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/suppliers" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplierSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplier-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedSupplier"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "supplier-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/suppliers/{supplierId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "supplierId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplier-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "supplierId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "supplier-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution" : {
@@ -2840,6 +2992,16 @@
         "required" : [ "id" ]
       },
       "CreatedRole" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "CreatedSupplier" : {
         "type" : "object",
         "properties" : {
           "id" : {
@@ -4913,6 +5075,194 @@
           }
         },
         "required" : [ "movements", "operationId", "productId", "stock" ]
+      },
+      "SupplierDetail" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "creditDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/SupplierName"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "createdAt", "creditDays", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "owedCents", "phone", "version" ]
+      },
+      "SupplierName" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "maternalSurname" : {
+            "type" : "string"
+          },
+          "paternalSurname" : {
+            "type" : "string"
+          },
+          "tradeName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstNames", "legalName", "maternalSurname", "paternalSurname", "tradeName" ]
+      },
+      "SupplierNameRequest" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "legalName" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "maternalSurname" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "paternalSurname" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "tradeName" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        }
+      },
+      "SupplierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "creditDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "documentNumber" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/SupplierNameRequest"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "SupplierSummary" : {
+        "type" : "object",
+        "properties" : {
+          "creditDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "DNI", "RUC", "CE" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "COMPANY" ]
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/SupplierName"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "creditDays", "displayName", "documentNumber", "documentType", "id", "kind", "name", "owedCents", "phone" ]
+      },
+      "SupplierUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "supplier" : {
+            "$ref" : "#/components/schemas/SupplierRequest"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "supplier" ]
       },
       "TemporaryPassword" : {
         "type" : "object",

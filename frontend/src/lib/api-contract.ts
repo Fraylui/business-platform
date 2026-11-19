@@ -459,7 +459,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_3"];
+        get: operations["detail_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -523,9 +523,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -539,8 +539,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_1"];
-        put: operations["update_1"];
+        get: operations["detail_2"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -635,9 +635,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search"];
+        get: operations["search_1"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -651,8 +651,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail"];
-        put: operations["update"];
+        get: operations["detail_1"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -811,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_2"];
+        get: operations["detail_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -910,6 +910,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/suppliers/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put: operations["update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1089,6 +1121,10 @@ export interface components {
             id: string;
         };
         CreatedRole: {
+            /** Format: uuid */
+            id: string;
+        };
+        CreatedSupplier: {
             /** Format: uuid */
             id: string;
         };
@@ -1844,6 +1880,74 @@ export interface components {
             productId: string;
             /** Format: int64 */
             stock: number;
+        };
+        SupplierDetail: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            creditDays: number;
+            displayName: string;
+            documentNumber: string;
+            /** @enum {string} */
+            documentType: "DNI" | "RUC" | "CE";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERSON" | "COMPANY";
+            name: components["schemas"]["SupplierName"];
+            note: string;
+            /** Format: int64 */
+            owedCents: number;
+            phone: string;
+            /** Format: int32 */
+            version: number;
+        };
+        SupplierName: {
+            firstNames: string;
+            legalName: string;
+            maternalSurname: string;
+            paternalSurname: string;
+            tradeName: string;
+        };
+        SupplierNameRequest: {
+            firstNames?: string;
+            legalName?: string;
+            maternalSurname?: string;
+            paternalSurname?: string;
+            tradeName?: string;
+        };
+        SupplierRequest: {
+            /** Format: int32 */
+            creditDays?: number;
+            documentNumber?: string;
+            /** @enum {string} */
+            documentType?: "DNI" | "RUC" | "CE";
+            /** @enum {string} */
+            kind?: "PERSON" | "COMPANY";
+            name: components["schemas"]["SupplierNameRequest"];
+            note?: string;
+            phone?: string;
+        };
+        SupplierSummary: {
+            /** Format: int32 */
+            creditDays: number;
+            displayName: string;
+            documentNumber: string;
+            /** @enum {string} */
+            documentType: "DNI" | "RUC" | "CE";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERSON" | "COMPANY";
+            name: components["schemas"]["SupplierName"];
+            /** Format: int64 */
+            owedCents: number;
+            phone: string;
+        };
+        SupplierUpdateRequest: {
+            supplier: components["schemas"]["SupplierRequest"];
+            /** Format: int32 */
+            version?: number;
         };
         TemporaryPassword: {
             temporaryPassword: string;
@@ -2627,7 +2731,7 @@ export interface operations {
             };
         };
     };
-    detail_3: {
+    detail_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2733,7 +2837,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query?: {
                 search?: string;
@@ -2757,7 +2861,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: {
@@ -2785,7 +2889,7 @@ export interface operations {
             };
         };
     };
-    detail_1: {
+    detail_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2808,7 +2912,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2953,7 +3057,7 @@ export interface operations {
             };
         };
     };
-    search: {
+    search_1: {
         parameters: {
             query?: {
                 search?: string;
@@ -2981,7 +3085,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: {
@@ -3009,7 +3113,7 @@ export interface operations {
             };
         };
     };
-    detail: {
+    detail_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3032,7 +3136,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3364,7 +3468,7 @@ export interface operations {
             };
         };
     };
-    detail_2: {
+    detail_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3556,6 +3660,106 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["StockResult"];
                 };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierSummary"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedSupplier"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierDetail"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
