@@ -28,7 +28,7 @@ Actualizado el 2026-11-19.
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
-3. **Loop 7, compras con proveedores** (definido en `docs/loops/04-products-and-inventory.md`).
+3. **Loop 7, compras y proveedores:** rama `loop-7-purchases-and-suppliers`, plan en `docs/loops/07-purchases-and-suppliers.md`, decisiones tomadas el 2026-11-19. Seguir las entregas en orden.
 
 ## Se define al lanzar la prueba piloto
 
