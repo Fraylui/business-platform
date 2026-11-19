@@ -26,10 +26,14 @@ public final class SaleModels {
             long seenPriceCents,
             Long unitPriceCents,
             List<String> serials,
-            boolean prescriptionVerified) {}
+            boolean prescriptionVerified,
+            UUID attendedBy) {}
 
-    /** Without {@code tenderedCents}, cash is taken as the exact amount. */
-    public record PaymentRequest(PaymentMethod method, Long tenderedCents) {}
+    /**
+     * Without {@code tenderedCents}, cash is taken as the exact amount. A wallet payment stays waiting for review
+     * unless the person saw it arrive on the receiving phone.
+     */
+    public record PaymentRequest(PaymentMethod method, Long tenderedCents, boolean walletConfirmed) {}
 
     public record SaleRequest(UUID branchId, List<LineRequest> lines, PaymentRequest payment) {}
 
@@ -44,9 +48,14 @@ public final class SaleModels {
             long unitPriceCents,
             long totalCents,
             long shortageQuantity,
-            List<String> serials) {}
+            List<String> serials,
+            UUID attendedBy,
+            String attendedByName) {}
 
-    public record SalePaymentView(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents) {}
+    public record SalePaymentView(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents, boolean walletConfirmed) {}
+
+    /** A wallet payment nobody has confirmed yet. */
+    public record WalletPending(UUID saleId, String code, Instant soldAt, String soldByName, PaymentMethod method, long amountCents) {}
 
     public record SaleDetail(
             UUID id,
@@ -62,5 +71,5 @@ public final class SaleModels {
             SalePaymentView payment,
             List<SaleLineView> lines) {}
 
-    public record SaleSettings(boolean allowSaleWithoutStock) {}
+    public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod) {}
 }

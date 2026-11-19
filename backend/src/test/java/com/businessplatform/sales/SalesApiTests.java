@@ -212,10 +212,11 @@ class SalesApiTests extends PlatformIntegrationTest {
     void theOwnerCanBlockSellingWithoutStock() throws Exception {
         var owner = registerBusiness();
         var candy = stocked(owner, "Caramelo", 50, 1_000);
-        mvc.perform(signed(put("/api/v1/businesses/{id}/sale-settings", owner.businessId()), owner.session()).content("{\"allowSaleWithoutStock\":false}"))
+        mvc.perform(signed(put("/api/v1/businesses/{id}/sale-settings", owner.businessId()), owner.session()).content("{\"allowSaleWithoutStock\":false,\"defaultPaymentMethod\":\"YAPE\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/businesses/{id}/sale-settings", owner.businessId()).cookie(owner.session()))
-                .andExpect(jsonPath("$.allowSaleWithoutStock").value(false));
+                .andExpect(jsonPath("$.allowSaleWithoutStock").value(false))
+                .andExpect(jsonPath("$.defaultPaymentMethod").value("YAPE"));
 
         sell(owner, CASH, candy.line(3000))
                 .andExpect(status().isConflict())
@@ -351,6 +352,60 @@ class SalesApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/businesses/{id}/sales/{s}", owner.businessId(), saleId).cookie(stranger.session())).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/businesses/{id}/sales/{s}", stranger.businessId(), saleId).cookie(stranger.session())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void eachLineRemembersWhoAttended() throws Exception {
+        var owner = registerBusiness();
+        var haircut = service(owner, "Corte", 1_500);
+        var me = JsonPath.<String>read(mvc.perform(get("/api/v1/me").cookie(owner.session())).andReturn().getResponse().getContentAsString(), "$.person.id");
+
+        sell(owner, CASH, haircut.line(1000, ",\"attendedBy\":\"%s\"".formatted(me)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].attendedBy").value(me))
+                .andExpect(jsonPath("$.lines[0].attendedByName").value("Ana María Quispe"));
+        sell(owner, CASH, haircut.line(1000, ",\"attendedBy\":\"%s\"".formatted(UUID.randomUUID())))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("ATTENDANT_NOT_FOUND"));
+    }
+
+    @Test
+    void aWalletPaymentNobodySawWaitsForTheOwner() throws Exception {
+        var owner = registerBusiness();
+        var bread = stocked(owner, "Pan", 350, 9_000);
+        var cashier = worker(owner, "CASHIER");
+
+        sell(owner, "{\"method\":\"YAPE\",\"walletConfirmed\":true}", bread.line(1000)).andExpect(jsonPath("$.payment.walletConfirmed").value(true));
+        sell(owner, "{\"method\":\"CARD\"}", bread.line(1000)).andExpect(jsonPath("$.payment.walletConfirmed").value(true));
+        var waiting = sell(owner, "{\"method\":\"PLIN\"}", bread.line(1000))
+                .andExpect(jsonPath("$.payment.walletConfirmed").value(false))
+                .andReturn().getResponse().getContentAsString();
+        var missing = sell(owner, "{\"method\":\"YAPE\"}", bread.line(1000)).andReturn().getResponse().getContentAsString();
+        var saleId = JsonPath.<String>read(waiting, "$.id");
+        var missingId = JsonPath.<String>read(missing, "$.id");
+
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/wallet-reviews", owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].method").value("PLIN"));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/wallet-reviews", owner.businessId(), branch(owner)).cookie(cashier)).andExpect(status().isForbidden());
+        review(cashier, owner, saleId, "{\"received\":true}").andExpect(status().isForbidden());
+
+        review(owner.session(), owner, saleId, "{\"received\":true}").andExpect(status().isOk());
+        review(owner.session(), owner, saleId, "{\"received\":true}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WALLET_NOT_PENDING"));
+        review(owner.session(), owner, missingId, "{\"received\":false}").andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("NOTE_REQUIRED"));
+        review(owner.session(), owner, missingId, "{\"received\":false,\"note\":\"No llegó\"}").andExpect(status().isOk());
+        review(owner.session(), owner, UUID.randomUUID().toString(), "{\"received\":true}").andExpect(status().isNotFound());
+
+        mvc.perform(get("/api/v1/businesses/{id}/sales/{s}", owner.businessId(), saleId).cookie(owner.session()))
+                .andExpect(jsonPath("$.payment.walletConfirmed").value(true));
+        mvc.perform(get("/api/v1/businesses/{id}/sales/{s}", owner.businessId(), missingId).cookie(owner.session()))
+                .andExpect(jsonPath("$.payment.walletConfirmed").value(false));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/wallet-reviews", owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    private ResultActions review(Cookie session, Owner owner, String saleId, String body) throws Exception {
+        return mvc.perform(signed(post("/api/v1/businesses/{id}/sales/{s}/wallet-review", owner.businessId(), saleId), session).content(body));
     }
 
     @Test

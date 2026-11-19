@@ -14,6 +14,10 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - El stock baja con cada venta y nunca se venden lotes vencidos.
 - Venta sin stock con lista por regularizar, y opción para que el dueño la bloquee.
 - Descuentos según el límite de cada rol y código de control interno por venta.
+- Caja en el servidor con cuatro modos: solo ingresos, compartida, por trabajador y varias cajas.
+- Apertura, ingresos, retiros, cierre con conteo a ciegas y diferencias explicadas.
+- Efectivo del día sin abrir caja: sencillo inicial, gastos y conteo opcional.
+- Confirmación posterior de pagos con Yape y Plin, y registro de quién atendió cada línea.
 
 ## [0.4.1] - 2026-11-18
 

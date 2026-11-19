@@ -10,6 +10,7 @@ import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.Permission;
 import jakarta.validation.Valid;
@@ -56,15 +57,20 @@ class SalesController {
             @PositiveOrZero long seenPriceCents,
             @PositiveOrZero Long unitPriceCents,
             @Size(max = 200) List<@NotBlank @Size(max = 60) String> serials,
-            Boolean prescriptionVerified) {
+            Boolean prescriptionVerified,
+            UUID attendedBy) {
 
         LineRequest toLine() {
             return new LineRequest(
-                    productId, variantId, presentationId, quantity, seenPriceCents, unitPriceCents, serials, Boolean.TRUE.equals(prescriptionVerified));
+                    productId, variantId, presentationId, quantity, seenPriceCents, unitPriceCents, serials, Boolean.TRUE.equals(prescriptionVerified), attendedBy);
         }
     }
 
-    record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents) {}
+    record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
+
+    record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod) {}
+
+    record WalletReviewRequest(boolean received, @Size(max = 200) String note) {}
 
     record NewSaleRequest(
             @NotNull UUID branchId,
@@ -73,7 +79,9 @@ class SalesController {
 
         SaleRequest toSale() {
             return new SaleRequest(
-                    branchId, lines.stream().map(SaleLineRequest::toLine).toList(), new PaymentRequest(payment.method(), payment.tenderedCents()));
+                    branchId,
+                    lines.stream().map(SaleLineRequest::toLine).toList(),
+                    new PaymentRequest(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())));
         }
     }
 
@@ -104,7 +112,23 @@ class SalesController {
     @PutMapping("/sale-settings")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeSettings(
-            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SaleSettings request) {
-        sales.changeSettings(access.require(person, businessId, Permission.BUSINESS_CONFIGURE), request);
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SaleSettingsRequest request) {
+        sales.changeSettings(
+                access.require(person, businessId, Permission.BUSINESS_CONFIGURE),
+                new SaleSettings(request.allowSaleWithoutStock(), request.defaultPaymentMethod()));
+    }
+
+    @GetMapping("/branches/{branchId}/wallet-reviews")
+    List<WalletPending> walletsPending(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId) {
+        return sales.walletsPending(access.enter(person, businessId), branchId);
+    }
+
+    @PostMapping("/sales/{saleId}/wallet-review")
+    SaleDetail reviewWallet(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID saleId,
+            @Valid @RequestBody WalletReviewRequest request) {
+        return sales.reviewWallet(access.enter(person, businessId), saleId, request.received(), request.note());
     }
 }

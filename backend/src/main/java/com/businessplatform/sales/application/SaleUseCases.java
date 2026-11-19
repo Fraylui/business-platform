@@ -1,5 +1,7 @@
 package com.businessplatform.sales.application;
 
+import com.businessplatform.cash.SaleCash;
+import com.businessplatform.cash.SaleCash.SaleIncome;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.inventory.SaleStock;
@@ -17,6 +19,7 @@ import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.LimitKey;
@@ -39,11 +42,13 @@ public class SaleUseCases {
 
     private final SaleStore store;
     private final SaleStock stock;
+    private final SaleCash cash;
     private final Clock clock;
 
-    public SaleUseCases(SaleStore store, SaleStock stock, Clock clock) {
+    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, Clock clock) {
         this.store = store;
         this.stock = stock;
+        this.cash = cash;
         this.clock = clock;
     }
 
@@ -61,13 +66,15 @@ public class SaleUseCases {
             }
             var checkout = new Checkout(
                     businessId, UUID.randomUUID(), request.branchId(), LocalDate.now(clock.withZone(BUSINESS_ZONE)),
-                    store.allowsSaleWithoutStock(businessId), context);
+                    store.settings(businessId).allowSaleWithoutStock(), context);
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
             var payment = paymentFor(request.payment(), total);
             store.save(businessId, new NewSale(
                     checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines));
+            cash.recordSale(businessId, new SaleIncome(
+                    checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), total));
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
         });
     }
@@ -83,11 +90,37 @@ public class SaleUseCases {
     }
 
     public SaleSettings settings(AccessContext context) {
-        return new SaleSettings(store.allowsSaleWithoutStock(context.businessId()));
+        return store.settings(context.businessId());
     }
 
     public void changeSettings(AccessContext context, SaleSettings settings) {
-        store.changeAllowSaleWithoutStock(context.businessId(), settings.allowSaleWithoutStock());
+        store.changeSettings(context.businessId(), settings);
+    }
+
+    public List<WalletPending> walletsPending(AccessContext context, UUID branchId) {
+        if (!context.allows(Permission.CASH_VIEW, branchId, context.personId())) {
+            throw DomainException.forbidden();
+        }
+        return store.walletsPending(context.businessId(), branchId);
+    }
+
+    /** Only someone who can see the money decides whether a wallet payment really arrived. */
+    public SaleDetail reviewWallet(AccessContext context, UUID saleId, boolean received, String note) {
+        var businessId = context.businessId();
+        var cleanNote = note == null || note.isBlank() ? null : note.strip();
+        if (!received && cleanNote == null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "NOTE_REQUIRED", "Explica qué pasó con este pago.");
+        }
+        return store.inTransaction(businessId, () -> {
+            var sale = store.find(businessId, saleId).orElseThrow(DomainException::notFound);
+            if (!context.allows(Permission.CASH_VIEW, sale.branchId(), context.personId())) {
+                throw DomainException.forbidden();
+            }
+            if (!store.reviewWallet(businessId, saleId, received, cleanNote, context.personId())) {
+                throw new DomainException(Kind.CONFLICT, "WALLET_NOT_PENDING", "Este pago no está pendiente de confirmar.");
+            }
+            return sale;
+        });
     }
 
     /** Products are always locked in the same order, so two sales can never block each other forever. */
@@ -102,6 +135,9 @@ public class SaleUseCases {
     private NewLine prepareLine(Checkout checkout, LineRequest request) {
         var product = stock.lockForSale(checkout.businessId(), request.productId()).orElseThrow(DomainException::notFound);
         requireSellable(product, request);
+        if (request.attendedBy() != null && !store.activeStaff(checkout.businessId(), request.attendedBy())) {
+            throw new DomainException(Kind.UNPROCESSABLE, "ATTENDANT_NOT_FOUND", "Elige a una persona del equipo.");
+        }
         var variant = variantOf(product, request.variantId());
         var presentation = product.presentations().stream()
                 .filter(item -> item.id().equals(request.presentationId()))
@@ -118,7 +154,8 @@ public class SaleUseCases {
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), request.quantity(),
                 baseQuantity, presentation.priceCents(), unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),
-                request.prescriptionVerified(), request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList());
+                request.prescriptionVerified(), request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList(),
+                request.attendedBy());
     }
 
     private static void requireSellable(Sellable product, LineRequest request) {
@@ -158,12 +195,13 @@ public class SaleUseCases {
 
     private static NewPayment paymentFor(PaymentRequest payment, long total) {
         if (payment.method() != PaymentMethod.CASH) {
-            return new NewPayment(payment.method(), total, null, 0);
+            var wallet = payment.method() == PaymentMethod.YAPE || payment.method() == PaymentMethod.PLIN;
+            return new NewPayment(payment.method(), total, null, 0, !wallet || payment.walletConfirmed());
         }
         var tendered = payment.tenderedCents() == null ? total : payment.tenderedCents();
         if (tendered < total) {
             throw new DomainException(Kind.UNPROCESSABLE, "INSUFFICIENT_CASH", "El monto recibido no alcanza.");
         }
-        return new NewPayment(PaymentMethod.CASH, total, tendered, tendered - total);
+        return new NewPayment(PaymentMethod.CASH, total, tendered, tendered - total, true);
     }
 }

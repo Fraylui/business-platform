@@ -228,6 +228,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["countDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-day-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordDayMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["walletsPending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/capabilities": {
         parameters: {
             query?: never;
@@ -238,6 +366,54 @@ export interface paths {
         get: operations["capabilities"];
         put: operations["changeCapabilities"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordMovement_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -452,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/sales/{saleId}/wallet-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reviewWallet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/staff": {
         parameters: {
             query?: never;
@@ -599,6 +791,50 @@ export interface components {
         CapabilitiesRequest: {
             enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS")[];
         };
+        CashCountRequest: {
+            /** Format: int64 */
+            countedCents?: number;
+            note?: string;
+        };
+        CashCountView: {
+            /** Format: date-time */
+            countedAt: string;
+            countedByName: string;
+            /** Format: int64 */
+            countedCents: number;
+            /** Format: int64 */
+            differenceCents: number;
+            /** Format: int64 */
+            expectedCents: number;
+            /** Format: uuid */
+            id: string;
+            note: string;
+        };
+        CashDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            expectedCashCents: number;
+            /** Format: int64 */
+            expensesCents: number;
+            /** Format: int64 */
+            floatCents: number;
+            lastCount: components["schemas"]["CashCountView"];
+            /** @enum {string} */
+            mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+            salesByMethod: components["schemas"]["MethodTotal"][];
+        };
+        CashModeRequest: {
+            /** @enum {string} */
+            mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+        };
+        CashStatus: {
+            currentSession: components["schemas"]["SessionView"];
+            /** @enum {string} */
+            mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+            registers: components["schemas"]["RegisterView"][];
+            sessionRequired: boolean;
+        };
         CategoryView: {
             code: string;
             group: string;
@@ -609,6 +845,11 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        CloseSessionRequest: {
+            /** Format: int64 */
+            countedCents?: number;
+            note?: string;
+        };
         CreatedProduct: {
             /** Format: uuid */
             id: string;
@@ -616,6 +857,13 @@ export interface components {
         CreatedRole: {
             /** Format: uuid */
             id: string;
+        };
+        DayMovementRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            note?: string;
+            /** @enum {string} */
+            type: "FLOAT" | "EXPENSE";
         };
         EmailChange: {
             currentPassword: string;
@@ -669,12 +917,25 @@ export interface components {
             /** Format: int64 */
             quantity: number;
         };
+        ManualMovementRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            note: string;
+            /** @enum {string} */
+            type: "CASH_IN" | "CASH_OUT";
+        };
         Me: {
             businesses: components["schemas"]["BusinessSummary"][];
             confirmedEmail: string | null;
             mustChangePassword: boolean;
             person: components["schemas"]["PersonProfile"];
             twoStepEnabled: boolean;
+        };
+        MethodTotal: {
+            /** Format: int64 */
+            amountCents: number;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
         };
         MovementPage: {
             items: components["schemas"]["MovementView"][];
@@ -721,6 +982,12 @@ export interface components {
             branchId: string;
             lines: components["schemas"]["SaleLineRequest"][];
             payment: components["schemas"]["SalePaymentRequest"];
+        };
+        OpenSessionRequest: {
+            /** Format: int64 */
+            openingCents?: number;
+            /** Format: uuid */
+            registerId?: string;
         };
         PermissionGrant: {
             /** @enum {string} */
@@ -848,6 +1115,9 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        Recorded: {
+            recorded: boolean;
+        };
         RecoveryCodeList: {
             recoveryCodes: string[];
         };
@@ -863,6 +1133,18 @@ export interface components {
             password: string;
             phone: string;
             tradeName: string;
+        };
+        RegisterRequest: {
+            name: string;
+        };
+        RegisterView: {
+            /** Format: uuid */
+            id: string;
+            isDefault: boolean;
+            name: string;
+            /** Format: uuid */
+            openSessionId: string;
+            openedByName: string;
         };
         RegisteredBusiness: {
             /** Format: uuid */
@@ -916,6 +1198,8 @@ export interface components {
             totalCents: number;
         };
         SaleLineRequest: {
+            /** Format: uuid */
+            attendedBy?: string;
             prescriptionVerified?: boolean;
             /** Format: uuid */
             presentationId: string;
@@ -932,6 +1216,9 @@ export interface components {
             variantId?: string;
         };
         SaleLineView: {
+            /** Format: uuid */
+            attendedBy: string;
+            attendedByName: string;
             /** Format: uuid */
             id: string;
             /** Format: int64 */
@@ -956,6 +1243,7 @@ export interface components {
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
             /** Format: int64 */
             tenderedCents?: number;
+            walletConfirmed?: boolean;
         };
         SalePaymentView: {
             /** Format: int64 */
@@ -966,9 +1254,17 @@ export interface components {
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
             /** Format: int64 */
             tenderedCents: number;
+            walletConfirmed: boolean;
         };
         SaleSettings: {
+            allowSaleWithoutStock: boolean;
+            /** @enum {string} */
+            defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+        };
+        SaleSettingsRequest: {
             allowSaleWithoutStock?: boolean;
+            /** @enum {string} */
+            defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
         };
         SerialView: {
             /** Format: uuid */
@@ -976,6 +1272,41 @@ export interface components {
             serial: string;
             /** Format: uuid */
             variantId: string;
+        };
+        SessionView: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: int64 */
+            cashInCents: number;
+            /** Format: int64 */
+            cashOutCents: number;
+            /** Format: date-time */
+            closedAt: string;
+            closedByName: string;
+            closingNote: string;
+            /** Format: int64 */
+            countedCents: number;
+            /** Format: int64 */
+            differenceCents: number;
+            /** Format: int64 */
+            expectedCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            openedBy: string;
+            openedByName: string;
+            /** Format: int64 */
+            openingCents: number;
+            /** Format: uuid */
+            registerId: string;
+            registerName: string;
+            salesByMethod: components["schemas"]["MethodTotal"][];
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
         };
         StaffRequest: {
             branchIds: string[];
@@ -1058,6 +1389,22 @@ export interface components {
             name: string;
             /** Format: int64 */
             stock: number;
+        };
+        WalletPending: {
+            /** Format: int64 */
+            amountCents: number;
+            code: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: uuid */
+            saleId: string;
+            /** Format: date-time */
+            soldAt: string;
+            soldByName: string;
+        };
+        WalletReviewRequest: {
+            note?: string;
+            received?: boolean;
         };
     };
     responses: never;
@@ -1385,6 +1732,216 @@ export interface operations {
             };
         };
     };
+    countDay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashCountView"];
+                };
+            };
+        };
+    };
+    day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashDay"];
+                };
+            };
+        };
+    };
+    recordDayMovement: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    changeMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashModeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createRegister: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RegisterView"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashStatus"];
+                };
+            };
+        };
+    };
+    walletsPending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WalletPending"][];
+                };
+            };
+        };
+    };
     capabilities: {
         parameters: {
             query?: never;
@@ -1428,6 +1985,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    detail_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    recordMovement_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionView"];
+                };
             };
         };
     };
@@ -1800,7 +2438,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SaleSettings"];
+                "application/json": components["schemas"]["SaleSettingsRequest"];
             };
         };
         responses: {
@@ -1852,6 +2490,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleDetail"];
+                };
+            };
+        };
+    };
+    reviewWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletReviewRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

@@ -347,6 +347,360 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-counts" : {
+      "post" : {
+        "operationId" : "countDay",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashCountView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-day" : {
+      "get" : {
+        "operationId" : "day",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashDay"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-day-movements" : {
+      "post" : {
+        "operationId" : "recordDayMovement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DayMovementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Recorded"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-mode" : {
+      "put" : {
+        "operationId" : "changeMode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashModeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-registers" : {
+      "post" : {
+        "operationId" : "createRegister",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegisterView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-sessions" : {
+      "post" : {
+        "operationId" : "open",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenSessionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/cash-status" : {
+      "get" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews" : {
+      "get" : {
+        "operationId" : "walletsPending",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WalletPending"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/capabilities" : {
       "get" : {
         "operationId" : "capabilities",
@@ -400,6 +754,145 @@
           }
         },
         "tags" : [ "category-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
+      "get" : {
+        "operationId" : "detail_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}/close" : {
+      "post" : {
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseSessionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}/movements" : {
+      "post" : {
+        "operationId" : "recordMovement_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManualMovementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "cash-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
@@ -952,7 +1445,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/SaleSettings"
+                "$ref" : "#/components/schemas/SaleSettingsRequest"
               }
             }
           },
@@ -1030,6 +1523,51 @@
             "format" : "uuid"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/sales/{saleId}/wallet-review" : {
+      "post" : {
+        "operationId" : "reviewWallet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "saleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WalletReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -1397,6 +1935,121 @@
         },
         "required" : [ "enabled" ]
       },
+      "CashCountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "countedCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
+      "CashCountView" : {
+        "type" : "object",
+        "properties" : {
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "countedByName" : {
+            "type" : "string"
+          },
+          "countedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "differenceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expectedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "countedAt", "countedByName", "countedCents", "differenceCents", "expectedCents", "id", "note" ]
+      },
+      "CashDay" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedCashCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expensesCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "floatCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastCount" : {
+            "$ref" : "#/components/schemas/CashCountView"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "INCOME_ONLY", "SHARED", "PER_USER", "MULTIPLE" ]
+          },
+          "salesByMethod" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodTotal"
+            }
+          }
+        },
+        "required" : [ "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod" ]
+      },
+      "CashModeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "INCOME_ONLY", "SHARED", "PER_USER", "MULTIPLE" ]
+          }
+        },
+        "required" : [ "mode" ]
+      },
+      "CashStatus" : {
+        "type" : "object",
+        "properties" : {
+          "currentSession" : {
+            "$ref" : "#/components/schemas/SessionView"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "INCOME_ONLY", "SHARED", "PER_USER", "MULTIPLE" ]
+          },
+          "registers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegisterView"
+            }
+          },
+          "sessionRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "currentSession", "mode", "registers", "sessionRequired" ]
+      },
       "CategoryView" : {
         "type" : "object",
         "properties" : {
@@ -1434,6 +2087,22 @@
         },
         "required" : [ "currentPassword", "newPassword" ]
       },
+      "CloseSessionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "countedCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
+      },
       "CreatedProduct" : {
         "type" : "object",
         "properties" : {
@@ -1453,6 +2122,27 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "DayMovementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLOAT", "EXPENSE" ]
+          }
+        },
+        "required" : [ "type" ]
       },
       "EmailChange" : {
         "type" : "object",
@@ -1600,6 +2290,27 @@
         },
         "required" : [ "code", "expiresOn", "id", "quantity" ]
       },
+      "ManualMovementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CASH_IN", "CASH_OUT" ]
+          }
+        },
+        "required" : [ "note", "type" ]
+      },
       "Me" : {
         "type" : "object",
         "properties" : {
@@ -1623,6 +2334,20 @@
           }
         },
         "required" : [ "businesses", "confirmedEmail", "mustChangePassword", "person", "twoStepEnabled" ]
+      },
+      "MethodTotal" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "amountCents", "method" ]
       },
       "MovementPage" : {
         "type" : "object",
@@ -1750,6 +2475,21 @@
           }
         },
         "required" : [ "branchId", "lines", "payment" ]
+      },
+      "OpenSessionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "openingCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "registerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "PermissionGrant" : {
         "type" : "object",
@@ -2096,6 +2836,15 @@
         },
         "required" : [ "product" ]
       },
+      "Recorded" : {
+        "type" : "object",
+        "properties" : {
+          "recorded" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "recorded" ]
+      },
       "RecoveryCodeList" : {
         "type" : "object",
         "properties" : {
@@ -2169,6 +2918,40 @@
           }
         },
         "required" : [ "categoryCodes", "districtCode", "ownerFirstNames", "ownerMaternalSurname", "ownerPaternalSurname", "password", "phone", "tradeName" ]
+      },
+      "RegisterRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "RegisterView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openSessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openedByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "isDefault", "name", "openSessionId", "openedByName" ]
       },
       "RegisteredBusiness" : {
         "type" : "object",
@@ -2319,6 +3102,10 @@
       "SaleLineRequest" : {
         "type" : "object",
         "properties" : {
+          "attendedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "prescriptionVerified" : {
             "type" : "boolean"
           },
@@ -2366,6 +3153,13 @@
       "SaleLineView" : {
         "type" : "object",
         "properties" : {
+          "attendedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "attendedByName" : {
+            "type" : "string"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -2410,7 +3204,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "variantName" ]
+        "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "variantName" ]
       },
       "SalePaymentRequest" : {
         "type" : "object",
@@ -2423,6 +3217,9 @@
             "type" : "integer",
             "format" : "int64",
             "minimum" : 0
+          },
+          "walletConfirmed" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "method" ]
@@ -2445,17 +3242,38 @@
           "tenderedCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "walletConfirmed" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "amountCents", "changeCents", "method", "tenderedCents" ]
+        "required" : [ "amountCents", "changeCents", "method", "tenderedCents", "walletConfirmed" ]
       },
       "SaleSettings" : {
         "type" : "object",
         "properties" : {
           "allowSaleWithoutStock" : {
             "type" : "boolean"
+          },
+          "defaultPaymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
           }
-        }
+        },
+        "required" : [ "allowSaleWithoutStock", "defaultPaymentMethod" ]
+      },
+      "SaleSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "allowSaleWithoutStock" : {
+            "type" : "boolean"
+          },
+          "defaultPaymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "defaultPaymentMethod" ]
       },
       "SerialView" : {
         "type" : "object",
@@ -2473,6 +3291,86 @@
           }
         },
         "required" : [ "id", "serial", "variantId" ]
+      },
+      "SessionView" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cashInCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "cashOutCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedByName" : {
+            "type" : "string"
+          },
+          "closingNote" : {
+            "type" : "string"
+          },
+          "countedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "differenceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expectedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "INCOME_ONLY", "SHARED", "PER_USER", "MULTIPLE" ]
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "openedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openedByName" : {
+            "type" : "string"
+          },
+          "openingCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "registerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "registerName" : {
+            "type" : "string"
+          },
+          "salesByMethod" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodTotal"
+            }
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED" ]
+          }
+        },
+        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status" ]
       },
       "StaffRequest" : {
         "type" : "object",
@@ -2731,6 +3629,47 @@
           }
         },
         "required" : [ "barcode", "id", "name", "stock" ]
+      },
+      "WalletPending" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "soldByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "code", "method", "saleId", "soldAt", "soldByName" ]
+      },
+      "WalletReviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "received" : {
+            "type" : "boolean"
+          }
+        }
       }
     },
     "securitySchemes" : {

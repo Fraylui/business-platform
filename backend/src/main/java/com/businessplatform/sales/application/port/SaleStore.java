@@ -2,6 +2,8 @@ package com.businessplatform.sales.application.port;
 
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
+import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,9 +27,10 @@ public interface SaleStore {
             long costCents,
             long shortageQuantity,
             boolean prescriptionVerified,
-            List<String> serials) {}
+            List<String> serials,
+            UUID attendedBy) {}
 
-    record NewPayment(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents) {}
+    record NewPayment(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents, boolean walletConfirmed) {}
 
     record NewSale(
             UUID id,
@@ -44,9 +47,16 @@ public interface SaleStore {
 
     boolean branchExists(UUID businessId, UUID branchId);
 
-    boolean allowsSaleWithoutStock(UUID businessId);
+    boolean activeStaff(UUID businessId, UUID personId);
 
-    void changeAllowSaleWithoutStock(UUID businessId, boolean allowed);
+    SaleSettings settings(UUID businessId);
+
+    void changeSettings(UUID businessId, SaleSettings settings);
+
+    List<WalletPending> walletsPending(UUID businessId, UUID branchId);
+
+    /** False when the payment was already confirmed, already reviewed or never needed a review. */
+    boolean reviewWallet(UUID businessId, UUID saleId, boolean received, String note, UUID reviewedBy);
 
     /** Holds the counter until the sale ends, so receipt numbers never repeat or skip. */
     long nextNumber(UUID businessId);

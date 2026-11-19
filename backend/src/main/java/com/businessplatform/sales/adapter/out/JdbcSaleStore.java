@@ -5,6 +5,8 @@ import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleLineView;
 import com.businessplatform.sales.domain.SaleModels.SalePaymentView;
+import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.tenancy.TenancyService;
 import java.util.List;
@@ -38,13 +40,65 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
-    public boolean allowsSaleWithoutStock(UUID businessId) {
-        return Boolean.TRUE.equals(jdbc(businessId).queryForObject("SELECT allow_sale_without_stock FROM sale_setting", Boolean.class));
+    public boolean activeStaff(UUID businessId, UUID personId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM staff_member WHERE person_id = ? AND status = 'active')", Boolean.class, personId));
     }
 
     @Override
-    public void changeAllowSaleWithoutStock(UUID businessId, boolean allowed) {
-        jdbc(businessId).update("UPDATE sale_setting SET allow_sale_without_stock = ?", allowed);
+    public SaleSettings settings(UUID businessId) {
+        return jdbc(businessId).queryForObject(
+                "SELECT allow_sale_without_stock, default_payment_method FROM sale_setting",
+                (row, index) -> new SaleSettings(row.getBoolean("allow_sale_without_stock"), PaymentMethod.valueOf(row.getString("default_payment_method"))));
+    }
+
+    @Override
+    public void changeSettings(UUID businessId, SaleSettings settings) {
+        jdbc(businessId).update(
+                "UPDATE sale_setting SET allow_sale_without_stock = ?, default_payment_method = ?",
+                settings.allowSaleWithoutStock(),
+                settings.defaultPaymentMethod().name());
+    }
+
+    @Override
+    public List<WalletPending> walletsPending(UUID businessId, UUID branchId) {
+        return jdbc(businessId).query(
+                """
+                SELECT s.id, s.number, s.sold_at, p.method, p.amount_cents, staff.first_names, staff.paternal_surname
+                FROM sale_payment p
+                JOIN sale s ON s.id = p.sale_id
+                LEFT JOIN wallet_review r ON r.sale_id = s.id
+                LEFT JOIN staff_member staff ON staff.person_id = s.sold_by
+                WHERE s.branch_id = ? AND NOT p.wallet_confirmed AND r.sale_id IS NULL
+                ORDER BY s.sold_at
+                LIMIT 200
+                """,
+                (row, index) -> new WalletPending(
+                        row.getObject("id", UUID.class),
+                        SaleRules.code(row.getLong("number")),
+                        row.getTimestamp("sold_at").toInstant(),
+                        fullName(row.getString("first_names"), row.getString("paternal_surname")),
+                        PaymentMethod.valueOf(row.getString("method")),
+                        row.getLong("amount_cents")),
+                branchId);
+    }
+
+    @Override
+    public boolean reviewWallet(UUID businessId, UUID saleId, boolean received, String note, UUID reviewedBy) {
+        return jdbc(businessId).update(
+                """
+                INSERT INTO wallet_review (sale_id, received, note, reviewed_by)
+                SELECT p.sale_id, ?, ?, ? FROM sale_payment p WHERE p.sale_id = ? AND NOT p.wallet_confirmed
+                ON CONFLICT (sale_id) DO NOTHING
+                """,
+                received,
+                note,
+                reviewedBy,
+                saleId) == 1;
+    }
+
+    private static String fullName(String firstNames, String surname) {
+        return firstNames == null ? null : firstNames + " " + surname;
     }
 
     @Override
@@ -70,8 +124,8 @@ class JdbcSaleStore implements SaleStore {
         }
         var payment = sale.payment();
         jdbc.update(
-                "INSERT INTO sale_payment (sale_id, method, amount_cents, tendered_cents, change_cents) VALUES (?, ?, ?, ?, ?)",
-                sale.id(), payment.method().name(), payment.amountCents(), payment.tenderedCents(), payment.changeCents());
+                "INSERT INTO sale_payment (sale_id, method, amount_cents, tendered_cents, change_cents, wallet_confirmed) VALUES (?, ?, ?, ?, ?, ?)",
+                sale.id(), payment.method().name(), payment.amountCents(), payment.tenderedCents(), payment.changeCents(), payment.walletConfirmed());
     }
 
     private static void saveLine(JdbcTemplate jdbc, NewSale sale, int position) {
@@ -79,12 +133,13 @@ class JdbcSaleStore implements SaleStore {
         jdbc.update(
                 """
                 INSERT INTO sale_line (id, sale_id, position, product_id, variant_id, product_name, variant_name, presentation_name, factor, quantity,
-                                       base_quantity, list_price_cents, unit_price_cents, total_cents, cost_cents, shortage_quantity, prescription_verified)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                       base_quantity, list_price_cents, unit_price_cents, total_cents, cost_cents, shortage_quantity, prescription_verified,
+                                       attended_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid)
                 """,
                 line.id(), sale.id(), position, line.productId(), line.variantId(), line.productName(), line.variantName(), line.presentationName(),
                 line.factor(), line.quantity(), line.baseQuantity(), line.listPriceCents(), line.unitPriceCents(), line.totalCents(), line.costCents(),
-                line.shortageQuantity(), line.prescriptionVerified());
+                line.shortageQuantity(), line.prescriptionVerified(), line.attendedBy());
         for (var serial : line.serials()) {
             jdbc.update("INSERT INTO sale_line_serial (sale_line_id, serial) VALUES (?, ?)", line.id(), serial);
         }
@@ -100,8 +155,11 @@ class JdbcSaleStore implements SaleStore {
         var jdbc = jdbc(businessId);
         var lines = jdbc.query(
                 """
-                SELECT id, product_id, product_name, variant_name, presentation_name, quantity, list_price_cents, unit_price_cents, total_cents, shortage_quantity
-                FROM sale_line WHERE sale_id = ? ORDER BY position
+                SELECT l.id, l.product_id, l.product_name, l.variant_name, l.presentation_name, l.quantity, l.list_price_cents, l.unit_price_cents,
+                       l.total_cents, l.shortage_quantity, l.attended_by, staff.first_names, staff.paternal_surname
+                FROM sale_line l
+                LEFT JOIN staff_member staff ON staff.person_id = l.attended_by
+                WHERE l.sale_id = ? ORDER BY l.position
                 """,
                 (row, index) -> {
                     var lineId = row.getObject("id", UUID.class);
@@ -116,15 +174,19 @@ class JdbcSaleStore implements SaleStore {
                             row.getLong("unit_price_cents"),
                             row.getLong("total_cents"),
                             row.getLong("shortage_quantity"),
-                            serialsOf(jdbc, lineId));
+                            serialsOf(jdbc, lineId),
+                            row.getObject("attended_by", UUID.class),
+                            fullName(row.getString("first_names"), row.getString("paternal_surname")));
                 },
                 saleId);
         return jdbc.query(
                         """
                         SELECT s.id, s.number, s.sold_at, s.branch_id, s.sold_by, s.subtotal_cents, s.discount_cents, s.total_cents,
-                               p.method, p.amount_cents, p.tendered_cents, p.change_cents, staff.first_names, staff.paternal_surname
+                               p.method, p.amount_cents, p.tendered_cents, p.change_cents, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
+                               staff.first_names, staff.paternal_surname
                         FROM sale s
                         JOIN sale_payment p ON p.sale_id = s.id
+                        LEFT JOIN wallet_review r ON r.sale_id = s.id
                         LEFT JOIN staff_member staff ON staff.person_id = s.sold_by
                         WHERE s.id = ?
                         """,
@@ -143,7 +205,8 @@ class JdbcSaleStore implements SaleStore {
                                         PaymentMethod.valueOf(row.getString("method")),
                                         row.getLong("amount_cents"),
                                         row.getObject("tendered_cents", Long.class),
-                                        row.getLong("change_cents")),
+                                        row.getLong("change_cents"),
+                                        row.getBoolean("wallet_confirmed")),
                                 lines),
                         saleId)
                 .stream()
