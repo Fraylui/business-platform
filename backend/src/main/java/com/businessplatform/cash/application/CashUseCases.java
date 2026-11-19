@@ -56,6 +56,19 @@ public class CashUseCases implements SaleCash {
                 businessId, today(), income.creditMovementId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.receiverId());
     }
 
+    @Override
+    public void recordSupplierPayment(UUID businessId, SupplierPayment payment) {
+        var sessionId = sessionReceiving(businessId, payment.branchId(), payment.payerId());
+        if (sessionId != null) {
+            var session = store.find(businessId, sessionId).orElseThrow(DomainException::notFound);
+            if (payment.amountCents() > expectedCash(businessId, session)) {
+                throw new DomainException(Kind.CONFLICT, "NOT_ENOUGH_CASH", "No hay suficiente efectivo en la caja para este pago.");
+            }
+        }
+        store.insertSupplierPaymentMovement(
+                businessId, today(), payment.purchasePaymentId(), payment.branchId(), sessionId, payment.amountCents(), payment.payerId());
+    }
+
     /** Null in branches that only track income. Otherwise the register the person works must be open. */
     private UUID sessionReceiving(UUID businessId, UUID branchId, UUID personId) {
         var mode = store.lockModeForSale(businessId, branchId).orElseThrow(DomainException::notFound);
@@ -73,12 +86,13 @@ public class CashUseCases implements SaleCash {
         var mode = store.mode(businessId, branchId).orElseThrow(DomainException::notFound);
         var day = today();
         if (!context.allows(Permission.CASH_VIEW, branchId, context.personId())) {
-            return new CashDay(day, mode, null, List.of(), null, null, null, List.of());
+            return new CashDay(day, mode, null, List.of(), null, null, null, List.of(), null);
         }
         return new CashDay(
                 day, mode, store.dayTotal(businessId, branchId, day, DayMovement.FLOAT), store.daySales(businessId, branchId, day),
                 store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE), expectedToday(businessId, branchId, day),
-                store.lastCount(businessId, branchId, day).orElse(null), store.dayCollections(businessId, branchId, day));
+                store.lastCount(businessId, branchId, day).orElse(null), store.dayCollections(businessId, branchId, day),
+                store.daySupplierPayments(businessId, branchId, day));
     }
 
     public void recordDayMovement(AccessContext context, UUID branchId, DayMovement type, long amountCents, String note) {
@@ -118,7 +132,8 @@ public class CashUseCases implements SaleCash {
 
     private long expectedToday(UUID businessId, UUID branchId, LocalDate day) {
         var cashIn = cashOf(store.daySales(businessId, branchId, day)) + cashOf(store.dayCollections(businessId, branchId, day));
-        return store.dayTotal(businessId, branchId, day, DayMovement.FLOAT) + cashIn - store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE);
+        return store.dayTotal(businessId, branchId, day, DayMovement.FLOAT) + cashIn - store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE)
+                - store.daySupplierPayments(businessId, branchId, day);
     }
 
     private static long cashOf(List<MethodTotal> totals) {
@@ -253,7 +268,8 @@ public class CashUseCases implements SaleCash {
         var cashSales = cashOf(store.salesByMethod(businessId, session.id())) + cashOf(store.collectionsByMethod(businessId, session.id()));
         return session.openingCents() + cashSales
                 + store.manualTotal(businessId, session.id(), ManualMovement.CASH_IN)
-                - store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT);
+                - store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)
+                - store.sessionSupplierPayments(businessId, session.id());
     }
 
     /** Whoever counts the money only sees the expected amount with permission, so the count stays honest. */
@@ -279,6 +295,7 @@ public class CashUseCases implements SaleCash {
                 showTotals ? store.salesByMethod(businessId, session.id()) : List.of(),
                 showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_IN)) : null,
                 showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)) : null,
-                showTotals ? store.collectionsByMethod(businessId, session.id()) : List.of());
+                showTotals ? store.collectionsByMethod(businessId, session.id()) : List.of(),
+                showTotals ? Long.valueOf(store.sessionSupplierPayments(businessId, session.id())) : null);
     }
 }

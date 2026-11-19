@@ -701,6 +701,44 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/purchases" : {
+      "get" : {
+        "operationId" : "branchPurchases",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PurchaseSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog" : {
       "get" : {
         "operationId" : "catalog",
@@ -985,7 +1023,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_4",
+        "operationId" : "detail_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1349,7 +1387,7 @@
     },
     "/api/v1/businesses/{businessId}/customers/{customerId}/payments" : {
       "post" : {
-        "operationId" : "pay",
+        "operationId" : "pay_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1401,7 +1439,7 @@
     },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
       "put" : {
-        "operationId" : "changeSettings_1",
+        "operationId" : "changeSettings_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1844,6 +1882,222 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/purchase-payables" : {
+      "get" : {
+        "operationId" : "payables",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Payable"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/purchase-settings" : {
+      "get" : {
+        "operationId" : "settings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/purchases" : {
+      "post" : {
+        "operationId" : "register_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/purchases/{purchaseId}" : {
+      "get" : {
+        "operationId" : "detail_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "purchaseId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/purchases/{purchaseId}/payments" : {
+      "post" : {
+        "operationId" : "pay",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "purchaseId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupplierPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierPaymentResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchase-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/roles" : {
@@ -2851,9 +3105,13 @@
             "items" : {
               "$ref" : "#/components/schemas/MethodTotal"
             }
+          },
+          "supplierPaymentsCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod" ]
+        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod", "supplierPaymentsCents" ]
       },
       "CashModeRequest" : {
         "type" : "object",
@@ -3840,6 +4098,53 @@
           }
         }
       },
+      "Payable" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "daysToDue" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purchaseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "purchasedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "branchId", "code", "daysToDue", "dueOn", "overdue", "owedCents", "purchaseId", "purchasedOn", "supplierId", "supplierName", "totalCents" ]
+      },
       "PaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -4256,6 +4561,365 @@
           }
         },
         "required" : [ "product" ]
+      },
+      "PurchaseDetail" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentSeries" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string",
+            "enum" : [ "INVOICE", "RECEIPT", "DELIVERY_NOTE", "SALE_NOTE" ]
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineView"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchasePaymentView"
+            }
+          },
+          "purchasedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "taxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "withoutDocument" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "branchId", "code", "documentNumber", "documentSeries", "documentType", "dueOn", "id", "lines", "note", "owedCents", "paidCents", "payments", "purchasedOn", "recordedAt", "recordedByName", "supplierId", "supplierName", "taxCents", "totalCents", "withoutDocument" ]
+      },
+      "PurchaseDocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "string",
+            "maxLength" : 12,
+            "minLength" : 0
+          },
+          "series" : {
+            "type" : "string",
+            "maxLength" : 8,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "INVOICE", "RECEIPT", "DELIVERY_NOTE", "SALE_NOTE" ]
+          }
+        }
+      },
+      "PurchaseLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lotCode" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 1000000000
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "presentationId", "productId" ]
+      },
+      "PurchaseLineView" : {
+        "type" : "object",
+        "properties" : {
+          "baseQuantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "baseQuantity", "costCents", "id", "presentationName", "productId", "productName", "quantity", "totalCents" ]
+      },
+      "PurchasePaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "fromRegister" : {
+            "type" : "boolean"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "method" ]
+      },
+      "PurchasePaymentView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fromRegister" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "fromRegister", "id", "method", "note", "paidAt", "paidByName" ]
+      },
+      "PurchasePriceChangeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "newPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000000,
+            "minimum" : 0
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "seenPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "presentationId", "productId" ]
+      },
+      "PurchaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "document" : {
+            "$ref" : "#/components/schemas/PurchaseDocumentRequest"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/PurchasePaymentRequest"
+          },
+          "priceChanges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchasePriceChangeRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "purchasedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "branchId", "lines" ]
+      },
+      "PurchaseSettings" : {
+        "type" : "object",
+        "properties" : {
+          "usesTaxCredit" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PurchaseSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purchasedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "withoutDocument" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "dueOn", "id", "owedCents", "purchasedOn", "supplierName", "totalCents", "withoutDocument" ]
       },
       "Recorded" : {
         "type" : "object",
@@ -4892,9 +5556,13 @@
           "status" : {
             "type" : "string",
             "enum" : [ "OPEN", "CLOSED" ]
+          },
+          "supplierPaymentsCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status" ]
+        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
       },
       "ShortageView" : {
         "type" : "object",
@@ -5175,6 +5843,48 @@
             "minLength" : 0
           }
         }
+      },
+      "SupplierPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromRegister" : {
+            "type" : "boolean"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "branchId", "method" ]
+      },
+      "SupplierPaymentResult" : {
+        "type" : "object",
+        "properties" : {
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paymentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "owedCents", "paymentId" ]
       },
       "SupplierRequest" : {
         "type" : "object",

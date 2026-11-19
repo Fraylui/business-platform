@@ -84,6 +84,13 @@ public interface CashStore {
 
     List<MethodTotal> collectionsByMethod(UUID businessId, UUID sessionId);
 
+    /** Cash paid to suppliers today outside any register. */
+    long daySupplierPayments(UUID businessId, UUID branchId, LocalDate day);
+
+    long sessionSupplierPayments(UUID businessId, UUID sessionId);
+
+    void insertSupplierPaymentMovement(UUID businessId, LocalDate day, UUID purchasePaymentId, UUID branchId, UUID sessionId, long amountCents, UUID actorId);
+
     void insertCollectionMovement(
             UUID businessId, LocalDate day, UUID creditMovementId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId);
 

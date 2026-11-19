@@ -128,6 +128,42 @@ class JdbcStockStore implements StockStore {
     }
 
     @Override
+    public Optional<PresentationInfo> presentation(UUID businessId, UUID productId, UUID presentationId) {
+        return jdbc(businessId).query(
+                        """
+                        SELECT pp.id, p.name AS product_name, pp.name, pp.factor, pp.price_cents
+                        FROM product_presentation pp JOIN product p ON p.id = pp.product_id
+                        WHERE pp.id = ? AND pp.product_id = ?
+                        """,
+                        (row, index) -> new PresentationInfo(
+                                row.getObject("id", UUID.class), row.getString("product_name"), row.getString("name"), row.getLong("factor"),
+                                row.getLong("price_cents")),
+                        presentationId,
+                        productId)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public boolean changePresentationPrice(UUID businessId, UUID productId, UUID presentationId, long seenPriceCents, long newPriceCents) {
+        var jdbc = jdbc(businessId);
+        var changed = jdbc.update(
+                "UPDATE product_presentation SET price_cents = ? WHERE id = ? AND product_id = ? AND price_cents = ?",
+                newPriceCents, presentationId, productId, seenPriceCents) == 1;
+        if (changed) {
+            jdbc.update("UPDATE product SET version = version + 1, updated_at = now() WHERE id = ?", productId);
+        }
+        return changed;
+    }
+
+    @Override
+    public void recordPriceChange(UUID businessId, UUID productId, String presentationName, long oldPriceCents, long newPriceCents, UUID actorId) {
+        jdbc(businessId).update(
+                "INSERT INTO product_price_change (product_id, presentation_name, old_price_cents, new_price_cents, actor_id) VALUES (?, ?, ?, ?, ?)",
+                productId, presentationName, oldPriceCents, newPriceCents, actorId);
+    }
+
+    @Override
     public Optional<UUID> defaultLocation(UUID businessId, UUID branchId) {
         return jdbc(businessId)
                 .queryForList("SELECT id FROM stock_location WHERE branch_id = ? AND is_default", UUID.class, branchId)

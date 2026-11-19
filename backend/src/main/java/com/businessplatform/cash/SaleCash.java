@@ -23,4 +23,13 @@ public interface SaleCash {
 
     /** Records a payment of a debt like a sale: it needs the same open register and adds to the expected cash. */
     void recordCollection(UUID businessId, CollectionIncome income);
+
+    /** Cash taken from the drawer to pay a supplier. {@code purchasePaymentId} is the payment of the purchase. */
+    record SupplierPayment(UUID purchasePaymentId, UUID branchId, UUID payerId, long amountCents) {}
+
+    /**
+     * Takes the cash out like an expense. With an open register it must be the payer's register and it can never take
+     * more cash than the register should hold.
+     */
+    void recordSupplierPayment(UUID businessId, SupplierPayment payment);
 }

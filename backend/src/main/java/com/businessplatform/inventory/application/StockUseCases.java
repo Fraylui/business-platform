@@ -4,6 +4,7 @@ import static com.businessplatform.inventory.domain.InventoryModels.ONE_UNIT;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.inventory.PurchaseStock;
 import com.businessplatform.inventory.application.port.StockStore;
 import com.businessplatform.inventory.application.port.StockStore.Balance;
 import com.businessplatform.inventory.application.port.StockStore.Movement;
@@ -28,7 +29,7 @@ import org.springframework.stereotype.Service;
 
 /** Every stock change goes through here and leaves a ledger row that can never be edited. */
 @Service
-public class StockUseCases {
+public class StockUseCases implements PurchaseStock {
 
     private final StockStore store;
 
@@ -42,19 +43,58 @@ public class StockUseCases {
     public StockResult record(AccessContext context, StockRequest request) {
         requireAllowed(context, request);
         var businessId = context.businessId();
-        return store.inTransaction(businessId, () -> {
-            var product = store.lockProduct(businessId, request.productId()).orElseThrow(DomainException::notFound);
-            requireStockable(product);
-            var variantId = variantOf(product, request.variantId());
-            var locationId = store.defaultLocation(businessId, request.branchId()).orElseThrow(DomainException::notFound);
-            var operation = new Operation(businessId, UUID.randomUUID(), product, variantId, locationId, request, context.personId());
-            var movements = switch (product.tracking()) {
-                case NONE -> applyPlain(operation);
-                case LOT -> applyLot(operation);
-                case SERIAL -> applySerial(operation);
-            };
-            return new StockResult(operation.operationId(), product.id(), movements, store.totalStock(businessId, product.id()));
-        });
+        return store.inTransaction(businessId, () -> apply(businessId, UUID.randomUUID(), request, context.personId()));
+    }
+
+    private StockResult apply(UUID businessId, UUID operationId, StockRequest request, UUID actorId) {
+        var product = store.lockProduct(businessId, request.productId()).orElseThrow(DomainException::notFound);
+        requireStockable(product);
+        var variantId = variantOf(product, request.variantId());
+        var locationId = store.defaultLocation(businessId, request.branchId()).orElseThrow(DomainException::notFound);
+        var operation = new Operation(businessId, operationId, product, variantId, locationId, request, actorId);
+        var movements = switch (product.tracking()) {
+            case NONE -> applyPlain(operation);
+            case LOT -> applyLot(operation);
+            case SERIAL -> applySerial(operation);
+        };
+        return new StockResult(operation.operationId(), product.id(), movements, store.totalStock(businessId, product.id()));
+    }
+
+    /** The purchases module already checked who may buy. Here only the goods and the presentation are checked. */
+    @Override
+    public Received receive(UUID businessId, Receipt receipt) {
+        var presentation = store.presentation(businessId, receipt.productId(), receipt.presentationId()).orElseThrow(DomainException::notFound);
+        if (receipt.quantity() <= 0 || receipt.costCents() < 0) {
+            throw invalid("INVALID_QUANTITY", "Revisa la cantidad y el costo de %s.".formatted(presentation.productName()));
+        }
+        var scaled = java.math.BigInteger.valueOf(receipt.quantity()).multiply(java.math.BigInteger.valueOf(presentation.factor()))
+                .divideAndRemainder(java.math.BigInteger.valueOf(ONE_UNIT));
+        if (scaled[1].signum() != 0 || scaled[0].bitLength() > 62) {
+            throw invalid("INVALID_QUANTITY", "Revisa la cantidad de %s.".formatted(presentation.productName()));
+        }
+        var baseQuantity = scaled[0].longValueExact();
+        var request = new StockRequest(
+                receipt.productId(), receipt.variantId(), receipt.branchId(), StockAction.PURCHASE, baseQuantity, receipt.costCents(), receipt.lotCode(),
+                receipt.expiresOn(), receipt.serials(), null);
+        apply(businessId, receipt.operationId(), request, receipt.actorId());
+        var variantId = receipt.variantId() == null ? store.lockProduct(businessId, receipt.productId()).orElseThrow().variantIds().getFirst() : receipt.variantId();
+        return new Received(receipt.productId(), variantId, presentation.productName(), presentation.name(), baseQuantity);
+    }
+
+    @Override
+    public void changePrice(UUID businessId, PriceChange change) {
+        var presentation = store.presentation(businessId, change.productId(), change.presentationId()).orElseThrow(DomainException::notFound);
+        if (change.newPriceCents() < 0) {
+            throw invalid("INVALID_PRICE", "El precio no puede ser negativo.");
+        }
+        if (change.newPriceCents() == presentation.priceCents()) {
+            return;
+        }
+        if (!store.changePresentationPrice(businessId, change.productId(), change.presentationId(), change.seenPriceCents(), change.newPriceCents())) {
+            throw new DomainException(Kind.CONFLICT, "PRICE_CHANGED", "El precio de %s cambió. Revísalo de nuevo.".formatted(presentation.productName()));
+        }
+        store.recordPriceChange(
+                businessId, change.productId(), presentation.name(), presentation.priceCents(), change.newPriceCents(), change.actorId());
     }
 
     public MovementPage movements(AccessContext context, UUID productId, String cursor, int limit) {

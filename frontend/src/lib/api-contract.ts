@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branchPurchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog": {
         parameters: {
             query?: never;
@@ -459,7 +475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_4"];
+        get: operations["detail_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -573,7 +589,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay"];
+        post: operations["pay_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -588,7 +604,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeSettings_1"];
+        put: operations["changeSettings_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -718,6 +734,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/purchase-payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/purchase-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_1"];
+        put: operations["changeSettings_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/purchases/{purchaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/purchases/{purchaseId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1075,6 +1171,8 @@ export interface components {
             /** @enum {string} */
             mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
             salesByMethod: components["schemas"]["MethodTotal"][];
+            /** Format: int64 */
+            supplierPaymentsCents: number;
         };
         CashModeRequest: {
             /** @enum {string} */
@@ -1431,6 +1529,27 @@ export interface components {
             /** Format: uuid */
             registerId?: string;
         };
+        Payable: {
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            /** Format: int64 */
+            daysToDue: number;
+            /** Format: date */
+            dueOn: string;
+            overdue: boolean;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: uuid */
+            purchaseId: string;
+            /** Format: date */
+            purchasedOn: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
         PaymentRequest: {
             /** Format: int64 */
             amountCents?: number;
@@ -1584,6 +1703,141 @@ export interface components {
             product: components["schemas"]["ProductRequest"];
             /** Format: int32 */
             version?: number;
+        };
+        PurchaseDetail: {
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            documentNumber: string;
+            documentSeries: string;
+            /** @enum {string} */
+            documentType: "INVOICE" | "RECEIPT" | "DELIVERY_NOTE" | "SALE_NOTE";
+            /** Format: date */
+            dueOn: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["PurchaseLineView"][];
+            note: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            payments: components["schemas"]["PurchasePaymentView"][];
+            /** Format: date */
+            purchasedOn: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int64 */
+            totalCents: number;
+            withoutDocument: boolean;
+        };
+        PurchaseDocumentRequest: {
+            number?: string;
+            series?: string;
+            /** @enum {string} */
+            type?: "INVOICE" | "RECEIPT" | "DELIVERY_NOTE" | "SALE_NOTE";
+        };
+        PurchaseLineRequest: {
+            /** Format: date */
+            expiresOn?: string;
+            lotCode?: string;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity?: number;
+            serials?: string[];
+            /** Format: int64 */
+            totalCents?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        PurchaseLineView: {
+            /** Format: int64 */
+            baseQuantity: number;
+            /** Format: int64 */
+            costCents: number;
+            /** Format: uuid */
+            id: string;
+            presentationName: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        PurchasePaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            fromRegister?: boolean;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note?: string;
+        };
+        PurchasePaymentView: {
+            /** Format: int64 */
+            amountCents: number;
+            fromRegister: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note: string;
+            /** Format: date-time */
+            paidAt: string;
+            paidByName: string;
+        };
+        PurchasePriceChangeRequest: {
+            /** Format: int64 */
+            newPriceCents?: number;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            seenPriceCents?: number;
+        };
+        PurchaseRequest: {
+            /** Format: uuid */
+            branchId: string;
+            document?: components["schemas"]["PurchaseDocumentRequest"];
+            /** Format: date */
+            dueOn?: string;
+            lines: components["schemas"]["PurchaseLineRequest"][];
+            note?: string;
+            payment?: components["schemas"]["PurchasePaymentRequest"];
+            priceChanges?: components["schemas"]["PurchasePriceChangeRequest"][];
+            /** Format: date */
+            purchasedOn?: string;
+            /** Format: uuid */
+            supplierId?: string;
+        };
+        PurchaseSettings: {
+            usesTaxCredit?: boolean;
+        };
+        PurchaseSummary: {
+            code: string;
+            /** Format: date */
+            dueOn: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: date */
+            purchasedOn: string;
+            supplierName: string;
+            /** Format: int64 */
+            totalCents: number;
+            withoutDocument: boolean;
         };
         Recorded: {
             recorded: boolean;
@@ -1818,6 +2072,8 @@ export interface components {
             salesByMethod: components["schemas"]["MethodTotal"][];
             /** @enum {string} */
             status: "OPEN" | "CLOSED";
+            /** Format: int64 */
+            supplierPaymentsCents: number;
         };
         ShortageView: {
             /** Format: date-time */
@@ -1915,6 +2171,22 @@ export interface components {
             maternalSurname?: string;
             paternalSurname?: string;
             tradeName?: string;
+        };
+        SupplierPaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: uuid */
+            branchId: string;
+            fromRegister?: boolean;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note?: string;
+        };
+        SupplierPaymentResult: {
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: uuid */
+            paymentId: string;
         };
         SupplierRequest: {
             /** Format: int32 */
@@ -2563,6 +2835,29 @@ export interface operations {
             };
         };
     };
+    branchPurchases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseSummary"][];
+                };
+            };
+        };
+    };
     catalog: {
         parameters: {
             query?: {
@@ -2731,7 +3026,7 @@ export interface operations {
             };
         };
     };
-    detail_4: {
+    detail_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2960,7 +3255,7 @@ export interface operations {
             };
         };
     };
-    pay: {
+    pay_1: {
         parameters: {
             query?: never;
             header?: {
@@ -2989,7 +3284,7 @@ export interface operations {
             };
         };
     };
-    changeSettings_1: {
+    changeSettings_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3274,6 +3569,154 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    payables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Payable"][];
+                };
+            };
+        };
+    };
+    settings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseSettings"];
+                };
+            };
+        };
+    };
+    changeSettings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    register_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseDetail"];
+                };
+            };
+        };
+    };
+    detail_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                purchaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseDetail"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                purchaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierPaymentResult"];
+                };
             };
         };
     };

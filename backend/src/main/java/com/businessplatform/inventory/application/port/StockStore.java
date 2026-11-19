@@ -53,6 +53,16 @@ public interface StockStore {
 
     Optional<UUID> defaultLocation(UUID businessId, UUID branchId);
 
+    /** A presentation of an active product, with its product's name. */
+    record PresentationInfo(UUID id, String productName, String name, long factor, long priceCents) {}
+
+    Optional<PresentationInfo> presentation(UUID businessId, UUID productId, UUID presentationId);
+
+    /** False when the price is no longer the one the person saw. Bumps the product's version, so an open form notices. */
+    boolean changePresentationPrice(UUID businessId, UUID productId, UUID presentationId, long seenPriceCents, long newPriceCents);
+
+    void recordPriceChange(UUID businessId, UUID productId, String presentationName, long oldPriceCents, long newPriceCents, UUID actorId);
+
     Optional<Lot> findLot(UUID businessId, UUID productId, String code);
 
     Lot insertLot(UUID businessId, UUID productId, String code, LocalDate expiresOn);
