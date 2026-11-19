@@ -21,8 +21,8 @@ Lo contratado se decide con dos preguntas: **qué necesita este tipo de negocio*
 Reglas:
 
 1. El cliente ve cada cosa con su precio y el total antes de pagar.
-2. Ningún precio se escribe en el código. Paquetes, extras, pruebas y promociones se administran desde el panel interno.
-3. Cada función tiene un código propio, y el servidor revisa si el negocio la contrató.
+2. Los planes son configurables desde el panel interno, sin programar: nombres, cantidad de planes, módulos, límites, precios, extras, pruebas y promociones.
+3. Cada función tiene un código propio. El servidor revisa si el negocio la tiene contratada y nunca decide por el nombre del plan.
 4. Acceso efectivo = lo contratado + permiso del rol + alcance + límite.
 5. El rubro solo propone el paquete inicial. Cualquier negocio puede contratar cualquier función.
 6. Nunca se hace una versión del sistema para un solo cliente.
@@ -33,9 +33,23 @@ Reglas:
 
 Una bodega en el plan más bajo vende por unidad, kilo o pack y controla vencimientos. Si necesita fiado, sube de plan o lo agrega como extra. Si empieza a vender celulares, agrega IMEI y garantía. Si contrata otro trabajador, paga un usuario adicional.
 
-## Propuesta inicial de planes
+## Planes iniciales
 
-Falta confirmar los nombres, el contenido de cada nivel, los límites y los precios.
+Estos tres planes son el punto de partida aprobado y se pueden cambiar desde el panel interno.
+
+| Qué se puede configurar | Ejemplo |
+|---|---|
+| **Planes** | Crear, renombrar, ocultar o retirar un plan |
+| **Por tipo de negocio** | El plan Inicial de una botica trae lotes y el de una tienda de ropa trae tallas |
+| **Módulos** | Mover fiado del plan Negocio al plan Inicial |
+| **Límites** | Cantidad de usuarios, sucursales, cajas y almacenes |
+| **Precios** | Mensual, anual, promociones y precio de cada extra |
+| **Prueba gratis** | Duración por plan o por cliente |
+| **Condición especial** | Agregar un módulo o un límite a un cliente puntual |
+
+Un cambio de plan no altera lo que ya contrató un cliente hasta su renovación, salvo que se le aplique expresamente. Cada cambio guarda quién lo hizo y cuándo.
+
+Falta definir los límites y los precios iniciales.
 
 | Plan | Qué agrega |
 |---|---|
