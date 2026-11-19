@@ -24,6 +24,16 @@ La investigación está en `docs/notes/services-research.md`.
 | **Período para revisar y pagar** | Día, semana, quincena o mes | Semana |
 | **Cómo aprueba el cliente un presupuesto** | En persona, por WhatsApp, por llamada o con firma en la orden impresa; se puede exigir firma | Cualquiera, anotando cómo |
 
+## Cómo se debe sentir
+
+Somos un SaaS intuitivo, profesional y moderno. Que todo sea configurable no debe volverlo complicado:
+
+- Funciona desde el primer día sin configurar nada, con los valores iniciales de la tabla anterior.
+- La comisión se pone dentro de la ficha del servicio o producto, donde ya se pone el precio, no en una pantalla de ajustes aparte.
+- Cada persona abre "Mis comisiones" y ve en una línea cuánto lleva ganado en el período.
+- La orden de trabajo sigue el orden real del taller: recibir, presupuestar, aprobar, trabajar, entregar y cobrar, con un paso a la vez.
+- Todo en lenguaje del negocio, revisado con capturas en celular y computadora.
+
 ## Reglas de diseño
 
 | Tema | Regla |
