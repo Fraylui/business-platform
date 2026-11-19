@@ -15,4 +15,9 @@ public interface CustomerCredit {
     Optional<Account> lockAccount(UUID businessId, UUID customerId);
 
     void charge(UUID businessId, Charge charge);
+
+    /** What a customer returned from a credit sale, which lowers the debt. */
+    record CreditBack(UUID returnId, UUID customerId, UUID branchId, long amountCents, UUID actorId) {}
+
+    void creditBack(UUID businessId, CreditBack creditBack);
 }

@@ -311,7 +311,7 @@ public class StockUseCases implements PurchaseStock {
         store.saveBalance(operation.businessId(), updated.id(), updated.quantity(), updated.valueCents());
         store.insertMovement(operation.businessId(), new Movement(
                 operation.operationId(), type, operation.product().id(), operation.variantId(), operation.locationId(), updated.lotId(), serialId,
-                quantity, valueCents, updated.quantity(), noteOf(operation.request()), operation.actorId()));
+                quantity, valueCents, updated.quantity(), noteOf(operation.request()), operation.actorId(), null));
     }
 
     /** Without a known cost, new stock keeps the average of what is already on the shelf. */

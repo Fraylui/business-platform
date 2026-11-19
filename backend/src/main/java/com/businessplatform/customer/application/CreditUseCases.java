@@ -49,7 +49,13 @@ public class CreditUseCases implements CustomerCredit {
     public void charge(UUID businessId, Charge charge) {
         store.insertMovement(businessId, new NewMovement(
                 charge.customerId(), CreditMovementType.CHARGE, charge.amountCents(), charge.saleId(), charge.branchId(), null, null, charge.actorId(), true,
-                null));
+                null, null));
+    }
+
+    @Override
+    public void creditBack(UUID businessId, CreditBack back) {
+        store.insertMovement(businessId, new NewMovement(
+                back.customerId(), CreditMovementType.RETURN, back.amountCents(), null, back.branchId(), null, null, back.actorId(), true, null, back.returnId()));
     }
 
     /** Whoever sells at the branch may receive a payment, and the money enters that branch's register. */
@@ -73,7 +79,7 @@ public class CreditUseCases implements CustomerCredit {
             var wallet = payment.method() == SaleCash.Method.YAPE || payment.method() == SaleCash.Method.PLIN;
             var movementId = store.insertMovement(businessId, new NewMovement(
                     customerId, CreditMovementType.PAYMENT, payment.amountCents(), null, payment.branchId(), payment.method(), note, context.personId(),
-                    !wallet || payment.walletConfirmed(), null));
+                    !wallet || payment.walletConfirmed(), null, null));
             cash.recordCollection(businessId, new CollectionIncome(movementId, payment.branchId(), context.personId(), payment.method(), payment.amountCents()));
             return new PaymentResult(movementId, balance - payment.amountCents());
         });
@@ -108,7 +114,7 @@ public class CreditUseCases implements CustomerCredit {
             if (!received) {
                 store.insertMovement(businessId, new NewMovement(
                         payment.customerId(), CreditMovementType.REVERSAL, payment.amountCents(), null, payment.branchId(), null, cleanNote,
-                        context.personId(), true, movementId));
+                        context.personId(), true, movementId, null));
             }
             return null;
         });
@@ -129,7 +135,7 @@ public class CreditUseCases implements CustomerCredit {
     /** Payments cover the oldest credit first, so the first charge they do not fully cover is the debt's age. */
     static Instant owedSince(List<CreditMovementView> oldestFirst) {
         var paid = oldestFirst.stream().mapToLong(item -> switch (item.type()) {
-            case PAYMENT -> item.amountCents();
+            case PAYMENT, RETURN -> item.amountCents();
             case REVERSAL -> -item.amountCents();
             case CHARGE -> 0;
         }).sum();

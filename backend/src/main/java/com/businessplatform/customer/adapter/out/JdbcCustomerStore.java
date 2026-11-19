@@ -34,7 +34,7 @@ class JdbcCustomerStore implements CustomerStore {
 
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
     private static final String BALANCE = """
-            coalesce((SELECT sum(CASE WHEN m.type = 'PAYMENT' THEN -m.amount_cents ELSE m.amount_cents END)
+            coalesce((SELECT sum(CASE WHEN m.type IN ('PAYMENT', 'RETURN') THEN -m.amount_cents ELSE m.amount_cents END)
                       FROM customer_credit_movement m WHERE m.customer_id = c.id), 0) AS balance_cents
             """;
 
@@ -164,7 +164,7 @@ class JdbcCustomerStore implements CustomerStore {
     @Override
     public long balance(UUID businessId, UUID customerId) {
         var balance = jdbc(businessId).queryForObject(
-                "SELECT coalesce(sum(CASE WHEN type = 'PAYMENT' THEN -amount_cents ELSE amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
+                "SELECT coalesce(sum(CASE WHEN type IN ('PAYMENT', 'RETURN') THEN -amount_cents ELSE amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
                 Long.class,
                 customerId);
         return balance == null ? 0 : balance;
@@ -175,8 +175,8 @@ class JdbcCustomerStore implements CustomerStore {
         return jdbc(businessId).queryForObject(
                 """
                 INSERT INTO customer_credit_movement (customer_id, type, amount_cents, sale_id, branch_id, method, note, recorded_by, wallet_confirmed,
-                                                      reverses_id)
-                VALUES (?, ?, ?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid) RETURNING id
+                                                      reverses_id, sale_return_id)
+                VALUES (?, ?, ?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?::uuid) RETURNING id
                 """,
                 UUID.class,
                 movement.customerId(),
@@ -188,7 +188,8 @@ class JdbcCustomerStore implements CustomerStore {
                 movement.note(),
                 movement.recordedBy(),
                 movement.walletConfirmed(),
-                movement.reversesId());
+                movement.reversesId(),
+                movement.saleReturnId());
     }
 
     @Override
@@ -197,7 +198,7 @@ class JdbcCustomerStore implements CustomerStore {
                 """
                 SELECT m.id, m.type, m.amount_cents, m.method, m.sale_id, s.number, m.note, m.recorded_at, staff.first_names, staff.paternal_surname,
                        m.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
-                       sum(CASE WHEN m.type = 'PAYMENT' THEN -m.amount_cents ELSE m.amount_cents END) OVER (ORDER BY m.recorded_at, m.id) AS balance_after
+                       sum(CASE WHEN m.type IN ('PAYMENT', 'RETURN') THEN -m.amount_cents ELSE m.amount_cents END) OVER (ORDER BY m.recorded_at, m.id) AS balance_after
                 FROM customer_credit_movement m
                 LEFT JOIN sale s ON s.id = m.sale_id
                 LEFT JOIN credit_wallet_review r ON r.movement_id = m.id

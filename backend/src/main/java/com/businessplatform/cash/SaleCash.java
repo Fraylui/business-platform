@@ -32,4 +32,10 @@ public interface SaleCash {
      * more cash than the register should hold.
      */
     void recordSupplierPayment(UUID businessId, SupplierPayment payment);
+
+    /** Money given back for a return or a void, by the method chosen. */
+    record Refund(UUID returnId, UUID branchId, UUID actorId, Method method, long amountCents) {}
+
+    /** Cash needs the person's open register when the branch works with one, and never takes more than it holds. */
+    void recordRefund(UUID businessId, Refund refund);
 }

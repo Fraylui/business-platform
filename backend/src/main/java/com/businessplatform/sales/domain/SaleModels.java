@@ -89,7 +89,44 @@ public final class SaleModels {
             long totalCents,
             SalePaymentView payment,
             List<SaleLineView> lines,
-            SaleCreditView credit) {}
+            SaleCreditView credit,
+            boolean voided,
+            long returnedCents,
+            List<ReturnView> returns) {}
+
+    /** A void undoes a whole sale the same day; a return takes back some lines later. */
+    public enum ReturnKind {
+        VOID,
+        RETURN
+    }
+
+    /** Back on the shelf to be sold again, or damaged and kept out of stock. */
+    public enum ReturnDestination {
+        SHELF,
+        DAMAGED
+    }
+
+    /** {@code quantity} is in thousandths of the presentation sold. Serials say which units came back. */
+    public record ReturnLineRequest(UUID saleLineId, long quantity, ReturnDestination destination, List<String> serials) {}
+
+    /** Without a method, money goes back the way the sale was paid. */
+    public record ReturnRequest(String reason, List<ReturnLineRequest> lines, PaymentMethod refundMethod) {}
+
+    public record ReturnLineView(UUID id, UUID saleLineId, String productName, long quantity, long amountCents, ReturnDestination destination, List<String> serials) {}
+
+    /** {@code creditCents} came off the customer's debt and {@code refundCents} was given back by {@code refundMethod}. */
+    public record ReturnView(
+            UUID id,
+            String code,
+            ReturnKind kind,
+            String reason,
+            long totalCents,
+            long creditCents,
+            long refundCents,
+            PaymentMethod refundMethod,
+            Instant recordedAt,
+            String recordedByName,
+            List<ReturnLineView> lines) {}
 
     /** One sale in the day's list. */
     public record SaleRow(

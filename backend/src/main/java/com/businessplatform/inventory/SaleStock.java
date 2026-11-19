@@ -42,4 +42,12 @@ public interface SaleStock {
     Optional<Sellable> lockForSale(UUID businessId, UUID productId);
 
     Withdrawn withdraw(UUID businessId, Withdrawal withdrawal);
+
+    /**
+     * Goods a customer returned that go back on the shelf, to the same lots and serials the sale took. {@code valueCents}
+     * is the cost they carried when sold. {@code quantity} is in thousandths of the base unit.
+     */
+    record TakeBack(UUID returnId, UUID saleId, UUID productId, UUID variantId, UUID branchId, long quantity, long valueCents, List<String> serials, UUID actorId) {}
+
+    void takeBack(UUID businessId, TakeBack takeBack);
 }

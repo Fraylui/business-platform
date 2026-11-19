@@ -46,7 +46,8 @@ public final class CustomerModels {
     public enum CreditMovementType {
         CHARGE,
         PAYMENT,
-        REVERSAL
+        REVERSAL,
+        RETURN
     }
 
     /** A debt payment received at one branch. The note says who paid or why, when it helps. */

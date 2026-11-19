@@ -916,6 +916,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/sales/{saleId}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["returnLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/sales/{saleId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voidSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/sales/{saleId}/wallet-review": {
         parameters: {
             query?: never;
@@ -1170,6 +1202,8 @@ export interface components {
             lastCount: components["schemas"]["CashCountView"];
             /** @enum {string} */
             mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+            /** Format: int64 */
+            refundsCents: number;
             salesByMethod: components["schemas"]["MethodTotal"][];
             /** Format: int64 */
             supplierPaymentsCents: number;
@@ -1243,7 +1277,7 @@ export interface components {
             /** Format: uuid */
             saleId: string;
             /** @enum {string} */
-            type: "CHARGE" | "PAYMENT" | "REVERSAL";
+            type: "CHARGE" | "PAYMENT" | "REVERSAL" | "RETURN";
             walletConfirmed: boolean;
         };
         CreditStatement: {
@@ -1491,7 +1525,7 @@ export interface components {
             quantity: number;
             serial: string;
             /** @enum {string} */
-            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE";
+            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE" | "RETURN";
             /** Format: int64 */
             valueCents: number;
             variantName: string;
@@ -1881,6 +1915,40 @@ export interface components {
         ResetRequest: {
             phone: string;
         };
+        ReturnLineView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** @enum {string} */
+            destination: "SHELF" | "DAMAGED";
+            /** Format: uuid */
+            id: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: uuid */
+            saleLineId: string;
+            serials: string[];
+        };
+        ReturnView: {
+            code: string;
+            /** Format: int64 */
+            creditCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "VOID" | "RETURN";
+            lines: components["schemas"]["ReturnLineView"][];
+            reason: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+            /** Format: int64 */
+            refundCents: number;
+            /** @enum {string} */
+            refundMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int64 */
+            totalCents: number;
+        };
         RoleRequest: {
             limits: {
                 [key: string]: number;
@@ -1927,6 +1995,9 @@ export interface components {
             /** Format: int64 */
             number: number;
             payment: components["schemas"]["SalePaymentView"];
+            /** Format: int64 */
+            returnedCents: number;
+            returns: components["schemas"]["ReturnView"][];
             /** Format: date-time */
             soldAt: string;
             /** Format: uuid */
@@ -1936,6 +2007,7 @@ export interface components {
             subtotalCents: number;
             /** Format: int64 */
             totalCents: number;
+            voided: boolean;
         };
         SaleLineRequest: {
             /** Format: uuid */
@@ -2004,6 +2076,24 @@ export interface components {
             tenderedCents: number;
             walletConfirmed: boolean;
         };
+        SaleRefundRequest: {
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+        };
+        SaleReturnLineRequest: {
+            /** @enum {string} */
+            destination: "SHELF" | "DAMAGED";
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: uuid */
+            saleLineId: string;
+            serials?: string[];
+        };
+        SaleReturnRequest: {
+            lines: components["schemas"]["SaleReturnLineRequest"][];
+            reason: string;
+            refund?: components["schemas"]["SaleRefundRequest"];
+        };
         SaleRow: {
             code: string;
             firstProductName: string;
@@ -2066,6 +2156,8 @@ export interface components {
             openedByName: string;
             /** Format: int64 */
             openingCents: number;
+            /** Format: int64 */
+            refundsCents: number;
             /** Format: uuid */
             registerId: string;
             registerName: string;
@@ -2282,6 +2374,9 @@ export interface components {
             name: string;
             /** Format: int64 */
             stock: number;
+        };
+        VoidRequest: {
+            reason: string;
         };
         WalletPending: {
             /** Format: int64 */
@@ -3930,6 +4025,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleDetail"];
+                };
+            };
+        };
+    };
+    returnLines: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnView"];
+                };
+            };
+        };
+    };
+    voidSale: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnView"];
                 };
             };
         };

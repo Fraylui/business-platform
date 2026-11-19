@@ -333,10 +333,12 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
                       ? `Fiado · ${movement.saleCode}`
                       : movement.type === "REVERSAL"
                         ? "Abono que no llegó"
+                        : movement.type === "RETURN"
+                          ? "Devolución de mercadería"
                         : `Abono · ${methodLabel(movement.method as PaymentMethod)}${movement.walletConfirmed ? "" : " · por confirmar"}`}
                   </span>
-                  <span className={`font-mono font-semibold tabular ${movement.type === "PAYMENT" ? "text-paper-stamp" : ""}`}>
-                    {movement.type === "PAYMENT" ? "−" : "+"}
+                  <span className={`font-mono font-semibold tabular ${movement.type === "PAYMENT" || movement.type === "RETURN" ? "text-paper-stamp" : ""}`}>
+                    {movement.type === "PAYMENT" || movement.type === "RETURN" ? "−" : "+"}
                     {formatMoney(movement.amountCents)}
                   </span>
                 </div>

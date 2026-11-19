@@ -2,6 +2,9 @@ package com.businessplatform.sales.application.port;
 
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
+import com.businessplatform.sales.domain.SaleModels.ReturnKind;
+import com.businessplatform.sales.domain.SaleModels.ReturnView;
 import com.businessplatform.sales.domain.SaleModels.SaleRow;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
@@ -85,6 +88,53 @@ public interface SaleStore {
     void save(UUID businessId, NewSale sale);
 
     Optional<SaleDetail> find(UUID businessId, UUID saleId);
+
+    /** A sale held until its return ends, with what was paid and what was lent. */
+    record Returnable(
+            UUID id, UUID branchId, UUID soldBy, Instant soldAt, long totalCents, long paidCents, PaymentMethod method, UUID customerId, long creditCents) {}
+
+    Optional<Returnable> lockForReturn(UUID businessId, UUID saleId);
+
+    /** A sale line with what was already returned of it, in thousandths of its presentation. */
+    record ReturnableLine(
+            UUID id,
+            UUID productId,
+            UUID variantId,
+            String productName,
+            long factor,
+            long quantity,
+            long baseQuantity,
+            long totalCents,
+            long costCents,
+            long returnedQuantity,
+            List<String> serials) {}
+
+    List<ReturnableLine> returnableLines(UUID businessId, UUID saleId);
+
+    /** What earlier returns of this sale already took off the debt and gave back. */
+    record Returned(boolean any, long creditCents, long refundCents) {}
+
+    Returned returnedSoFar(UUID businessId, UUID saleId);
+
+    long nextReturnNumber(UUID businessId);
+
+    record NewReturn(
+            UUID id,
+            long number,
+            UUID saleId,
+            UUID branchId,
+            ReturnKind kind,
+            String reason,
+            long totalCents,
+            long creditCents,
+            long refundCents,
+            PaymentMethod refundMethod,
+            UUID recordedBy) {}
+
+    void insertReturn(UUID businessId, NewReturn sale);
+
+    void insertReturnLine(
+            UUID businessId, UUID returnId, UUID saleLineId, long quantity, long baseQuantity, long amountCents, ReturnDestination destination, List<String> serials);
 
     /** A null {@code soldBy} means every seller. Newest first. */
     List<SaleRow> salesBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, int limit);

@@ -85,7 +85,8 @@ public final class InventoryModels {
         INTERNAL_USE,
         COUNT_GAIN,
         COUNT_LOSS,
-        SALE
+        SALE,
+        RETURN
     }
 
     public record VariantDraft(UUID id, String name, String barcode) {}

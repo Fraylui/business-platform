@@ -2398,6 +2398,110 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/sales/{saleId}/returns" : {
+      "post" : {
+        "operationId" : "returnLines",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "saleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaleReturnRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReturnView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/sales/{saleId}/void" : {
+      "post" : {
+        "operationId" : "voidSale",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "saleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReturnView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/sales/{saleId}/wallet-review" : {
       "post" : {
         "operationId" : "reviewWallet",
@@ -3100,6 +3204,10 @@
             "type" : "string",
             "enum" : [ "INCOME_ONLY", "SHARED", "PER_USER", "MULTIPLE" ]
           },
+          "refundsCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "salesByMethod" : {
             "type" : "array",
             "items" : {
@@ -3111,7 +3219,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod", "supplierPaymentsCents" ]
+        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "refundsCents", "salesByMethod", "supplierPaymentsCents" ]
       },
       "CashModeRequest" : {
         "type" : "object",
@@ -3307,7 +3415,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "CHARGE", "PAYMENT", "REVERSAL" ]
+            "enum" : [ "CHARGE", "PAYMENT", "REVERSAL", "RETURN" ]
           },
           "walletConfirmed" : {
             "type" : "boolean"
@@ -3979,7 +4087,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE" ]
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE", "RETURN" ]
           },
           "valueCents" : {
             "type" : "integer",
@@ -5075,6 +5183,90 @@
         },
         "required" : [ "phone" ]
       },
+      "ReturnLineView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "destination" : {
+            "type" : "string",
+            "enum" : [ "SHELF", "DAMAGED" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "saleLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "amountCents", "destination", "id", "productName", "quantity", "saleLineId", "serials" ]
+      },
+      "ReturnView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "creditCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "VOID", "RETURN" ]
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReturnLineView"
+            }
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "refundCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "refundMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "code", "creditCents", "id", "kind", "lines", "reason", "recordedAt", "recordedByName", "refundCents", "refundMethod", "totalCents" ]
+      },
       "RoleRequest" : {
         "type" : "object",
         "properties" : {
@@ -5202,6 +5394,16 @@
           "payment" : {
             "$ref" : "#/components/schemas/SalePaymentView"
           },
+          "returnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "returns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReturnView"
+            }
+          },
           "soldAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -5220,9 +5422,12 @@
           "totalCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "voided" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "payment", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents" ]
+        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "payment", "returnedCents", "returns", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents", "voided" ]
       },
       "SaleLineRequest" : {
         "type" : "object",
@@ -5393,6 +5598,68 @@
         },
         "required" : [ "amountCents", "changeCents", "method", "tenderedCents", "walletConfirmed" ]
       },
+      "SaleRefundRequest" : {
+        "type" : "object",
+        "properties" : {
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          }
+        },
+        "required" : [ "method" ]
+      },
+      "SaleReturnLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "destination" : {
+            "type" : "string",
+            "enum" : [ "SHELF", "DAMAGED" ]
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 1000000000
+          },
+          "saleLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "destination", "saleLineId" ]
+      },
+      "SaleReturnRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleReturnLineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "refund" : {
+            "$ref" : "#/components/schemas/SaleRefundRequest"
+          }
+        },
+        "required" : [ "lines", "reason" ]
+      },
       "SaleRow" : {
         "type" : "object",
         "properties" : {
@@ -5540,6 +5807,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "refundsCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "registerId" : {
             "type" : "string",
             "format" : "uuid"
@@ -5562,7 +5833,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
+        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "refundsCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
       },
       "ShortageView" : {
         "type" : "object",
@@ -6155,6 +6426,17 @@
           }
         },
         "required" : [ "barcode", "id", "name", "stock" ]
+      },
+      "VoidRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "WalletPending" : {
         "type" : "object",

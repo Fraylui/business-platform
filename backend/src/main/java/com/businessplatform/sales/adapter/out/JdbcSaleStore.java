@@ -3,6 +3,10 @@ package com.businessplatform.sales.adapter.out;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
+import com.businessplatform.sales.domain.SaleModels.ReturnKind;
+import com.businessplatform.sales.domain.SaleModels.ReturnLineView;
+import com.businessplatform.sales.domain.SaleModels.ReturnView;
 import com.businessplatform.sales.domain.SaleModels.SaleCreditView;
 import com.businessplatform.sales.domain.SaleModels.SaleMethodTotal;
 import com.businessplatform.sales.domain.SaleModels.SaleRow;
@@ -239,6 +243,8 @@ class JdbcSaleStore implements SaleStore {
                             row.getObject("product_id") == null);
                 },
                 saleId);
+        var credit = creditOf(jdbc, saleId);
+        var returns = returnsOf(jdbc, saleId);
         return jdbc.query(
                         """
                         SELECT s.id, s.number, s.sold_at, s.branch_id, s.sold_by, s.subtotal_cents, s.discount_cents, s.total_cents,
@@ -268,7 +274,10 @@ class JdbcSaleStore implements SaleStore {
                                         row.getLong("change_cents"),
                                         row.getBoolean("wallet_confirmed")),
                                 lines,
-                                creditOf(jdbc, saleId)),
+                                credit,
+                                returns.stream().anyMatch(item -> item.kind() == ReturnKind.VOID),
+                                returns.stream().mapToLong(ReturnView::totalCents).sum(),
+                                returns),
                         saleId)
                 .stream()
                 .findFirst();
@@ -451,6 +460,144 @@ class JdbcSaleStore implements SaleStore {
                 lineId) == 1;
     }
 
+    /** Read in steps, never a query inside another, so a request outside a transaction holds one connection at a time. */
+    private static List<ReturnView> returnsOf(JdbcTemplate jdbc, UUID saleId) {
+        var serials = new java.util.HashMap<UUID, List<String>>();
+        jdbc.query(
+                """
+                SELECT s.return_line_id, s.serial FROM sale_return_line_serial s
+                JOIN sale_return_line rl ON rl.id = s.return_line_id JOIN sale_return r ON r.id = rl.return_id
+                WHERE r.sale_id = ? ORDER BY s.serial
+                """,
+                (org.springframework.jdbc.core.RowCallbackHandler) row -> serials
+                        .computeIfAbsent(row.getObject("return_line_id", UUID.class), key -> new java.util.ArrayList<>())
+                        .add(row.getString("serial")),
+                saleId);
+        var lines = new java.util.HashMap<UUID, List<ReturnLineView>>();
+        jdbc.query(
+                """
+                SELECT rl.id, rl.return_id, rl.sale_line_id, l.product_name, rl.quantity, rl.amount_cents, rl.destination
+                FROM sale_return_line rl JOIN sale_line l ON l.id = rl.sale_line_id JOIN sale_return r ON r.id = rl.return_id
+                WHERE r.sale_id = ? ORDER BY l.position
+                """,
+                (org.springframework.jdbc.core.RowCallbackHandler) row -> {
+                    var lineId = row.getObject("id", UUID.class);
+                    lines.computeIfAbsent(row.getObject("return_id", UUID.class), key -> new java.util.ArrayList<>()).add(new ReturnLineView(
+                            lineId, row.getObject("sale_line_id", UUID.class), row.getString("product_name"), row.getLong("quantity"), row.getLong("amount_cents"),
+                            ReturnDestination.valueOf(row.getString("destination")), serials.getOrDefault(lineId, List.of())));
+                },
+                saleId);
+        return jdbc.query(
+                """
+                SELECT r.*, staff.first_names, staff.paternal_surname
+                FROM sale_return r LEFT JOIN staff_member staff ON staff.person_id = r.recorded_by
+                WHERE r.sale_id = ? ORDER BY r.number
+                """,
+                (row, index) -> {
+                    var id = row.getObject("id", UUID.class);
+                    var method = row.getString("refund_method");
+                    return new ReturnView(
+                            id,
+                            "DV-%08d".formatted(row.getLong("number")),
+                            ReturnKind.valueOf(row.getString("kind")),
+                            row.getString("reason"),
+                            row.getLong("total_cents"),
+                            row.getLong("credit_cents"),
+                            row.getLong("refund_cents"),
+                            method == null ? null : PaymentMethod.valueOf(method),
+                            row.getTimestamp("recorded_at").toInstant(),
+                            fullName(row.getString("first_names"), row.getString("paternal_surname")),
+                            lines.getOrDefault(id, List.of()));
+                },
+                saleId);
+    }
+
+    @Override
+    public Optional<Returnable> lockForReturn(UUID businessId, UUID saleId) {
+        var jdbc = jdbc(businessId);
+        if (jdbc.queryForList("SELECT id FROM sale WHERE id = ? FOR UPDATE", UUID.class, saleId).isEmpty()) {
+            return Optional.empty();
+        }
+        return jdbc.query(
+                        """
+                        SELECT s.id, s.branch_id, s.sold_by, s.sold_at, s.total_cents, p.amount_cents, p.method, m.customer_id, coalesce(m.amount_cents, 0) AS credit_cents
+                        FROM sale s
+                        JOIN sale_payment p ON p.sale_id = s.id
+                        LEFT JOIN customer_credit_movement m ON m.sale_id = s.id AND m.type = 'CHARGE'
+                        WHERE s.id = ?
+                        """,
+                        (row, index) -> new Returnable(
+                                row.getObject("id", UUID.class), row.getObject("branch_id", UUID.class), row.getObject("sold_by", UUID.class),
+                                row.getTimestamp("sold_at").toInstant(), row.getLong("total_cents"), row.getLong("amount_cents"),
+                                PaymentMethod.valueOf(row.getString("method")), row.getObject("customer_id", UUID.class), row.getLong("credit_cents")),
+                        saleId)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public List<ReturnableLine> returnableLines(UUID businessId, UUID saleId) {
+        var jdbc = jdbc(businessId);
+        return jdbc.query(
+                """
+                SELECT l.id, l.product_id, l.variant_id, l.product_name, l.factor, l.quantity, l.base_quantity, l.total_cents, l.cost_cents,
+                       coalesce((SELECT sum(rl.quantity) FROM sale_return_line rl WHERE rl.sale_line_id = l.id), 0) AS returned
+                FROM sale_line l WHERE l.sale_id = ? ORDER BY l.position
+                """,
+                (row, index) -> {
+                    var lineId = row.getObject("id", UUID.class);
+                    return new ReturnableLine(
+                            lineId, row.getObject("product_id", UUID.class), row.getObject("variant_id", UUID.class), row.getString("product_name"),
+                            row.getLong("factor"), row.getLong("quantity"), row.getLong("base_quantity"), row.getLong("total_cents"), row.getLong("cost_cents"),
+                            row.getLong("returned"), serialsOf(jdbc, lineId));
+                },
+                saleId);
+    }
+
+    @Override
+    public Returned returnedSoFar(UUID businessId, UUID saleId) {
+        return jdbc(businessId).queryForObject(
+                "SELECT count(*) > 0 AS any, coalesce(sum(credit_cents), 0) AS credit, coalesce(sum(refund_cents), 0) AS refund FROM sale_return WHERE sale_id = ?",
+                (row, index) -> new Returned(row.getBoolean("any"), row.getLong("credit"), row.getLong("refund")),
+                saleId);
+    }
+
+    @Override
+    public long nextReturnNumber(UUID businessId) {
+        var number = jdbc(businessId).queryForObject("UPDATE sale_return_counter SET last_number = last_number + 1 RETURNING last_number", Long.class);
+        if (number == null) {
+            throw new IllegalStateException("The return counter is missing");
+        }
+        return number;
+    }
+
+    @Override
+    public void insertReturn(UUID businessId, NewReturn value) {
+        jdbc(businessId).update(
+                """
+                INSERT INTO sale_return (id, number, sale_id, branch_id, kind, reason, total_cents, credit_cents, refund_cents, refund_method, recorded_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                value.id(), value.number(), value.saleId(), value.branchId(), value.kind().name(), value.reason(), value.totalCents(), value.creditCents(),
+                value.refundCents(), value.refundMethod() == null ? null : value.refundMethod().name(), value.recordedBy());
+    }
+
+    @Override
+    public void insertReturnLine(
+            UUID businessId, UUID returnId, UUID saleLineId, long quantity, long baseQuantity, long amountCents, ReturnDestination destination, List<String> serials) {
+        var jdbc = jdbc(businessId);
+        var lineId = jdbc.queryForObject(
+                """
+                INSERT INTO sale_return_line (return_id, sale_line_id, quantity, base_quantity, amount_cents, destination)
+                VALUES (?, ?, ?, ?, ?, ?) RETURNING id
+                """,
+                UUID.class,
+                returnId, saleLineId, quantity, baseQuantity, amountCents, destination.name());
+        for (var serial : serials) {
+            jdbc.update("INSERT INTO sale_return_line_serial (return_line_id, serial) VALUES (?, ?)", lineId, serial);
+        }
+    }
+
     /** The customer's name is built only to show it, from its separate parts. */
     private static SaleCreditView creditOf(JdbcTemplate jdbc, UUID saleId) {
         return jdbc.query(
@@ -458,7 +605,7 @@ class JdbcSaleStore implements SaleStore {
                 SELECT m.customer_id, m.amount_cents,
                        coalesce(c.trade_name, c.legal_name,
                                 c.first_names || coalesce(' ' || c.paternal_surname, '') || coalesce(' ' || c.maternal_surname, '')) AS customer_name,
-                       (SELECT sum(CASE WHEN x.type = 'PAYMENT' THEN -x.amount_cents ELSE x.amount_cents END)
+                       (SELECT sum(CASE WHEN x.type IN ('PAYMENT', 'RETURN') THEN -x.amount_cents ELSE x.amount_cents END)
                         FROM customer_credit_movement x
                         WHERE x.customer_id = m.customer_id AND (x.recorded_at, x.id) <= (m.recorded_at, m.id)) AS balance_after
                 FROM customer_credit_movement m

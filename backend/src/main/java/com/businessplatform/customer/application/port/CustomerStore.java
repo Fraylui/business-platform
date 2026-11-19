@@ -45,7 +45,8 @@ public interface CustomerStore {
             String note,
             UUID recordedBy,
             boolean walletConfirmed,
-            UUID reversesId) {}
+            UUID reversesId,
+            UUID saleReturnId) {}
 
     /** A payment waiting for review, held until the review ends. */
     record WaitingPayment(UUID movementId, UUID customerId, UUID branchId, long amountCents, boolean waiting) {}

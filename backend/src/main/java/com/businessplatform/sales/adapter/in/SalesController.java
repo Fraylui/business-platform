@@ -3,6 +3,7 @@ package com.businessplatform.sales.adapter.in;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
+import com.businessplatform.sales.application.SaleReturnUseCases;
 import com.businessplatform.sales.application.SaleUseCases;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.CreditRequest;
@@ -11,6 +12,10 @@ import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.MiscItem;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
+import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
+import com.businessplatform.sales.domain.SaleModels.ReturnLineRequest;
+import com.businessplatform.sales.domain.SaleModels.ReturnRequest;
+import com.businessplatform.sales.domain.SaleModels.ReturnView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
@@ -49,12 +54,34 @@ class SalesController {
 
     private final BusinessAccess access;
     private final SaleUseCases sales;
+    private final SaleReturnUseCases returns;
     private final IdempotencyGuard idempotency;
 
-    SalesController(BusinessAccess access, SaleUseCases sales, IdempotencyGuard idempotency) {
+    SalesController(BusinessAccess access, SaleUseCases sales, SaleReturnUseCases returns, IdempotencyGuard idempotency) {
         this.access = access;
         this.sales = sales;
+        this.returns = returns;
         this.idempotency = idempotency;
+    }
+
+    record VoidRequest(@NotBlank @Size(max = 200) String reason) {}
+
+    record SaleReturnLineRequest(
+            @NotNull UUID saleLineId,
+            @Positive @Max(1_000_000_000L) long quantity,
+            @NotNull ReturnDestination destination,
+            @Size(max = 200) List<@NotBlank @Size(max = 60) String> serials) {}
+
+    record SaleRefundRequest(@NotNull PaymentMethod method) {}
+
+    record SaleReturnRequest(@NotBlank @Size(max = 200) String reason, @NotEmpty @Size(max = 200) List<@Valid SaleReturnLineRequest> lines, @Valid SaleRefundRequest refund) {
+
+        ReturnRequest toRequest() {
+            return new ReturnRequest(
+                    reason,
+                    lines.stream().map(line -> new ReturnLineRequest(line.saleLineId(), line.quantity(), line.destination(), line.serials())).toList(),
+                    refund == null ? null : refund.method());
+        }
     }
 
     /** Something the business sells but has not registered yet. */
@@ -198,5 +225,35 @@ class SalesController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reviewShortage(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID shortageId) {
         sales.reviewShortage(access.enter(person, businessId), shortageId);
+    }
+
+    @PostMapping("/sales/{saleId}/void")
+    @ResponseStatus(HttpStatus.CREATED)
+    ReturnView voidSale(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID saleId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody VoidRequest request) {
+        if (key == null) {
+            throw new DomainException(DomainException.Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "La solicitud no se pudo identificar.");
+        }
+        var context = access.enter(person, businessId);
+        return idempotency.run(businessId, person.personId(), key, "sales.void", request, ReturnView.class, () -> returns.voidSale(context, saleId, request.reason()));
+    }
+
+    @PostMapping("/sales/{saleId}/returns")
+    @ResponseStatus(HttpStatus.CREATED)
+    ReturnView returnLines(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID saleId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody SaleReturnRequest request) {
+        if (key == null) {
+            throw new DomainException(DomainException.Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "La solicitud no se pudo identificar.");
+        }
+        var context = access.enter(person, businessId);
+        return idempotency.run(businessId, person.personId(), key, "sales.return", request, ReturnView.class, () -> returns.returnLines(context, saleId, request.toRequest()));
     }
 }

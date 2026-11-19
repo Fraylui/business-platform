@@ -106,8 +106,63 @@ public class SaleStockUseCases implements SaleStock {
         store.saveBalance(businessId, balance.id(), remaining, balance.valueCents() - value);
         store.insertMovement(businessId, new Movement(
                 withdrawal.operationId(), MovementType.SALE, withdrawal.productId(), withdrawal.variantId(), locationId, balance.lotId(), serialId,
-                -quantity, -value, remaining, null, withdrawal.actorId()));
+                -quantity, -value, remaining, null, withdrawal.actorId(), null));
         return value;
+    }
+
+    @Override
+    public void takeBack(UUID businessId, TakeBack back) {
+        var product = store.lockProduct(businessId, back.productId()).orElseThrow(DomainException::notFound);
+        var locationId = store.defaultLocation(businessId, back.branchId()).orElseThrow(DomainException::notFound);
+        switch (product.tracking()) {
+            case NONE -> putBack(businessId, back, locationId, null, back.quantity(), back.valueCents(), null);
+            case LOT -> takeBackLots(businessId, back, locationId);
+            case SERIAL -> takeBackSerials(businessId, back, locationId);
+        }
+    }
+
+    /** Lots refill in the order the sale took them, never beyond what it took from each. */
+    private void takeBackLots(UUID businessId, TakeBack back, UUID locationId) {
+        var pending = back.quantity();
+        for (var lot : store.lotsTakenBy(businessId, back.saleId(), back.variantId())) {
+            if (pending == 0) {
+                break;
+            }
+            var quantity = Math.min(lot.quantity(), pending);
+            if (quantity <= 0) {
+                continue;
+            }
+            var value = StockRules.share(back.valueCents(), quantity, back.quantity());
+            putBack(businessId, back, locationId, lot.lotId(), quantity, value, null);
+            pending -= quantity;
+        }
+        if (pending > 0) {
+            throw new DomainException(Kind.UNPROCESSABLE, "RETURN_EXCEEDS_SALE", "No se puede devolver más de lo que se vendió.");
+        }
+    }
+
+    private void takeBackSerials(UUID businessId, TakeBack back, UUID locationId) {
+        var serials = cleanSerials(back.serials());
+        if (back.quantity() != serials.size() * ONE_UNIT) {
+            throw new DomainException(Kind.UNPROCESSABLE, "SERIALS_DO_NOT_MATCH", "Indica el número de serie de cada unidad devuelta.");
+        }
+        var taken = store.serialsTakenBy(businessId, back.saleId(), back.variantId());
+        for (var serial : serials) {
+            var found = store.findSerial(businessId, back.productId(), serial)
+                    .filter(item -> taken.stream().anyMatch(sold -> sold.id().equals(item.id())))
+                    .orElseThrow(() -> new DomainException(Kind.UNPROCESSABLE, "SERIAL_NOT_SOLD", "El número %s no salió en esta venta.".formatted(serial)));
+            store.moveSerialIn(businessId, found.id(), back.variantId(), locationId);
+            putBack(businessId, back, locationId, null, ONE_UNIT, StockRules.share(back.valueCents(), ONE_UNIT, back.quantity()), found.id());
+        }
+    }
+
+    private void putBack(UUID businessId, TakeBack back, UUID locationId, UUID lotId, long quantity, long value, UUID serialId) {
+        var balance = store.lockBalance(businessId, back.productId(), back.variantId(), locationId, lotId);
+        var after = balance.quantity() + quantity;
+        store.saveBalance(businessId, balance.id(), after, balance.valueCents() + value);
+        store.insertMovement(businessId, new Movement(
+                back.returnId(), MovementType.RETURN, back.productId(), back.variantId(), locationId, lotId, serialId, quantity, value, after, null,
+                back.actorId(), back.saleId()));
     }
 
     private static List<String> cleanSerials(List<String> serials) {

@@ -280,12 +280,42 @@ class JdbcStockStore implements StockStore {
     }
 
     @Override
+    public List<LotTaken> lotsTakenBy(UUID businessId, UUID saleId, UUID variantId) {
+        return jdbc(businessId).query(
+                """
+                SELECT m.lot_id, sum(-m.quantity) - coalesce((SELECT sum(r.quantity) FROM stock_movement r
+                                                           WHERE r.type = 'RETURN' AND r.source_operation_id = ? AND r.variant_id = ? AND r.lot_id = m.lot_id), 0) AS quantity,
+                       sum(-m.value_cents) AS value_cents
+                FROM stock_movement m
+                WHERE m.type = 'SALE' AND m.operation_id = ? AND m.variant_id = ? AND m.lot_id IS NOT NULL
+                GROUP BY m.lot_id
+                ORDER BY m.lot_id
+                """,
+                (row, index) -> new LotTaken(row.getObject("lot_id", UUID.class), row.getLong("quantity"), row.getLong("value_cents")),
+                saleId, variantId, saleId, variantId);
+    }
+
+    @Override
+    public List<Serial> serialsTakenBy(UUID businessId, UUID saleId, UUID variantId) {
+        return jdbc(businessId).query(
+                """
+                SELECT s.id, s.variant_id, s.location_id, s.status = 'IN_STOCK' AS in_stock, s.serial
+                FROM stock_movement m JOIN stock_serial s ON s.id = m.serial_id
+                WHERE m.type = 'SALE' AND m.operation_id = ? AND m.variant_id = ? AND s.status = 'OUT'
+                """,
+                (row, index) -> new Serial(
+                        row.getObject("id", UUID.class), row.getObject("variant_id", UUID.class), row.getObject("location_id", UUID.class),
+                        row.getBoolean("in_stock")),
+                saleId, variantId);
+    }
+
+    @Override
     public void insertMovement(UUID businessId, Movement movement) {
         jdbc(businessId).update(
                 """
                 INSERT INTO stock_movement (operation_id, type, product_id, variant_id, location_id, lot_id, serial_id, quantity, value_cents,
-                                            balance_after, note, actor_id)
-                VALUES (?, ?, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?)
+                                            balance_after, note, actor_id, source_operation_id)
+                VALUES (?, ?, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?::uuid)
                 """,
                 movement.operationId(),
                 movement.type().name(),
@@ -298,7 +328,8 @@ class JdbcStockStore implements StockStore {
                 movement.valueCents(),
                 movement.balanceAfter(),
                 movement.note(),
-                movement.actorId());
+                movement.actorId(),
+                movement.sourceOperationId());
     }
 
     @Override
