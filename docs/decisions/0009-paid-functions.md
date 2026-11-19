@@ -30,6 +30,39 @@ Reglas:
 7. Si un extra deja de pagarse, sus datos se conservan y se pueden ver y exportar, pero no se registran datos nuevos con esa función.
 8. Las reglas de integridad, seguridad e historial nunca son un extra.
 
+## Cómo se desarrolla todo lo que se vende
+
+Todo lo que se vende es un elemento del catálogo comercial, con estos datos:
+
+| Dato | Ejemplo |
+|---|---|
+| **Código** | `WORK_ORDERS` |
+| **Tipo** | Función, módulo, rubro, capacidad, servicio o consumo |
+| **Forma de cobro** | Mensual, pago único o por uso |
+| **Costo para nosotros** | Soporte, proveedor o servidor |
+| **Precio** | Por plan, rubro o cliente |
+| **Límite** | 5 usuarios o 500 comprobantes al mes |
+| **Requisitos** | Comisiones requiere servicios |
+
+| Tipo | Ejemplos | Cobro |
+|---|---|---|
+| **Función** | IMEI, tallas, lotes | Incluida en el plan o mensual |
+| **Módulo** | Fiado, órdenes de trabajo, agenda | Incluido en el plan o mensual |
+| **Rubro adicional** | Sumar celulares a una bodega | Mensual |
+| **Capacidad** | Usuario, sucursal, caja o almacén | Mensual por unidad |
+| **Servicio** | Carga de productos, capacitación, instalación | Pago único |
+| **Consumo** | Comprobantes electrónicos, mensajes automáticos | Por paquete o por uso |
+
+Pasos para cada necesidad nueva:
+
+1. Confirmar que sirve a varios negocios y cuánto pagarían.
+2. Clasificarla en el catálogo, con su costo, precio y margen.
+3. Construirla detrás de su código, con control en el servidor y en la pantalla.
+4. Probar el negocio que la tiene contratada y el que no.
+5. Medir su uso, su soporte y su ganancia.
+
+Nada se construye sin saber quién lo pagará y cuánto deja. Un desarrollo para un solo cliente se cotiza aparte, y solo entra al sistema si también sirve a otros negocios.
+
 ## Ejemplo
 
 Una bodega en el plan más bajo vende por unidad, kilo o pack y controla vencimientos. Si necesita fiado, sube de plan o lo agrega como extra. Si empieza a vender celulares, agrega IMEI y garantía. Si contrata otro trabajador, paga un usuario adicional.
