@@ -87,9 +87,16 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 9. **Toda venta tiene su ticket disponible, se entregue o no.** Al cobrar siempre aparecen Imprimir y Compartir, sin detener el trabajo: si el cliente no lo pide, la siguiente venta empieza al agregar otro producto. Si lo pide después, se entrega desde las ventas del día.
 10. **Cada negocio decide en el momento.** Imprimir usa la impresora que tenga el equipo, y ningún negocio está obligado a tener ticketera.
 11. **Compartir abre las opciones del equipo,** como WhatsApp, sin costo. La persona elige el contacto, así que el sistema no pide ni guarda el celular del cliente.
-12. **El efectivo es el camino más rápido, porque es como paga la mayoría.** Viene elegido al cobrar, con botones Exacto, S/ 10, S/ 20, S/ 50 y S/ 100 según el total, y el vuelto se muestra en grande. Escribir el monto recibido es opcional.
+12. **Efectivo, Yape y Plin están siempre a un toque, y cada negocio elige cuál viene marcado.** Empieza en Efectivo. El efectivo ofrece Exacto, S/ 10, S/ 20, S/ 50 y S/ 100 según el total, con el vuelto en grande. Escribir el monto recibido es opcional.
 13. **El modo solo ingresos también cuida el efectivo.** Muestra cuánto debe haber: sencillo inicial opcional, más ventas en efectivo, menos gastos en efectivo.
 14. **Anotar gasto y Contar efectivo son opcionales.** Nunca bloquean la venta y guardan quién lo hizo y a qué hora. Si el conteo no coincide, se muestra cuánto falta o sobra.
+15. **Un Yape o Plin se confirma en el celular que recibe el dinero,** nunca mirando la pantalla del cliente. Si quien atiende no puede verlo, el pago queda por confirmar para el dueño.
+16. **Cada línea guarda quién atendió,** para calcular comisiones en el Loop 9 sin tener que editar ventas cerradas.
+17. **El resumen del día muestra el total de ventas de hasta S/ 5,** para ayudar con la boleta diaria del Nuevo RUS. El sistema no emite esa boleta.
+18. **Los medicamentos controlados no se venden con una simple marca de receta.** Quedan bloqueados hasta definir su control con un químico farmacéutico.
+19. **Antes de vender un celular se recuerda revisar la lista blanca.** El IMEI queda guardado en la venta.
+
+La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
 ## Entregas
 
@@ -141,5 +148,6 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 
 ## Riesgos abiertos
 
-- La salida de lotes del Loop 4 no distingue los vencidos. La venta debe excluirlos desde la entrega 1.
-- El ticket de control interno debe validarse con un contador antes del piloto.
+- El ticket de control interno no reemplaza la boleta y debe validarse con un contador antes del piloto.
+- No hay cifras de medios de pago en Huamanga. Hay que preguntar en 5 negocios reales.
+- Ferreterías y mayoristas necesitan proformas y listas de precios, que aún no tienen loop asignado.

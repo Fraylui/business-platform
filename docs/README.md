@@ -44,6 +44,7 @@ Reference copy of the project's source documents. There is no application code y
 |---|---|
 | `project-summary.md` | Decisions made, proposals and pending decisions |
 | `bodegas-research.md` | Market research on neighborhood stores in Peru |
+| `sales-and-cash-research.md` | How each type of business charges and controls its money |
 | `rule-workflow.md` | Working cycle and methodology |
 | `rule-no-brand-in-code.md` | The brand name never appears in code |
 | `rule-separate-fields.md` | Each piece of data has its own field |
