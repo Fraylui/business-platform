@@ -37,6 +37,7 @@ Reference copy of the project's source documents. There is no application code y
 | `0006-business-categories-as-data.md` | Business categories are data, and how to add one |
 | `0007-two-step-verification.md` | Second login step, recovery codes and required key |
 | `0008-versioning.md` | Version numbers, tags and how a version is saved |
+| `0009-paid-functions.md` | Packages, paid extras and how access to each function is decided |
 
 ## `notes/`: working notes
 
