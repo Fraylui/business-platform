@@ -106,7 +106,16 @@ Si 6 % de los clientes se retira cada mes, un cliente deja cerca de S/ 686 en to
 
 ## Alcance nacional
 
-El producto se vende en todo el Perú. Ayacucho es el lugar de arranque y de prueba, no el límite del mercado.
+El producto se vende en todo el Perú. El cliente objetivo principal está en zonas urbanas y el segundo, en zonas rurales. Ayacucho es el lugar de arranque y de prueba, no el límite del mercado.
+
+| Prioridad | Zona | Por qué |
+|---|---|---|
+| **1. Piloto** | Huamanga urbana | Permite visitar negocios y corregir rápido |
+| **2. Ciudades grandes** | Lima, Arequipa, Trujillo, Piura y Cusco | Lima concentra 43.8 % de las mypes formales, seguida por Arequipa, La Libertad, Cusco y Piura |
+| **3. Otras ciudades** | Capitales de región y ciudades intermedias | Tienen comercio activo, internet y uso de billeteras |
+| **4. Zonas rurales** | Distritos y centros poblados | Requieren venta sin internet, más efectivo y soporte adaptado |
+
+La venta rural se abre cuando la venta sin internet esté probada.
 
 | Mercado | Tamaño de referencia |
 |---|---|
