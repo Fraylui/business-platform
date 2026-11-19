@@ -43,6 +43,8 @@ Reference copy of the project's source documents. There is no application code y
 
 | File | Content |
 |---|---|
+| `next-session.md` | Where the work stopped and what comes next |
+| `conversations/` | Full record of the working conversations |
 | `project-summary.md` | Decisions made, proposals and pending decisions |
 | `bodegas-research.md` | Market research on neighborhood stores in Peru |
 | `sales-and-cash-research.md` | How each type of business charges and controls its money |
