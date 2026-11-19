@@ -22,6 +22,9 @@ async function share(sale: Sale, tradeName: string) {
 
 function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeName: string; animated?: boolean; printable?: boolean }) {
   const waiting = !sale.payment.walletConfirmed;
+  const credit = sale.credit;
+  const paidNow = sale.payment.amountCents > 0;
+  const stamp = waiting ? "Por confirmar" : credit ? (paidNow ? "Pago parcial" : "Fiado") : "Pagado";
   return (
     <div id={printable ? "printable-receipt" : undefined} className={`torn-paper px-4 pt-6 pb-7 font-mono text-[0.8125rem] ${animated ? "printing" : ""}`}>
       <p className="text-center font-sans text-base font-bold">{tradeName}</p>
@@ -57,18 +60,36 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
         <span className="font-semibold">TOTAL</span>
         <span className="font-display text-4xl leading-none font-black tabular">{formatMoney(sale.totalCents)}</span>
       </div>
+      {credit && (
+        <div className="mt-2 space-y-0.5">
+          {paidNow && (
+            <p className="flex justify-between">
+              <span>Pagado</span>
+              <span className="tabular">{formatMoney(sale.payment.amountCents)}</span>
+            </p>
+          )}
+          <p className="flex justify-between font-bold">
+            <span>Fiado</span>
+            <span className="tabular">{formatMoney(credit.amountCents)}</span>
+          </p>
+          <p className="flex justify-between gap-3 text-paper-ink-soft">
+            <span className="min-w-0">Saldo de {credit.customerName}</span>
+            <span className="shrink-0 tabular">{formatMoney(credit.balanceAfterCents)}</span>
+          </p>
+        </div>
+      )}
       <div className="mt-2 flex items-center justify-between gap-3">
         <div className="min-w-0 text-paper-ink-soft">
-          <p>Pago: {methodLabel(sale.payment.method)}</p>
+          {paidNow && <p>Pago: {methodLabel(sale.payment.method)}</p>}
           {sale.payment.changeCents > 0 && <p>Vuelto: {formatMoney(sale.payment.changeCents)}</p>}
         </div>
         <span
           aria-hidden
           className={`stamped shrink-0 rounded-md border-[3px] px-2 py-0.5 text-center font-display text-2xl leading-tight font-black tracking-wider uppercase ${
-            waiting ? "border-paper-notebook text-paper-notebook" : "border-paper-stamp text-paper-stamp"
+            waiting || credit ? "border-paper-notebook text-paper-notebook" : "border-paper-stamp text-paper-stamp"
           }`}
         >
-          {waiting ? "Por confirmar" : "Pagado"}
+          {stamp}
         </span>
       </div>
       <div className="dashed-rule my-2.5" />

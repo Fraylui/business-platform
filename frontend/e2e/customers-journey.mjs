@@ -120,6 +120,35 @@ try {
   await page.keyboard.press("Escape");
   check("the menu closes with Escape", (await page.getByRole("link", { name: "Equipo" }).count()) === 0);
   await context.close();
+
+  const desktop = await browser.newContext({ viewport: { width: 1366, height: 820 } });
+  const counter = await desktop.newPage();
+  counter.on("pageerror", (error) => problems.push(`PAGEERROR ${error.message}`));
+  await counter.goto(`${BASE}/ingresar`);
+  await counter.getByLabel("Celular").fill(`95${suffix}`);
+  await counter.getByLabel("Contraseña", { exact: true }).fill("cada sol fiado se cobra");
+  await counter.getByRole("button", { name: "Ingresar", exact: true }).click();
+  await counter.getByLabel(/^Buscar/).fill("arroz");
+  await counter.getByRole("button", { name: /Agregar Arroz/ }).click();
+  await counter.getByRole("button", { name: "Fiar", exact: true }).click();
+  await dialog(counter).getByLabel(/Buscar cliente/).fill("Pedro Ramos");
+  await dialog(counter).getByRole("button", { name: /Anotar cliente nuevo/ }).click();
+  const owedPanel = counter.getByRole("region", { name: "Fiado" });
+  await owedPanel.getByText("Pedro Ramos", { exact: true }).waitFor();
+  check("a new customer is noted at the counter with only a name", true);
+  check("without a limit the counter warns before lending", await owedPanel.getByText(/no tiene límite de fiado/).isVisible());
+  await owedPanel.getByLabel("Paga ahora (opcional)").fill("4");
+  check("what stays owed is shown before charging", await owedPanel.getByText("S/ 6.00", { exact: true }).isVisible());
+  await counter.screenshot({ path: shots + "102-counter-credit.png", fullPage: true });
+  await counter.getByRole("button", { name: /^Cobrar/ }).click();
+  const receipt = counter.getByLabel("Venta en curso").locator(".torn-paper");
+  await receipt.getByText("CONTROL INTERNO").waitFor();
+  const printed = await receipt.innerText();
+  check("the ticket shows what was paid, owed and the balance", printed.includes("Pagado") && printed.includes("S/ 4.00") && printed.includes("Saldo de Pedro Ramos"), printed.replace(/\s+/g, " ").slice(0, 200));
+  await counter.screenshot({ path: shots + "103-credit-ticket.png", fullPage: true });
+  const pedro = (await api(counter, "GET", `${business}/customers?search=pedro`))[0];
+  check("the counter credit reaches the customer's account", pedro.balanceCents === 600, String(pedro.balanceCents));
+  await desktop.close();
 } catch (error) {
   check("journey finished", false, String(error).slice(0, 400));
 } finally {

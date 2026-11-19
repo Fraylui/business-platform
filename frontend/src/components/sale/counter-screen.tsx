@@ -9,6 +9,7 @@ import {
   buildLine,
   buildMiscLine,
   changeQuantity,
+  creditSplit,
   needsChoice,
   nextPaymentMethod,
   parseDraft,
@@ -18,6 +19,7 @@ import {
   setUnitPrice,
   toSaleInput,
   type CounterLine,
+  type CreditChoice,
   type LineChoice,
   type PaymentChoice,
 } from "@/domain/counter";
@@ -26,6 +28,7 @@ import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type M
 import { useActiveBusiness } from "@/state/active-business";
 import { Sheet } from "../sheet";
 import { CatalogShelf } from "./catalog-shelf";
+import { CreditPicker } from "./credit-picker";
 import { ItemChooser } from "./item-chooser";
 import { MiscItem } from "./misc-item";
 import { OpenRegister } from "./open-register";
@@ -39,6 +42,7 @@ interface Workplace {
   productLines: string[];
   canDiscount: boolean;
   canSellMisc: boolean;
+  canLend: boolean;
 }
 
 const draftKey = (businessId: string, personId: string) => `counter-sale:${businessId}:${personId}`;
@@ -85,6 +89,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
           productLines,
           canDiscount: Boolean(access.permissions.DISCOUNT_APPLY),
           canSellMisc: capabilities.enabled.includes("MISC_ITEMS") && Boolean(access.permissions.SALES_MISC_ITEM),
+          canLend: capabilities.enabled.includes("CUSTOMER_CREDIT") && Boolean(access.permissions.CREDIT_AUTHORIZE),
         });
       })
       .catch((failure: unknown) => {
@@ -135,7 +140,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
 }
 
 function Counter({ businessId, tradeName, personId, workplace }: { businessId: string; tradeName: string; personId: string; workplace: Workplace }) {
-  const { branchId, settings, productLines, canDiscount, canSellMisc } = workplace;
+  const { branchId, settings, productLines, canDiscount, canSellMisc, canLend } = workplace;
   const storageKey = draftKey(businessId, personId);
   const startingPayment = useMemo<PaymentChoice>(() => ({ method: settings.defaultPaymentMethod, tenderedCents: null, walletConfirmed: false }), [settings.defaultPaymentMethod]);
 
@@ -158,6 +163,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [cash, setCash] = useState<CashStatus | null>(null);
   const [openingRegister, setOpeningRegister] = useState(false);
   const [miscName, setMiscName] = useState<string | null>(null);
+  const [credit, setCredit] = useState<CreditChoice | null>(null);
+  const [pickingCustomer, setPickingCustomer] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
@@ -272,17 +279,20 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       setOpeningRegister(true);
       return;
     }
+    const split = credit ? creditSplit(total, credit.paidNowCents) : { paidCents: total, creditCents: 0 };
     const tenderedCents = typed ? parseMoney(typed) : payment.tenderedCents;
-    if (payment.method === "CASH" && ((typed && tenderedCents === null) || (tenderedCents !== null && tenderedCents < total))) {
+    if (split.paidCents > 0 && payment.method === "CASH" && ((typed && tenderedCents === null) || (tenderedCents !== null && tenderedCents < split.paidCents))) {
       setNotice("El monto recibido no alcanza.");
       return;
     }
     setBusy(true);
     saleKey.current ??= newIdempotencyKey();
     try {
-      const sale = await api.sell(businessId, toSaleInput(lines, branchId, { ...payment, tenderedCents }), saleKey.current);
+      const owed = credit ? { customerId: credit.customerId, amountCents: split.creditCents } : null;
+      const sale = await api.sell(businessId, toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed), saleKey.current);
       setLastSale(sale);
       setLines([]);
+      setCredit(null);
       setPayment(startingPayment);
       setTyped("");
       setViewingSale(false);
@@ -301,7 +311,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     } finally {
       setBusy(false);
     }
-  }, [branchId, busy, businessId, lines, loadCash, needsRegister, payment, startingPayment, total, typed, updatePrices]);
+  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, startingPayment, total, typed, updatePrices]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -334,7 +344,22 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       onClear={() => setLines([])}
     />
   );
-  const dock = lines.length > 0 && <PaymentDock totalCents={total} payment={payment} typed={typed} busy={busy} onPayment={setPayment} onTyped={setTyped} onCharge={() => void charge()} />;
+  const dock = lines.length > 0 && (
+    <PaymentDock
+      key={credit?.customerId ?? "paid"}
+      totalCents={total}
+      payment={payment}
+      typed={typed}
+      busy={busy}
+      onPayment={setPayment}
+      onTyped={setTyped}
+      onCharge={() => void charge()}
+      canLend={canLend}
+      credit={credit}
+      onStartCredit={() => setPickingCustomer(true)}
+      onCredit={setCredit}
+    />
+  );
   const units = lines.length;
 
   return (
@@ -437,6 +462,22 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
         onConfirm={(item, choice) => {
           setChoosing(null);
           add(item, choice);
+        }}
+      />
+
+      <CreditPicker
+        open={pickingCustomer}
+        businessId={businessId}
+        onClose={() => setPickingCustomer(false)}
+        onPick={(customer) => {
+          setPickingCustomer(false);
+          setCredit({
+            customerId: customer.id,
+            customerName: customer.displayName,
+            balanceCents: customer.balanceCents,
+            limitCents: customer.creditLimitCents,
+            paidNowCents: 0,
+          });
         }}
       />
 

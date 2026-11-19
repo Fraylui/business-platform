@@ -226,9 +226,36 @@ export interface PaymentChoice {
   walletConfirmed: boolean;
 }
 
-export function toSaleInput(lines: CounterLine[], branchId: string, payment: PaymentChoice): SaleInput {
+/** Who owes part of this sale and how much they pay right now. */
+export interface CreditChoice {
+  customerId: string;
+  customerName: string;
+  balanceCents: number;
+  limitCents: number | null;
+  paidNowCents: number;
+}
+
+/** What is paid now and what stays owed. Paying more than the total is never credit. */
+export function creditSplit(totalCents: number, paidNowCents: number): { paidCents: number; creditCents: number } {
+  const paidCents = Math.min(Math.max(0, paidNowCents), totalCents);
+  return { paidCents, creditCents: totalCents - paidCents };
+}
+
+/** Only a warning: the server decides whether the seller's role covers it. */
+export function limitWarning(credit: CreditChoice, creditCents: number): string | null {
+  const after = credit.balanceCents + creditCents;
+  const limit = credit.limitCents ?? 0;
+  if (after <= limit) return null;
+  const beyond = Math.min(creditCents, after - limit);
+  return credit.limitCents === null
+    ? `${credit.customerName} no tiene límite de fiado: se necesita permiso para fiar ${formatMoney(beyond)}.`
+    : `Pasa el límite de ${credit.customerName} por ${formatMoney(beyond)}. Se necesita permiso para fiarlo.`;
+}
+
+export function toSaleInput(lines: CounterLine[], branchId: string, payment: PaymentChoice, credit: { customerId: string; amountCents: number } | null = null): SaleInput {
   return {
     branchId,
+    credit: credit && credit.amountCents > 0 ? credit : undefined,
     payment: {
       method: payment.method,
       tenderedCents: payment.method === "CASH" ? (payment.tenderedCents ?? undefined) : undefined,
@@ -259,6 +286,13 @@ export function methodLabel(method: PaymentMethod): string {
 /** Plain text of the ticket for WhatsApp or any app the person chooses. */
 export function ticketText(sale: Sale, tradeName: string): string {
   const rows = sale.lines.map((line) => `${line.quantity / ONE} x ${line.productName} (${line.presentationName}): ${formatMoney(line.totalCents)}`);
+  const credit = sale.credit
+    ? [
+        `Pagado: ${formatMoney(sale.payment.amountCents)}`,
+        `Fiado: ${formatMoney(sale.credit.amountCents)}`,
+        `Saldo de ${sale.credit.customerName}: ${formatMoney(sale.credit.balanceAfterCents)}`,
+      ]
+    : [`Pago: ${methodLabel(sale.payment.method)}`];
   return [
     tradeName,
     `CONTROL INTERNO ${sale.code}`,
@@ -266,7 +300,7 @@ export function ticketText(sale: Sale, tradeName: string): string {
     ...rows,
     "",
     `Total: ${formatMoney(sale.totalCents)}`,
-    `Pago: ${methodLabel(sale.payment.method)}`,
+    ...credit,
     "",
     "No es comprobante de pago.",
   ].join("\n");

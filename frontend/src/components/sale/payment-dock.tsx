@@ -1,8 +1,8 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { BookUser, LoaderCircle, X } from "lucide-react";
 import { useState } from "react";
-import { billsFor, methodLabel, PAYMENT_METHODS, type PaymentChoice } from "@/domain/counter";
+import { billsFor, creditSplit, limitWarning, methodLabel, PAYMENT_METHODS, type CreditChoice, type PaymentChoice } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
 import type { PaymentMethod } from "@/lib/api";
 
@@ -16,11 +16,23 @@ interface PaymentDockProps {
   onPayment: (payment: PaymentChoice) => void;
   onTyped: (typed: string) => void;
   onCharge: () => void;
+  /** Present only when the business lends and the role may authorize it. */
+  canLend?: boolean;
+  credit?: CreditChoice | null;
+  onStartCredit?: () => void;
+  onCredit?: (credit: CreditChoice | null) => void;
 }
 
 /** Everything needed to charge stays in one place, with the usual payment already chosen. */
-export function PaymentDock({ totalCents, payment, typed, busy, onPayment, onTyped, onCharge }: PaymentDockProps) {
+export function PaymentDock(props: PaymentDockProps) {
+  const { payment, typed, busy, onPayment, onTyped, onCharge, canLend, credit, onStartCredit, onCredit } = props;
   const [othersOpen, setOthersOpen] = useState(false);
+  const [paidNowText, setPaidNowText] = useState(credit && credit.paidNowCents > 0 ? (credit.paidNowCents / 100).toFixed(2) : "");
+  const split = credit ? creditSplit(props.totalCents, credit.paidNowCents) : null;
+  /** With credit, every cash rule applies only to what is paid now. */
+  const totalCents = split ? split.paidCents : props.totalCents;
+  const paysNow = totalCents > 0;
+  const warning = credit && split ? limitWarning(credit, split.creditCents) : null;
   const showOthers = othersOpen || !MAIN_METHODS.includes(payment.method);
   const cash = payment.method === "CASH";
   const wallet = payment.method === "YAPE" || payment.method === "PLIN";
@@ -37,6 +49,43 @@ export function PaymentDock({ totalCents, payment, typed, busy, onPayment, onTyp
 
   return (
     <div className="mt-3">
+      {credit && split && (
+        <section aria-label="Fiado" className="mb-2 rounded-xl border-2 border-notebook bg-notebook-wash p-3 text-notebook">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0">
+              <span className="block text-sm font-semibold">Fiado a</span>
+              <span className="block font-bold break-words">{credit.customerName}</span>
+              {credit.balanceCents > 0 && <span className="block text-sm">Ya debe {formatMoney(credit.balanceCents)}</span>}
+            </p>
+            <button type="button" onClick={() => onCredit?.(null)} aria-label="Quitar fiado" className="grid size-11 shrink-0 place-items-center rounded-lg">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          <label className="mt-2 block text-sm font-semibold" htmlFor="paid-now">
+            Paga ahora (opcional)
+          </label>
+          <input
+            id="paid-now"
+            value={paidNowText}
+            onChange={(event) => {
+              const text = event.target.value.replace(/[^\d.,]/g, "");
+              setPaidNowText(text);
+              onCredit?.({ ...credit, paidNowCents: text ? (parseMoney(text) ?? 0) : 0 });
+            }}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            className="mt-1 h-12 w-full rounded-lg border border-rule bg-shelf-raised px-3 font-mono text-ink outline-none focus:border-notebook"
+          />
+          <p className="mt-2 flex items-baseline justify-between font-bold">
+            <span>Queda fiado</span>
+            <span className="font-display text-3xl leading-none font-black tabular">{formatMoney(split.creditCents)}</span>
+          </p>
+          {warning && <p className="mt-1 text-sm font-semibold text-warn">{warning}</p>}
+        </section>
+      )}
+
+      {paysNow && (
       <div role="radiogroup" aria-label="Cómo paga" className="grid grid-cols-4 gap-1.5">
         {PAYMENT_METHODS.filter((option) => MAIN_METHODS.includes(option.id) || showOthers).map((option) => {
           const selected = payment.method === option.id;
@@ -65,8 +114,20 @@ export function PaymentDock({ totalCents, payment, typed, busy, onPayment, onTyp
           </button>
         )}
       </div>
+      )}
 
-      {cash && (
+      {canLend && !credit && (
+        <button
+          type="button"
+          onClick={onStartCredit}
+          className="mt-1.5 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-notebook font-bold text-notebook"
+        >
+          <BookUser className="size-5" aria-hidden />
+          Fiar
+        </button>
+      )}
+
+      {cash && paysNow && (
         <div className="mt-2">
           <div className="grid auto-cols-fr grid-flow-col gap-1.5" role="group" aria-label="Con cuánto paga">
             <button
@@ -117,7 +178,7 @@ export function PaymentDock({ totalCents, payment, typed, busy, onPayment, onTyp
         </div>
       )}
 
-      {wallet && (
+      {wallet && paysNow && (
         <label className="mt-2 flex min-h-13 items-center gap-3 rounded-lg bg-notebook-wash px-3 py-2 text-sm font-semibold text-notebook">
           <input
             type="checkbox"
@@ -137,11 +198,12 @@ export function PaymentDock({ totalCents, payment, typed, busy, onPayment, onTyp
       >
         <span className="flex items-center gap-2">
           {busy && <LoaderCircle className="size-6 animate-spin" aria-hidden />}
-          {busy ? "Cobrando" : "Cobrar"}
+          {busy ? "Cobrando" : paysNow ? "Cobrar" : "Fiar"}
         </span>
         <kbd className="hidden font-mono text-xs font-medium opacity-80 lg:block">F8</kbd>
         <span className="sr-only">
-          {formatMoney(totalCents)} con {methodLabel(payment.method)}
+          {paysNow ? `${formatMoney(totalCents)} con ${methodLabel(payment.method)}` : ""}
+          {split && split.creditCents > 0 ? ` y ${formatMoney(split.creditCents)} fiado` : ""}
         </span>
       </button>
     </div>

@@ -6,9 +6,11 @@ import {
   buildLine,
   buildMiscLine,
   changeQuantity,
+  creditSplit,
   exceedsStock,
   formatQuantity,
   isSellableMisc,
+  limitWarning,
   lineTotal,
   needsChoice,
   nextPaymentMethod,
@@ -200,6 +202,45 @@ describe("misc items", () => {
     expect(isSellableMisc("Vela", 0)).toBe(false);
     expect(isSellableMisc("Vela", null)).toBe(false);
     expect(isSellableMisc("x".repeat(81), 300)).toBe(false);
+  });
+});
+
+describe("credit at the counter", () => {
+  const rosa = { customerId: "c1", customerName: "Rosa Quispe", balanceCents: 1000, limitCents: 2000, paidNowCents: 0 };
+
+  it("splits what is paid now from what stays owed", () => {
+    expect(creditSplit(1500, 500)).toEqual({ paidCents: 500, creditCents: 1000 });
+    expect(creditSplit(1500, 0)).toEqual({ paidCents: 0, creditCents: 1500 });
+    expect(creditSplit(1500, 2000)).toEqual({ paidCents: 1500, creditCents: 0 });
+  });
+
+  it("warns only about what goes past the limit", () => {
+    expect(limitWarning(rosa, 1000)).toBeNull();
+    expect(limitWarning(rosa, 1500)).toBe("Pasa el límite de Rosa Quispe por S/ 5.00. Se necesita permiso para fiarlo.");
+    expect(limitWarning({ ...rosa, limitCents: null }, 300)).toBe("Rosa Quispe no tiene límite de fiado: se necesita permiso para fiar S/ 3.00.");
+  });
+
+  it("sends the credit with the sale only when something is owed", () => {
+    const line = buildLine(item());
+    expect(toSaleInput([line], "b1", { method: "CASH", tenderedCents: null, walletConfirmed: false }, { customerId: "c1", amountCents: 50 }).credit).toEqual({
+      customerId: "c1",
+      amountCents: 50,
+    });
+    expect(toSaleInput([line], "b1", { method: "CASH", tenderedCents: null, walletConfirmed: false }, { customerId: "c1", amountCents: 0 }).credit).toBeUndefined();
+  });
+
+  it("puts what was owed on the ticket", () => {
+    const sale = {
+      code: "CI-00000009",
+      totalCents: 1500,
+      payment: { method: "CASH", amountCents: 500 },
+      credit: { customerName: "Rosa Quispe", amountCents: 1000, balanceAfterCents: 2000 },
+      lines: [],
+    } as unknown as Sale;
+    const text = ticketText(sale, "Bodega");
+    expect(text).toContain("Pagado: S/ 5.00");
+    expect(text).toContain("Fiado: S/ 10.00");
+    expect(text).toContain("Saldo de Rosa Quispe: S/ 20.00");
   });
 });
 
