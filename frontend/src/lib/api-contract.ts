@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branchOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/capabilities": {
         parameters: {
             query?: never;
@@ -491,7 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_7"];
+        get: operations["detail_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -555,8 +571,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_2"];
-        put: operations["changeSettings_3"];
+        get: operations["settings_3"];
+        put: operations["changeSettings_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -587,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_6"];
+        get: operations["detail_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -684,7 +700,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeSettings_2"];
+        put: operations["changeSettings_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -731,7 +747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_5"];
+        get: operations["detail_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -939,8 +955,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_1"];
-        put: operations["changeSettings_1"];
+        get: operations["settings_2"];
+        put: operations["changeSettings_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -971,7 +987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_4"];
+        get: operations["detail_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1035,8 +1051,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings"];
-        put: operations["changeSettings"];
+        get: operations["settings_1"];
+        put: operations["changeSettings_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1083,7 +1099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_3"];
+        get: operations["detail_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1268,6 +1284,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/work-order-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put: operations["changeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["charge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1344,7 +1472,7 @@ export interface components {
             tradeName: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -1709,7 +1837,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS")[];
         };
         Enrollment: {
             secret: string;
@@ -1962,6 +2090,15 @@ export interface components {
             credit?: components["schemas"]["SaleCreditRequest"];
             lines: components["schemas"]["SaleLineRequest"][];
             payment: components["schemas"]["SalePaymentRequest"];
+        };
+        NewWorkOrderRequest: {
+            /** Format: uuid */
+            branchId: string;
+            customer: components["schemas"]["WorkOrderCustomerRequest"];
+            item: components["schemas"]["ReceivedItemRequest"];
+            problem?: string;
+            /** Format: date */
+            promisedOn?: string;
         };
         OpenSessionRequest: {
             /** Format: int64 */
@@ -2278,6 +2415,28 @@ export interface components {
             /** Format: int64 */
             totalCents: number;
             withoutDocument: boolean;
+        };
+        ReceivedItem: {
+            accessories: string;
+            brand: string;
+            condition: string;
+            description: string;
+            /** Format: int32 */
+            mileage: number;
+            model: string;
+            plate: string;
+            serial: string;
+        };
+        ReceivedItemRequest: {
+            accessories?: string;
+            brand?: string;
+            condition?: string;
+            description?: string;
+            /** Format: int32 */
+            mileage?: number;
+            model?: string;
+            plate?: string;
+            serial?: string;
         };
         Recorded: {
             recorded: boolean;
@@ -2805,6 +2964,119 @@ export interface components {
         WalletReviewRequest: {
             note?: string;
             received?: boolean;
+        };
+        WorkOrderChargeRequest: {
+            payment: components["schemas"]["SalePaymentRequest"];
+        };
+        WorkOrderCustomerRequest: {
+            firstNames?: string;
+            maternalSurname?: string;
+            paternalSurname?: string;
+            phone?: string;
+        };
+        WorkOrderDecisionRequest: {
+            /** @enum {string} */
+            decision: "PENDING" | "APPROVED" | "DECLINED";
+            itemIds: string[];
+            /** @enum {string} */
+            method: "IN_PERSON" | "WHATSAPP" | "CALL" | "SIGNED";
+            note?: string;
+        };
+        WorkOrderItemView: {
+            /** @enum {string} */
+            approvalMethod: "IN_PERSON" | "WHATSAPP" | "CALL" | "SIGNED";
+            /** Format: uuid */
+            attendedBy: string;
+            attendedByName: string;
+            /** Format: date-time */
+            decidedAt: string;
+            decidedByName: string;
+            /** @enum {string} */
+            decision: "PENDING" | "APPROVED" | "DECLINED";
+            decisionNote: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            listPriceCents: number;
+            presentationName: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            serials: string[];
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+            variantName: string;
+        };
+        WorkOrderItemsRequest: {
+            lines: components["schemas"]["SaleLineRequest"][];
+        };
+        WorkOrderRow: {
+            /** Format: int64 */
+            approvedCents: number;
+            code: string;
+            customerName: string;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            pendingCount: number;
+            plate: string;
+            /** Format: date */
+            promisedOn: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+        };
+        WorkOrderSettings: {
+            requireSignature: boolean;
+        };
+        WorkOrderSettingsRequest: {
+            requireSignature?: boolean;
+        };
+        WorkOrderStatusRequest: {
+            note?: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+        };
+        WorkOrderStep: {
+            note: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+        };
+        WorkOrderView: {
+            /** Format: int64 */
+            approvedCents: number;
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["ReceivedItem"];
+            items: components["schemas"]["WorkOrderItemView"][];
+            /** Format: int32 */
+            pendingCount: number;
+            phone: string;
+            problem: string;
+            /** Format: date */
+            promisedOn: string;
+            /** Format: int64 */
+            quotedCents: number;
+            /** Format: date-time */
+            receivedAt: string;
+            receivedByName: string;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "IN_PROGRESS" | "READY" | "DELIVERED" | "CANCELLED";
+            steps: components["schemas"]["WorkOrderStep"][];
         };
     };
     responses: never;
@@ -3510,6 +3782,29 @@ export interface operations {
             };
         };
     };
+    branchOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderRow"][];
+                };
+            };
+        };
+    };
     capabilities: {
         parameters: {
             query?: never;
@@ -3556,7 +3851,7 @@ export interface operations {
             };
         };
     };
-    detail_7: {
+    detail_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3665,7 +3960,7 @@ export interface operations {
             };
         };
     };
-    settings_2: {
+    settings_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3687,7 +3982,7 @@ export interface operations {
             };
         };
     };
-    changeSettings_3: {
+    changeSettings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3736,7 +4031,7 @@ export interface operations {
             };
         };
     };
-    detail_6: {
+    detail_7: {
         parameters: {
             query: {
                 from: string;
@@ -3939,7 +4234,7 @@ export interface operations {
             };
         };
     };
-    changeSettings_2: {
+    changeSettings_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4013,7 +4308,7 @@ export interface operations {
             };
         };
     };
-    detail_5: {
+    detail_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4431,7 +4726,7 @@ export interface operations {
             };
         };
     };
-    settings_1: {
+    settings_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4453,7 +4748,7 @@ export interface operations {
             };
         };
     };
-    changeSettings_1: {
+    changeSettings_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4505,7 +4800,7 @@ export interface operations {
             };
         };
     };
-    detail_4: {
+    detail_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4653,7 +4948,7 @@ export interface operations {
             };
         };
     };
-    settings: {
+    settings_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4675,7 +4970,7 @@ export interface operations {
             };
         };
     };
-    changeSettings: {
+    changeSettings_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4748,7 +5043,7 @@ export interface operations {
             };
         };
     };
-    detail_3: {
+    detail_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5123,6 +5418,219 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderSettings"];
+                };
+            };
+        };
+    };
+    changeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWorkOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
+            };
+        };
+    };
+    detail_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
+            };
+        };
+    };
+    decide: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
+            };
+        };
+    };
+    charge: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
+            };
+        };
+    };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
+            };
+        };
+    };
+    move: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkOrderView"];
+                };
             };
         };
     };

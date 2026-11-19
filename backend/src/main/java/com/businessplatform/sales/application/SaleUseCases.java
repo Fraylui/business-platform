@@ -112,25 +112,87 @@ public class SaleUseCases {
         });
     }
 
-    /** A line whose product, presentation, quantity and price were agreed earlier. */
-    public record AgreedLine(UUID productId, UUID variantId, UUID presentationId, long quantity, long unitPriceCents, List<String> serials) {}
+    /**
+     * A line whose product, presentation, quantity and price were agreed earlier. {@code listPriceCents} is the normal price
+     * at that moment; {@code attendedBy} is who did the work, when known.
+     */
+    public record AgreedLine(
+            UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials, UUID attendedBy) {}
+
+    /** What a quote offers for one line: the same checks as a sale, without taking anything from stock. */
+    public record QuotedLine(
+            UUID productId,
+            UUID variantId,
+            UUID presentationId,
+            String productName,
+            String variantName,
+            String presentationName,
+            long quantity,
+            long listPriceCents,
+            long unitPriceCents,
+            long totalCents,
+            List<String> serials,
+            UUID attendedBy) {}
+
+    /** Checks each line like a sale would, at today's price and within the person's discount, and takes nothing from stock. */
+    List<QuotedLine> quote(AccessContext context, UUID branchId, List<LineRequest> requests) {
+        var businessId = context.businessId();
+        return requests.stream().map(request -> {
+            if (request.misc() != null || request.productId() == null || request.presentationId() == null || request.seenPriceCents() == null) {
+                throw invalidLine();
+            }
+            var product = stock.lockForSale(businessId, request.productId()).orElseThrow(DomainException::notFound);
+            requireSellable(product, request);
+            if (product.requiresPrescription()) {
+                throw new DomainException(Kind.UNPROCESSABLE, "PRESCRIPTION_REQUIRED", "%s se vende en el mostrador con receta.".formatted(product.name()));
+            }
+            if (request.attendedBy() != null && !store.activeStaff(businessId, request.attendedBy())) {
+                throw new DomainException(Kind.UNPROCESSABLE, "ATTENDANT_NOT_FOUND", "Elige a una persona del equipo.");
+            }
+            var variant = variantOf(product, request.variantId());
+            var presentation = product.presentations().stream()
+                    .filter(item -> item.id().equals(request.presentationId()))
+                    .findFirst()
+                    .orElseThrow(DomainException::notFound);
+            if (request.seenPriceCents() != presentation.priceCents()) {
+                throw new DomainException(Kind.CONFLICT, "PRICE_CHANGED", "El precio de %s cambió. Revisa antes de presupuestar.".formatted(product.name()));
+            }
+            SaleRules.baseQuantity(request.quantity(), presentation.factor(), product.wholeUnitsOnly());
+            var unitPrice = priceToCharge(context, branchId, presentation.priceCents(), request.unitPriceCents());
+            return new QuotedLine(
+                    product.id(), variant.id(), presentation.id(), product.name(), variant.name(), presentation.name(), request.quantity(), presentation.priceCents(),
+                    unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()),
+                    request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList(), request.attendedBy());
+        }).toList();
+    }
 
     /**
-     * Records a layaway's delivery as a sale, at the prices agreed when it was made. It must run inside the caller's
-     * transaction. The money already entered the register as installments, so the register is left alone.
+     * Records as a sale what was agreed earlier, at its agreed prices. It must run inside the caller's transaction. With a
+     * payment, the money is received now like any sale; without one it already entered the register, as a layaway's
+     * installments, and {@code paidBy} names how.
      */
-    SaleDetail recordDelivery(AccessContext context, UUID branchId, List<AgreedLine> agreed, PaymentMethod method) {
+    SaleDetail recordAgreed(AccessContext context, UUID branchId, List<AgreedLine> agreed, SalePayment payment, PaymentMethod paidBy) {
         var businessId = context.businessId();
+        var allowShortage = payment != null && store.settings(businessId).allowSaleWithoutStock();
         var checkout = new Checkout(
-                businessId, UUID.randomUUID(), branchId, LocalDate.now(clock.withZone(BUSINESS_ZONE)), false, context, SaleStock.Purpose.SALE);
-        var lines = agreed.stream()
-                .sorted(Comparator.comparing(AgreedLine::productId))
-                .map(line -> agreedLine(checkout, line))
-                .toList();
+                businessId, UUID.randomUUID(), branchId, LocalDate.now(clock.withZone(BUSINESS_ZONE)), allowShortage, context, SaleStock.Purpose.SALE);
+        var prepared = new NewLine[agreed.size()];
+        IntStream.range(0, agreed.size()).boxed()
+                .sorted(Comparator.comparing(index -> agreed.get(index).productId()))
+                .forEach(index -> prepared[index] = agreedLine(checkout, agreed.get(index)));
+        var lines = Arrays.asList(prepared);
+        var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
         var total = lines.stream().mapToLong(NewLine::totalCents).sum();
-        var payment = new NewPayment(method, total, method == PaymentMethod.CASH ? Long.valueOf(total) : null, 0, true);
-        store.save(businessId, new NewSale(checkout.saleId(), store.nextNumber(businessId), branchId, context.personId(), total, 0, total, payment, lines));
+        var newPayment = payment == null
+                ? new NewPayment(paidBy, total, paidBy == PaymentMethod.CASH ? Long.valueOf(total) : null, 0, true)
+                : paymentFor(payment, total);
+        store.save(businessId, new NewSale(
+                checkout.saleId(), store.nextNumber(businessId), branchId, context.personId(), subtotal, subtotal - total, total, newPayment, lines));
         recordCommissions(businessId, branchId, context.personId(), lines);
+        if (payment != null && newPayment.amountCents() > 0) {
+            cash.recordSale(businessId, new SaleIncome(
+                    checkout.saleId(), branchId, context.personId(), SaleCash.Method.valueOf(newPayment.method().name()), newPayment.amountCents()));
+        }
         return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
     }
 
@@ -142,13 +204,14 @@ public class SaleUseCases {
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
         var baseQuantity = SaleRules.baseQuantity(line.quantity(), presentation.factor(), product.wholeUnitsOnly());
-        var withdrawn = stock.withdraw(checkout.businessId(), new Withdrawal(
-                checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), false, checkout.today(),
+        var withdrawn = product.service() ? new Withdrawn(0, 0) : stock.withdraw(checkout.businessId(), new Withdrawal(
+                checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), checkout.allowShortage(), checkout.today(),
                 checkout.context().personId(), SaleStock.Purpose.SALE));
         var total = SaleRules.lineTotal(line.unitPriceCents(), line.quantity());
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), line.quantity(),
-                baseQuantity, line.unitPriceCents(), line.unitPriceCents(), total, withdrawn.costCents(), 0, false, line.serials(), null);
+                baseQuantity, line.listPriceCents(), line.unitPriceCents(), total, withdrawn.costCents(), withdrawn.shortage(), false, line.serials(),
+                line.attendedBy());
     }
 
     private void recordCommissions(UUID businessId, UUID branchId, UUID sellerId, List<NewLine> lines) {

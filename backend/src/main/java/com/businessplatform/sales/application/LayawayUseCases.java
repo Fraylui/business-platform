@@ -124,11 +124,14 @@ public class LayawayUseCases {
             }
             var held = store.held(businessId, layawayId);
             putBack(context, layaway, held);
-            var sale = selling.recordDelivery(
+            var sale = selling.recordAgreed(
                     context, layaway.branchId(),
-                    held.stream().map(item -> new AgreedLine(item.productId(), item.variantId(), item.presentationId(), item.quantity(), item.unitPriceCents(), item.serials()))
+                    held.stream()
+                            .map(item -> new AgreedLine(
+                                    item.productId(), item.variantId(), item.presentationId(), item.quantity(), item.unitPriceCents(), item.unitPriceCents(),
+                                    item.serials(), null))
                             .toList(),
-                    mainMethod(businessId, layawayId));
+                    null, mainMethod(businessId, layawayId));
             store.insertClose(businessId, new Close(layawayId, LayawayStatus.DELIVERED, sale.id(), null, 0, null, context.personId()));
             return view(businessId, layawayId);
         });

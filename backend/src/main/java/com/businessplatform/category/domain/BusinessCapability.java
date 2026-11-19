@@ -17,5 +17,6 @@ public enum BusinessCapability {
     STAFF_COMMISSIONS,
     COMBOS,
     MISC_ITEMS,
-    CUSTOMER_CREDIT
+    CUSTOMER_CREDIT,
+    WORK_ORDERS
 }

@@ -16,6 +16,7 @@
     "VARIANTS",
     "SERVICES",
     "STAFF_COMMISSIONS",
-    "CUSTOMER_CREDIT"
+    "CUSTOMER_CREDIT",
+    "WORK_ORDERS"
   ]
 }

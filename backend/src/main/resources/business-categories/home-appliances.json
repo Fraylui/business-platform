@@ -9,6 +9,7 @@
   ],
   "capabilities": [
     "SERIAL_NUMBERS",
-    "WARRANTY"
+    "WARRANTY",
+    "WORK_ORDERS"
   ]
 }

@@ -1004,6 +1004,44 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/work-orders" : {
+      "get" : {
+        "operationId" : "branchOrders",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkOrderRow"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/capabilities" : {
       "get" : {
         "operationId" : "capabilities",
@@ -1061,7 +1099,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_7",
+        "operationId" : "detail_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1244,7 +1282,7 @@
     },
     "/api/v1/businesses/{businessId}/commission-settings" : {
       "get" : {
-        "operationId" : "settings_2",
+        "operationId" : "settings_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1269,7 +1307,7 @@
         "tags" : [ "commission-controller" ]
       },
       "put" : {
-        "operationId" : "changeSettings_3",
+        "operationId" : "changeSettings_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1342,7 +1380,7 @@
     },
     "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
       "get" : {
-        "operationId" : "detail_6",
+        "operationId" : "detail_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1670,7 +1708,7 @@
     },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
       "put" : {
-        "operationId" : "changeSettings_2",
+        "operationId" : "changeSettings_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1771,7 +1809,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
       "get" : {
-        "operationId" : "detail_5",
+        "operationId" : "detail_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2446,7 +2484,7 @@
     },
     "/api/v1/businesses/{businessId}/purchase-settings" : {
       "get" : {
-        "operationId" : "settings_1",
+        "operationId" : "settings_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2471,7 +2509,7 @@
         "tags" : [ "purchase-controller" ]
       },
       "put" : {
-        "operationId" : "changeSettings_1",
+        "operationId" : "changeSettings_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2545,7 +2583,7 @@
     },
     "/api/v1/businesses/{businessId}/purchases/{purchaseId}" : {
       "get" : {
-        "operationId" : "detail_4",
+        "operationId" : "detail_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2768,7 +2806,7 @@
     },
     "/api/v1/businesses/{businessId}/sale-settings" : {
       "get" : {
-        "operationId" : "settings",
+        "operationId" : "settings_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2793,7 +2831,7 @@
         "tags" : [ "sales-controller" ]
       },
       "put" : {
-        "operationId" : "changeSettings",
+        "operationId" : "changeSettings_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2895,7 +2933,7 @@
     },
     "/api/v1/businesses/{businessId}/sales/{saleId}" : {
       "get" : {
-        "operationId" : "detail_3",
+        "operationId" : "detail_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3477,6 +3515,348 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/work-order-settings" : {
+      "get" : {
+        "operationId" : "settings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkOrderSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders" : {
+      "post" : {
+        "operationId" : "receive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewWorkOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}" : {
+      "get" : {
+        "operationId" : "detail_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/approvals" : {
+      "post" : {
+        "operationId" : "decide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkOrderDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/charge" : {
+      "post" : {
+        "operationId" : "charge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkOrderChargeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/items" : {
+      "post" : {
+        "operationId" : "quote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkOrderItemsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/work-orders/{orderId}/status" : {
+      "post" : {
+        "operationId" : "move",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkOrderStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "work-order-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "operationId" : "me",
@@ -3647,7 +4027,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS" ]
             },
             "uniqueItems" : true
           }
@@ -4608,7 +4988,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS" ]
             },
             "uniqueItems" : true
           }
@@ -5303,6 +5683,31 @@
           }
         },
         "required" : [ "branchId", "lines", "payment" ]
+      },
+      "NewWorkOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/WorkOrderCustomerRequest"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/ReceivedItemRequest"
+          },
+          "problem" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "promisedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "branchId", "customer", "item" ]
       },
       "OpenSessionRequest" : {
         "type" : "object",
@@ -6141,6 +6546,83 @@
           }
         },
         "required" : [ "code", "dueOn", "id", "owedCents", "purchasedOn", "supplierName", "totalCents", "withoutDocument" ]
+      },
+      "ReceivedItem" : {
+        "type" : "object",
+        "properties" : {
+          "accessories" : {
+            "type" : "string"
+          },
+          "brand" : {
+            "type" : "string"
+          },
+          "condition" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "mileage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "plate" : {
+            "type" : "string"
+          },
+          "serial" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessories", "brand", "condition", "description", "mileage", "model", "plate", "serial" ]
+      },
+      "ReceivedItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accessories" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "brand" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "condition" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "mileage" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 0
+          },
+          "model" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "plate" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "serial" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        }
       },
       "Recorded" : {
         "type" : "object",
@@ -7605,6 +8087,317 @@
             "type" : "boolean"
           }
         }
+      },
+      "WorkOrderChargeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "payment" : {
+            "$ref" : "#/components/schemas/SalePaymentRequest"
+          }
+        },
+        "required" : [ "payment" ]
+      },
+      "WorkOrderCustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "maternalSurname" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "paternalSurname" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        }
+      },
+      "WorkOrderDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "DECLINED" ]
+          },
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "IN_PERSON", "WHATSAPP", "CALL", "SIGNED" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "decision", "itemIds", "method" ]
+      },
+      "WorkOrderItemView" : {
+        "type" : "object",
+        "properties" : {
+          "approvalMethod" : {
+            "type" : "string",
+            "enum" : [ "IN_PERSON", "WHATSAPP", "CALL", "SIGNED" ]
+          },
+          "attendedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "attendedByName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedByName" : {
+            "type" : "string"
+          },
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "DECLINED" ]
+          },
+          "decisionNote" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "approvalMethod", "attendedBy", "attendedByName", "decidedAt", "decidedByName", "decision", "decisionNote", "id", "listPriceCents", "presentationName", "productName", "quantity", "serials", "totalCents", "unitPriceCents", "variantName" ]
+      },
+      "WorkOrderItemsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleLineRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "WorkOrderRow" : {
+        "type" : "object",
+        "properties" : {
+          "approvedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pendingCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "plate" : {
+            "type" : "string"
+          },
+          "promisedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RECEIVED", "QUOTED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED" ]
+          }
+        },
+        "required" : [ "approvedCents", "code", "customerName", "description", "id", "pendingCount", "plate", "promisedOn", "receivedAt", "status" ]
+      },
+      "WorkOrderSettings" : {
+        "type" : "object",
+        "properties" : {
+          "requireSignature" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "requireSignature" ]
+      },
+      "WorkOrderSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "requireSignature" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "WorkOrderStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RECEIVED", "QUOTED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "WorkOrderStep" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RECEIVED", "QUOTED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED" ]
+          }
+        },
+        "required" : [ "note", "recordedAt", "recordedByName", "status" ]
+      },
+      "WorkOrderView" : {
+        "type" : "object",
+        "properties" : {
+          "approvedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "item" : {
+            "$ref" : "#/components/schemas/ReceivedItem"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkOrderItemView"
+            }
+          },
+          "pendingCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "promisedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quotedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "receivedByName" : {
+            "type" : "string"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RECEIVED", "QUOTED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED" ]
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkOrderStep"
+            }
+          }
+        },
+        "required" : [ "approvedCents", "branchId", "code", "customerName", "id", "item", "items", "pendingCount", "phone", "problem", "promisedOn", "quotedCents", "receivedAt", "receivedByName", "saleCode", "saleId", "status", "steps" ]
       }
     },
     "securitySchemes" : {

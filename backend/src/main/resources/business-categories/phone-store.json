@@ -12,6 +12,7 @@
     "SERIAL_NUMBERS",
     "WARRANTY",
     "VARIANTS",
-    "SERVICES"
+    "SERVICES",
+    "WORK_ORDERS"
   ]
 }
