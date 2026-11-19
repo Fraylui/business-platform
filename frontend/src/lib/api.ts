@@ -195,6 +195,7 @@ export const api = {
   resolveUnregistered: (businessId: string, lineId: string, productId: string | null) =>
     request<void>("POST", `${business(businessId)}/unregistered-items/${lineId}/resolution`, { productId: productId ?? undefined }),
   saleSettings: (businessId: string) => request<SaleSettings>("GET", `${business(businessId)}/sale-settings`),
+  changeSaleSettings: (businessId: string, settings: SaleSettings) => request<void>("PUT", `${business(businessId)}/sale-settings`, settings),
   cashStatus: (businessId: string, branchId: string) => request<CashStatus>("GET", `${business(businessId)}/branches/${branchId}/cash-status`),
   cashDay: (businessId: string, branchId: string) => request<CashDay>("GET", `${business(businessId)}/branches/${branchId}/cash-day`),
   recordDayMovement: (businessId: string, branchId: string, input: Schemas["DayMovementRequest"], idempotencyKey: string) =>

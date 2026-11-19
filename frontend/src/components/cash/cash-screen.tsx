@@ -1,12 +1,12 @@
 "use client";
 
-import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, Smartphone } from "lucide-react";
+import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
-import { methodLabel } from "@/domain/counter";
+import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
 import {
   api,
@@ -20,6 +20,7 @@ import {
   type CashStatus,
   type MyAccess,
   type Permission,
+  type SaleSettings,
   type WalletPending,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
@@ -132,6 +133,7 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<Action | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saleSettingsOpen, setSaleSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [closed, setClosed] = useState<CashSession | null>(null);
 
@@ -182,10 +184,16 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
           {modeLabel(status.mode)}
         </p>
         {canConfigure && (
-          <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-lg px-2 font-semibold underline underline-offset-4">
-            <Settings2 className="size-4" aria-hidden />
-            Cambiar modo
-          </button>
+          <span className="flex flex-wrap">
+            <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-lg px-2 font-semibold underline underline-offset-4">
+              <Settings2 className="size-4" aria-hidden />
+              Cambiar modo
+            </button>
+            <button type="button" onClick={() => setSaleSettingsOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-lg px-2 font-semibold underline underline-offset-4">
+              <ShoppingBasket className="size-4" aria-hidden />
+              Ajustes de venta
+            </button>
+          </span>
         )}
       </div>
 
@@ -240,6 +248,18 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
             onDone={(message) => {
               setAction(null);
               reload(message);
+            }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={saleSettingsOpen} title="Ajustes de venta" onClose={() => setSaleSettingsOpen(false)}>
+        {saleSettingsOpen && (
+          <SaleSettingsForm
+            businessId={businessId}
+            onSaved={() => {
+              setSaleSettingsOpen(false);
+              reload("Ajustes de venta guardados");
             }}
           />
         )}
@@ -673,5 +693,73 @@ function WalletReviews({ businessId, wallets, onReviewed }: { businessId: string
       </ul>
       <FormProblem message={problem} />
     </section>
+  );
+}
+
+/** How every counter of the business sells. The rules for lots, serials and expiry never change here. */
+function SaleSettingsForm({ businessId, onSaved }: { businessId: string; onSaved: () => void }) {
+  const [settings, setSettings] = useState<SaleSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.saleSettings(businessId).then(
+      (current) => {
+        if (active) setSettings(current);
+      },
+      (reason: unknown) => {
+        if (active) setProblem(errorMessage(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
+
+  if (!settings) return problem ? <div className="px-5 py-4"><FormProblem message={problem} /></div> : <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+
+  return (
+    <form
+      className="space-y-5 px-5 py-4"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setProblem(null);
+        try {
+          await api.changeSaleSettings(businessId, settings);
+          onSaved();
+        } catch (reason) {
+          setProblem(errorMessage(reason));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={settings.allowSaleWithoutStock}
+          onChange={(event) => setSettings({ ...settings, allowSaleWithoutStock: event.target.checked })}
+          className="mt-0.5 size-5 shrink-0 accent-[var(--sign)]"
+        />
+        <span>
+          <span className="block font-semibold">Vender aunque el sistema no tenga stock</span>
+          <span className="block text-sm text-ink-soft">
+            Se avisa al vender y lo vendido de más queda por regularizar. Lo que lleva lote, serie o está vencido nunca se vende sin stock.
+          </span>
+        </span>
+      </label>
+      <Chips
+        legend="Medio de pago que viene marcado al cobrar"
+        options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))}
+        value={settings.defaultPaymentMethod}
+        onChange={(method) => setSettings({ ...settings, defaultPaymentMethod: method })}
+      />
+      <FormProblem message={problem} />
+      <PrimaryButton busy={busy} busyLabel="Guardando">
+        Guardar
+      </PrimaryButton>
+    </form>
   );
 }

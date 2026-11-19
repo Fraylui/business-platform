@@ -217,6 +217,9 @@ class SalesApiTests extends PlatformIntegrationTest {
         mvc.perform(get("/api/v1/businesses/{id}/sale-settings", owner.businessId()).cookie(owner.session()))
                 .andExpect(jsonPath("$.allowSaleWithoutStock").value(false))
                 .andExpect(jsonPath("$.defaultPaymentMethod").value("YAPE"));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/sale-settings", owner.businessId()), worker(owner, "CASHIER"))
+                        .content("{\"allowSaleWithoutStock\":true,\"defaultPaymentMethod\":\"CASH\"}"))
+                .andExpect(status().isForbidden());
 
         sell(owner, CASH, candy.line(3000))
                 .andExpect(status().isConflict())

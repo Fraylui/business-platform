@@ -70,6 +70,27 @@ try {
   check("a new branch starts with income only", true);
   check("the cash screen fits on a phone", (await overflow(page)) <= 0);
 
+  await page.getByRole("button", { name: "Ajustes de venta" }).click();
+  await dialog(page).getByLabel(/Vender aunque el sistema no tenga stock/).uncheck();
+  await dialog(page).getByRole("button", { name: "Yape", exact: true }).click();
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await page.getByText("Ajustes de venta guardados").waitFor();
+  await api(page, "POST", `${business}/products`, {
+    kind: "PRODUCT", name: "Leche Gloria", unit: "UNIT", tracking: "NONE", requiresPrescription: false,
+    presentations: [{ name: "Lata", factor: 1000, priceCents: 450 }],
+  });
+  await page.goto(`${BASE}/`);
+  await page.getByLabel(/^Buscar/).fill("gloria");
+  await page.getByText("Sin stock registrado").waitFor();
+  check("the owner can block selling without stock", (await page.getByRole("button", { name: /Agregar Leche Gloria/ }).count()) === 0);
+  await page.getByLabel(/^Buscar/).fill("pan");
+  await page.getByRole("button", { name: /Agregar Pan francés/ }).click();
+  await page.getByRole("button", { name: "Cobrar", exact: true }).click();
+  check("the chosen payment comes selected", (await dialog(page).getByRole("radio", { name: "Yape" }).getAttribute("aria-checked")) === "true");
+  await dialog(page).getByRole("button", { name: "Vaciar" }).click();
+  await page.goto(`${BASE}/caja`);
+  await page.getByText("Solo ingresos").waitFor();
+
   await page.getByRole("button", { name: "Sencillo inicial" }).click();
   await dialog(page).getByLabel("¿Con cuánto sencillo empiezas?").fill("50");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
