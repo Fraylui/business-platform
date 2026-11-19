@@ -49,6 +49,11 @@ export type Layaway = Schemas["LayawayView"];
 export type LayawayRow = Schemas["LayawayRow"];
 export type CommissionSettings = Schemas["CommissionSettings"];
 export type WorkOrder = Schemas["WorkOrderView"];
+export type ReportSummary = Schemas["ReportSummary"];
+export type ReportTimeline = Schemas["ReportTimeline"];
+export type ReportProduct = Schemas["ReportProductAmount"];
+export type ReportPerson = Schemas["ReportPersonAmount"];
+export type ReportIdleProduct = Schemas["ReportIdleProduct"];
 export type WorkOrderRow = Schemas["WorkOrderRow"];
 export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
 export type WorkOrderLine = Schemas["SaleLineRequest"];
@@ -250,6 +255,13 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/void`, { reason }, { "Idempotency-Key": idempotencyKey }),
   returnSale: (businessId: string, saleId: string, input: SaleReturnInput, idempotencyKey: string) =>
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
+  report: <T>(businessId: string, branchId: string, name: "summary" | "timeline" | "top-products" | "people", from: string, to: string) =>
+    request<T>("GET", `${business(businessId)}/branches/${branchId}/reports/${name}?from=${from}&to=${to}`),
+  idleProducts: (businessId: string, branchId: string, days: number) =>
+    request<ReportIdleProduct[]>("GET", `${business(businessId)}/branches/${branchId}/reports/idle-products?days=${days}`),
+  /** A plain link: the browser downloads the file with the same session. */
+  reportFileUrl: (businessId: string, branchId: string, name: "sales" | "top-products", from: string, to: string) =>
+    `/api/v1${business(businessId)}/branches/${branchId}/reports/${name}/file?from=${from}&to=${to}`,
   workOrders: (businessId: string, branchId: string) => request<WorkOrderRow[]>("GET", `${business(businessId)}/branches/${branchId}/work-orders`),
   workOrder: (businessId: string, orderId: string) => request<WorkOrder>("GET", `${business(businessId)}/work-orders/${orderId}`),
   receiveWorkOrder: (businessId: string, input: WorkOrderInput, idempotencyKey: string) =>

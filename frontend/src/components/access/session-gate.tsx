@@ -1,6 +1,6 @@
 "use client";
 
-import { BookUser, ChevronDown, CircleUser, ClipboardList, HandCoins, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet, Wrench } from "lucide-react";
+import { BookUser, ChartColumn, ChevronDown, CircleUser, ClipboardList, HandCoins, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -138,6 +138,7 @@ export function AccessBar() {
   };
 
   const secondary = [
+    { href: "/reportes", label: "Reportes", icon: <ChartColumn className="size-4" aria-hidden /> },
     ...(workOrders ? [{ href: "/ordenes", label: "Órdenes de trabajo", icon: <Wrench className="size-4" aria-hidden /> }] : []),
     ...(commissions ? [{ href: "/comisiones", label: "Comisiones", icon: <HandCoins className="size-4" aria-hidden /> }] : []),
     { href: "/equipo", label: "Equipo", icon: <Users className="size-4" aria-hidden /> },
