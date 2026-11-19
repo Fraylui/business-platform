@@ -663,6 +663,44 @@
         "tags" : [ "cash-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/credit-wallet-reviews" : {
+      "get" : {
+        "operationId" : "walletsPending_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CreditWalletPending"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog" : {
       "get" : {
         "operationId" : "catalog",
@@ -1082,6 +1120,44 @@
           }
         },
         "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/credit-payments/{movementId}/wallet-review" : {
+      "post" : {
+        "operationId" : "reviewWallet_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "movementId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditWalletReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "customer-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/customers" : {
@@ -2811,10 +2887,13 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "CHARGE", "PAYMENT" ]
+            "enum" : [ "CHARGE", "PAYMENT", "REVERSAL" ]
+          },
+          "walletConfirmed" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "amountCents", "balanceAfterCents", "id", "method", "note", "recordedAt", "recordedByName", "saleCode", "saleId", "type" ]
+        "required" : [ "amountCents", "balanceAfterCents", "id", "method", "note", "recordedAt", "recordedByName", "saleCode", "saleId", "type", "walletConfirmed" ]
       },
       "CreditStatement" : {
         "type" : "object",
@@ -2839,6 +2918,51 @@
           }
         },
         "required" : [ "balanceCents", "customerId", "movements", "owedSince" ]
+      },
+      "CreditWalletPending" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "movementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "customerId", "customerName", "method", "movementId", "recordedAt", "recordedByName" ]
+      },
+      "CreditWalletReviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "received" : {
+            "type" : "boolean"
+          }
+        }
       },
       "CustomerDetail" : {
         "type" : "object",
@@ -3575,6 +3699,9 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "walletConfirmed" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "branchId", "method" ]

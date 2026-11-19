@@ -155,6 +155,77 @@ class CreditApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aWalletPaymentNobodySawWaitsForReview() throws Exception {
+        var owner = registerBusiness();
+        var rice = item(owner, "Arroz", 1_000);
+        var rosa = customer(owner, null);
+        sell(owner.session(), owner, CASH, credit(rosa, 1_000), rice.line(1000)).andExpect(status().isCreated());
+        var cashier = worker(owner, "CASHIER");
+        var wallet = "{\"branchId\":\"%s\",\"method\":\"%s\",\"amountCents\":%d%s}";
+        var pending = "/api/v1/businesses/{id}/branches/{b}/credit-wallet-reviews";
+
+        pay(cashier, owner, rosa, UUID.randomUUID().toString(), wallet.formatted(branch(owner), "YAPE", 400, ""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.balanceCents").value(600));
+        pay(cashier, owner, rosa, UUID.randomUUID().toString(), wallet.formatted(branch(owner), "PLIN", 100, ",\"walletConfirmed\":true"))
+                .andExpect(jsonPath("$.balanceCents").value(500));
+
+        var listed = mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].customerName").value("Rosa Quispe"))
+                .andExpect(jsonPath("$[0].method").value("YAPE"))
+                .andExpect(jsonPath("$[0].amountCents").value(400))
+                .andExpect(jsonPath("$[0].recordedByName").value("Luis Alberto Tineo"))
+                .andReturn().getResponse().getContentAsString();
+        var movementId = JsonPath.<String>read(listed, "$[0].movementId");
+        var review = "/api/v1/businesses/{id}/credit-payments/{m}/wallet-review";
+        balance(owner, rosa).andExpect(jsonPath("$.movements[1].walletConfirmed").value(false));
+
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(cashier)).andExpect(status().isForbidden());
+        mvc.perform(signed(post(review, owner.businessId(), movementId), cashier).content("{\"received\":true}")).andExpect(status().isForbidden());
+        mvc.perform(signed(post(review, owner.businessId(), movementId), owner.session()).content("{\"received\":false}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("NOTE_REQUIRED"));
+        mvc.perform(signed(post(review, owner.businessId(), movementId), owner.session()).content("{\"received\":false,\"note\":\"No llegó al celular\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(signed(post(review, owner.businessId(), movementId), owner.session()).content("{\"received\":true}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WALLET_NOT_PENDING"));
+        mvc.perform(signed(post(review, owner.businessId(), UUID.randomUUID()), owner.session()).content("{\"received\":true}")).andExpect(status().isNotFound());
+
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session())).andExpect(jsonPath("$", hasSize(0)));
+        balance(owner, rosa)
+                .andExpect(jsonPath("$.balanceCents").value(900))
+                .andExpect(jsonPath("$.movements[0].type").value("REVERSAL"))
+                .andExpect(jsonPath("$.movements[0].note").value("No llegó al celular"))
+                .andExpect(jsonPath("$.movements[0].balanceAfterCents").value(900));
+        search(owner, "rosa").andExpect(jsonPath("$[0].balanceCents").value(900));
+    }
+
+    @Test
+    void aReceivedWalletPaymentStays() throws Exception {
+        var owner = registerBusiness();
+        var rice = item(owner, "Arroz", 1_000);
+        var rosa = customer(owner, null);
+        sell(owner.session(), owner, CASH, credit(rosa, 1_000), rice.line(1000)).andExpect(status().isCreated());
+        var paid = pay(owner.session(), owner, rosa, UUID.randomUUID().toString(),
+                        "{\"branchId\":\"%s\",\"method\":\"YAPE\",\"amountCents\":1000}".formatted(branch(owner)))
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(signed(post("/api/v1/businesses/{id}/credit-payments/{m}/wallet-review", owner.businessId(), JsonPath.<String>read(paid, "$.movementId")),
+                        owner.session()).content("{\"received\":true}"))
+                .andExpect(status().isNoContent());
+
+        balance(owner, rosa)
+                .andExpect(jsonPath("$.balanceCents").value(0))
+                .andExpect(jsonPath("$.movements[0].walletConfirmed").value(true));
+    }
+
+    private ResultActions search(Owner owner, String text) throws Exception {
+        return mvc.perform(get("/api/v1/businesses/{id}/customers", owner.businessId()).param("search", text).cookie(owner.session()));
+    }
+
+    @Test
     void theCreditLedgerCannotBeAltered() throws Exception {
         var owner = registerBusiness();
         var rice = item(owner, "Arroz", 1_000);

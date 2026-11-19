@@ -338,8 +338,8 @@ class JdbcSaleStore implements SaleStore {
                                  WHERE l.product_id IS NOT NULL AND %s), 0) AS profit_cents,
                        coalesce((SELECT sum(m.amount_cents) FROM customer_credit_movement m JOIN sale s ON s.id = m.sale_id
                                  WHERE m.type = 'CHARGE' AND %s), 0) AS credit_cents,
-                       coalesce((SELECT sum(m.amount_cents) FROM customer_credit_movement m
-                                 WHERE m.type = 'PAYMENT' AND m.branch_id = ? AND m.recorded_at >= ? AND m.recorded_at < ?
+                       coalesce((SELECT sum(CASE WHEN m.type = 'PAYMENT' THEN m.amount_cents ELSE -m.amount_cents END) FROM customer_credit_movement m
+                                 WHERE m.type IN ('PAYMENT', 'REVERSAL') AND m.branch_id = ? AND m.recorded_at >= ? AND m.recorded_at < ?
                                    AND (?::uuid IS NULL OR m.recorded_by = ?::uuid)), 0) AS collected_cents
                 FROM sale s
                 WHERE %s
@@ -458,7 +458,7 @@ class JdbcSaleStore implements SaleStore {
                 SELECT m.customer_id, m.amount_cents,
                        coalesce(c.trade_name, c.legal_name,
                                 c.first_names || coalesce(' ' || c.paternal_surname, '') || coalesce(' ' || c.maternal_surname, '')) AS customer_name,
-                       (SELECT sum(CASE WHEN x.type = 'CHARGE' THEN x.amount_cents ELSE -x.amount_cents END)
+                       (SELECT sum(CASE WHEN x.type = 'PAYMENT' THEN -x.amount_cents ELSE x.amount_cents END)
                         FROM customer_credit_movement x
                         WHERE x.customer_id = m.customer_id AND (x.recorded_at, x.id) <= (m.recorded_at, m.id)) AS balance_after
                 FROM customer_credit_movement m

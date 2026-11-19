@@ -21,6 +21,7 @@ import {
   type MyAccess,
   type Permission,
   type SaleSettings,
+  type CreditWalletPending,
   type WalletPending,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
@@ -128,7 +129,7 @@ interface BranchCashProps {
 function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }: BranchCashProps) {
   const [status, setStatus] = useState<CashStatus | null>(null);
   const [day, setDay] = useState<CashDay | null>(null);
-  const [wallets, setWallets] = useState<WalletPending[]>([]);
+  const [wallets, setWallets] = useState<PendingWallet[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<Action | null>(null);
@@ -146,14 +147,15 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
     let active = true;
     api.cashStatus(businessId, branchId).then(
       async (current) => {
-        const [today, pending] = await Promise.all([
+        const [today, pending, credits] = await Promise.all([
           current.mode === "INCOME_ONLY" ? api.cashDay(businessId, branchId) : Promise.resolve(null),
-          canView ? api.walletsPending(businessId, branchId).catch(() => []) : Promise.resolve([]),
+          canView ? api.walletsPending(businessId, branchId).catch(() => [] as WalletPending[]) : Promise.resolve([] as WalletPending[]),
+          canView ? api.creditWalletsPending(businessId, branchId).catch(() => [] as CreditWalletPending[]) : Promise.resolve([] as CreditWalletPending[]),
         ]);
         if (!active) return;
         setStatus(current);
         setDay(today);
-        setWallets(pending);
+        setWallets(pendingWallets(businessId, pending, credits));
         setFailure(null);
       },
       (reason: unknown) => {
@@ -206,7 +208,7 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
           <ClosedRegister status={status} canOperate={canOperate} last={closed} onOpen={() => setAction("OPEN")} />
         ))}
 
-      {canView && <WalletReviews businessId={businessId} wallets={wallets} onReviewed={() => reload("Pago revisado")} />}
+      {canView && <WalletReviews wallets={wallets} onReviewed={() => reload("Pago revisado")} />}
 
       {notice && (
         <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
@@ -621,19 +623,53 @@ function CashSettings({ businessId, branchId, status, onSaved }: { businessId: s
   );
 }
 
-function WalletReviews({ businessId, wallets, onReviewed }: { businessId: string; wallets: WalletPending[]; onReviewed: () => void }) {
-  const [missing, setMissing] = useState<WalletPending | null>(null);
+/** A sale or a debt payment by Yape or Plin that nobody saw arrive yet. */
+interface PendingWallet {
+  key: string;
+  title: string;
+  method: WalletPending["method"];
+  amountCents: number;
+  at: string;
+  byName?: string;
+  review: (received: boolean, note?: string) => Promise<unknown>;
+}
+
+function pendingWallets(businessId: string, sales: WalletPending[], credits: CreditWalletPending[]): PendingWallet[] {
+  return [
+    ...sales.map((wallet) => ({
+      key: `sale-${wallet.saleId}`,
+      title: wallet.code,
+      method: wallet.method,
+      amountCents: wallet.amountCents,
+      at: wallet.soldAt,
+      byName: wallet.soldByName,
+      review: (received: boolean, note?: string) => api.reviewWallet(businessId, wallet.saleId, received, note),
+    })),
+    ...credits.map((wallet) => ({
+      key: `credit-${wallet.movementId}`,
+      title: `Abono de ${wallet.customerName}`,
+      method: wallet.method,
+      amountCents: wallet.amountCents,
+      at: wallet.recordedAt,
+      byName: wallet.recordedByName,
+      review: (received: boolean, note?: string) => api.reviewCreditWallet(businessId, wallet.movementId, received, note),
+    })),
+  ].sort((first, second) => first.at.localeCompare(second.at));
+}
+
+function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onReviewed: () => void }) {
+  const [missing, setMissing] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   if (wallets.length === 0) return null;
 
-  const review = async (wallet: WalletPending, received: boolean, why?: string) => {
-    setBusy(wallet.saleId);
+  const review = async (wallet: PendingWallet, received: boolean, why?: string) => {
+    setBusy(wallet.key);
     setProblem(null);
     try {
-      await api.reviewWallet(businessId, wallet.saleId, received, why);
+      await wallet.review(received, why);
       setMissing(null);
       setNote("");
       onReviewed();
@@ -647,22 +683,24 @@ function WalletReviews({ businessId, wallets, onReviewed }: { businessId: string
   return (
     <section aria-label="Pagos por confirmar" className="mt-8">
       <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Pagos por confirmar</h2>
-      <p className="text-sm text-ink-soft">Revisa en el celular que recibe el dinero si cada pago llegó.</p>
+      <p className="text-sm text-ink-soft">Revisa en el celular que recibe el dinero si cada pago llegó. Si un abono no llegó, la deuda del cliente vuelve a subir.</p>
       <ul className="mt-2 divide-y divide-rule">
         {wallets.map((wallet) => (
-          <li key={wallet.saleId} className="py-3">
+          <li key={wallet.key} className="py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="inline-flex items-center gap-2 font-semibold">
-                <Smartphone className="size-4" aria-hidden />
-                {methodLabel(wallet.method)} · {wallet.code}
+              <p className="inline-flex min-w-0 items-center gap-2 font-semibold">
+                <Smartphone className="size-4 shrink-0" aria-hidden />
+                <span className="min-w-0 break-words">
+                  {methodLabel(wallet.method)} · {wallet.title}
+                </span>
               </p>
-              <p className="font-display text-2xl font-black tabular">{formatMoney(wallet.amountCents)}</p>
+              <p className="shrink-0 font-display text-2xl font-black tabular">{formatMoney(wallet.amountCents)}</p>
             </div>
             <p className="text-sm text-ink-soft">
-              {dayAndTime.format(new Date(wallet.soldAt))}
-              {wallet.soldByName ? ` · ${wallet.soldByName}` : ""}
+              {dayAndTime.format(new Date(wallet.at))}
+              {wallet.byName ? ` · ${wallet.byName}` : ""}
             </p>
-            {missing?.saleId === wallet.saleId ? (
+            {missing === wallet.key ? (
               <form
                 className="mt-2 flex flex-wrap items-end gap-2"
                 onSubmit={(event) => {
@@ -690,7 +728,7 @@ function WalletReviews({ businessId, wallets, onReviewed }: { businessId: string
                 <button
                   type="button"
                   disabled={busy !== null}
-                  onClick={() => setMissing(wallet)}
+                  onClick={() => setMissing(wallet.key)}
                   className="h-11 rounded-lg border border-rule-strong px-4 font-semibold disabled:opacity-40"
                 >
                   No llegó

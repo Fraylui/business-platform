@@ -10,6 +10,7 @@ import com.businessplatform.customer.application.port.CustomerStore.NewMovement;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementType;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
 import com.businessplatform.customer.domain.CustomerModels.CreditStatement;
+import com.businessplatform.customer.domain.CustomerModels.CreditWalletPending;
 import com.businessplatform.customer.domain.CustomerModels.PaymentDraft;
 import com.businessplatform.customer.domain.CustomerModels.PaymentResult;
 import com.businessplatform.team.AccessContext;
@@ -47,7 +48,8 @@ public class CreditUseCases implements CustomerCredit {
     @Override
     public void charge(UUID businessId, Charge charge) {
         store.insertMovement(businessId, new NewMovement(
-                charge.customerId(), CreditMovementType.CHARGE, charge.amountCents(), charge.saleId(), charge.branchId(), null, null, charge.actorId()));
+                charge.customerId(), CreditMovementType.CHARGE, charge.amountCents(), charge.saleId(), charge.branchId(), null, null, charge.actorId(), true,
+                null));
     }
 
     /** Whoever sells at the branch may receive a payment, and the money enters that branch's register. */
@@ -68,10 +70,47 @@ public class CreditUseCases implements CustomerCredit {
             if (payment.amountCents() > balance) {
                 throw new DomainException(Kind.UNPROCESSABLE, "PAYMENT_EXCEEDS_DEBT", "El abono no puede ser mayor que la deuda.");
             }
+            var wallet = payment.method() == SaleCash.Method.YAPE || payment.method() == SaleCash.Method.PLIN;
             var movementId = store.insertMovement(businessId, new NewMovement(
-                    customerId, CreditMovementType.PAYMENT, payment.amountCents(), null, payment.branchId(), payment.method(), note, context.personId()));
+                    customerId, CreditMovementType.PAYMENT, payment.amountCents(), null, payment.branchId(), payment.method(), note, context.personId(),
+                    !wallet || payment.walletConfirmed(), null));
             cash.recordCollection(businessId, new CollectionIncome(movementId, payment.branchId(), context.personId(), payment.method(), payment.amountCents()));
             return new PaymentResult(movementId, balance - payment.amountCents());
+        });
+    }
+
+    public List<CreditWalletPending> walletsPending(AccessContext context, UUID branchId) {
+        if (!context.allows(Permission.CASH_VIEW, branchId, context.personId())) {
+            throw DomainException.forbidden();
+        }
+        return store.walletsPending(context.businessId(), branchId);
+    }
+
+    /**
+     * Only someone who can see the money decides whether a wallet payment really arrived. When it did not, a reversal
+     * puts the debt back, explained by the note.
+     */
+    public void reviewWallet(AccessContext context, UUID movementId, boolean received, String note) {
+        var cleanNote = note == null || note.isBlank() ? null : note.strip();
+        if (!received && cleanNote == null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "NOTE_REQUIRED", "Explica qué pasó con este pago.");
+        }
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            var payment = store.lockPayment(businessId, movementId).orElseThrow(DomainException::notFound);
+            if (!context.allows(Permission.CASH_VIEW, payment.branchId(), context.personId())) {
+                throw DomainException.forbidden();
+            }
+            if (!payment.waiting() || !store.lock(businessId, payment.customerId())
+                    || !store.insertWalletReview(businessId, movementId, received, cleanNote, context.personId())) {
+                throw new DomainException(Kind.CONFLICT, "WALLET_NOT_PENDING", "Este pago no está pendiente de confirmar.");
+            }
+            if (!received) {
+                store.insertMovement(businessId, new NewMovement(
+                        payment.customerId(), CreditMovementType.REVERSAL, payment.amountCents(), null, payment.branchId(), null, cleanNote,
+                        context.personId(), true, movementId));
+            }
+            return null;
         });
     }
 
@@ -89,7 +128,11 @@ public class CreditUseCases implements CustomerCredit {
 
     /** Payments cover the oldest credit first, so the first charge they do not fully cover is the debt's age. */
     static Instant owedSince(List<CreditMovementView> oldestFirst) {
-        var paid = oldestFirst.stream().filter(item -> item.type() == CreditMovementType.PAYMENT).mapToLong(CreditMovementView::amountCents).sum();
+        var paid = oldestFirst.stream().mapToLong(item -> switch (item.type()) {
+            case PAYMENT -> item.amountCents();
+            case REVERSAL -> -item.amountCents();
+            case CHARGE -> 0;
+        }).sum();
         for (var movement : oldestFirst) {
             if (movement.type() != CreditMovementType.CHARGE) {
                 continue;

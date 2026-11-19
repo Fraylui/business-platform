@@ -60,6 +60,7 @@ export type CustomerDetail = Schemas["CustomerDetail"];
 export type CustomerInput = Schemas["CustomerRequest"];
 export type CreditStatement = Schemas["CreditStatement"];
 export type CreditMovement = Schemas["CreditMovementView"];
+export type CreditWalletPending = Schemas["CreditWalletPending"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -234,6 +235,10 @@ export const api = {
     request<{ movementId: string; balanceCents: number }>("POST", `${business(businessId)}/customers/${customerId}/payments`, input, {
       "Idempotency-Key": idempotencyKey,
     }),
+  creditWalletsPending: (businessId: string, branchId: string) =>
+    request<CreditWalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/credit-wallet-reviews`),
+  reviewCreditWallet: (businessId: string, movementId: string, received: boolean, note?: string) =>
+    request<void>("POST", `${business(businessId)}/credit-payments/${movementId}/wallet-review`, { received, note }),
   walletsPending: (businessId: string, branchId: string) =>
     request<WalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/wallet-reviews`),
   reviewWallet: (businessId: string, saleId: string, received: boolean, note?: string) =>

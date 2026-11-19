@@ -115,6 +115,30 @@ try {
   await page.getByText("Efectivo que debe haber hoy").waitFor();
   check("cash collected from a debt is in the drawer", await page.getByRole("region", { name: "Efectivo de hoy" }).getByText("S/ 15.00").first().isVisible());
 
+  await page.goto(`${BASE}/clientes`);
+  await page.getByRole("button", { name: /Juana Mendoza Ccori/ }).click();
+  await card(page).getByRole("button", { name: "Registrar abono" }).click();
+  await card(page).getByLabel("¿Cuánto paga?").fill("5");
+  await card(page).getByRole("button", { name: "Yape", exact: true }).click();
+  check("a wallet payment asks whether it was seen", await card(page).getByLabel("Ya vi el pago en el celular del negocio").isVisible());
+  await card(page).getByRole("form", { name: "Registrar abono" }).getByRole("button", { name: "Registrar abono" }).click();
+  await page.getByText("Abono registrado. Debe S/ 10.00").waitFor();
+  await card(page).getByText("Abono · Yape · por confirmar").waitFor();
+  check("an unseen wallet payment waits for confirmation", true);
+  await card(page).getByRole("button", { name: "Cerrar" }).click();
+
+  await page.goto(`${BASE}/caja`);
+  const waiting = page.getByRole("region", { name: "Pagos por confirmar" });
+  await waiting.getByText("Yape · Abono de Juana Mendoza Ccori").waitFor();
+  check("the debt payment waits with the sales to confirm", true);
+  await page.screenshot({ path: shots + "104-credit-wallet-review.png", fullPage: true });
+  await waiting.getByRole("button", { name: "No llegó" }).click();
+  await waiting.getByLabel("¿Qué pasó con este pago?").fill("No apareció en el Yape del negocio");
+  await waiting.getByRole("button", { name: "Guardar" }).click();
+  await waiting.waitFor({ state: "detached" });
+  const back = (await api(page, "GET", `${business}/customers?search=juana`))[0].balanceCents;
+  check("a payment that never arrived puts the debt back", back === 1500, String(back));
+
   await page.getByRole("button", { name: "Más" }).click();
   check("the menu keeps the other routes", await page.getByRole("link", { name: "Equipo" }).isVisible());
   await page.keyboard.press("Escape");

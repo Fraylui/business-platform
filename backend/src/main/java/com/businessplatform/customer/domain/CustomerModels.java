@@ -42,13 +42,19 @@ public final class CustomerModels {
         }
     }
 
+    /** A reversal puts back a wallet payment that never arrived. */
     public enum CreditMovementType {
         CHARGE,
-        PAYMENT
+        PAYMENT,
+        REVERSAL
     }
 
     /** A debt payment received at one branch. The note says who paid or why, when it helps. */
-    public record PaymentDraft(UUID branchId, Method method, long amountCents, String note) {}
+    public record PaymentDraft(UUID branchId, Method method, long amountCents, String note, boolean walletConfirmed) {}
+
+    /** A Yape or Plin payment nobody saw arrive yet. */
+    public record CreditWalletPending(
+            UUID movementId, UUID customerId, String customerName, Method method, long amountCents, Instant recordedAt, String recordedByName) {}
 
     /** One line of a customer's account. A charge always comes from a sale; a payment always has its method. */
     public record CreditMovementView(
@@ -61,7 +67,8 @@ public final class CustomerModels {
             String note,
             Instant recordedAt,
             String recordedByName,
-            long balanceAfterCents) {}
+            long balanceAfterCents,
+            boolean walletConfirmed) {}
 
     /** {@code owedSince} is when the oldest unpaid credit was given, paying older debts first. Missing when nothing is owed. */
     public record CreditStatement(UUID customerId, long balanceCents, Instant owedSince, List<CreditMovementView> movements) {}

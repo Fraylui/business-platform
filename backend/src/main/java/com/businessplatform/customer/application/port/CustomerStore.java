@@ -3,6 +3,7 @@ package com.businessplatform.customer.application.port;
 import com.businessplatform.cash.SaleCash.Method;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementType;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
+import com.businessplatform.customer.domain.CustomerModels.CreditWalletPending;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
@@ -35,7 +36,26 @@ public interface CustomerStore {
     long balance(UUID businessId, UUID customerId);
 
     record NewMovement(
-            UUID customerId, CreditMovementType type, long amountCents, UUID saleId, UUID branchId, Method method, String note, UUID recordedBy) {}
+            UUID customerId,
+            CreditMovementType type,
+            long amountCents,
+            UUID saleId,
+            UUID branchId,
+            Method method,
+            String note,
+            UUID recordedBy,
+            boolean walletConfirmed,
+            UUID reversesId) {}
+
+    /** A payment waiting for review, held until the review ends. */
+    record WaitingPayment(UUID movementId, UUID customerId, UUID branchId, long amountCents, boolean waiting) {}
+
+    Optional<WaitingPayment> lockPayment(UUID businessId, UUID movementId);
+
+    /** False when the payment was already reviewed. */
+    boolean insertWalletReview(UUID businessId, UUID movementId, boolean received, String note, UUID reviewedBy);
+
+    List<CreditWalletPending> walletsPending(UUID businessId, UUID branchId);
 
     UUID insertMovement(UUID businessId, NewMovement movement);
 

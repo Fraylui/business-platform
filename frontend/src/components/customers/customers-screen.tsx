@@ -328,7 +328,13 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
             {statement.movements.map((movement) => (
               <li key={movement.id} className="border-b border-dashed border-paper-rule py-2.5 last:border-b-0">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-semibold">{movement.type === "CHARGE" ? `Fiado · ${movement.saleCode}` : `Abono · ${methodLabel(movement.method as PaymentMethod)}`}</span>
+                  <span className="font-semibold">
+                    {movement.type === "CHARGE"
+                      ? `Fiado · ${movement.saleCode}`
+                      : movement.type === "REVERSAL"
+                        ? "Abono que no llegó"
+                        : `Abono · ${methodLabel(movement.method as PaymentMethod)}${movement.walletConfirmed ? "" : " · por confirmar"}`}
+                  </span>
                   <span className={`font-mono font-semibold tabular ${movement.type === "PAYMENT" ? "text-paper-stamp" : ""}`}>
                     {movement.type === "PAYMENT" ? "−" : "+"}
                     {formatMoney(movement.amountCents)}
@@ -364,9 +370,11 @@ function PaymentForm({ businessId, customerId, branchId, balanceCents, onCancel,
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   const [note, setNote] = useState("");
+  const [seen, setSeen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
+  const wallet = method === "YAPE" || method === "PLIN";
 
   return (
     <form
@@ -383,7 +391,12 @@ function PaymentForm({ businessId, customerId, branchId, balanceCents, onCancel,
         setBusy(true);
         setProblem(null);
         try {
-          const result = await api.payCustomer(businessId, customerId, { branchId, method, amountCents: cents, note: note.trim() || undefined }, key);
+          const result = await api.payCustomer(
+            businessId,
+            customerId,
+            { branchId, method, amountCents: cents, note: note.trim() || undefined, walletConfirmed: wallet && seen },
+            key,
+          );
           onPaid(result.balanceCents);
         } catch (reason) {
           setProblem(errorMessage(reason));
@@ -401,6 +414,12 @@ function PaymentForm({ businessId, customerId, branchId, balanceCents, onCancel,
         </button>
       </div>
       <Chips legend="¿Cómo paga?" options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))} value={method} onChange={setMethod} />
+      {wallet && (
+        <label className="flex min-h-13 items-center gap-3 rounded-lg bg-notebook-wash px-3 py-2 text-sm font-semibold text-notebook">
+          <input type="checkbox" checked={seen} onChange={(event) => setSeen(event.target.checked)} className="size-5 shrink-0 accent-[var(--notebook)]" />
+          Ya vi el pago en el celular del negocio
+        </label>
+      )}
       <TextField label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} placeholder="Ej.: pagó su hija" autoComplete="off" />
       <FormProblem message={problem} />
       <PrimaryButton busy={busy} busyLabel="Guardando">

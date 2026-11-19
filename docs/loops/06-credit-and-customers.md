@@ -15,6 +15,7 @@ La investigación está en `docs/notes/credit-research.md`.
 2. **El límite de fiado por cliente es opcional, y pasarlo pide autorización.** Lo que excede el límite del cliente solo lo puede fiar alguien con permiso de autorizar fiado y dentro del monto de su rol. Un cliente sin límite se trata como límite cero para esta regla.
 3. **El fiado no cobra intereses ni recargos.** Fuera del sistema financiero la tasa máxima la fija el BCRP y cobrar de más puede ser usura.
 4. **Una venta puede pagarse en parte y fiar el resto.** "Te doy 5 soles y lo demás anótalo" queda en una sola venta.
+5. **Los abonos por Yape o Plin pasan por "Pagos por confirmar"** (decidido el 2026-11-19, tras la revisión de seguridad). Si quien cobra no vio el pago en el celular del negocio, el abono baja la deuda pero queda pendiente. Quien ve la caja marca si llegó; si no llegó, explica qué pasó y la deuda vuelve a subir con un movimiento nuevo, sin editar el anterior.
 
 ## Reglas de diseño
 
@@ -71,10 +72,9 @@ Hecha el 2026-11-19 sobre las rutas nuevas del loop. Cada ruta revisa el negocio
 | Hallazgo | Qué se hizo |
 |---|---|
 | Un abono con una sucursal inexistente respondía con un error interno | Ahora responde "no encontrado" y no guarda nada |
-| Un abono por Yape o Plin baja la deuda al instante, sin la confirmación posterior que tienen las ventas | Queda como riesgo abierto: el abono guarda quién lo registró. Se decide con el usuario si pasa por "Pagos por confirmar" |
+| Un abono por Yape o Plin bajaba la deuda al instante, sin la confirmación posterior que tienen las ventas | Por decisión del usuario, pasa por "Pagos por confirmar" igual que las ventas (decisión 5) |
 
 ## Riesgos abiertos
 
-- Un trabajador podría registrar un abono por Yape o Plin que nunca llegó. Queda el nombre de quien lo registró en la cuenta del cliente.
 - No hay cifras públicas de cuánto se fía ni de cuánto se pierde. Se preguntará en las 5 bodegas de Huamanga.
 - El uso de datos personales debe validarse con la revisión legal de la Ley 29733.

@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/credit-wallet-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["walletsPending_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog": {
         parameters: {
             query?: never;
@@ -478,6 +494,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordMovement_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/credit-payments/{movementId}/wallet-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reviewWallet_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1077,7 +1109,8 @@ export interface components {
             /** Format: uuid */
             saleId: string;
             /** @enum {string} */
-            type: "CHARGE" | "PAYMENT";
+            type: "CHARGE" | "PAYMENT" | "REVERSAL";
+            walletConfirmed: boolean;
         };
         CreditStatement: {
             /** Format: int64 */
@@ -1087,6 +1120,24 @@ export interface components {
             movements: components["schemas"]["CreditMovementView"][];
             /** Format: date-time */
             owedSince: string;
+        };
+        CreditWalletPending: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: uuid */
+            movementId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+        };
+        CreditWalletReviewRequest: {
+            note?: string;
+            received?: boolean;
         };
         CustomerDetail: {
             /** Format: int64 */
@@ -1352,6 +1403,7 @@ export interface components {
             /** @enum {string} */
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
             note?: string;
+            walletConfirmed?: boolean;
         };
         PaymentResult: {
             /** Format: int64 */
@@ -2384,6 +2436,29 @@ export interface operations {
             };
         };
     };
+    walletsPending_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditWalletPending"][];
+                };
+            };
+        };
+    };
     catalog: {
         parameters: {
             query?: {
@@ -2630,6 +2705,31 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SessionView"];
                 };
+            };
+        };
+    };
+    reviewWallet_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                movementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditWalletReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

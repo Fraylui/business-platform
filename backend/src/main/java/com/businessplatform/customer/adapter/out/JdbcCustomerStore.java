@@ -5,6 +5,7 @@ import com.businessplatform.cash.SaleCash.Method;
 import com.businessplatform.customer.application.port.CustomerStore;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementType;
 import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
+import com.businessplatform.customer.domain.CustomerModels.CreditWalletPending;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
@@ -33,7 +34,7 @@ class JdbcCustomerStore implements CustomerStore {
 
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
     private static final String BALANCE = """
-            coalesce((SELECT sum(CASE WHEN m.type = 'CHARGE' THEN m.amount_cents ELSE -m.amount_cents END)
+            coalesce((SELECT sum(CASE WHEN m.type = 'PAYMENT' THEN -m.amount_cents ELSE m.amount_cents END)
                       FROM customer_credit_movement m WHERE m.customer_id = c.id), 0) AS balance_cents
             """;
 
@@ -163,7 +164,7 @@ class JdbcCustomerStore implements CustomerStore {
     @Override
     public long balance(UUID businessId, UUID customerId) {
         var balance = jdbc(businessId).queryForObject(
-                "SELECT coalesce(sum(CASE WHEN type = 'CHARGE' THEN amount_cents ELSE -amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
+                "SELECT coalesce(sum(CASE WHEN type = 'PAYMENT' THEN -amount_cents ELSE amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
                 Long.class,
                 customerId);
         return balance == null ? 0 : balance;
@@ -173,8 +174,9 @@ class JdbcCustomerStore implements CustomerStore {
     public UUID insertMovement(UUID businessId, NewMovement movement) {
         return jdbc(businessId).queryForObject(
                 """
-                INSERT INTO customer_credit_movement (customer_id, type, amount_cents, sale_id, branch_id, method, note, recorded_by)
-                VALUES (?, ?, ?, ?::uuid, ?, ?, ?, ?) RETURNING id
+                INSERT INTO customer_credit_movement (customer_id, type, amount_cents, sale_id, branch_id, method, note, recorded_by, wallet_confirmed,
+                                                      reverses_id)
+                VALUES (?, ?, ?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid) RETURNING id
                 """,
                 UUID.class,
                 movement.customerId(),
@@ -184,7 +186,9 @@ class JdbcCustomerStore implements CustomerStore {
                 movement.branchId(),
                 movement.method() == null ? null : movement.method().name(),
                 movement.note(),
-                movement.recordedBy());
+                movement.recordedBy(),
+                movement.walletConfirmed(),
+                movement.reversesId());
     }
 
     @Override
@@ -192,9 +196,11 @@ class JdbcCustomerStore implements CustomerStore {
         return jdbc(businessId).query(
                 """
                 SELECT m.id, m.type, m.amount_cents, m.method, m.sale_id, s.number, m.note, m.recorded_at, staff.first_names, staff.paternal_surname,
-                       sum(CASE WHEN m.type = 'CHARGE' THEN m.amount_cents ELSE -m.amount_cents END) OVER (ORDER BY m.recorded_at, m.id) AS balance_after
+                       m.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
+                       sum(CASE WHEN m.type = 'PAYMENT' THEN -m.amount_cents ELSE m.amount_cents END) OVER (ORDER BY m.recorded_at, m.id) AS balance_after
                 FROM customer_credit_movement m
                 LEFT JOIN sale s ON s.id = m.sale_id
+                LEFT JOIN credit_wallet_review r ON r.movement_id = m.id
                 LEFT JOIN staff_member staff ON staff.person_id = m.recorded_by
                 WHERE m.customer_id = ?
                 ORDER BY m.recorded_at, m.id
@@ -209,8 +215,63 @@ class JdbcCustomerStore implements CustomerStore {
                         row.getString("note"),
                         row.getTimestamp("recorded_at").toInstant(),
                         row.getString("first_names") == null ? null : row.getString("first_names") + " " + row.getString("paternal_surname"),
-                        row.getLong("balance_after")),
+                        row.getLong("balance_after"),
+                        row.getBoolean("wallet_confirmed")),
                 customerId);
+    }
+
+    @Override
+    public Optional<WaitingPayment> lockPayment(UUID businessId, UUID movementId) {
+        return jdbc(businessId).query(
+                        """
+                        SELECT m.id, m.customer_id, m.branch_id, m.amount_cents,
+                               m.type = 'PAYMENT' AND NOT m.wallet_confirmed AND NOT EXISTS (SELECT 1 FROM credit_wallet_review r WHERE r.movement_id = m.id) AS waiting
+                        FROM customer_credit_movement m
+                        WHERE m.id = ? AND m.type = 'PAYMENT'
+                        FOR UPDATE
+                        """,
+                        (row, index) -> new WaitingPayment(
+                                row.getObject("id", UUID.class),
+                                row.getObject("customer_id", UUID.class),
+                                row.getObject("branch_id", UUID.class),
+                                row.getLong("amount_cents"),
+                                row.getBoolean("waiting")),
+                        movementId)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public boolean insertWalletReview(UUID businessId, UUID movementId, boolean received, String note, UUID reviewedBy) {
+        return jdbc(businessId).update(
+                "INSERT INTO credit_wallet_review (movement_id, received, note, reviewed_by) VALUES (?, ?, ?, ?) ON CONFLICT (movement_id) DO NOTHING",
+                movementId, received, note, reviewedBy) == 1;
+    }
+
+    @Override
+    public List<CreditWalletPending> walletsPending(UUID businessId, UUID branchId) {
+        return jdbc(businessId).query(
+                """
+                SELECT m.id, m.customer_id, m.method, m.amount_cents, m.recorded_at, staff.first_names, staff.paternal_surname,
+                       coalesce(c.trade_name, c.legal_name,
+                                c.first_names || coalesce(' ' || c.paternal_surname, '') || coalesce(' ' || c.maternal_surname, '')) AS customer_name
+                FROM customer_credit_movement m
+                JOIN customer c ON c.id = m.customer_id
+                LEFT JOIN credit_wallet_review r ON r.movement_id = m.id
+                LEFT JOIN staff_member staff ON staff.person_id = m.recorded_by
+                WHERE m.branch_id = ? AND m.type = 'PAYMENT' AND NOT m.wallet_confirmed AND r.movement_id IS NULL
+                ORDER BY m.recorded_at
+                LIMIT 200
+                """,
+                (row, index) -> new CreditWalletPending(
+                        row.getObject("id", UUID.class),
+                        row.getObject("customer_id", UUID.class),
+                        row.getString("customer_name"),
+                        Method.valueOf(row.getString("method")),
+                        row.getLong("amount_cents"),
+                        row.getTimestamp("recorded_at").toInstant(),
+                        row.getString("first_names") == null ? null : row.getString("first_names") + " " + row.getString("paternal_surname")),
+                branchId);
     }
 
     @Override

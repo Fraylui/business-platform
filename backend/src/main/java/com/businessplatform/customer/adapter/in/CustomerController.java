@@ -5,6 +5,7 @@ import com.businessplatform.cash.SaleCash.Method;
 import com.businessplatform.customer.application.CreditUseCases;
 import com.businessplatform.customer.application.CustomerUseCases;
 import com.businessplatform.customer.domain.CustomerModels.CreditStatement;
+import com.businessplatform.customer.domain.CustomerModels.CreditWalletPending;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
@@ -53,7 +54,11 @@ class CustomerController {
         this.idempotency = idempotency;
     }
 
-    record PaymentRequest(@NotNull UUID branchId, @NotNull Method method, @Positive @Max(100_000_000L) long amountCents, @Size(max = 200) String note) {}
+    /** A Yape or Plin payment waits for review unless the person saw it arrive on the business phone. */
+    record PaymentRequest(
+            @NotNull UUID branchId, @NotNull Method method, @Positive @Max(100_000_000L) long amountCents, @Size(max = 200) String note, Boolean walletConfirmed) {}
+
+    record CreditWalletReviewRequest(boolean received, @Size(max = 200) String note) {}
 
     record NameRequest(
             @Size(max = 60) String firstNames,
@@ -136,6 +141,21 @@ class CustomerController {
         }
         var context = access.enter(person, businessId);
         return idempotency.run(businessId, person.personId(), key, "customer.pay", request, PaymentResult.class,
-                () -> credit.pay(context, customerId, new PaymentDraft(request.branchId(), request.method(), request.amountCents(), request.note())));
+                () -> credit.pay(context, customerId, new PaymentDraft(request.branchId(), request.method(), request.amountCents(), request.note(), Boolean.TRUE.equals(request.walletConfirmed()))));
+    }
+
+    @GetMapping("/branches/{branchId}/credit-wallet-reviews")
+    List<CreditWalletPending> walletsPending(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId) {
+        return credit.walletsPending(access.enter(person, businessId), branchId);
+    }
+
+    @PostMapping("/credit-payments/{movementId}/wallet-review")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reviewWallet(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID movementId,
+            @Valid @RequestBody CreditWalletReviewRequest request) {
+        credit.reviewWallet(access.enter(person, businessId), movementId, request.received(), request.note());
     }
 }
