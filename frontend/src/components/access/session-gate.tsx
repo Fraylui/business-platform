@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown, CircleUser, LoaderCircle, LogOut, Package, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
+import { BookUser, ChevronDown, CircleUser, LoaderCircle, LogOut, Menu, Package, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 import { ActiveBusinessProvider, useActiveBusiness } from "@/state/active-business";
 
@@ -89,18 +89,39 @@ function BusinessName() {
   );
 }
 
-/** Thin strip that keeps the signed-in business and its main routes at hand. */
+/** Thin strip that keeps the signed-in business and its daily routes at hand. The rest waits in "Más" on narrow screens. */
 export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
   const onSales = pathname === "/";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const itemClass = "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm font-semibold hover:opacity-80";
-  const labelClass = "sr-only sm:not-sr-only";
+  const labelClass = "sr-only lg:not-sr-only";
+  const current = (href: string) => (pathname === href ? "page" : undefined);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [menuOpen]);
 
   const signOut = async () => {
     await api.logout().catch(() => undefined);
     router.replace("/ingresar");
   };
+
+  const secondary = [
+    { href: "/equipo", label: "Equipo", icon: <Users className="size-4" aria-hidden /> },
+    { href: "/cuenta", label: "Mi cuenta", icon: <CircleUser className="size-4" aria-hidden /> },
+  ];
 
   return (
     <nav aria-label="Cuenta" className="flex items-center justify-between gap-2 bg-ink px-4 text-counter sm:px-6">
@@ -112,30 +133,58 @@ export function AccessBar() {
             <span className={labelClass}>Vender</span>
           </Link>
         )}
-        <Link href="/ventas" aria-current={pathname === "/ventas" ? "page" : undefined} className={itemClass}>
+        <Link href="/ventas" aria-current={current("/ventas")} className={itemClass}>
           <ReceiptText className="size-4" aria-hidden />
           <span className={labelClass}>Ventas</span>
         </Link>
-        <Link href="/caja" aria-current={pathname === "/caja" ? "page" : undefined} className={itemClass}>
+        <Link href="/caja" aria-current={current("/caja")} className={itemClass}>
           <Wallet className="size-4" aria-hidden />
           <span className={labelClass}>Caja</span>
         </Link>
-        <Link href="/productos" aria-current={pathname === "/productos" ? "page" : undefined} className={itemClass}>
+        <Link href="/productos" aria-current={current("/productos")} className={itemClass}>
           <Package className="size-4" aria-hidden />
           <span className={labelClass}>Productos</span>
         </Link>
-        <Link href="/equipo" aria-current={pathname === "/equipo" ? "page" : undefined} className={itemClass}>
-          <Users className="size-4" aria-hidden />
-          <span className={labelClass}>Equipo</span>
+        <Link href="/clientes" aria-current={current("/clientes")} className={itemClass}>
+          <BookUser className="size-4" aria-hidden />
+          <span className={labelClass}>Clientes</span>
         </Link>
-        <Link href="/cuenta" aria-current={pathname === "/cuenta" ? "page" : undefined} className={itemClass}>
-          <CircleUser className="size-4" aria-hidden />
-          <span className={labelClass}>Mi cuenta</span>
-        </Link>
-        <button type="button" onClick={signOut} className={`${itemClass} max-sm:hidden`}>
+        {secondary.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={current(item.href)} className={`${itemClass} max-xl:hidden`}>
+            {item.icon}
+            <span className={labelClass}>{item.label}</span>
+          </Link>
+        ))}
+        <button type="button" onClick={signOut} className={`${itemClass} max-xl:hidden`}>
           <LogOut className="size-4" aria-hidden />
           <span className={labelClass}>Salir</span>
         </button>
+        <div ref={menuRef} className="relative xl:hidden">
+          <button type="button" aria-expanded={menuOpen} aria-controls="more-routes" onClick={() => setMenuOpen((open) => !open)} className={itemClass}>
+            <Menu className="size-4" aria-hidden />
+            <span className={labelClass}>Más</span>
+          </button>
+          {menuOpen && (
+            <div id="more-routes" className="absolute top-full right-0 z-50 mt-1 w-48 overflow-hidden rounded-xl bg-shelf-raised py-1 text-ink shadow-float">
+              {secondary.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={current(item.href)}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-12 items-center gap-3 px-4 font-semibold hover:bg-well"
+                >
+                  {item.icon}
+                  {item.label}
+                </Link>
+              ))}
+              <button type="button" onClick={signOut} className="flex h-12 w-full items-center gap-3 border-t border-rule px-4 text-left font-semibold hover:bg-well">
+                <LogOut className="size-4" aria-hidden />
+                Salir
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

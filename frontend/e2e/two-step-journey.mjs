@@ -50,7 +50,7 @@ const signIn = async () => {
   await page.getByLabel("Código de 6 dígitos").waitFor();
 };
 const signOut = async () => {
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
 };

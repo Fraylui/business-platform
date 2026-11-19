@@ -1,0 +1,414 @@
+"use client";
+
+import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AccessBar } from "@/components/access/session-gate";
+import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
+import { Sheet } from "@/components/sheet";
+import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
+import { daysOwed, owedLabel, paymentProblem, reminderText, whatsappLink } from "@/domain/customers";
+import { formatMoney, parseMoney } from "@/domain/money";
+import {
+  api,
+  errorMessage,
+  newIdempotencyKey,
+  type CreditStatement,
+  type CustomerDetail,
+  type CustomerSummary,
+  type MyAccess,
+  type PaymentMethod,
+  type Permission,
+} from "@/lib/api";
+import { useActiveBusiness } from "@/state/active-business";
+import { CustomerForm } from "./customer-form";
+
+const dayAndTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
+
+export function CustomersScreen() {
+  const { business } = useActiveBusiness();
+  return (
+    <div className="min-h-dvh">
+      <AccessBar />
+      {business && <Customers key={business.id} businessId={business.id} tradeName={business.tradeName} />}
+    </div>
+  );
+}
+
+interface Place {
+  access: MyAccess;
+  branchId: string | null;
+}
+
+function Customers({ businessId, tradeName }: { businessId: string; tradeName: string }) {
+  const [place, setPlace] = useState<Place | null>(null);
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+  const [onlyOwing, setOnlyOwing] = useState(false);
+  const [list, setList] = useState<{ key: string; items: CustomerSummary[] } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [form, setForm] = useState<{ customer: CustomerDetail | null } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.access(businessId), api.branches(businessId)]).then(
+      ([access, branches]) => {
+        if (!active) return;
+        const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
+        setPlace({ access, branchId: (allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null });
+      },
+      (reason: unknown) => {
+        if (active) setFailure(errorMessage(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
+
+  const key = `${search}|${revision}`;
+  useEffect(() => {
+    let active = true;
+    api.customers(businessId, search).then(
+      (items) => {
+        if (active) setList({ key, items });
+      },
+      (reason: unknown) => {
+        if (active) setFailure(errorMessage(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, search, key]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 2800);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  const can = (permission: Permission) => Boolean(place && (place.access.owner || permission in place.access.permissions));
+  const shown = list?.key === key ? list.items.filter((item) => !onlyOwing || item.balanceCents > 0) : null;
+  const owed = shown?.reduce((sum, item) => sum + item.balanceCents, 0) ?? 0;
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Clientes</h1>
+          {owed > 0 && (
+            <p className="mt-1 text-ink-mid">
+              Te deben <strong className="tabular">{formatMoney(owed)}</strong>
+              {search || onlyOwing ? " en esta lista" : ""}
+            </p>
+          )}
+        </div>
+        {(can("SALES_SELL") || can("CREDIT_AUTHORIZE")) && (
+          <button
+            type="button"
+            onClick={() => setForm({ customer: null })}
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+          >
+            <UserPlus className="size-5" aria-hidden />
+            Nuevo
+          </button>
+        )}
+      </div>
+
+      <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-counter/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <input
+            type="search"
+            value={typed}
+            onChange={(event) => {
+              setTyped(event.target.value);
+              window.clearTimeout(timer.current);
+              const value = event.target.value.trim();
+              timer.current = window.setTimeout(() => setSearch(value), 220);
+            }}
+            aria-label="Buscar por nombre, apellido, celular o documento"
+            placeholder="Buscar cliente"
+            className="h-12 w-full rounded-xl border border-rule-strong bg-shelf-raised pr-3 pl-10 text-base outline-none focus:border-ink"
+          />
+        </div>
+        <button
+          type="button"
+          aria-pressed={onlyOwing}
+          onClick={() => setOnlyOwing((value) => !value)}
+          className={`h-12 rounded-xl border px-4 font-semibold ${onlyOwing ? "border-ink bg-ink text-counter" : "border-rule-strong"}`}
+        >
+          Solo los que deben
+        </button>
+      </div>
+
+      {failure && <FormProblem message={failure} />}
+      {!shown && !failure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
+      {shown && shown.length === 0 && (
+        <div className="mx-auto mt-10 max-w-sm text-center">
+          <p className="font-display text-3xl font-black uppercase">{search || onlyOwing ? "Sin resultados" : "Aún no hay clientes"}</p>
+          <p className="mt-1 text-ink-mid">{search || onlyOwing ? "Prueba con otro nombre o número." : "Anótalos al fiarles desde el mostrador o con Nuevo."}</p>
+        </div>
+      )}
+      {shown && shown.length > 0 && (
+        <ul className="mt-1 divide-y divide-rule">
+          {shown.map((customer) => (
+            <li key={customer.id}>
+              <button
+                type="button"
+                onClick={() => setViewingId(customer.id)}
+                className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 text-left transition-colors hover:bg-shelf sm:px-2"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold break-words">{customer.displayName}</span>
+                  <span className="block truncate text-sm text-ink-soft">
+                    {[customer.phone, customer.documentNumber ? `${customer.documentType} ${customer.documentNumber}` : null].filter(Boolean).join(" · ") ||
+                      "Sin datos de contacto"}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className={`block font-display text-3xl leading-none font-black tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-soft"}`}>
+                    {formatMoney(customer.balanceCents)}
+                  </span>
+                  {customer.creditLimitCents != null && <span className="text-xs text-ink-soft">Límite {formatMoney(customer.creditLimitCents)}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {notice && (
+        <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
+          {notice}
+        </p>
+      )}
+
+      <Sheet open={viewingId !== null && !form} title="Cliente" onClose={() => setViewingId(null)}>
+        {viewingId && place && (
+          <CustomerCard
+            key={`${viewingId}|${revision}`}
+            businessId={businessId}
+            customerId={viewingId}
+            tradeName={tradeName}
+            branchId={place.branchId}
+            canReceive={can("SALES_SELL")}
+            canEdit={can("CREDIT_AUTHORIZE")}
+            onEdit={(customer) => setForm({ customer })}
+            onPaid={(message) => {
+              setRevision((value) => value + 1);
+              setNotice(message);
+            }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={form !== null} title={form?.customer ? "Editar cliente" : "Nuevo cliente"} onClose={() => setForm(null)}>
+        {form && (
+          <CustomerForm
+            businessId={businessId}
+            customer={form.customer}
+            canSetLimit={can("CREDIT_AUTHORIZE")}
+            startName={form.customer ? undefined : typed.trim()}
+            onSaved={(customerId) => {
+              setForm(null);
+              setViewingId(customerId);
+              setRevision((value) => value + 1);
+              setNotice("Cliente guardado");
+            }}
+          />
+        )}
+      </Sheet>
+    </main>
+  );
+}
+
+interface CustomerCardProps {
+  businessId: string;
+  customerId: string;
+  tradeName: string;
+  branchId: string | null;
+  canReceive: boolean;
+  canEdit: boolean;
+  onEdit: (customer: CustomerDetail) => void;
+  onPaid: (message: string) => void;
+}
+
+/** Everything about one customer's account: what they owe, since when, and every movement. */
+function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive, canEdit, onEdit, onPaid }: CustomerCardProps) {
+  const [loaded, setLoaded] = useState<{ customer: CustomerDetail; statement: CreditStatement } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.customer(businessId, customerId), api.customerCredit(businessId, customerId)]).then(
+      ([customer, statement]) => {
+        if (active) setLoaded({ customer, statement });
+      },
+      (reason: unknown) => {
+        if (active) setFailure(errorMessage(reason));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, customerId]);
+
+  if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
+  if (!loaded) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+
+  const { customer, statement } = loaded;
+  const owes = statement.balanceCents > 0;
+  const since = owedLabel(daysOwed(statement.owedSince));
+
+  return (
+    <div className="space-y-5 px-5 py-4">
+      <div>
+        <h2 className="font-display text-3xl leading-tight font-black uppercase">{customer.displayName}</h2>
+        <p className="text-sm text-ink-soft">
+          {[customer.phone, customer.documentNumber ? `${customer.documentType} ${customer.documentNumber}` : null, customer.note].filter(Boolean).join(" · ") ||
+            "Sin datos de contacto"}
+        </p>
+      </div>
+
+      <section aria-label="Saldo" className="rounded-xl border-2 border-ink p-4">
+        <p className="text-sm font-semibold text-ink-soft">{owes ? "Debe" : "No debe nada"}</p>
+        <p className={`font-display text-6xl leading-none font-black tabular ${owes ? "text-danger" : ""}`}>{formatMoney(statement.balanceCents)}</p>
+        {since && <p className="mt-1 font-semibold text-warn">{since}</p>}
+        {customer.creditLimitCents != null && <p className="mt-1 text-sm text-ink-soft">Límite de fiado: {formatMoney(customer.creditLimitCents)}</p>}
+      </section>
+
+      <div className="flex flex-wrap gap-2">
+        {owes && canReceive && branchId && (
+          <button type="button" onClick={() => setPaying(true)} className="h-12 rounded-xl bg-ink px-4 font-bold text-counter">
+            Registrar abono
+          </button>
+        )}
+        {owes && customer.phone && (
+          <a
+            href={whatsappLink(customer.phone, reminderText(customer.displayName, statement.balanceCents, statement.owedSince, tradeName))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 items-center gap-2 rounded-xl border border-rule-strong px-4 font-semibold"
+          >
+            <MessageCircle className="size-5" aria-hidden />
+            Recordar por WhatsApp
+          </a>
+        )}
+        {canEdit && (
+          <button type="button" onClick={() => onEdit(customer)} className="inline-flex h-12 items-center gap-2 rounded-xl border border-rule-strong px-4 font-semibold">
+            <Pencil className="size-4" aria-hidden />
+            Editar
+          </button>
+        )}
+      </div>
+
+      {paying && branchId && (
+        <PaymentForm
+          businessId={businessId}
+          customerId={customer.id}
+          branchId={branchId}
+          balanceCents={statement.balanceCents}
+          onCancel={() => setPaying(false)}
+          onPaid={(balance) => onPaid(balance === 0 ? "Deuda pagada" : `Abono registrado. Debe ${formatMoney(balance)}`)}
+        />
+      )}
+
+      <section aria-label="Movimientos" className="paper-shadow">
+        <div className="torn-paper px-4 pt-5 pb-6">
+          <h3 className="font-mono text-xs text-paper-ink-soft">CUENTA DEL CLIENTE</h3>
+          <div className="dashed-rule mt-2" />
+          {statement.movements.length === 0 && <p className="pt-3 text-sm text-paper-ink-soft">Todavía no tiene movimientos.</p>}
+          <ol>
+            {statement.movements.map((movement) => (
+              <li key={movement.id} className="border-b border-dashed border-paper-rule py-2.5 last:border-b-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-semibold">{movement.type === "CHARGE" ? `Fiado · ${movement.saleCode}` : `Abono · ${methodLabel(movement.method as PaymentMethod)}`}</span>
+                  <span className={`font-mono font-semibold tabular ${movement.type === "PAYMENT" ? "text-paper-stamp" : ""}`}>
+                    {movement.type === "PAYMENT" ? "−" : "+"}
+                    {formatMoney(movement.amountCents)}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 text-xs text-paper-ink-soft">
+                  <span className="min-w-0">
+                    {dayAndTime.format(new Date(movement.recordedAt))}
+                    {movement.recordedByName ? ` · ${movement.recordedByName}` : ""}
+                    {movement.note ? ` · ${movement.note}` : ""}
+                  </span>
+                  <span className="shrink-0 font-mono tabular">debe {formatMoney(movement.balanceAfterCents)}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface PaymentFormProps {
+  businessId: string;
+  customerId: string;
+  branchId: string;
+  balanceCents: number;
+  onCancel: () => void;
+  onPaid: (balanceCents: number) => void;
+}
+
+function PaymentForm({ businessId, customerId, branchId, balanceCents, onCancel, onPaid }: PaymentFormProps) {
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("CASH");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [key] = useState(newIdempotencyKey);
+
+  return (
+    <form
+      aria-label="Registrar abono"
+      className="space-y-4 rounded-xl bg-shelf p-4"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const cents = parseMoney(amount);
+        const invalid = paymentProblem(cents, balanceCents);
+        if (invalid || cents === null) {
+          setProblem(invalid);
+          return;
+        }
+        setBusy(true);
+        setProblem(null);
+        try {
+          const result = await api.payCustomer(businessId, customerId, { branchId, method, amountCents: cents, note: note.trim() || undefined }, key);
+          onPaid(result.balanceCents);
+        } catch (reason) {
+          setProblem(errorMessage(reason));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <TextField label="¿Cuánto paga?" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" autoComplete="off" autoFocus />
+        </div>
+        <button type="button" onClick={() => setAmount((balanceCents / 100).toFixed(2))} className="h-12 rounded-lg border border-rule-strong px-3 font-semibold">
+          Todo
+        </button>
+      </div>
+      <Chips legend="¿Cómo paga?" options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))} value={method} onChange={setMethod} />
+      <TextField label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} placeholder="Ej.: pagó su hija" autoComplete="off" />
+      <FormProblem message={problem} />
+      <PrimaryButton busy={busy} busyLabel="Guardando">
+        Registrar abono
+      </PrimaryButton>
+      <button type="button" onClick={onCancel} className="h-11 w-full font-semibold underline underline-offset-4">
+        Cancelar
+      </button>
+    </form>
+  );
+}

@@ -88,6 +88,7 @@ try {
   await page.getByText("Tu mostrador está vacío").waitFor();
   check("a new business lands on its own counter", await page.getByRole("link", { name: "Registrar productos" }).isVisible());
 
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("link", { name: "Equipo" }).click();
   await page.getByRole("heading", { name: "Tu equipo" }).waitFor();
   await page.getByRole("button", { name: "Agregar" }).waitFor();
@@ -132,7 +133,7 @@ try {
   await wait(page, 700);
   check("custom role can be deleted", (await page.getByRole("button", { name: /Vendedor de campo/ }).count()) === 0);
 
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
   check("logout returns to login", true);
@@ -154,7 +155,7 @@ try {
   await page.getByText("Solo quien gestiona el equipo puede ver esta sección.").waitFor();
   check("cashier cannot open team management", true);
   await page.screenshot({ path: shots + "51-team-denied.png" });
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
 

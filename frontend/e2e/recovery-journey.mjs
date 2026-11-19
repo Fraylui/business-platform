@@ -56,6 +56,7 @@ try {
   await page.getByRole("navigation", { name: "Cuenta" }).waitFor({ timeout: 30000 });
   check("registration accepts an optional email", true);
 
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("link", { name: "Mi cuenta" }).click();
   await page.getByRole("heading", { name: "Mi cuenta" }).waitFor();
   check("email stays unconfirmed until the link is opened", await page.getByText("Sin confirmar").isVisible());
@@ -71,6 +72,7 @@ try {
   await page.getByText(email).waitFor();
   check("confirmed email appears in the account", true);
 
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("link", { name: "Equipo" }).click();
   await page.getByRole("button", { name: "Agregar" }).click();
   await wait();
@@ -99,8 +101,7 @@ try {
   await page.keyboard.press("Escape");
   await wait();
 
-  await page.getByRole("link", { name: "Mi cuenta" }).click();
-
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
   await page.getByLabel("Celular").fill(workerPhone);
@@ -151,6 +152,7 @@ try {
   await page.getByRole("navigation", { name: "Cuenta" }).waitFor();
   check("the new password opens the account", true);
   await page.screenshot({ path: shots + "65-signed-in-bar.png" });
+  await page.getByRole("button", { name: "Más" }).click();
   await page.getByRole("link", { name: "Mi cuenta" }).click();
   await page.getByRole("heading", { name: "Mi cuenta" }).waitFor();
   const nextEmail = `nuevo-${suffix}@ejemplo.test`;

@@ -15,6 +15,7 @@ const CAPABILITIES: { value: BusinessCapability; label: string; example: string 
   { value: "PRESCRIPTIONS", label: "Venta con receta", example: "Antibióticos" },
   { value: "SERVICES", label: "Servicios", example: "Cortes, reparaciones, lavado" },
   { value: "MISC_ITEMS", label: "Productos varios", example: "Vender algo que aún no registraste" },
+  { value: "CUSTOMER_CREDIT", label: "Fiado", example: "Anotar lo que cada cliente debe y sus abonos" },
 ];
 
 interface InventorySettingsProps {

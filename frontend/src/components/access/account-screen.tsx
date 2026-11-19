@@ -1,7 +1,5 @@
 "use client";
 
-import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
@@ -10,7 +8,6 @@ import { TwoStepPanel } from "./two-step-panel";
 
 export function AccountScreen({ me }: { me: Me }) {
   const { person, confirmedEmail } = me;
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string>();
@@ -96,18 +93,6 @@ export function AccountScreen({ me }: { me: Me }) {
         </div>
 
         <TwoStepPanel initiallyEnabled={me.twoStepEnabled} />
-
-        <button
-          type="button"
-          onClick={async () => {
-            await api.logout().catch(() => undefined);
-            router.replace("/ingresar");
-          }}
-          className="mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-rule-strong font-semibold sm:hidden"
-        >
-          <LogOut className="size-5" aria-hidden />
-          Salir
-        </button>
       </main>
     </div>
   );

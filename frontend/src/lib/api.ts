@@ -55,6 +55,11 @@ export type CashCount = Schemas["CashCountView"];
 export type WalletPending = Schemas["WalletPending"];
 export type DaySales = Schemas["DaySales"];
 export type SaleShortage = Schemas["ShortageView"];
+export type CustomerSummary = Schemas["CustomerSummary"];
+export type CustomerDetail = Schemas["CustomerDetail"];
+export type CustomerInput = Schemas["CustomerRequest"];
+export type CreditStatement = Schemas["CreditStatement"];
+export type CreditMovement = Schemas["CreditMovementView"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -217,6 +222,18 @@ export const api = {
   sale: (businessId: string, saleId: string) => request<Sale>("GET", `${business(businessId)}/sales/${saleId}`),
   saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
   reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
+  customers: (businessId: string, search: string) =>
+    request<CustomerSummary[]>("GET", `${business(businessId)}/customers?search=${encodeURIComponent(search)}`),
+  customer: (businessId: string, customerId: string) => request<CustomerDetail>("GET", `${business(businessId)}/customers/${customerId}`),
+  createCustomer: (businessId: string, input: CustomerInput, idempotencyKey: string) =>
+    request<{ id: string }>("POST", `${business(businessId)}/customers`, input, { "Idempotency-Key": idempotencyKey }),
+  updateCustomer: (businessId: string, customerId: string, version: number, customer: CustomerInput) =>
+    request<void>("PUT", `${business(businessId)}/customers/${customerId}`, { version, customer }),
+  customerCredit: (businessId: string, customerId: string) => request<CreditStatement>("GET", `${business(businessId)}/customers/${customerId}/credit`),
+  payCustomer: (businessId: string, customerId: string, input: Schemas["PaymentRequest"], idempotencyKey: string) =>
+    request<{ movementId: string; balanceCents: number }>("POST", `${business(businessId)}/customers/${customerId}/payments`, input, {
+      "Idempotency-Key": idempotencyKey,
+    }),
   walletsPending: (businessId: string, branchId: string) =>
     request<WalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/wallet-reviews`),
   reviewWallet: (businessId: string, saleId: string, received: boolean, note?: string) =>

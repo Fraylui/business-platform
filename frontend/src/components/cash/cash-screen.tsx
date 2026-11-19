@@ -336,6 +336,7 @@ function SalesByMethod({ totals }: { totals: { method: CashDay["salesByMethod"][
 function TodayCash({ day, canOperate, onAction }: { day: CashDay; canOperate: boolean; onAction: (action: Action) => void }) {
   const visible = day.expectedCashCents != null;
   const cashSales = day.salesByMethod.filter((total) => total.method === "CASH").reduce((sum, total) => sum + total.amountCents, 0);
+  const cashCollected = (day.collectionsByMethod ?? []).filter((total) => total.method === "CASH").reduce((sum, total) => sum + total.amountCents, 0);
   return (
     <>
       {visible ? (
@@ -345,6 +346,7 @@ function TodayCash({ day, canOperate, onAction }: { day: CashDay; canOperate: bo
           <dl className="mt-3 max-w-md">
             <Row label="Sencillo inicial" value={formatMoney(day.floatCents ?? 0)} />
             <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashSales)}`} />
+            {cashCollected > 0 && <Row label="Cobros de fiado en efectivo" value={`+ ${formatMoney(cashCollected)}`} />}
             <Row label="Gastos en efectivo" value={`− ${formatMoney(day.expensesCents ?? 0)}`} />
           </dl>
           {day.lastCount && <LastCount count={day.lastCount} />}
@@ -376,6 +378,9 @@ function LastCount({ count }: { count: CashCount }) {
   );
 }
 
+const cashOf = (totals: { method: string; amountCents: number }[]) =>
+  totals.filter((total) => total.method === "CASH").reduce((sum, total) => sum + total.amountCents, 0);
+
 function OpenSession({ session, canOperate, onAction }: { session: CashSession; canOperate: boolean; onAction: (action: Action) => void }) {
   const visible = session.expectedCents != null;
   return (
@@ -393,6 +398,10 @@ function OpenSession({ session, canOperate, onAction }: { session: CashSession; 
           <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(session.expectedCents ?? 0)}</p>
           <dl className="mt-3 max-w-md">
             <Row label="Sencillo inicial" value={formatMoney(session.openingCents)} />
+            {cashOf(session.salesByMethod) > 0 && <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashOf(session.salesByMethod))}`} />}
+            {cashOf(session.collectionsByMethod ?? []) > 0 && (
+              <Row label="Cobros de fiado en efectivo" value={`+ ${formatMoney(cashOf(session.collectionsByMethod ?? []))}`} />
+            )}
             <Row label="Ingresos" value={`+ ${formatMoney(session.cashInCents ?? 0)}`} />
             <Row label="Retiros" value={`− ${formatMoney(session.cashOutCents ?? 0)}`} />
           </dl>
