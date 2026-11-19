@@ -26,6 +26,7 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - Producto varios: vender algo aún no registrado con nombre, precio y cantidad, sin tocar el stock. Queda en la lista "Por registrar" de Productos, y el dueño decide qué roles pueden usarlo.
 - Medicamentos controlados: se marcan en la ficha, siempre exigen receta y su venta queda bloqueada hasta definir su control con un químico farmacéutico. El mostrador ofrece sus alternativos y nunca los sugiere en lugar de otro producto.
 - La ficha del producto permite elegir hasta 5 alternativos, que el mostrador ofrece cuando el producto se agota, vence o está bloqueado.
+- Pantalla de caja: modo de caja por sucursal, efectivo del día con sencillo, gastos y conteo, abrir y cerrar caja con conteo a ciegas, ingresos, retiros, ventas por medio de pago y pagos de Yape o Plin por confirmar.
 
 ### Eliminado
 

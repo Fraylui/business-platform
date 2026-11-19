@@ -17,15 +17,15 @@ Actualizado el 2026-11-19.
 - Catálogo de venta, marcas, moto compatible y alternativos en el servidor.
 - Pantalla de venta real en celular y computadora, con cobro y ticket para imprimir o compartir.
 - Bloqueo de medicamentos controlados: marca en la ficha, rechazo en el servidor y nunca sugeridos como alternativos.
+- Pantalla de caja en `/caja`: los cuatro modos, efectivo del día, abrir, cerrar, ingresos, retiros, conteo y pagos por confirmar.
 - Alternativos elegidos desde la ficha del producto, hasta 5 por producto.
 - Producto varios, con función propia (`MISC_ITEMS`), permiso propio (`SALES_MISC_ITEM`) y lista "Por registrar" en Productos.
 
 ## Siguiente trabajo, en este orden
 
-1. **Pantalla de caja:** modos, abrir, cerrar, ingresos, retiros, gastos, conteo y pagos por confirmar.
-2. **Ajustes de venta:** vender sin stock y medio de pago marcado.
-3. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar. Los reportes de ganancia deben excluir los productos varios, porque su costo es desconocido.
-4. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
+1. **Ajustes de venta:** vender sin stock y medio de pago marcado.
+2. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar. Los reportes de ganancia deben excluir los productos varios, porque su costo es desconocido.
+3. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
 
 ## Se define al lanzar la prueba piloto
 

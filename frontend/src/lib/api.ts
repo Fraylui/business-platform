@@ -49,6 +49,10 @@ export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
 export type CashStatus = Schemas["CashStatus"];
 export type UnregisteredItem = Schemas["UnregisteredItem"];
 export type ProductAlternative = Schemas["ChosenAlternative"];
+export type CashDay = Schemas["CashDay"];
+export type CashSession = Schemas["SessionView"];
+export type CashCount = Schemas["CashCountView"];
+export type WalletPending = Schemas["WalletPending"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -192,6 +196,23 @@ export const api = {
     request<void>("POST", `${business(businessId)}/unregistered-items/${lineId}/resolution`, { productId: productId ?? undefined }),
   saleSettings: (businessId: string) => request<SaleSettings>("GET", `${business(businessId)}/sale-settings`),
   cashStatus: (businessId: string, branchId: string) => request<CashStatus>("GET", `${business(businessId)}/branches/${branchId}/cash-status`),
+  cashDay: (businessId: string, branchId: string) => request<CashDay>("GET", `${business(businessId)}/branches/${branchId}/cash-day`),
+  recordDayMovement: (businessId: string, branchId: string, input: Schemas["DayMovementRequest"], idempotencyKey: string) =>
+    request<unknown>("POST", `${business(businessId)}/branches/${branchId}/cash-day-movements`, input, { "Idempotency-Key": idempotencyKey }),
+  countCash: (businessId: string, branchId: string, input: Schemas["CashCountRequest"], idempotencyKey: string) =>
+    request<CashCount>("POST", `${business(businessId)}/branches/${branchId}/cash-counts`, input, { "Idempotency-Key": idempotencyKey }),
+  changeCashMode: (businessId: string, branchId: string, mode: CashStatus["mode"]) =>
+    request<void>("PUT", `${business(businessId)}/branches/${branchId}/cash-mode`, { mode }),
+  createCashRegister: (businessId: string, branchId: string, name: string, idempotencyKey: string) =>
+    request<Schemas["RegisterView"]>("POST", `${business(businessId)}/branches/${branchId}/cash-registers`, { name }, { "Idempotency-Key": idempotencyKey }),
+  recordCashMovement: (businessId: string, sessionId: string, input: Schemas["ManualMovementRequest"], idempotencyKey: string) =>
+    request<CashSession>("POST", `${business(businessId)}/cash-sessions/${sessionId}/movements`, input, { "Idempotency-Key": idempotencyKey }),
+  closeCashSession: (businessId: string, sessionId: string, input: Schemas["CloseSessionRequest"], idempotencyKey: string) =>
+    request<CashSession>("POST", `${business(businessId)}/cash-sessions/${sessionId}/close`, input, { "Idempotency-Key": idempotencyKey }),
+  walletsPending: (businessId: string, branchId: string) =>
+    request<WalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/wallet-reviews`),
+  reviewWallet: (businessId: string, saleId: string, received: boolean, note?: string) =>
+    request<Sale>("POST", `${business(businessId)}/sales/${saleId}/wallet-review`, { received, note }),
   openCashSession: (businessId: string, branchId: string, input: Schemas["OpenSessionRequest"], idempotencyKey: string) =>
     request<Schemas["SessionView"]>("POST", `${business(businessId)}/branches/${branchId}/cash-sessions`, input, { "Idempotency-Key": idempotencyKey }),
 };
