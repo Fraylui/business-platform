@@ -91,7 +91,23 @@ public interface SaleStore {
 
     /** A sale held until its return ends, with what was paid and what was lent. */
     record Returnable(
-            UUID id, UUID branchId, UUID soldBy, Instant soldAt, long totalCents, long paidCents, PaymentMethod method, UUID customerId, long creditCents) {}
+            UUID id,
+            UUID branchId,
+            UUID soldBy,
+            Instant soldAt,
+            long totalCents,
+            long paidCents,
+            PaymentMethod method,
+            UUID customerId,
+            long creditCents,
+            WalletState wallet) {}
+
+    /** Whether a Yape or Plin payment is known to have arrived. Any other method always arrived. */
+    enum WalletState {
+        ARRIVED,
+        PENDING,
+        MISSING
+    }
 
     Optional<Returnable> lockForReturn(UUID businessId, UUID saleId);
 

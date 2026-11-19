@@ -1,6 +1,7 @@
 package com.businessplatform.sales.adapter.out;
 
 import com.businessplatform.sales.application.port.SaleStore;
+import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
@@ -529,16 +530,19 @@ class JdbcSaleStore implements SaleStore {
         }
         return jdbc.query(
                         """
-                        SELECT s.id, s.branch_id, s.sold_by, s.sold_at, s.total_cents, p.amount_cents, p.method, m.customer_id, coalesce(m.amount_cents, 0) AS credit_cents
+                        SELECT s.id, s.branch_id, s.sold_by, s.sold_at, s.total_cents, p.amount_cents, p.method, m.customer_id, coalesce(m.amount_cents, 0) AS credit_cents,
+                               CASE WHEN p.wallet_confirmed OR w.received THEN 'ARRIVED' WHEN w.sale_id IS NULL THEN 'PENDING' ELSE 'MISSING' END AS wallet
                         FROM sale s
                         JOIN sale_payment p ON p.sale_id = s.id
+                        LEFT JOIN wallet_review w ON w.sale_id = s.id
                         LEFT JOIN customer_credit_movement m ON m.sale_id = s.id AND m.type = 'CHARGE'
                         WHERE s.id = ?
                         """,
                         (row, index) -> new Returnable(
                                 row.getObject("id", UUID.class), row.getObject("branch_id", UUID.class), row.getObject("sold_by", UUID.class),
                                 row.getTimestamp("sold_at").toInstant(), row.getLong("total_cents"), row.getLong("amount_cents"),
-                                PaymentMethod.valueOf(row.getString("method")), row.getObject("customer_id", UUID.class), row.getLong("credit_cents")),
+                                PaymentMethod.valueOf(row.getString("method")), row.getObject("customer_id", UUID.class), row.getLong("credit_cents"),
+                                WalletState.valueOf(row.getString("wallet"))),
                         saleId)
                 .stream()
                 .findFirst();

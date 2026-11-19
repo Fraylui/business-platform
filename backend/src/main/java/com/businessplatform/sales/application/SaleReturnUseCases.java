@@ -12,6 +12,7 @@ import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.SaleStore.NewReturn;
 import com.businessplatform.sales.application.port.SaleStore.Returnable;
 import com.businessplatform.sales.application.port.SaleStore.ReturnableLine;
+import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
 import com.businessplatform.sales.domain.SaleModels.ReturnKind;
@@ -132,6 +133,12 @@ public class SaleReturnUseCases {
         var before = store.returnedSoFar(businessId, sale.id());
         var creditBack = Math.min(total, Math.max(0, sale.creditCents() - before.creditCents()));
         var refund = total - creditBack;
+        if (refund > 0 && sale.wallet() == WalletState.PENDING) {
+            throw new DomainException(Kind.CONFLICT, "WALLET_PENDING", "Primero confirma en Caja si llegó el pago por %s.".formatted(sale.method() == PaymentMethod.YAPE ? "Yape" : "Plin"));
+        }
+        if (refund > 0 && sale.wallet() == WalletState.MISSING) {
+            throw new DomainException(Kind.CONFLICT, "WALLET_NOT_RECEIVED", "El pago de esta venta no llegó, así que no hay dinero que devolver.");
+        }
         if (refund > sale.paidCents() - before.refundCents()) {
             throw new DomainException(Kind.UNPROCESSABLE, "RETURN_EXCEEDS_SALE", "No se puede devolver más de lo que se pagó.");
         }

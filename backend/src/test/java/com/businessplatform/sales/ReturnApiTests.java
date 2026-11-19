@@ -166,6 +166,32 @@ class ReturnApiTests extends PlatformIntegrationTest {
         }
     }
 
+    @Test
+    void moneyThatHasNotArrivedIsNeverGivenBack() throws Exception {
+        var owner = registerBusiness();
+        var soap = item(owner, "Jabón", "NONE", "", 500, "\"quantity\":10000,\"totalCostCents\":3000");
+        var pending = saleId(sell(owner.session(), owner, "{\"method\":\"YAPE\",\"walletConfirmed\":false}", null, soap.line(2000, "")));
+
+        undo(owner.session(), owner, pending, "void", "{\"reason\":\"Se equivocó\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WALLET_PENDING"));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/sales/{s}/wallet-review", owner.businessId(), pending), owner.session())
+                        .content("{\"received\":false,\"note\":\"No llegó\"}"))
+                .andExpect(status().isOk());
+        undo(owner.session(), owner, pending, "void", "{\"reason\":\"Se equivocó\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WALLET_NOT_RECEIVED"));
+        assertThat(stockOf(owner, soap)).isEqualTo(8_000);
+
+        var arrived = saleId(sell(owner.session(), owner, "{\"method\":\"PLIN\",\"walletConfirmed\":false}", null, soap.line(1000, "")));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/sales/{s}/wallet-review", owner.businessId(), arrived), owner.session())
+                        .content("{\"received\":true}"))
+                .andExpect(status().isOk());
+        undo(owner.session(), owner, arrived, "void", "{\"reason\":\"Se equivocó\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.refundMethod").value("PLIN"));
+    }
+
     private static String returnBody(String lineId, long quantity, String destination, String reason, String refund) {
         return "{\"reason\":\"%s\",\"lines\":[{\"saleLineId\":\"%s\",\"quantity\":%d,\"destination\":\"%s\"}]%s}"
                 .formatted(reason, lineId, quantity, destination, refund == null ? "" : ",\"refund\":" + refund);
