@@ -68,6 +68,9 @@ async function prepare(page) {
     await stock(phone.id, { quantity: 1000, serials: ["SERIE-001"] });
     const antibiotic = await product({ name: "Amoxicilina 500 mg", lineName: "Botica", requiresPrescription: true, presentations: [{ name: "Cápsula", factor: 1000, priceCents: 200 }] });
     await stock(antibiotic.id, { quantity: 20000 });
+    const controlled = await product({ name: "Clonazepam 2 mg", lineName: "Botica", controlled: true, presentations: [{ name: "Tableta", factor: 1000, priceCents: 150 }] });
+    await stock(controlled.id, { quantity: 10000 });
+    await call("PUT", `${business}/products/${controlled.id}/alternatives`, { productIds: [aspirin.id] });
     await product({ name: "Bujía", brand: "NGK", lineName: "Motos", compatibility: "Pulsar 180", presentations: [{ name: "Unidad", factor: 1000, priceCents: 1800 }] });
     const gloria = await product({ name: "Leche Gloria", lineName: "Abarrotes", presentations: [{ name: "Lata", factor: 1000, priceCents: 450 }] });
     const laive = await product({ name: "Leche Laive", lineName: "Abarrotes", presentations: [{ name: "Lata", factor: 1000, priceCents: 430 }] });
@@ -87,7 +90,7 @@ try {
 
   await page.goto(`${BASE}/`);
   await page.getByRole("heading", { name: "Tus productos" }).waitFor();
-  check("the counter loads the real products", await page.getByText("Aspirina 100 mg").isVisible());
+  check("the counter loads the real products", await page.getByText("Aspirina 100 mg").first().isVisible());
   check("phone counter has no sideways scroll", (await overflow(page)) <= 0);
   await page.screenshot({ path: shots + "80-counter-phone.png" });
 
@@ -106,6 +109,12 @@ try {
   await page.getByLabel(/^Buscar/).fill("jarabe");
   await page.getByText("Vencido", { exact: true }).waitFor();
   check("an expired product cannot be added", (await page.getByRole("button", { name: /Agregar Jarabe/ }).count()) === 0);
+
+  await page.getByLabel(/^Buscar/).fill("clonazepam");
+  await page.getByText("Controlado: venta bloqueada").waitFor();
+  check("a controlled medicine cannot be added", (await page.getByRole("button", { name: /Agregar Clonazepam/ }).count()) === 0);
+  check("a controlled medicine offers what can be sold instead", await page.locator("p", { hasText: "En su lugar:" }).getByRole("button", { name: "Aspirina 100 mg", exact: true }).isVisible());
+  await page.screenshot({ path: shots + "88-controlled-phone.png" });
 
   await page.getByLabel(/^Buscar/).fill("aspirina");
   await page.getByRole("button", { name: /Agregar Aspirina 100 mg, Blíster/ }).click();

@@ -49,6 +49,7 @@ export type SellVerdict = { sellable: true; warning: string | null } | { sellabl
 /** Decides what happens when someone taps a product, whatever kind of business it belongs to. */
 export function sellVerdict(item: SaleItem, allowWithoutStock: boolean): SellVerdict {
   if (item.availability === "AVAILABLE" || item.availability === "SERVICE") return { sellable: true, warning: null };
+  if (item.availability === "BLOCKED") return { sellable: false, reason: "Medicamento controlado: su venta aún no está habilitada." };
   if (item.availability === "EXPIRED") return { sellable: false, reason: "Lo que queda está vencido y no se puede vender." };
   if (item.tracking !== "NONE") return { sellable: false, reason: "No hay unidades registradas para vender." };
   if (!allowWithoutStock) return { sellable: false, reason: "No hay stock de este producto." };
@@ -61,6 +62,8 @@ export function availabilityLabel(item: SaleItem): string {
       return "Servicio";
     case "EXPIRED":
       return "Vencido";
+    case "BLOCKED":
+      return "Controlado: venta bloqueada";
     case "OUT_OF_STOCK":
       return "Agotado";
     case "NEVER_STOCKED":

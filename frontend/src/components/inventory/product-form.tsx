@@ -54,6 +54,7 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
   const [warranty, setWarranty] = useState(product?.warrantyMonths ? String(product.warrantyMonths) : "");
   const [compatibility, setCompatibility] = useState(product?.compatibility ?? "");
   const [prescription, setPrescription] = useState(product?.requiresPrescription ?? false);
+  const [controlled, setControlled] = useState(product?.controlled ?? false);
   const [presentations, setPresentations] = useState<PresentationRow[]>(() =>
     product
       ? product.presentations.map((item) => ({
@@ -117,7 +118,8 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
       minimumStock: service ? 0 : (toThousandths(minimum) ?? 0),
       warrantyMonths: warranty ? Number(warranty) : undefined,
       compatibility: compatibility.trim() || undefined,
-      requiresPrescription: !service && prescription,
+      requiresPrescription: !service && (prescription || controlled),
+      controlled: !service && controlled,
       variants: variants.length > 0 ? variants.map((row) => ({ id: row.id, name: row.name.trim(), barcode: row.barcode.trim() || undefined })) : undefined,
       presentations: rows.map(({ row, factor, priceCents }) => ({
         id: row.id,
@@ -357,6 +359,23 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
             <label className="flex min-h-11 items-center gap-3 font-semibold">
               <input type="checkbox" className="size-5 accent-[var(--sign)]" checked={prescription} onChange={(event) => setPrescription(event.target.checked)} />
               Se vende solo con receta médica
+            </label>
+          )}
+          {(has("PRESCRIPTIONS") || controlled) && (
+            <label className="flex min-h-11 items-start gap-3 py-1">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--sign)]"
+                checked={controlled}
+                onChange={(event) => {
+                  setControlled(event.target.checked);
+                  if (event.target.checked) setPrescription(true);
+                }}
+              />
+              <span>
+                <span className="block font-semibold">Medicamento controlado</span>
+                <span className="block text-sm text-ink-soft">Su venta queda bloqueada hasta definir su control con un químico farmacéutico.</span>
+              </span>
             </label>
           )}
         </>

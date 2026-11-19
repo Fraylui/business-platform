@@ -200,6 +200,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           {product.warrantyMonths && <div><dt className="inline text-ink-soft">Garantía: </dt><dd className="inline font-semibold">{product.warrantyMonths} meses</dd></div>}
           {product.compatibility && <div><dt className="inline text-ink-soft">Sirve para: </dt><dd className="inline font-semibold">{product.compatibility}</dd></div>}
           {product.requiresPrescription && <div className="font-semibold text-warn">Se vende solo con receta médica</div>}
+          {product.controlled && <div className="font-semibold text-danger">Medicamento controlado: venta bloqueada</div>}
         </dl>
       )}
 

@@ -119,7 +119,7 @@ El sistema se adapta a la persona que vende, aunque nunca haya usado uno.
 15. **Un Yape o Plin se confirma en el celular que recibe el dinero,** nunca mirando la pantalla del cliente. Si quien atiende no puede verlo, el pago queda por confirmar para el dueño.
 16. **Cada línea guarda quién atendió,** para calcular comisiones en el Loop 9 sin tener que editar ventas cerradas.
 17. **El resumen del día muestra el total de ventas de hasta S/ 5,** para ayudar con la boleta diaria del Nuevo RUS. El sistema no emite esa boleta.
-18. **Los medicamentos controlados no se venden con una simple marca de receta.** Quedan bloqueados hasta definir su control con un químico farmacéutico.
+18. **Los medicamentos controlados no se venden con una simple marca de receta.** Quedan bloqueados hasta definir su control con un químico farmacéutico. Construido el 2026-11-19: la ficha los marca, siempre exigen receta, el servidor rechaza su venta y nunca se sugieren como alternativos.
 19. **Antes de vender un celular se recuerda revisar la lista blanca.** El IMEI queda guardado en la venta.
 20. **La búsqueda de venta encuentra por nombre, marca, código y compatibilidad,** y permite filtrar por marca y línea.
 21. **Cualquier negocio puede indicar productos alternativos.** Si uno está agotado, vencido o bloqueado, la venta muestra "En su lugar" solo con alternativos que sí se pueden vender: Panadol por paracetamol genérico, Gloria por Laive o Motul por Castrol.

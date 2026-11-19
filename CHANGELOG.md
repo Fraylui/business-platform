@@ -24,6 +24,7 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - Cobro con vuelto, Yape, Plin, transferencia y tarjeta, con atajos de teclado y venta recuperable al recargar.
 - Ticket de control interno para imprimir o compartir.
 - Producto varios: vender algo aún no registrado con nombre, precio y cantidad, sin tocar el stock. Queda en la lista "Por registrar" de Productos, y el dueño decide qué roles pueden usarlo.
+- Medicamentos controlados: se marcan en la ficha, siempre exigen receta y su venta queda bloqueada hasta definir su control con un químico farmacéutico. El mostrador ofrece sus alternativos y nunca los sugiere en lugar de otro producto.
 
 ### Eliminado
 

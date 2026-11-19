@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addLine,
+  availabilityLabel,
   billsFor,
   buildLine,
   buildMiscLine,
@@ -52,6 +53,12 @@ describe("what can be sold", () => {
   it("sells what is available and services without asking", () => {
     expect(sellVerdict(item(), false).sellable).toBe(true);
     expect(sellVerdict(item({ availability: "SERVICE" }), false).sellable).toBe(true);
+  });
+
+  it("never sells a controlled medicine, whatever its stock", () => {
+    const verdict = sellVerdict(item({ availability: "BLOCKED", requiresPrescription: true }), true);
+    expect(verdict.sellable).toBe(false);
+    expect(availabilityLabel(item({ availability: "BLOCKED" }))).toBe("Controlado: venta bloqueada");
   });
 
   it("never sells expired products", () => {
