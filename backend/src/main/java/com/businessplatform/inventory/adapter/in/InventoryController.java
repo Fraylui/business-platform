@@ -6,6 +6,7 @@ import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.inventory.application.ProductAlternativeUseCases;
 import com.businessplatform.inventory.application.ProductUseCases;
 import com.businessplatform.inventory.application.StockUseCases;
+import com.businessplatform.inventory.application.port.ProductAlternativeStore.ChosenAlternative;
 import com.businessplatform.inventory.domain.InventoryModels.Attention;
 import com.businessplatform.inventory.domain.InventoryModels.InventorySummary;
 import com.businessplatform.inventory.domain.InventoryModels.MovementPage;
@@ -74,7 +75,7 @@ class InventoryController {
     record AlternativesRequest(@NotNull @Size(max = 20) List<@NotNull UUID> productIds) {}
 
     @GetMapping("/products/{productId}/alternatives")
-    List<UUID> alternatives(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
+    List<ChosenAlternative> alternatives(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
         return alternatives.alternativesOf(access.enter(person, businessId), productId);
     }
 

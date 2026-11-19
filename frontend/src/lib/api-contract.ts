@@ -924,6 +924,12 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        ChosenAlternative: {
+            brand: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         CloseSessionRequest: {
             /** Format: int64 */
             countedCents?: number;
@@ -2461,7 +2467,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": string[];
+                    "*/*": components["schemas"]["ChosenAlternative"][];
                 };
             };
         };

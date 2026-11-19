@@ -3,6 +3,7 @@ package com.businessplatform.inventory.application;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.inventory.application.port.ProductAlternativeStore;
+import com.businessplatform.inventory.application.port.ProductAlternativeStore.ChosenAlternative;
 import com.businessplatform.team.AccessContext;
 import java.util.List;
 import java.util.UUID;
@@ -20,7 +21,7 @@ public class ProductAlternativeUseCases {
         this.store = store;
     }
 
-    public List<UUID> alternativesOf(AccessContext context, UUID productId) {
+    public List<ChosenAlternative> alternativesOf(AccessContext context, UUID productId) {
         requireProduct(context.businessId(), productId);
         return store.alternativesOf(context.businessId(), productId);
     }
@@ -37,6 +38,9 @@ public class ProductAlternativeUseCases {
         }
         if (!alternatives.isEmpty() && !store.allActive(businessId, alternatives)) {
             throw invalid("Elige productos que sigan a la venta.");
+        }
+        if (!alternatives.isEmpty() && store.anyControlled(businessId, alternatives)) {
+            throw invalid("Un medicamento controlado no se puede ofrecer en lugar de otro producto.");
         }
         store.replace(businessId, productId, alternatives);
     }

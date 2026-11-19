@@ -25,6 +25,13 @@ class JdbcProductAlternativeStore implements ProductAlternativeStore {
     }
 
     @Override
+    public boolean anyControlled(UUID businessId, List<UUID> productIds) {
+        var marks = String.join(", ", Collections.nCopies(productIds.size(), "?"));
+        return Boolean.TRUE.equals(tenancy.open(businessId).jdbc().queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM product WHERE controlled AND id IN (%s))".formatted(marks), Boolean.class, productIds.toArray()));
+    }
+
+    @Override
     public void replace(UUID businessId, UUID productId, List<UUID> alternativeIds) {
         var database = tenancy.open(businessId);
         database.transaction().executeWithoutResult(status -> {
@@ -39,8 +46,15 @@ class JdbcProductAlternativeStore implements ProductAlternativeStore {
     }
 
     @Override
-    public List<UUID> alternativesOf(UUID businessId, UUID productId) {
-        return tenancy.open(businessId).jdbc().queryForList(
-                "SELECT alternative_id FROM product_alternative WHERE product_id = ? ORDER BY position", UUID.class, productId);
+    public List<ChosenAlternative> alternativesOf(UUID businessId, UUID productId) {
+        return tenancy.open(businessId).jdbc().query(
+                """
+                SELECT p.id, p.name, p.brand
+                FROM product_alternative a JOIN product p ON p.id = a.alternative_id
+                WHERE a.product_id = ?
+                ORDER BY a.position
+                """,
+                (row, index) -> new ChosenAlternative(row.getObject("id", UUID.class), row.getString("name"), row.getString("brand")),
+                productId);
     }
 }

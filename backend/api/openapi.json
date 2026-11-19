@@ -1296,8 +1296,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "type" : "string",
-                    "format" : "uuid"
+                    "$ref" : "#/components/schemas/ChosenAlternative"
                   }
                 }
               }
@@ -2357,6 +2356,22 @@
           }
         },
         "required" : [ "currentPassword", "newPassword" ]
+      },
+      "ChosenAlternative" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "brand", "id", "name" ]
       },
       "CloseSessionRequest" : {
         "type" : "object",

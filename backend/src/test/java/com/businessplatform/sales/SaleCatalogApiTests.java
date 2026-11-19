@@ -115,7 +115,10 @@ class SaleCatalogApiTests extends PlatformIntegrationTest {
 
         alternatives(owner.session(), owner, missing, List.of(available, alsoMissing)).andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), missing).cookie(owner.session())).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), missing).cookie(owner.session()))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].name").value("Leche Laive"))
+                .andExpect(jsonPath("$[1].id").value(alsoMissing));
         catalog(owner, "search", "gloria")
                 .andExpect(jsonPath("$.items[0].alternatives", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].alternatives[0].name").value("Leche Laive"))
@@ -134,6 +137,10 @@ class SaleCatalogApiTests extends PlatformIntegrationTest {
                 create(owner, product("A4", "")), create(owner, product("A5", "")), create(owner, product("A6", "")));
         alternatives(owner.session(), owner, product, many).andExpect(status().isUnprocessableContent());
         alternatives(worker(owner, "CASHIER"), owner, product, List.of()).andExpect(status().isForbidden());
+        var controlled = create(owner, product("Clonazepam", "\"controlled\":true"));
+        alternatives(owner.session(), owner, product, List.of(controlled))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("Un medicamento controlado no se puede ofrecer en lugar de otro producto."));
     }
 
     @Test
