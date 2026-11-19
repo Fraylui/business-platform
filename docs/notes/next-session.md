@@ -4,9 +4,9 @@ Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** ninguna abierta. El Loop 6 se unió a `main`.
-- **Versión estable:** `main` está en `v0.6.0`.
-- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0` y Loop 6 (fiado y clientes) como `v0.6.0`, ambos el 2026-11-19.
+- **Rama de trabajo:** ninguna abierta. El Loop 7 se unió a `main`.
+- **Versión estable:** `main` está en `v0.7.0`.
+- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` y Loop 7 (compras y proveedores) como `v0.7.0`, todos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
 ## Terminado en el Loop 5
@@ -28,7 +28,7 @@ Actualizado el 2026-11-19.
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
-3. **Loop 7, compras y proveedores:** rama `loop-7-purchases-and-suppliers`, plan en `docs/loops/07-purchases-and-suppliers.md`, decisiones tomadas el 2026-11-19. Listas las entregas 1 (proveedores), 2 (compras), 3 (deudas con proveedores) y 4 (pantalla Compras en `/compras`). Sigue el cierre: `quality.cmd`, revisión de seguridad y `v0.7.0`.
+3. **Elegir el Loop 8:** devoluciones, cambios, anulaciones y separados, según `docs/loops/05-sales-payment-and-cash.md`.
 
 ## Se define al lanzar la prueba piloto
 

@@ -6,6 +6,29 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-11-19
+
+Loop 7: compras y proveedores.
+
+### Agregado
+
+- Proveedores con nombres y apellidos por separado, o razón social y nombre comercial, con RUC o DNI, celular, días de crédito y nota opcionales.
+- Compras con comprobante opcional (factura, boleta, guía o nota de venta, con serie y número por separado), productos por la presentación en que llegaron, lotes, vencimientos y series.
+- Cada compra suma stock y costo en un solo paso. El costo deja fuera el IGV solo si el negocio usa crédito fiscal y el comprobante es factura.
+- Pago al contado o deuda con el proveedor con fecha de vencimiento, pagos posteriores que nunca superan la deuda y lista de lo que vence pronto.
+- El efectivo pagado del cajón sale de la caja.
+- Precio sugerido que mantiene el margen, que solo cambia si alguien con permiso lo acepta.
+- Pantalla Compras con compras, deudas por pagar y proveedores.
+
+### Cambiado
+
+- Clientes y proveedores revisan nombres, celulares y documentos con las mismas reglas.
+- En celular, Compras está en el menú "Más".
+
+### Seguridad
+
+- Un rol limitado a su sucursal solo ve y paga las compras de esa sucursal.
+
 ## [0.6.0] - 2026-11-19
 
 Loop 6: fiado y clientes.
