@@ -27,7 +27,7 @@ Actualizado el 2026-11-19.
 ## Siguiente trabajo, en este orden
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
-2. **Loop 6, fiado y clientes:** decisiones tomadas el 2026-11-19; seguir las entregas del plan en orden.
+2. **Loop 6, fiado y clientes:** decisiones tomadas el 2026-11-19. Listas las entregas 1 (clientes) y 2 (fiado en la venta, abonos y cobro en caja) en el servidor. Sigue la entrega 3: pantalla de clientes.
 
 ## Se define al lanzar la prueba piloto
 
