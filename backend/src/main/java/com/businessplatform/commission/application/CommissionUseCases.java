@@ -175,7 +175,7 @@ public class CommissionUseCases implements SaleCommissions {
         var branches = self ? null : reach.branches();
         var name = store.staffName(businessId, personId).orElseThrow(DomainException::notFound);
         var total = store.totals(businessId, from, to, branches, personId).stream().findFirst()
-                .orElse(new CommissionPersonTotal(personId, name, 0, 0, store.owed(businessId, personId), 0));
+                .orElse(new CommissionPersonTotal(personId, name, 0, 0, branches == null ? store.owed(businessId, personId) : 0, 0));
         return new CommissionPersonDetail(
                 personId, name, total.earnedCents(), total.paidCents(), total.owedCents(), store.entries(businessId, personId, from, to, branches),
                 store.payments(businessId, personId, from, to, branches));

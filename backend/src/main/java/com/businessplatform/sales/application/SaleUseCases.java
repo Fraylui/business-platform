@@ -198,6 +198,10 @@ public class SaleUseCases {
 
     private NewLine agreedLine(Checkout checkout, AgreedLine line) {
         var product = stock.lockForSale(checkout.businessId(), line.productId()).orElseThrow(DomainException::notFound);
+        if (product.controlled()) {
+            throw new DomainException(
+                    Kind.UNPROCESSABLE, "CONTROLLED_SALE_BLOCKED", "%s es un medicamento controlado. Su venta aún no está habilitada.".formatted(product.name()));
+        }
         var variant = variantOf(product, line.variantId());
         var presentation = product.presentations().stream()
                 .filter(item -> item.id().equals(line.presentationId()))
