@@ -99,6 +99,8 @@ try {
   await page.keyboard.press("Escape");
   await wait();
 
+  await page.getByRole("link", { name: "Mi cuenta" }).click();
+
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
   await page.getByLabel("Celular").fill(workerPhone);

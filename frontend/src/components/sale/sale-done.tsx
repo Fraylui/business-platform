@@ -146,3 +146,15 @@ export function PrintableTicket({ sale, tradeName }: { sale: Sale; tradeName: st
     </div>
   );
 }
+
+/** A past sale, to hand the ticket out again. */
+export function SaleTicket({ sale, tradeName }: { sale: Sale; tradeName: string }) {
+  return (
+    <div className="space-y-3">
+      <div className="paper-shadow">
+        <Receipt sale={sale} tradeName={tradeName} />
+      </div>
+      <Actions sale={sale} tradeName={tradeName} />
+    </div>
+  );
+}

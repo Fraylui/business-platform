@@ -224,6 +224,36 @@ try {
   await desktop.page.getByText("Producto registrado").waitFor();
   const left = await desktop.page.getByRole("button", { name: /sin registrar/ }).waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false);
   check("a registered item leaves the list", left);
+
+  await desktop.page.evaluate(async (path) => {
+    const csrf = () => decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "");
+    const send = (method, url, body) =>
+      fetch(`/api/v1${url}`, { method, headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrf(), "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify(body) });
+    const branch = (await (await fetch(`/api/v1${path}/branches`)).json())[0].id;
+    const gloria = (await (await fetch(`/api/v1${path}/branches/${branch}/sale-catalog?search=gloria`)).json()).items[0];
+    const response = await send("POST", `${path}/sales`, {
+      branchId: branch,
+      payment: { method: "CASH" },
+      lines: [{ productId: gloria.id, presentationId: gloria.presentations[0].id, quantity: 1000, seenPriceCents: gloria.presentations[0].priceCents }],
+    });
+    if (!response.ok) throw new Error(`sale without stock answered ${response.status}: ${await response.text()}`);
+  }, business);
+  await desktop.page.goto(`${BASE}/ventas`);
+  const summary = desktop.page.getByRole("region", { name: "Resumen del día" });
+  await summary.getByText("S/ 661.50").waitFor();
+  check("the day shows what was sold", await summary.getByText("4", { exact: true }).isVisible());
+  check("sales of up to S/ 5 are added for the daily receipt", await summary.getByText("S/ 5.50 · 2").isVisible());
+  check("profit leaves misc items out", await summary.getByText("Sin contar S/ 7.00 de productos varios").isVisible());
+  await desktop.page.getByRole("button", { name: /CI-00000003/ }).click();
+  await dialog(desktop.page).getByText("CONTROL INTERNO").waitFor();
+  check("a past ticket can be printed again", await dialog(desktop.page).getByRole("button", { name: "Imprimir" }).isVisible());
+  await dialog(desktop.page).getByRole("button", { name: "Cerrar" }).click();
+  const pendingStock = desktop.page.getByRole("region", { name: "Por regularizar" });
+  check("what was sold without stock waits for review", await pendingStock.getByText("Leche Gloria").isVisible());
+  await desktop.page.screenshot({ path: shots + "89-sales-day-desktop.png", fullPage: true });
+  await pendingStock.getByRole("button", { name: "Revisado" }).click();
+  await pendingStock.waitFor({ state: "detached" });
+  check("a reviewed shortage leaves the list", true);
   await desktop.page.screenshot({ path: shots + "87-registered-desktop.png" });
   await desktop.context.close();
 } catch (error) {

@@ -53,6 +53,8 @@ export type CashDay = Schemas["CashDay"];
 export type CashSession = Schemas["SessionView"];
 export type CashCount = Schemas["CashCountView"];
 export type WalletPending = Schemas["WalletPending"];
+export type DaySales = Schemas["DaySales"];
+export type SaleShortage = Schemas["ShortageView"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -210,6 +212,11 @@ export const api = {
     request<CashSession>("POST", `${business(businessId)}/cash-sessions/${sessionId}/movements`, input, { "Idempotency-Key": idempotencyKey }),
   closeCashSession: (businessId: string, sessionId: string, input: Schemas["CloseSessionRequest"], idempotencyKey: string) =>
     request<CashSession>("POST", `${business(businessId)}/cash-sessions/${sessionId}/close`, input, { "Idempotency-Key": idempotencyKey }),
+  daySales: (businessId: string, branchId: string, day?: string) =>
+    request<DaySales>("GET", `${business(businessId)}/branches/${branchId}/sales${day ? `?day=${day}` : ""}`),
+  sale: (businessId: string, saleId: string) => request<Sale>("GET", `${business(businessId)}/sales/${saleId}`),
+  saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
+  reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
   walletsPending: (businessId: string, branchId: string) =>
     request<WalletPending[]>("GET", `${business(businessId)}/branches/${branchId}/wallet-reviews`),
   reviewWallet: (businessId: string, saleId: string, received: boolean, note?: string) =>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CircleUser, LoaderCircle, LogOut, Package, ShoppingBasket, Users, Wallet } from "lucide-react";
+import { ChevronDown, CircleUser, LoaderCircle, LogOut, Package, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -112,6 +112,10 @@ export function AccessBar() {
             <span className={labelClass}>Vender</span>
           </Link>
         )}
+        <Link href="/ventas" aria-current={pathname === "/ventas" ? "page" : undefined} className={itemClass}>
+          <ReceiptText className="size-4" aria-hidden />
+          <span className={labelClass}>Ventas</span>
+        </Link>
         <Link href="/caja" aria-current={pathname === "/caja" ? "page" : undefined} className={itemClass}>
           <Wallet className="size-4" aria-hidden />
           <span className={labelClass}>Caja</span>
@@ -128,7 +132,7 @@ export function AccessBar() {
           <CircleUser className="size-4" aria-hidden />
           <span className={labelClass}>Mi cuenta</span>
         </Link>
-        <button type="button" onClick={signOut} className={itemClass}>
+        <button type="button" onClick={signOut} className={`${itemClass} max-sm:hidden`}>
           <LogOut className="size-4" aria-hidden />
           <span className={labelClass}>Salir</span>
         </button>

@@ -17,6 +17,8 @@ Actualizado el 2026-11-19.
 - Catálogo de venta, marcas, moto compatible y alternativos en el servidor.
 - Pantalla de venta real en celular y computadora, con cobro y ticket para imprimir o compartir.
 - Bloqueo de medicamentos controlados: marca en la ficha, rechazo en el servidor y nunca sugeridos como alternativos.
+- Pantalla Ventas en `/ventas`: resumen del día, ventas de hasta S/ 5, ganancia sin productos varios, reimpresión y lista por regularizar.
+- Los 7 recorridos en navegador pasan, incluido el de recuperación de cuenta (necesita `BACKEND_LOG` con el registro de `backend/local.cmd`).
 - Ajustes de venta en Caja: vender sin stock y medio de pago marcado.
 - Pantalla de caja en `/caja`: los cuatro modos, efectivo del día, abrir, cerrar, ingresos, retiros, conteo y pagos por confirmar.
 - Alternativos elegidos desde la ficha del producto, hasta 5 por producto.
@@ -24,8 +26,7 @@ Actualizado el 2026-11-19.
 
 ## Siguiente trabajo, en este orden
 
-1. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar. Los reportes de ganancia deben excluir los productos varios, porque su costo es desconocido.
-2. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
+1. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
 
 ## Se define al lanzar la prueba piloto
 
@@ -43,7 +44,6 @@ Decidido por el usuario el 2026-11-18. No volver a preguntarlo antes del piloto.
 - Probar con 5 negocios reales de Huamanga.
 - Probar con una ticketera real.
 - Revisión de un contador, de un químico farmacéutico y legal de la Ley 29733.
-- Correr el recorrido de recuperación de cuenta.
 
 ## Al volver
 
