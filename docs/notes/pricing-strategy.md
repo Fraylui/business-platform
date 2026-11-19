@@ -38,6 +38,25 @@ Precios con IGV, configurables desde el panel interno.
 | **Módulos especiales de su rubro** | No | No | Sí |
 | **Reportes avanzados** | No | No | Sí |
 
+## Planes por tipo de negocio
+
+Cada familia de negocios tiene sus propios planes, con contenido y precio distintos. Si un negocio combina rubros, parte del plan de su actividad principal y agrega extras.
+
+| Familia | Inicial | Negocio | Avanzado | Qué trae desde el plan Inicial | Módulos del plan Avanzado |
+|---|---|---|---|---|---|
+| **Bodega y minimarket** | S/ 49 | S/ 89 | S/ 149 | Unidad, kilo, pack y vencimientos | Varias cajas y sucursales |
+| **Ropa, calzado y bazar** | S/ 49 | S/ 89 | S/ 149 | Tallas, colores y marcas | Varias tiendas y stock por tienda |
+| **Barbería, salón y spa** | S/ 49 | S/ 89 | S/ 149 | Servicios y productos | Agenda y comisiones |
+| **Botica** | S/ 59 | S/ 109 | S/ 179 | Presentaciones, lotes, vencimientos y receta | Controlados y reportes de vencimientos |
+| **Celulares y tecnología** | S/ 59 | S/ 109 | S/ 179 | IMEI, series y garantías | Órdenes de reparación |
+| **Taller y repuestos** | S/ 59 | S/ 109 | S/ 179 | Servicios, marcas y compatibilidad | Órdenes de trabajo y comisiones |
+| **Ferretería y mayorista** | S/ 69 | S/ 119 | S/ 199 | Metro, kilo, caja y presentaciones | Proformas y listas de precios |
+
+| Forma de pago | Condición |
+|---|---|
+| **Mensual** | Precio normal |
+| **Anual** | Paga 10 meses y recibe 12 |
+
 ## Qué se da y qué se cobra
 
 | Siempre incluido | Se cobra aparte |
