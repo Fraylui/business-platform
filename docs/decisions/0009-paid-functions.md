@@ -84,6 +84,8 @@ Estos tres planes son el punto de partida aprobado y se pueden cambiar desde el 
 | **Precios** | Mensual, anual, promociones y precio de cada extra |
 | **Prueba gratis** | Duración por plan o por cliente |
 | **Condición especial** | Agregar un módulo o un límite a un cliente puntual |
+| **Costos y márgenes** | Registrar cuánto cuesta cada elemento y ver cuánto deja |
+| **Metas** | Margen mínimo, clientes esperados y alertas cuando algo deja pérdida |
 
 Un cambio de plan no altera lo que ya contrató un cliente hasta su renovación, salvo que se le aplique expresamente. Cada cambio guarda quién lo hizo y cuándo.
 

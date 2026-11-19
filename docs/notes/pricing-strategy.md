@@ -104,6 +104,50 @@ Con 60 % de clientes en Inicial, 30 % en Negocio y 10 % en Avanzado, cada client
 
 Si 6 % de los clientes se retira cada mes, un cliente deja cerca de S/ 686 en toda su permanencia. Conseguir un cliente no debería costar más de S/ 229.
 
+## Modelo financiero por etapas
+
+Análisis del 2026-11-18. Cada cliente deja S/ 41.17 al mes después de IGV, soporte, servidor y administración. El sueldo de los fundadores, el retiro de clientes y la capacidad del servidor son supuestos.
+
+| Etapa | Equipo | Gastos fijos al mes | Clientes para no perder |
+|---|---|---|---|
+| **Arranque** | 2 fundadores con S/ 2,500 cada uno | S/ 6,600 | 161 |
+| **Crecimiento** | 2 fundadores con S/ 3,000 cada uno y 1 vendedor | S/ 10,440 | 254 |
+| **Consolidación** | 2 fundadores con S/ 5,000 cada uno, 2 vendedores y 1 desarrollador | S/ 21,030 | 511 |
+
+Los gastos fijos incluyen 10 % sobre sueldos por cargas de microempresa, contador, herramientas y publicidad.
+
+**Meta del primer año:** 170 clientes. Con 6 % de retiro mensual se necesitan 20 clientes nuevos al mes. El equilibrio llega cerca del mes 11 y la inversión máxima acumulada es de unos S/ 28,000, incluidos los sueldos de los fundadores.
+
+| Clientes activos | Nuevos al mes solo para reponer retiros |
+|---|---|
+| 170 | 11 |
+| 300 | 18 |
+| 600 | 36 |
+
+### Costos de referencia
+
+| Concepto | Dato |
+|---|---|
+| **Sueldo mínimo** | S/ 1,230 desde octubre de 2026, y S/ 1,300 en 2027 |
+| **Técnico de soporte** | Cerca de S/ 1,322 al mes |
+| **Desarrollador** | Entre S/ 2,200 y S/ 2,500 al mes |
+| **Servidores** | Unos S/ 76 al mes al inicio y S/ 216 con más clientes, a tarifa de 24 meses |
+| **Respaldo en la nube** | US$ 0.015 por GB al mes |
+| **Correos** | Gratis hasta 3,000 al mes, luego desde US$ 20 |
+| **Cobro con tarjeta** | Alrededor de 4 % por operación |
+| **WhatsApp automático** | Cerca de S/ 0.10 por aviso y S/ 0.24 por promoción |
+| **Facturación electrónica** | S/ 70 al mes por 500 documentos, con IGV, antes de negociar como revendedor |
+| **Impuesto a la renta** | 10 % hasta 15 UIT de utilidad y 29.5 % sobre el exceso en el Régimen MYPE Tributario |
+
+### Decisiones comerciales
+
+1. Mantener los planes desde S/ 49 hasta validar en el piloto cuánto paga el cliente.
+2. Exigir al menos 70 % de margen en lo mensual.
+3. No vender facturación electrónica hasta cotizar como revendedor: a S/ 99 con el precio público dejaría solo 29 %.
+4. Vender WhatsApp automático por paquetes y mantener gratis el envío manual.
+5. Empezar cobrando por Yape, Plin y transferencia para evitar comisiones de tarjeta.
+6. Mantener la empresa dentro de microempresa mientras sea posible: el límite es 150 UIT al año.
+
 ## Medir desde el piloto
 
 - Horas de soporte por cliente.
@@ -121,6 +165,17 @@ Si 6 % de los clientes se retira cada mes, un cliente deja cerca de S/ 686 en to
 - [PANCA: facturación electrónica](https://www.panca.pe/facturacion-electronica-tiendas)
 - [INVY: sistema para minimarkets y bodegas](https://www.invyperu.com/sistema-para-minimarkets-y-bodegas)
 - [Contabo: servidores VPS](https://contabo.com/en/vps/)
+- [El Peruano: sueldo mínimo de S/ 1,230](https://elperuano.pe/noticia/305675-gobierno-oficializa-aumento-del-sueldo-minimo-vital-subira-a-s1230-a-partir-del-1-de-octubre)
+- [Computrabajo: sueldo de técnico de soporte](https://pe.computrabajo.com/salarios/tecnicoa-de-soporte)
+- [Indeed: sueldo de desarrollador de software](https://pe.indeed.com/career/desarrollador-de-software/salaries)
+- [SUNAFIL: régimen de pequeñas empresas y REMYPE](https://www.gob.pe/institucion/sunafil/noticias/1389500-pequenas-empresas-que-no-esten-inscritas-en-el-remype-tienen-que-pagar-cts-completa)
+- [Modelo.pe: Régimen MYPE Tributario 2026](https://modelo.pe/blog/regimen-mype-tributario-rmt-2026-tasas-limites/)
+- [Nubefact: precios](https://www.nubefact.com/precios)
+- [Cloudflare R2: precios](https://developers.cloudflare.com/r2/pricing/)
+- [Resend: precios](https://resend.com/pricing)
+- [Leadsales: calculadora de WhatsApp API](https://leadsales.io/en/tools/whatsapp-api-pricing-calculator/)
+- [SBS: tipo de cambio contable](https://www.sbs.gob.pe/app/pp/SISTIP_PORTAL/Paginas/Publicacion/TipoCambioContable.aspx)
+- [Andina: empresas formales en Perú](https://andina.pe/agencia/noticia-peru-numero-empresas-formales-crecio-2024-y-suman-234-millones-1029970.aspx)
 - [Stripe: precios y empaquetado de SaaS](https://stripe.com/zh-us/resources/more/saas-pricing-and-packaging-strategy)
 - [Focus Digital: retiro de clientes por segmento](https://focus-digital.co/average-churn-rate-by-industry-saas/)
 - [Kalungi: retiro de clientes en SaaS](https://kalungi.com/blog/saas-churn-rate-benchmarks)
