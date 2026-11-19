@@ -1,5 +1,6 @@
 "use client";
 
+import { CommissionRules } from "@/components/commissions/commission-rules";
 import { Archive, ArchiveRestore, ArrowLeftRight, LoaderCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
@@ -33,13 +34,15 @@ interface ProductCardProps {
   expiryAlertDays: number;
   canManage: boolean;
   canMoveStock: boolean;
+  /** Present only where the business uses commissions and the person may see them. */
+  commissions?: { canManage: boolean };
   onEdit: (product: ProductDetail) => void;
   onMove: (product: ProductDetail) => void;
   onChanged: () => void;
 }
 
 /** The full story of one product: what it is, what remains and everything that happened to it. */
-export function ProductCard({ businessId, productId, revision, expiryAlertDays, canManage, canMoveStock, onEdit, onMove, onChanged }: ProductCardProps) {
+export function ProductCard({ businessId, productId, revision, expiryAlertDays, canManage, canMoveStock, commissions, onEdit, onMove, onChanged }: ProductCardProps) {
   const [loaded, setLoaded] = useState<{ key: string; product: ProductDetail; movements: MovementPage } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -152,6 +155,8 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           ))}
         </ul>
       </section>
+
+      {commissions && <CommissionRules businessId={businessId} productId={product.id} canManage={commissions.canManage && !archived} />}
 
       {product.variants.length > 1 && (
         <section aria-label="Variantes">

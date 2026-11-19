@@ -1,6 +1,6 @@
 "use client";
 
-import { BookUser, ChevronDown, CircleUser, ClipboardList, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
+import { BookUser, ChevronDown, CircleUser, ClipboardList, HandCoins, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -89,10 +89,12 @@ function BusinessName() {
   );
 }
 
-/** Thin strip that keeps the signed-in business and its daily routes at hand. The rest waits in "Más" on narrow screens. */
+/** Thin strip that keeps the signed-in business and its daily routes at hand. Everything else waits in "Más". */
 export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
+  const { business } = useActiveBusiness();
+  const [commissions, setCommissions] = useState(false);
   const onSales = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -113,12 +115,25 @@ export function AccessBar() {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!business) return;
+    let active = true;
+    api.capabilities(business.id).then(
+      (capabilities) => active && setCommissions(capabilities.enabled.includes("STAFF_COMMISSIONS")),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [business]);
+
   const signOut = async () => {
     await api.logout().catch(() => undefined);
     router.replace("/ingresar");
   };
 
   const secondary = [
+    ...(commissions ? [{ href: "/comisiones", label: "Comisiones", icon: <HandCoins className="size-4" aria-hidden /> }] : []),
     { href: "/equipo", label: "Equipo", icon: <Users className="size-4" aria-hidden /> },
     { href: "/cuenta", label: "Mi cuenta", icon: <CircleUser className="size-4" aria-hidden /> },
   ];
@@ -157,17 +172,7 @@ export function AccessBar() {
           <ClipboardList className="size-4" aria-hidden />
           <span className={labelClass}>Compras</span>
         </Link>
-        {secondary.map((item) => (
-          <Link key={item.href} href={item.href} aria-current={current(item.href)} className={`${itemClass} max-xl:hidden`}>
-            {item.icon}
-            <span className={labelClass}>{item.label}</span>
-          </Link>
-        ))}
-        <button type="button" onClick={signOut} className={`${itemClass} max-xl:hidden`}>
-          <LogOut className="size-4" aria-hidden />
-          <span className={labelClass}>Salir</span>
-        </button>
-        <div ref={menuRef} className="relative xl:hidden">
+        <div ref={menuRef} className="relative">
           <button type="button" aria-expanded={menuOpen} aria-controls="more-routes" onClick={() => setMenuOpen((open) => !open)} className={itemClass}>
             <Menu className="size-4" aria-hidden />
             <span className={labelClass}>Más</span>

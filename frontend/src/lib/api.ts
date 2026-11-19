@@ -47,6 +47,13 @@ export type SaleReturn = Schemas["ReturnView"];
 export type SaleReturnInput = Schemas["SaleReturnRequest"];
 export type Layaway = Schemas["LayawayView"];
 export type LayawayRow = Schemas["LayawayRow"];
+export type CommissionSettings = Schemas["CommissionSettings"];
+export type CommissionRule = Schemas["CommissionRuleView"];
+export type CommissionRuleInput = Schemas["CommissionRuleRequest"];
+export type CommissionSummary = Schemas["CommissionSummary"];
+export type CommissionPerson = Schemas["CommissionPersonTotal"];
+export type CommissionDetail = Schemas["CommissionPersonDetail"];
+export type CommissionPaymentInput = Schemas["CommissionPaymentRequest"];
 export type LayawayInput = Schemas["NewLayawayRequest"];
 export type LayawayCancelInput = Schemas["LayawayCancelRequest"];
 export type SaleInput = Schemas["NewSaleRequest"];
@@ -239,6 +246,17 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/void`, { reason }, { "Idempotency-Key": idempotencyKey }),
   returnSale: (businessId: string, saleId: string, input: SaleReturnInput, idempotencyKey: string) =>
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
+  commissionSettings: (businessId: string) => request<CommissionSettings>("GET", `${business(businessId)}/commission-settings`),
+  changeCommissionSettings: (businessId: string, settings: CommissionSettings) => request<void>("PUT", `${business(businessId)}/commission-settings`, settings),
+  commissionRules: (businessId: string, productId: string) => request<CommissionRule[]>("GET", `${business(businessId)}/products/${productId}/commission-rules`),
+  changeCommissionRule: (businessId: string, productId: string, input: CommissionRuleInput) =>
+    request<void>("PUT", `${business(businessId)}/products/${productId}/commission-rules`, input),
+  commissions: (businessId: string, from: string, to: string) =>
+    request<CommissionSummary>("GET", `${business(businessId)}/commissions?from=${from}&to=${to}`),
+  commissionDetail: (businessId: string, personId: string, from: string, to: string) =>
+    request<CommissionDetail>("GET", `${business(businessId)}/commissions/people/${personId}?from=${from}&to=${to}`),
+  payCommission: (businessId: string, input: CommissionPaymentInput, idempotencyKey: string) =>
+    request<Schemas["CommissionPaymentResult"]>("POST", `${business(businessId)}/commission-payments`, input, { "Idempotency-Key": idempotencyKey }),
   layaways: (businessId: string, branchId: string) => request<LayawayRow[]>("GET", `${business(businessId)}/branches/${branchId}/layaways`),
   layaway: (businessId: string, layawayId: string) => request<Layaway>("GET", `${business(businessId)}/layaways/${layawayId}`),
   createLayaway: (businessId: string, input: LayawayInput, idempotencyKey: string) =>

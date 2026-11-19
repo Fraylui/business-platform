@@ -297,6 +297,11 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
             expiryAlertDays={workshop.summary.expiryAlertDays}
             canManage={can("PRODUCT_MANAGE")}
             canMoveStock={canMoveStock}
+            commissions={
+              workshop.capabilities.includes("STAFF_COMMISSIONS") && (can("COMMISSION_VIEW") || can("COMMISSION_MANAGE"))
+                ? { canManage: can("COMMISSION_MANAGE") }
+                : undefined
+            }
             onEdit={(product) => setForm({ product })}
             onMove={setMoving}
             onChanged={() => {
