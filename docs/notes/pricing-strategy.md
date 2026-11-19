@@ -1,0 +1,93 @@
+# Estrategia comercial: qué dar, qué cobrar y cómo ganar
+
+Propuesta del 2026-11-18. Los precios de competidores vienen de sus páginas o de terceros, y los costos propios son supuestos que deben medirse con clientes reales.
+
+## Principios
+
+1. **Lo que permite vender no se bloquea.** Si el negocio no puede trabajar, no contrata.
+2. **Se cobra por crecimiento y control.** Más personas, sucursales, cajas y gestión significan más valor.
+3. **Lo que nos cuesta dinero o tiempo nunca es gratis.** Facturación, carga de datos, capacitación y desarrollo a medida se cobran.
+4. **No hay plan gratis para siempre.** Cada cliente consume soporte y servidor. Hay prueba gratis configurable.
+5. **Productos y ventas no tienen límite.** Limitar eso castiga al negocio justo cuando le va bien.
+
+## Precios de referencia en Perú
+
+| Proveedor | Precio mensual publicado |
+|---|---|
+| TumiSoft | Desde S/ 49 |
+| FacturaGo | S/ 50 a S/ 75 |
+| PANCA | S/ 99 a S/ 190, según la página |
+| INVY | S/ 169 a S/ 289 |
+
+## Planes propuestos
+
+Precios con IGV, configurables desde el panel interno.
+
+| | Inicial | Negocio | Avanzado |
+|---|---|---|---|
+| **Precio mensual** | S/ 49 | S/ 89 | S/ 149 |
+| **Usuarios** | 2 | 5 | 15 |
+| **Sucursales** | 1 | 1 | 3 |
+| **Cajas** | Control simple | 2 | 5 |
+| **Productos y ventas** | Sin límite | Sin límite | Sin límite |
+| **Venta y funciones de su negocio** | Sí | Sí | Sí |
+| **Efectivo del día y resumen** | Sí | Sí | Sí |
+| **Caja por turnos y arqueo** | No | Sí | Sí |
+| **Fiado** | Hasta 10 clientes | Sí | Sí |
+| **Compras, alertas y reportes** | Básico | Sí | Sí |
+| **Módulos especiales de su rubro** | No | No | Sí |
+| **Reportes avanzados** | No | No | Sí |
+
+## Qué se da y qué se cobra
+
+| Siempre incluido | Se cobra aparte |
+|---|---|
+| Seguridad, copias de respaldo y actualizaciones | Facturación electrónica |
+| Exportar sus propios datos | Carga asistida de productos |
+| Historial y auditoría | Capacitación presencial |
+| Ayuda básica por WhatsApp | Usuarios, sucursales y cajas adicionales |
+| Ticket por impresión o compartir | Módulos fuera de su plan |
+| | Integraciones y desarrollos especiales |
+
+Una función pedida por un cliente solo se construye si sirve a muchos negocios. Si solo le sirve a él, se cotiza aparte o no se hace.
+
+## Números por cliente
+
+Supuestos mensuales: S/ 4 de servidor, S/ 2 de administración, y soporte de S/ 10, S/ 15 y S/ 25 según el plan.
+
+| Plan | Precio sin IGV | Costo | Queda | Margen |
+|---|---|---|---|---|
+| **Inicial** | S/ 41.53 | S/ 16 | S/ 25.53 | 61 % |
+| **Negocio** | S/ 75.42 | S/ 21 | S/ 54.42 | 72 % |
+| **Avanzado** | S/ 126.27 | S/ 31 | S/ 95.27 | 75 % |
+
+Con 60 % de clientes en Inicial, 30 % en Negocio y 10 % en Avanzado, cada cliente deja S/ 41.17 al mes en promedio.
+
+| Gastos fijos al mes | Clientes para no perder |
+|---|---|
+| S/ 3,000 | 73 |
+| S/ 6,000 | 146 |
+| S/ 10,000 | 243 |
+
+Si 6 % de los clientes se retira cada mes, un cliente deja cerca de S/ 686 en toda su permanencia. Conseguir un cliente no debería costar más de S/ 229.
+
+## Medir desde el piloto
+
+- Horas de soporte por cliente.
+- Clientes que se retiran cada mes y por qué.
+- Clientes que pasan de la prueba al pago.
+- Clientes que suben de plan.
+- Costo real de conseguir cada cliente.
+- Cuántos negocios caben por servidor. Aún no hay pruebas de carga.
+
+## Fuentes
+
+- [TumiSoft](https://tumi-soft.com/)
+- [FacturaGo](https://facturago.pe/)
+- [PANCA: sistema para bodegas](https://www.panca.pe/sistema-para-bodegas)
+- [PANCA: facturación electrónica](https://www.panca.pe/facturacion-electronica-tiendas)
+- [INVY: sistema para minimarkets y bodegas](https://www.invyperu.com/sistema-para-minimarkets-y-bodegas)
+- [Contabo: servidores VPS](https://contabo.com/en/vps/)
+- [Stripe: precios y empaquetado de SaaS](https://stripe.com/zh-us/resources/more/saas-pricing-and-packaging-strategy)
+- [Focus Digital: retiro de clientes por segmento](https://focus-digital.co/average-churn-rate-by-industry-saas/)
+- [Kalungi: retiro de clientes en SaaS](https://kalungi.com/blog/saas-churn-rate-benchmarks)
