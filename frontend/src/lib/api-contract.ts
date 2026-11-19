@@ -388,6 +388,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/idle-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["idleProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/sales/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["salesFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["topProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/top-products/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["topProductsFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog": {
         parameters: {
             query?: never;
@@ -2473,6 +2585,97 @@ export interface components {
             /** Format: uuid */
             businessId: string;
         };
+        ReportDayAmount: {
+            /** Format: int64 */
+            count: number;
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        ReportHourAmount: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int32 */
+            hour: number;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        ReportIdleProduct: {
+            /** Format: date-time */
+            lastSoldAt: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            stock: number;
+            unit: string;
+            /** Format: int64 */
+            valueCents: number;
+        };
+        ReportMethodAmount: {
+            /** Format: int64 */
+            amountCents: number;
+            method: string;
+        };
+        ReportPersonAmount: {
+            /** Format: int64 */
+            count: number;
+            name: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        ReportPreviousPeriod: {
+            /** Format: int64 */
+            count: number;
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            grossProfitCents: number;
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        ReportProductAmount: {
+            /** Format: int64 */
+            amountCents: number;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            profitCents: number;
+            /** Format: int64 */
+            quantity: number;
+            unit: string;
+        };
+        ReportSummary: {
+            /** Format: int64 */
+            averageCents: number;
+            byMethod: components["schemas"]["ReportMethodAmount"][];
+            /** Format: int64 */
+            count: number;
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            grossProfitCents: number;
+            /** Format: int64 */
+            netCents: number;
+            onlyMine: boolean;
+            previous: components["schemas"]["ReportPreviousPeriod"];
+            /** Format: int64 */
+            returnsCents: number;
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        ReportTimeline: {
+            days: components["schemas"]["ReportDayAmount"][];
+            hours: components["schemas"]["ReportHourAmount"][];
+        };
         ResetConfirmation: {
             newPassword: string;
             token: string;
@@ -3656,6 +3859,187 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PurchaseSummary"][];
+                };
+            };
+        };
+    };
+    idleProducts: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportIdleProduct"][];
+                };
+            };
+        };
+    };
+    people: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportPersonAmount"][];
+                };
+            };
+        };
+    };
+    salesFile: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    summary_2: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportSummary"];
+                };
+            };
+        };
+    };
+    timeline: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportTimeline"];
+                };
+            };
+        };
+    };
+    topProducts: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportProductAmount"][];
+                };
+            };
+        };
+    };
+    topProductsFile: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

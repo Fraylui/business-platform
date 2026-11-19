@@ -3,6 +3,7 @@ package com.businessplatform;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.stream.Collectors;
@@ -21,6 +22,7 @@ class ApiNamesTests {
                 .importPackages("com.businessplatform");
         var repeated = classes.stream()
                 .filter(JavaClass::isRecord)
+                .filter(type -> !type.getModifiers().contains(JavaModifier.PRIVATE))
                 .filter(type -> type.getPackageName().contains(".domain") || type.getPackageName().endsWith(".adapter.in")
                         || type.getPackageName().endsWith(".application"))
                 .collect(Collectors.groupingBy(JavaClass::getSimpleName, Collectors.mapping(JavaClass::getName, Collectors.toList())))

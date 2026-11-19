@@ -351,6 +351,9 @@ class JdbcSaleStore implements SaleStore {
                        coalesce(sum(s.total_cents) FILTER (WHERE s.total_cents <= ?), 0) AS small_cents,
                        coalesce((SELECT sum(l.total_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id WHERE l.product_id IS NULL AND %s), 0) AS misc_cents,
                        coalesce((SELECT sum(l.total_cents - l.cost_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id
+                                 WHERE l.product_id IS NOT NULL AND %s), 0)
+                     - coalesce((SELECT sum(rl.amount_cents - round(l.cost_cents::numeric * rl.quantity / l.quantity))
+                                 FROM sale_return_line rl JOIN sale_line l ON l.id = rl.sale_line_id JOIN sale s ON s.id = l.sale_id
                                  WHERE l.product_id IS NOT NULL AND %s), 0) AS profit_cents,
                        coalesce((SELECT sum(m.amount_cents) FROM customer_credit_movement m JOIN sale s ON s.id = m.sale_id
                                  WHERE m.type = 'CHARGE' AND %s), 0) AS credit_cents,
@@ -360,7 +363,7 @@ class JdbcSaleStore implements SaleStore {
                        coalesce((SELECT sum(r.total_cents) FROM sale_return r JOIN sale s ON s.id = r.sale_id WHERE %s), 0) AS returns_cents
                 FROM sale s
                 WHERE %s
-                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER),
+                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER),
                 (row, index) -> new DaySummary(
                         row.getLong("sales"),
                         row.getLong("total_cents"),
@@ -372,7 +375,7 @@ class JdbcSaleStore implements SaleStore {
                         row.getLong("credit_cents"),
                         row.getLong("collected_cents"),
                         row.getLong("returns_cents")),
-                concat(new Object[] {SMALL_SALE_CENTS, SMALL_SALE_CENTS}, dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
+                concat(new Object[] {SMALL_SALE_CENTS, SMALL_SALE_CENTS}, dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
                         dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
                         dayValues(branchId, from, to, soldBy)));
     }

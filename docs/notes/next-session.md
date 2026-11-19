@@ -29,7 +29,7 @@ Actualizado el 2026-11-19.
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
 3. **Probar devoluciones y separados con personas:** qué hacen hoy con el adelanto de un separado que nadie recoge (validarlo con un abogado) y cómo tratan el ticket en una devolución (validarlo con un contador).
-4. **Loop 10, reportes y avisos:** rama `loop-10-reports-and-alerts`, plan en `docs/loops/10-reports-and-alerts.md`, investigación en `docs/notes/reports-research.md`. Decisión del usuario (2026-11-19): avisos al celular y en el sistema, gratis; WhatsApp automático después como extra pagado. Sigue la entrega 1: reportes en el servidor.
+4. **Loop 10, reportes y avisos:** rama `loop-10-reports-and-alerts`, plan en `docs/loops/10-reports-and-alerts.md`, investigación en `docs/notes/reports-research.md`. Decisión del usuario (2026-11-19): avisos al celular y en el sistema, gratis; WhatsApp automático después como extra pagado. Lista la entrega 1 (módulo report: resumen con período anterior, por día y hora, lo más vendido, lo que no se mueve, por persona y archivos para Excel en /reports/sales/file y /reports/top-products/file). Sigue la entrega 2: pantalla de reportes.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
 
 ## Cuidado con la memoria de la laptop

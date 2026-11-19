@@ -1,0 +1,34 @@
+package com.businessplatform.report.application.port;
+
+import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
+import com.businessplatform.report.domain.ReportModels.ReportMethodAmount;
+import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
+import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
+import com.businessplatform.report.domain.ReportModels.ReportSaleRow;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** Read-only questions over the sales of one branch between two instants. A null {@code soldBy} means every seller. */
+public interface ReportStore {
+
+    boolean branchExists(UUID businessId, UUID branchId);
+
+    record Totals(long count, long totalCents, long returnsCents, long grossProfitCents) {}
+
+    Totals totals(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+
+    List<ReportMethodAmount> byMethod(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+
+    record Sold(Instant soldAt, long totalCents) {}
+
+    List<Sold> sales(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+
+    List<ReportProductAmount> topProducts(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, int limit);
+
+    List<ReportPersonAmount> people(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+
+    List<ReportIdleProduct> idleProducts(UUID businessId, UUID branchId, Instant since);
+
+    List<ReportSaleRow> saleRows(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+}
