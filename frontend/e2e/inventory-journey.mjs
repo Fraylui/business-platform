@@ -127,6 +127,17 @@ try {
   const phone = page.getByRole("dialog", { name: "Producto", exact: true });
   await phone.getByText("2 números de serie disponibles").waitFor();
   check("a corrected IMEI completes the same product", true);
+  await phone.getByLabel("Buscar un producto para ofrecer en su lugar").fill("paracetamol");
+  await phone.getByRole("button", { name: /Paracetamol 500 mg.*Agregar/ }).click();
+  await phone.getByRole("button", { name: "Quitar Paracetamol 500 mg" }).waitFor();
+  await page.waitForTimeout(400);
+  const saved = await page.evaluate(async () => {
+    const business = (await (await fetch("/api/v1/me")).json()).businesses[0].id;
+    const items = (await (await fetch(`/api/v1/businesses/${business}/products?search=galaxy`)).json()).items;
+    return (await (await fetch(`/api/v1/businesses/${business}/products/${items[0].id}/alternatives`)).json()).map((item) => item.name);
+  });
+  check("the owner chooses what to offer instead", saved.join() === "Paracetamol 500 mg", saved.join());
+  await page.screenshot({ path: shots + "75-alternatives.png", fullPage: true });
   await phone.getByRole("button", { name: "Cerrar" }).click();
   await page.getByLabel("Buscar por nombre, marca o código de barras").fill("galaxy");
   await page.getByRole("button", { name: /Celular Galaxy A15/ }).waitFor();

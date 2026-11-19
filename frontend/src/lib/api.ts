@@ -48,6 +48,7 @@ export type SaleSettings = Schemas["SaleSettings"];
 export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
 export type CashStatus = Schemas["CashStatus"];
 export type UnregisteredItem = Schemas["UnregisteredItem"];
+export type ProductAlternative = Schemas["ChosenAlternative"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -167,6 +168,10 @@ export const api = {
     request<void>("PUT", `${business(businessId)}/products/${productId}`, input),
   archiveProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/archive`),
   restoreProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/restore`),
+  productAlternatives: (businessId: string, productId: string) =>
+    request<ProductAlternative[]>("GET", `${business(businessId)}/products/${productId}/alternatives`),
+  changeProductAlternatives: (businessId: string, productId: string, productIds: string[]) =>
+    request<void>("PUT", `${business(businessId)}/products/${productId}/alternatives`, { productIds }),
   productMovements: (businessId: string, productId: string, cursor?: string) =>
     request<MovementPage>("GET", `${business(businessId)}/products/${productId}/movements${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
   recordStock: (businessId: string, input: StockMovement, idempotencyKey: string) =>

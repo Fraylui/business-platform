@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centsToText, expiryState, formatDate, formatStock, parseSerials, thousandthsToText, toCents, toThousandths, totalCost } from "./inventory";
+import { centsToText, expiryState, formatDate, formatStock, parseSerials, thousandthsToText, toCents, toThousandths, totalCost, withAlternative } from "./inventory";
 
 describe("reading typed numbers", () => {
   it("accepts comma or point", () => {
@@ -58,5 +58,21 @@ describe("entries", () => {
   it("calculates the cost of fractions", () => {
     expect(totalCost(350, 250)).toBe(88);
     expect(totalCost(350, 10000)).toBe(3500);
+  });
+});
+
+describe("alternatives", () => {
+  const product = (id: string) => ({ id, name: id });
+
+  it("never offers the product itself or repeats one", () => {
+    const chosen = withAlternative([product("laive")], product("laive"), "gloria");
+    expect(chosen).toHaveLength(1);
+    expect(withAlternative(chosen, product("gloria"), "gloria")).toBe(chosen);
+    expect(withAlternative(chosen, product("bonle"), "gloria").map((item) => item.id)).toEqual(["laive", "bonle"]);
+  });
+
+  it("stops at five", () => {
+    const five = ["a", "b", "c", "d", "e"].map(product);
+    expect(withAlternative(five, product("f"), "x")).toBe(five);
   });
 });

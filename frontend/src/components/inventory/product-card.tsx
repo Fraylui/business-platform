@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
+import { AlternativesEditor } from "./alternatives-editor";
 import { FormProblem } from "./controls";
 
 const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
@@ -203,6 +204,8 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           {product.controlled && <div className="font-semibold text-danger">Medicamento controlado: venta bloqueada</div>}
         </dl>
       )}
+
+      {!archived && <AlternativesEditor key={product.id} businessId={businessId} productId={product.id} canManage={canManage} />}
 
       {!isService && (
         <section aria-label="Historial de movimientos" className="paper-shadow">

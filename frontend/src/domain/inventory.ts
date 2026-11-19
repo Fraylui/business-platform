@@ -62,3 +62,11 @@ export function parseSerials(text: string): string[] {
 export function totalCost(unitCostCents: number, thousandths: number): number {
   return Math.round((unitCostCents * thousandths) / ONE_UNIT);
 }
+
+export const MAX_ALTERNATIVES = 5;
+
+/** Adds a product to offer instead, never the product itself, never twice and never more than the server allows. */
+export function withAlternative<T extends { id: string }>(chosen: T[], candidate: T, productId: string): T[] {
+  if (candidate.id === productId || chosen.some((item) => item.id === candidate.id) || chosen.length >= MAX_ALTERNATIVES) return chosen;
+  return [...chosen, candidate];
+}
