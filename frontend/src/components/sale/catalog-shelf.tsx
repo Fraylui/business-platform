@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, LoaderCircle, Search, ShieldCheck, Wrench, X } from "lucide-react";
+import { FileText, LoaderCircle, PackagePlus, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { availabilityLabel, sellVerdict } from "@/domain/counter";
@@ -26,6 +26,8 @@ interface CatalogShelfProps {
   onBrand: (brand: string | null) => void;
   onPick: (item: SaleItem, presentationId?: string) => void;
   onRetry: () => void;
+  /** Present only when the business sells misc items and the role allows it. */
+  onMisc?: (name: string) => void;
 }
 
 function Chip({ selected, label, onClick }: { selected: boolean; label: string; onClick: () => void }) {
@@ -158,7 +160,7 @@ function ProductRow({
 }
 
 export function CatalogShelf(props: CatalogShelfProps) {
-  const { searchRef, query, line, brand, lines, items, otherItems, frequent, loading, error, allowWithoutStock, countInSale, onQuery, onSubmit, onLine, onBrand, onPick, onRetry } = props;
+  const { searchRef, query, line, brand, lines, items, otherItems, frequent, loading, error, allowWithoutStock, countInSale, onQuery, onSubmit, onLine, onBrand, onPick, onRetry, onMisc } = props;
   const brands = [...new Set(items.map((item) => item.brand).filter(Boolean))].sort();
   const filtered = Boolean(query.trim() || line || brand);
 
@@ -201,6 +203,16 @@ export function CatalogShelf(props: CatalogShelfProps) {
           )}
         </div>
 
+        {onMisc && (
+          <button
+            type="button"
+            onClick={() => onMisc("")}
+            className="mt-1 inline-flex h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-notebook underline underline-offset-4"
+          >
+            <PackagePlus className="size-4" aria-hidden />
+            Vender algo no registrado
+          </button>
+        )}
         {lines.length > 0 && (
           <div className="no-scrollbar mt-1 -mr-4 flex gap-1 overflow-x-auto pr-4 sm:-mr-6 sm:pr-6" role="group" aria-label="Filtrar por línea">
             <Chip selected={line === null} label="Todo" onClick={() => onLine(null)} />
@@ -237,6 +249,16 @@ export function CatalogShelf(props: CatalogShelfProps) {
               <>
                 <p className="text-lg font-semibold">No encontramos “{query || line || brand}”</p>
                 <p className="mt-1 text-ink-soft">Prueba con otra palabra, la marca o el modelo.</p>
+                {onMisc && query.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => onMisc(query)}
+                    className="mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-5 font-bold text-counter"
+                  >
+                    <PackagePlus className="size-5" aria-hidden />
+                    Vender “{query.trim()}” como producto varios
+                  </button>
+                )}
               </>
             ) : (
               <>

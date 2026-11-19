@@ -6,6 +6,7 @@ export const permissionGroups: { title: string; permissions: { key: Permission; 
     permissions: [
       { key: "SALES_SELL", label: "Puede vender y cobrar" },
       { key: "DISCOUNT_APPLY", label: "Puede dar descuentos" },
+      { key: "SALES_MISC_ITEM", label: "Puede vender productos no registrados" },
       { key: "SALES_VOID", label: "Puede anular y devolver ventas" },
       { key: "CREDIT_AUTHORIZE", label: "Puede autorizar fiado" },
     ],

@@ -76,7 +76,9 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
               {lines.map((line) => {
                 const discounted = line.unitPriceCents < line.listPriceCents;
                 const short = exceedsStock(lines, line);
-                const details = [line.item.presentations.length > 1 ? line.presentationName : null, line.variantName, line.serial].filter(Boolean).join(" · ");
+                const details = [line.misc ? "Producto varios" : null, line.item.presentations.length > 1 ? line.presentationName : null, line.variantName, line.serial]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
                   <motion.li
                     key={line.key}
@@ -99,7 +101,7 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
                         <PriceEditor line={line} onPrice={(cents) => onPrice(line.key, cents)} onDone={() => setEditing(null)} />
                       ) : (
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          {canDiscount ? (
+                          {canDiscount && !line.misc ? (
                             <button
                               type="button"
                               onClick={() => setEditing(line.key)}

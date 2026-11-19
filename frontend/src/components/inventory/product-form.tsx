@@ -30,6 +30,8 @@ interface ProductFormProps {
   canSetOpeningStock: boolean;
   canSeeCosts: boolean;
   branchId: string | null;
+  /** What a new product starts with, such as an item sold before it was registered. */
+  start?: { name: string; priceCents: number };
   onSaved: (productId: string) => void;
 }
 
@@ -38,11 +40,11 @@ type Control = "NONE" | "LOT" | "SERIAL";
 let nextRow = 0;
 const rowKey = () => `row-${(nextRow += 1)}`;
 
-export function ProductForm({ businessId, product, capabilities, lines, canSetOpeningStock, canSeeCosts, branchId, onSaved }: ProductFormProps) {
+export function ProductForm({ businessId, product, capabilities, lines, canSetOpeningStock, canSeeCosts, branchId, start, onSaved }: ProductFormProps) {
   const has = (capability: BusinessCapability) => capabilities.includes(capability);
   const locked = product?.hasMovements ?? false;
   const [kind, setKind] = useState(product?.kind ?? "PRODUCT");
-  const [name, setName] = useState(product?.name ?? "");
+  const [name, setName] = useState(product?.name ?? start?.name ?? "");
   const [brand, setBrand] = useState(product?.brand ?? "");
   const [lineName, setLineName] = useState(product?.lineName ?? "");
   const [unit, setUnit] = useState<StockUnit>(product?.unit ?? "UNIT");
@@ -62,7 +64,7 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
           price: centsToText(item.priceCents),
           barcode: item.barcode ?? "",
         }))
-      : [{ key: rowKey(), name: unitLabels.UNIT.name, contains: "1", price: "", barcode: "" }],
+      : [{ key: rowKey(), name: unitLabels.UNIT.name, contains: "1", price: start ? centsToText(start.priceCents) : "", barcode: "" }],
   );
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     product && product.variants.length > 1 ? product.variants.map((item) => ({ key: item.id, id: item.id, name: item.name, barcode: item.barcode ?? "" })) : [],

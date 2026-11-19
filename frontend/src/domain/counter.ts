@@ -29,7 +29,11 @@ export interface CounterLine {
   serial: string | null;
   prescriptionVerified: boolean;
   attendedBy: string | null;
+  /** Sold before it was registered: no stock, no discount and no product on the server. */
+  misc?: boolean;
 }
+
+export const MISC_NAME_MAX = 80;
 
 export interface LineChoice {
   presentationId?: string;
@@ -98,6 +102,54 @@ export function buildLine(item: SaleItem, choice: LineChoice = {}): CounterLine 
   };
 }
 
+function cleanName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+export function isSellableMisc(name: string, priceCents: number | null): boolean {
+  const clean = cleanName(name);
+  return clean.length > 0 && clean.length <= MISC_NAME_MAX && priceCents !== null && priceCents > 0;
+}
+
+/** Something the business sells but has not registered yet. It behaves like a product without stock control. */
+export function buildMiscLine(name: string, priceCents: number, quantity = ONE): CounterLine {
+  const clean = cleanName(name);
+  const key = ["misc", clean.toLocaleLowerCase("es-PE"), priceCents].join("|");
+  return {
+    key,
+    item: {
+      id: key,
+      service: true,
+      name: clean,
+      brand: "",
+      lineName: "",
+      unit: "UNIT",
+      tracking: "NONE",
+      requiresPrescription: false,
+      warrantyMonths: 0,
+      compatibility: "",
+      availability: "SERVICE",
+      available: 0,
+      nearestExpiry: "",
+      alternatives: [],
+      variants: [{ id: key, name: "Única", barcode: "", available: 0, serials: [] }],
+      presentations: [{ id: key, name: "Unidad", factor: ONE, priceCents, barcode: "" }],
+    },
+    variantId: key,
+    variantName: null,
+    presentationId: key,
+    presentationName: "Unidad",
+    factor: ONE,
+    listPriceCents: priceCents,
+    unitPriceCents: priceCents,
+    quantity,
+    serial: null,
+    prescriptionVerified: false,
+    attendedBy: null,
+    misc: true,
+  };
+}
+
 export function addLine(lines: CounterLine[], line: CounterLine): CounterLine[] {
   const existing = lines.find((candidate) => candidate.key === line.key);
   if (!existing) return [...lines, line];
@@ -119,13 +171,13 @@ export function changeQuantity(lines: CounterLine[], key: string, direction: 1 |
 }
 
 export function setUnitPrice(lines: CounterLine[], key: string, unitPriceCents: number): CounterLine[] {
-  return lines.map((line) => (line.key === key ? { ...line, unitPriceCents: Math.min(unitPriceCents, line.listPriceCents) } : line));
+  return lines.map((line) => (line.key === key && !line.misc ? { ...line, unitPriceCents: Math.min(unitPriceCents, line.listPriceCents) } : line));
 }
 
 /** Keeps the sale correct when a price changed while it was open, and removes a discount made on the old price. */
 export function refreshPrices(lines: CounterLine[], items: SaleItem[]): CounterLine[] {
   return lines.map((line) => {
-    const fresh = items.find((item) => item.id === line.item.id);
+    const fresh = line.misc ? undefined : items.find((item) => item.id === line.item.id);
     const presentation = fresh?.presentations.find((option) => option.id === line.presentationId);
     if (!fresh || !presentation || presentation.priceCents === line.listPriceCents) return line;
     return { ...line, item: fresh, listPriceCents: presentation.priceCents, unitPriceCents: presentation.priceCents };
@@ -179,17 +231,21 @@ export function toSaleInput(lines: CounterLine[], branchId: string, payment: Pay
       tenderedCents: payment.method === "CASH" ? (payment.tenderedCents ?? undefined) : undefined,
       walletConfirmed: payment.walletConfirmed,
     },
-    lines: lines.map((line) => ({
-      productId: line.item.id,
-      variantId: line.variantId,
-      presentationId: line.presentationId,
-      quantity: line.quantity,
-      seenPriceCents: line.listPriceCents,
-      unitPriceCents: line.unitPriceCents === line.listPriceCents ? undefined : line.unitPriceCents,
-      serials: line.serial ? [line.serial] : undefined,
-      prescriptionVerified: line.prescriptionVerified,
-      attendedBy: line.attendedBy ?? undefined,
-    })),
+    lines: lines.map((line) =>
+      line.misc
+        ? { misc: { name: line.item.name, priceCents: line.listPriceCents }, quantity: line.quantity }
+        : {
+            productId: line.item.id,
+            variantId: line.variantId,
+            presentationId: line.presentationId,
+            quantity: line.quantity,
+            seenPriceCents: line.listPriceCents,
+            unitPriceCents: line.unitPriceCents === line.listPriceCents ? undefined : line.unitPriceCents,
+            serials: line.serial ? [line.serial] : undefined,
+            prescriptionVerified: line.prescriptionVerified,
+            attendedBy: line.attendedBy ?? undefined,
+          },
+    ),
   };
 }
 

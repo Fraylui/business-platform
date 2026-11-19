@@ -23,6 +23,7 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - Pantalla de venta real en celular y computadora, conectada a productos, stock, cobro y caja.
 - Cobro con vuelto, Yape, Plin, transferencia y tarjeta, con atajos de teclado y venta recuperable al recargar.
 - Ticket de control interno para imprimir o compartir.
+- Producto varios: vender algo aún no registrado con nombre, precio y cantidad, sin tocar el stock. Queda en la lista "Por registrar" de Productos, y el dueño decide qué roles pueden usarlo.
 
 ### Eliminado
 

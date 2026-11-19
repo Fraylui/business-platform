@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addLine,
   buildLine,
+  buildMiscLine,
   changeQuantity,
   needsChoice,
   nextPaymentMethod,
@@ -26,6 +27,7 @@ import { useActiveBusiness } from "@/state/active-business";
 import { Sheet } from "../sheet";
 import { CatalogShelf } from "./catalog-shelf";
 import { ItemChooser } from "./item-chooser";
+import { MiscItem } from "./misc-item";
 import { OpenRegister } from "./open-register";
 import { PaymentDock } from "./payment-dock";
 import { PrintableTicket, SaleDone, SaleDoneBar } from "./sale-done";
@@ -36,6 +38,7 @@ interface Workplace {
   settings: SaleSettings;
   productLines: string[];
   canDiscount: boolean;
+  canSellMisc: boolean;
 }
 
 const draftKey = (businessId: string, personId: string) => `counter-sale:${businessId}:${personId}`;
@@ -67,8 +70,8 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.access(businessId), api.branches(businessId), api.saleSettings(businessId), api.productLines(businessId)])
-      .then(([access, branches, settings, productLines]) => {
+    Promise.all([api.access(businessId), api.branches(businessId), api.saleSettings(businessId), api.productLines(businessId), api.capabilities(businessId)])
+      .then(([access, branches, settings, productLines, capabilities]) => {
         if (!active) return;
         const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
         const branch = allowed.find((option) => option.main) ?? allowed[0];
@@ -76,7 +79,13 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
           setBlocked("Tu rol no tiene permiso para vender en este negocio.");
           return;
         }
-        setWorkplace({ branchId: branch.id, settings, productLines, canDiscount: Boolean(access.permissions.DISCOUNT_APPLY) });
+        setWorkplace({
+          branchId: branch.id,
+          settings,
+          productLines,
+          canDiscount: Boolean(access.permissions.DISCOUNT_APPLY),
+          canSellMisc: capabilities.enabled.includes("MISC_ITEMS") && Boolean(access.permissions.SALES_MISC_ITEM),
+        });
       })
       .catch((failure: unknown) => {
         if (active) setBlocked(errorMessage(failure));
@@ -126,7 +135,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
 }
 
 function Counter({ businessId, tradeName, personId, workplace }: { businessId: string; tradeName: string; personId: string; workplace: Workplace }) {
-  const { branchId, settings, productLines, canDiscount } = workplace;
+  const { branchId, settings, productLines, canDiscount, canSellMisc } = workplace;
   const storageKey = draftKey(businessId, personId);
   const startingPayment = useMemo<PaymentChoice>(() => ({ method: settings.defaultPaymentMethod, tenderedCents: null, walletConfirmed: false }), [settings.defaultPaymentMethod]);
 
@@ -148,6 +157,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [notice, setNotice] = useState<string | null>(null);
   const [cash, setCash] = useState<CashStatus | null>(null);
   const [openingRegister, setOpeningRegister] = useState(false);
+  const [miscName, setMiscName] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
@@ -239,7 +249,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       const first = exact ?? result.items.find((item) => sellVerdict(item, settings.allowSaleWithoutStock).sellable);
       if (!first) {
         setPage(result);
-        setNotice(`No encontramos “${code}”.`);
+        if (canSellMisc && result.items.length === 0) setMiscName(code);
+        else setNotice(`No encontramos “${code}”.`);
         return;
       }
       pick(first, exact?.presentations.find((option) => option.barcode === code)?.id);
@@ -357,6 +368,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
           onBrand={setBrand}
           onPick={pick}
           onRetry={() => setCatalogVersion((version) => version + 1)}
+          onMisc={canSellMisc ? (name) => setMiscName(name) : undefined}
         />
 
         <aside aria-label="Venta en curso" className="hidden lg:block">
@@ -425,6 +437,19 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
         onConfirm={(item, choice) => {
           setChoosing(null);
           add(item, choice);
+        }}
+      />
+
+      <MiscItem
+        open={miscName !== null}
+        suggestedName={miscName ?? ""}
+        onClose={() => setMiscName(null)}
+        onAdd={(name, priceCents, quantity) => {
+          setMiscName(null);
+          setLastSale(null);
+          setLines((current) => addLine(current, buildMiscLine(name, priceCents, quantity)));
+          setQuery("");
+          searchRef.current?.focus({ preventScroll: true });
         }}
       />
 

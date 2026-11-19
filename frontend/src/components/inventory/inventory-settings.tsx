@@ -14,6 +14,7 @@ const CAPABILITIES: { value: BusinessCapability; label: string; example: string 
   { value: "VEHICLE_COMPATIBILITY", label: "Compatibilidad con vehículos", example: "Repuestos de motos y autos" },
   { value: "PRESCRIPTIONS", label: "Venta con receta", example: "Antibióticos" },
   { value: "SERVICES", label: "Servicios", example: "Cortes, reparaciones, lavado" },
+  { value: "MISC_ITEMS", label: "Productos varios", example: "Vender algo que aún no registraste" },
 ];
 
 interface InventorySettingsProps {

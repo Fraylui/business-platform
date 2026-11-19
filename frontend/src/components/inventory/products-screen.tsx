@@ -18,9 +18,12 @@ import {
   type ProductDetail,
   type ProductPage,
   type ProductSummary,
+  type UnregisteredItem,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 import { InventorySettings } from "./inventory-settings";
+import { PendingRegistration } from "./pending-registration";
+import { groupUnregistered, type UnregisteredGroup } from "@/domain/unregistered";
 import { ProductCard } from "./product-card";
 import { ProductForm } from "./product-form";
 import { StockForm } from "./stock-form";
@@ -53,7 +56,9 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [form, setForm] = useState<{ product: ProductDetail | null } | null>(null);
+  const [form, setForm] = useState<{ product: ProductDetail | null; registering?: UnregisteredGroup } | null>(null);
+  const [unregistered, setUnregistered] = useState<UnregisteredItem[]>([]);
+  const [pendingOpen, setPendingOpen] = useState(false);
   const [moving, setMoving] = useState<ProductDetail | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -108,6 +113,26 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
     if (!workshop) return [];
     return workshop.access.allBranches ? workshop.branches : workshop.branches.filter((branch) => workshop.access.branchIds.includes(branch.id));
   }, [workshop]);
+
+  const canRegisterPending = can("PRODUCT_MANAGE");
+  useEffect(() => {
+    if (!canRegisterPending || stockBranches.length === 0) return;
+    let active = true;
+    Promise.all(stockBranches.map((branch) => api.unregisteredItems(businessId, branch.id))).then(
+      (lists) => {
+        if (active) setUnregistered(lists.flat());
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, canRegisterPending, stockBranches, revision]);
+  const pendingGroups = useMemo(() => groupUnregistered(unregistered), [unregistered]);
+
+  const resolveGroup = async (group: UnregisteredGroup, productId: string | null) => {
+    await Promise.all(group.lineIds.map((lineId) => api.resolveUnregistered(businessId, lineId, productId).catch(() => undefined)));
+  };
 
   const refresh = (message?: string) => {
     setRevision((value) => value + 1);
@@ -182,6 +207,22 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           </button>
         ))}
       </div>
+
+      {pendingGroups.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setPendingOpen(true)}
+          className="mt-3 flex min-h-14 w-full items-center justify-between gap-3 rounded-xl bg-warn-wash px-4 py-2 text-left"
+        >
+          <span>
+            <span className="block font-bold text-warn">
+              {pendingGroups.length} {pendingGroups.length === 1 ? "producto vendido" : "productos vendidos"} sin registrar
+            </span>
+            <span className="block text-sm text-ink-mid">Regístralos para controlar su stock y su ganancia.</span>
+          </span>
+          <span className="shrink-0 font-bold underline underline-offset-4">Revisar</span>
+        </button>
+      )}
 
       <div className="sticky top-0 z-10 -mx-4 mt-3 flex gap-2 bg-counter/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
         <div className="relative min-w-0 flex-1">
@@ -266,6 +307,19 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         )}
       </Sheet>
 
+      <Sheet open={pendingOpen && !form} title="Por registrar" onClose={() => setPendingOpen(false)}>
+        {pendingOpen && (
+          <PendingRegistration
+            groups={pendingGroups}
+            onRegister={(group) => setForm({ product: null, registering: group })}
+            onDismiss={async (group) => {
+              await resolveGroup(group, null);
+              refresh("Quitado de la lista");
+            }}
+          />
+        )}
+      </Sheet>
+
       <Sheet open={form !== null} title={form?.product ? "Editar producto" : "Nuevo producto"} onClose={() => setForm(null)}>
         {form && workshop && (
           <ProductForm
@@ -276,10 +330,16 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
             canSetOpeningStock={can("STOCK_ADJUST")}
             canSeeCosts={can("COST_VIEW")}
             branchId={stockBranches[0]?.id ?? null}
-            onSaved={(productId) => {
+            start={form.registering ? { name: form.registering.name, priceCents: form.registering.lastPriceCents } : undefined}
+            onSaved={async (productId) => {
+              const registering = form.registering;
               setForm(null);
-              setViewingId(productId);
-              refresh("Producto guardado");
+              if (registering) {
+                await resolveGroup(registering, productId);
+              } else {
+                setViewingId(productId);
+              }
+              refresh(registering ? "Producto registrado" : "Producto guardado");
             }}
           />
         )}

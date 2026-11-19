@@ -47,6 +47,7 @@ export type SaleInput = Schemas["NewSaleRequest"];
 export type SaleSettings = Schemas["SaleSettings"];
 export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
 export type CashStatus = Schemas["CashStatus"];
+export type UnregisteredItem = Schemas["UnregisteredItem"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -180,6 +181,10 @@ export const api = {
   },
   sell: (businessId: string, input: SaleInput, idempotencyKey: string) =>
     request<Sale>("POST", `${business(businessId)}/sales`, input, { "Idempotency-Key": idempotencyKey }),
+  unregisteredItems: (businessId: string, branchId: string) =>
+    request<UnregisteredItem[]>("GET", `${business(businessId)}/branches/${branchId}/unregistered-items`),
+  resolveUnregistered: (businessId: string, lineId: string, productId: string | null) =>
+    request<void>("POST", `${business(businessId)}/unregistered-items/${lineId}/resolution`, { productId: productId ?? undefined }),
   saleSettings: (businessId: string) => request<SaleSettings>("GET", `${business(businessId)}/sale-settings`),
   cashStatus: (businessId: string, branchId: string) => request<CashStatus>("GET", `${business(businessId)}/branches/${branchId}/cash-status`),
   openCashSession: (businessId: string, branchId: string, input: Schemas["OpenSessionRequest"], idempotencyKey: string) =>

@@ -170,6 +170,16 @@ try {
   await dialog(desktop.page).getByRole("button", { name: "SERIE-001" }).click();
   await dialog(desktop.page).getByRole("button", { name: /Agregar a la venta/ }).click();
 
+  await search.fill("pelota chica");
+  await search.press("Enter");
+  await dialog(desktop.page).getByLabel("Precio por unidad").waitFor();
+  check("an unknown item can be sold as a misc item", (await dialog(desktop.page).getByLabel("¿Qué vendes?").inputValue()) === "pelota chica");
+  await dialog(desktop.page).getByLabel("Precio por unidad").fill("3.50");
+  await dialog(desktop.page).getByRole("button", { name: "Una unidad más" }).click();
+  await dialog(desktop.page).getByRole("button", { name: "Agregar · S/ 7.00" }).click();
+  await desktop.page.getByLabel("Venta en curso").getByText("Producto varios").waitFor();
+  check("a misc item cannot be discounted", (await desktop.page.getByRole("button", { name: "Cambiar precio de pelota chica" }).count()) === 0);
+
   await search.fill("cambio de aceite");
   await desktop.page.getByRole("button", { name: /Agregar Cambio de aceite/ }).click();
   await desktop.page.getByLabel("Venta en curso").getByText("Cambio de aceite").waitFor();
@@ -182,7 +192,7 @@ try {
   await shownReceipt.getByText("CONTROL INTERNO").waitFor();
   const receipt = await shownReceipt.innerText();
   check("only one ticket reaches the printer", (await desktop.page.locator("#printable-receipt").count()) === 1);
-  check("the keyboard can charge the sale", receipt.includes("S/ 641.00"), receipt.replace(/\s+/g, " ").slice(0, 160));
+  check("the keyboard can charge the sale", receipt.includes("S/ 648.00"), receipt.replace(/\s+/g, " ").slice(0, 160));
   check("the ticket never says boleta or factura", !/boleta|factura/i.test(receipt));
   check("the ticket says it is not a tax receipt", receipt.includes("No es comprobante de pago"));
   check("desktop counter has no sideways scroll", (await overflow(desktop.page)) <= 0);
@@ -194,6 +204,18 @@ try {
     return response.status;
   }, business);
   check("the server keeps answering after the sales", sold === 200);
+
+  await desktop.page.goto(`${BASE}/productos`);
+  await desktop.page.getByRole("button", { name: /1 producto vendido sin registrar/ }).click();
+  check("the owner sees what was sold without registering", await dialog(desktop.page).getByText("2 unidades vendidas", { exact: false }).isVisible());
+  await desktop.page.screenshot({ path: shots + "86-pending-desktop.png" });
+  await dialog(desktop.page).getByRole("button", { name: "Registrar", exact: true }).click();
+  check("registering starts with the name sold", (await dialog(desktop.page).getByLabel("Nombre").first().inputValue()) === "pelota chica");
+  await dialog(desktop.page).getByRole("button", { name: "Guardar producto" }).click();
+  await desktop.page.getByText("Producto registrado").waitFor();
+  const left = await desktop.page.getByRole("button", { name: /sin registrar/ }).waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false);
+  check("a registered item leaves the list", left);
+  await desktop.page.screenshot({ path: shots + "87-registered-desktop.png" });
   await desktop.context.close();
 } catch (error) {
   check("journey finished", false, String(error).slice(0, 400));

@@ -3,9 +3,11 @@ import {
   addLine,
   billsFor,
   buildLine,
+  buildMiscLine,
   changeQuantity,
   exceedsStock,
   formatQuantity,
+  isSellableMisc,
   lineTotal,
   needsChoice,
   nextPaymentMethod,
@@ -156,6 +158,41 @@ describe("charging", () => {
     const input = toSaleInput([buildLine(item())], "b1", { method: "YAPE", tenderedCents: 2000, walletConfirmed: true });
     expect(input.payment).toMatchObject({ method: "YAPE", walletConfirmed: true });
     expect(input.payment.tenderedCents).toBeUndefined();
+  });
+});
+
+describe("misc items", () => {
+  it("joins the same name and price, whatever the spaces or capitals", () => {
+    const lines = addLine([buildMiscLine("Pelota chica", 350)], buildMiscLine("  pelota   CHICA ", 350));
+    expect(lines).toHaveLength(1);
+    expect(lines[0].quantity).toBe(2000);
+    expect(lines[0].item.name).toBe("Pelota chica");
+    expect(addLine(lines, buildMiscLine("Pelota chica", 400))).toHaveLength(2);
+  });
+
+  it("never mixes with a registered product and never warns about stock", () => {
+    const misc = buildMiscLine("Aspirina", 100);
+    const lines = addLine([buildLine(item())], misc);
+    expect(lines).toHaveLength(2);
+    expect(exceedsStock(lines, misc)).toBe(false);
+    expect(refreshPrices([misc], [item()])[0]).toEqual(misc);
+    expect(setUnitPrice([misc], misc.key, 50)[0].unitPriceCents).toBe(100);
+  });
+
+  it("sends only the name, the price and whole units", () => {
+    const lines = changeQuantity([buildMiscLine("Llavero", 250, 3000)], "misc|llavero|250", -1);
+    const input = toSaleInput([...lines, buildLine(item())], "b1", { method: "CASH", tenderedCents: null, walletConfirmed: false });
+    expect(input.lines[0]).toEqual({ misc: { name: "Llavero", priceCents: 250 }, quantity: 2000 });
+    expect(input.lines[1].productId).toBe("p1");
+    expect(saleTotal(lines)).toBe(500);
+  });
+
+  it("asks for a name and a price before adding it", () => {
+    expect(isSellableMisc("Vela", 300)).toBe(true);
+    expect(isSellableMisc("  ", 300)).toBe(false);
+    expect(isSellableMisc("Vela", 0)).toBe(false);
+    expect(isSellableMisc("Vela", null)).toBe(false);
+    expect(isSellableMisc("x".repeat(81), 300)).toBe(false);
   });
 });
 

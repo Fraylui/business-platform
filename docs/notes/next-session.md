@@ -1,6 +1,6 @@
 # Cómo continuar
 
-Actualizado el 2026-11-18 al cerrar la sesión.
+Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
@@ -16,16 +16,16 @@ Actualizado el 2026-11-18 al cerrar la sesión.
 - Confirmación posterior de Yape y Plin.
 - Catálogo de venta, marcas, moto compatible y alternativos en el servidor.
 - Pantalla de venta real en celular y computadora, con cobro y ticket para imprimir o compartir.
+- Producto varios, con función propia (`MISC_ITEMS`), permiso propio (`SALES_MISC_ITEM`) y lista "Por registrar" en Productos.
 
 ## Siguiente trabajo, en este orden
 
-1. **Producto varios** para vender algo aún no registrado, con nombre, precio, permiso y lista para registrarlo después.
-2. **Medicamentos controlados:** marcarlos y bloquear su venta hasta definir el control con un químico farmacéutico.
-3. **Alternativos en la ficha del producto,** para que el dueño los elija desde la pantalla.
-4. **Pantalla de caja:** modos, abrir, cerrar, ingresos, retiros, gastos, conteo y pagos por confirmar.
-5. **Ajustes de venta:** vender sin stock y medio de pago marcado.
-6. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar.
-7. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
+1. **Medicamentos controlados:** marcarlos y bloquear su venta hasta definir el control con un químico farmacéutico.
+2. **Alternativos en la ficha del producto,** para que el dueño los elija desde la pantalla.
+3. **Pantalla de caja:** modos, abrir, cerrar, ingresos, retiros, gastos, conteo y pagos por confirmar.
+4. **Ajustes de venta:** vender sin stock y medio de pago marcado.
+5. **Historial y resumen del día,** con ventas de hasta S/ 5 y lista por regularizar. Los reportes de ganancia deben excluir los productos varios, porque su costo es desconocido.
+6. **Cierre del loop:** recorrido completo, revisión de seguridad, pruebas con personas, unir a `main` y crear `v0.5.0`.
 
 ## Se define al lanzar la prueba piloto
 
