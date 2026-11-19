@@ -1395,6 +1395,8 @@ export interface components {
             /** Format: int64 */
             miscCents: number;
             /** Format: int64 */
+            returnsCents: number;
+            /** Format: int64 */
             smallSalesCents: number;
             /** Format: int64 */
             smallSalesCount: number;
@@ -2103,11 +2105,14 @@ export interface components {
             lineCount: number;
             /** @enum {string} */
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int64 */
+            returnedCents: number;
             /** Format: date-time */
             soldAt: string;
             soldByName: string;
             /** Format: int64 */
             totalCents: number;
+            voided: boolean;
             walletConfirmed: boolean;
         };
         SaleSettings: {

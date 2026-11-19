@@ -58,6 +58,10 @@ class ReturnApiTests extends PlatformIntegrationTest {
         undo(owner.session(), owner, sale, "void", "{\"reason\":\"Otra vez\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SALE_ALREADY_RETURNED"));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sales", owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$.sales[0].voided").value(true))
+                .andExpect(jsonPath("$.sales[0].returnedCents").value(1_500))
+                .andExpect(jsonPath("$.summary.returnsCents").value(1_500));
     }
 
     @Test

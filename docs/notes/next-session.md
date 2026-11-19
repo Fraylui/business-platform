@@ -28,7 +28,7 @@ Actualizado el 2026-11-19.
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
-3. **Loop 8, devoluciones y separados:** rama `loop-8-returns-and-layaway`, plan en `docs/loops/08-returns-and-layaway.md`, decisiones tomadas el 2026-11-19. Lista la entrega 1 (anulaciones y devoluciones en el servidor). Sigue la entrega 2: pantalla de devoluciones desde Ventas.
+3. **Loop 8, devoluciones y separados:** rama `loop-8-returns-and-layaway`, plan en `docs/loops/08-returns-and-layaway.md`, decisiones tomadas el 2026-11-19. Listas la entrega 1 (anulaciones y devoluciones en el servidor) y la 2 (pantalla desde Ventas, recorrido returns-journey). Sigue la entrega 3: separados en el servidor.
 
 ## Se define al lanzar la prueba piloto
 

@@ -3724,6 +3724,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "returnsCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "smallSalesCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -3737,7 +3741,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "byMethod", "collectedCents", "count", "creditCents", "grossProfitCents", "miscCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
+        "required" : [ "byMethod", "collectedCents", "count", "creditCents", "grossProfitCents", "miscCents", "returnsCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
       },
       "EmailChange" : {
         "type" : "object",
@@ -5681,6 +5685,10 @@
             "type" : "string",
             "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
           },
+          "returnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "soldAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -5692,11 +5700,14 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "voided" : {
+            "type" : "boolean"
+          },
           "walletConfirmed" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "code", "firstProductName", "id", "lineCount", "method", "soldAt", "soldByName", "totalCents", "walletConfirmed" ]
+        "required" : [ "code", "firstProductName", "id", "lineCount", "method", "returnedCents", "soldAt", "soldByName", "totalCents", "voided", "walletConfirmed" ]
       },
       "SaleSettings" : {
         "type" : "object",

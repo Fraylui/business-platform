@@ -301,7 +301,9 @@ class JdbcSaleStore implements SaleStore {
                 SELECT s.id, s.number, s.sold_at, s.total_cents, p.method, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
                        staff.first_names, staff.paternal_surname,
                        (SELECT count(*) FROM sale_line l WHERE l.sale_id = s.id) AS line_count,
-                       (SELECT l.product_name FROM sale_line l WHERE l.sale_id = s.id ORDER BY l.position LIMIT 1) AS first_product_name
+                       (SELECT l.product_name FROM sale_line l WHERE l.sale_id = s.id ORDER BY l.position LIMIT 1) AS first_product_name,
+                       EXISTS (SELECT 1 FROM sale_return r WHERE r.sale_id = s.id AND r.kind = 'VOID') AS voided,
+                       coalesce((SELECT sum(r.total_cents) FROM sale_return r WHERE r.sale_id = s.id), 0) AS returned_cents
                 FROM sale s
                 JOIN sale_payment p ON p.sale_id = s.id
                 LEFT JOIN wallet_review r ON r.sale_id = s.id
@@ -319,7 +321,9 @@ class JdbcSaleStore implements SaleStore {
                         row.getLong("total_cents"),
                         row.getBoolean("wallet_confirmed"),
                         row.getInt("line_count"),
-                        row.getString("first_product_name")),
+                        row.getString("first_product_name"),
+                        row.getBoolean("voided"),
+                        row.getLong("returned_cents")),
                 dayValues(branchId, from, to, soldBy, limit));
     }
 
@@ -349,10 +353,11 @@ class JdbcSaleStore implements SaleStore {
                                  WHERE m.type = 'CHARGE' AND %s), 0) AS credit_cents,
                        coalesce((SELECT sum(CASE WHEN m.type = 'PAYMENT' THEN m.amount_cents ELSE -m.amount_cents END) FROM customer_credit_movement m
                                  WHERE m.type IN ('PAYMENT', 'REVERSAL') AND m.branch_id = ? AND m.recorded_at >= ? AND m.recorded_at < ?
-                                   AND (?::uuid IS NULL OR m.recorded_by = ?::uuid)), 0) AS collected_cents
+                                   AND (?::uuid IS NULL OR m.recorded_by = ?::uuid)), 0) AS collected_cents,
+                       coalesce((SELECT sum(r.total_cents) FROM sale_return r JOIN sale s ON s.id = r.sale_id WHERE %s), 0) AS returns_cents
                 FROM sale s
                 WHERE %s
-                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER),
+                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER),
                 (row, index) -> new DaySummary(
                         row.getLong("sales"),
                         row.getLong("total_cents"),
@@ -362,9 +367,11 @@ class JdbcSaleStore implements SaleStore {
                         row.getLong("misc_cents"),
                         withProfit ? Long.valueOf(row.getLong("profit_cents")) : null,
                         row.getLong("credit_cents"),
-                        row.getLong("collected_cents")),
+                        row.getLong("collected_cents"),
+                        row.getLong("returns_cents")),
                 concat(new Object[] {SMALL_SALE_CENTS, SMALL_SALE_CENTS}, dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
-                        dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy)));
+                        dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
+                        dayValues(branchId, from, to, soldBy)));
     }
 
     /** The Nuevo RUS lets sales of up to S/ 5 go in one daily receipt. */

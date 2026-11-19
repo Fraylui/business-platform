@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
+import { ReturnPanel } from "@/components/sale/return-panel";
 import { Sheet } from "@/components/sheet";
 import { salesRows } from "@/domain/cash";
 import { methodLabel } from "@/domain/counter";
@@ -37,6 +38,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   const [opened, setOpened] = useState<Sale | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +156,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
           <section aria-label="Resumen del día" className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y-2 border-ink py-3 sm:grid-cols-4">
             <Figure label="Vendido" value={formatMoney(summary.totalCents)} big />
             <Figure label="Ventas" value={String(summary.count)} big />
+            {summary.returnsCents > 0 && <Figure label="Devoluciones" value={`− ${formatMoney(summary.returnsCents)}`} hint="Anulaciones y devoluciones de estas ventas" />}
             <Figure label="Ventas de hasta S/ 5" value={`${formatMoney(summary.smallSalesCents)} · ${summary.smallSalesCount}`} hint="Para la boleta diaria del Nuevo RUS" />
             {summary.grossProfitCents != null && (
               <Figure
@@ -180,6 +183,11 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
           )}
 
           <FormProblem message={problem} />
+          {notice && (
+            <p role="status" className="mt-3 rounded-lg bg-stamp-wash px-3 py-2 font-semibold text-paper-stamp">
+              {notice}
+            </p>
+          )}
 
           <section aria-label="Lista de ventas" className="mt-5">
             {shown.sales.length === 0 ? (
@@ -204,10 +212,11 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
                         </span>
                       </span>
                       <span className="text-right">
-                        <span className="block font-display text-2xl leading-none font-black tabular">{formatMoney(sale.totalCents)}</span>
+                        <span className={`block font-display text-2xl leading-none font-black tabular ${sale.voided ? "text-ink-soft line-through" : ""}`}>{formatMoney(sale.totalCents)}</span>
                         <span className={`text-sm ${sale.walletConfirmed ? "text-ink-soft" : "font-semibold text-warn"}`}>
                           {opening === sale.id ? "Abriendo" : methodLabel(sale.method)}
                           {!sale.walletConfirmed && " · por confirmar"}
+                          {sale.voided ? <span className="font-semibold text-danger"> · anulada</span> : sale.returnedCents > 0 ? <span className="font-semibold text-warn"> · devolución {formatMoney(sale.returnedCents)}</span> : null}
                         </span>
                       </span>
                     </button>
@@ -248,8 +257,24 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
 
       <Sheet open={opened !== null} title={opened ? `Venta ${opened.code}` : "Venta"} onClose={() => setOpened(null)}>
         {opened && (
-          <div className="bg-counter p-4">
+          <div className="space-y-4 bg-counter p-4">
             <SaleTicket sale={opened} tradeName={tradeName} />
+            <ReturnPanel
+              key={opened.id}
+              businessId={businessId}
+              sale={opened}
+              today={todayInPeru()}
+              canUndo={can("SALES_VOID")}
+              onDone={async (message) => {
+                setNotice(message);
+                setRevision((value) => value + 1);
+                try {
+                  setOpened(await api.sale(businessId, opened.id));
+                } catch (reason) {
+                  setProblem(errorMessage(reason));
+                }
+              }}
+            />
           </div>
         )}
       </Sheet>

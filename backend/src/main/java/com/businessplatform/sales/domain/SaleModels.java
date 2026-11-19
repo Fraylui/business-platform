@@ -131,7 +131,7 @@ public final class SaleModels {
     /** One sale in the day's list. */
     public record SaleRow(
             UUID id, String code, Instant soldAt, String soldByName, PaymentMethod method, long totalCents, boolean walletConfirmed, int lineCount,
-            String firstProductName) {}
+            String firstProductName, boolean voided, long returnedCents) {}
 
     public record SaleMethodTotal(PaymentMethod method, long amountCents) {}
 
@@ -149,7 +149,8 @@ public final class SaleModels {
             long miscCents,
             Long grossProfitCents,
             long creditCents,
-            long collectedCents) {}
+            long collectedCents,
+            long returnsCents) {}
 
     /**
      * {@code onlyMine} says the list was limited to the sales of the person asking. {@code summary} is missing for whoever

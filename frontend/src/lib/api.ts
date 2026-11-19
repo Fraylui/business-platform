@@ -43,6 +43,8 @@ export type NewStaff = Schemas["StaffRequest"];
 export type SaleItem = Schemas["Item"];
 export type SaleCatalogPage = Schemas["CatalogPage"];
 export type Sale = Schemas["SaleDetail"];
+export type SaleReturn = Schemas["ReturnView"];
+export type SaleReturnInput = Schemas["SaleReturnRequest"];
 export type SaleInput = Schemas["NewSaleRequest"];
 export type SaleSettings = Schemas["SaleSettings"];
 export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
@@ -229,6 +231,10 @@ export const api = {
   daySales: (businessId: string, branchId: string, day?: string) =>
     request<DaySales>("GET", `${business(businessId)}/branches/${branchId}/sales${day ? `?day=${day}` : ""}`),
   sale: (businessId: string, saleId: string) => request<Sale>("GET", `${business(businessId)}/sales/${saleId}`),
+  voidSale: (businessId: string, saleId: string, reason: string, idempotencyKey: string) =>
+    request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/void`, { reason }, { "Idempotency-Key": idempotencyKey }),
+  returnSale: (businessId: string, saleId: string, input: SaleReturnInput, idempotencyKey: string) =>
+    request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
   saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
   reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
   customers: (businessId: string, search: string) =>

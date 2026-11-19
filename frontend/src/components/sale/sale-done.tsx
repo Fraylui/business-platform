@@ -78,7 +78,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
           </p>
         </div>
       )}
-      <div className="mt-2 flex items-center justify-between gap-3">
+      <div className="mt-2 flex items-center justify-between gap-3 overflow-x-clip">
         <div className="min-w-0 text-paper-ink-soft">
           {paidNow && <p>Pago: {methodLabel(sale.payment.method)}</p>}
           {sale.payment.changeCents > 0 && <p>Vuelto: {formatMoney(sale.payment.changeCents)}</p>}
