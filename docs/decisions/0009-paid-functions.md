@@ -16,6 +16,7 @@ Lo contratado se decide con dos preguntas: **qué necesita este tipo de negocio*
 | **Funciones de su negocio** | Lo indispensable para vender lo que ofrece, como presentaciones en una botica o tallas en una tienda de ropa | Incluidas desde el plan más bajo |
 | **Módulos del plan** | Herramientas de gestión que aumentan con cada nivel | Precio del plan |
 | **Capacidad adicional** | Más usuarios, sucursales, cajas o almacenes | Pago por cada unidad |
+| **Rubro adicional** | Las funciones de otro tipo de negocio que quiera sumar a su plan | Pago mensual según el rubro |
 | **Extras** | Un módulo o función que su plan no trae | Pago por cada uno |
 
 Reglas:
@@ -41,6 +42,7 @@ Estos tres planes son el punto de partida aprobado y se pueden cambiar desde el 
 |---|---|
 | **Familias de negocio** | Crear una familia, cambiar sus rubros o darle planes propios |
 | **Planes** | Crear, renombrar, ocultar o retirar un plan |
+| **Rubros adicionales** | Precio de cada rubro y qué funciones suma |
 | **Formas de pago** | Mensual, anual u otro período, con su descuento |
 | **Extras** | Crear un extra, cambiar su precio o definir en qué planes se ofrece |
 | **Por tipo de negocio** | El plan Inicial de una botica trae lotes y el de una tienda de ropa trae tallas |
@@ -71,6 +73,6 @@ La facturación electrónica es un extra disponible en cualquier plan.
 
 ## Consecuencias
 
-- Hoy el dueño puede activar funciones sin pagar. Eso cambia cuando se construyan las suscripciones en el Loop 13.
+- Hoy el dueño puede activar funciones sin pagar y el registro suma gratis todos los rubros que marque. Eso cambia cuando se construyan las suscripciones en el Loop 13: un rubro será el principal y los demás serán adicionales.
 - Las funciones nuevas deben construirse de modo que se puedan activar o desactivar por negocio.
 - Reemplaza la propuesta anterior de no tener planes por niveles.

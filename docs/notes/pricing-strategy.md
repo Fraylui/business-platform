@@ -40,7 +40,7 @@ Precios con IGV, configurables desde el panel interno.
 
 ## Planes por tipo de negocio
 
-Cada familia de negocios tiene sus propios planes, con contenido y precio distintos. Si un negocio combina rubros, parte del plan de su actividad principal y agrega extras.
+Cada familia de negocios tiene sus propios planes, con contenido y precio distintos. Si un negocio combina rubros, elige el plan de su actividad principal y paga cada rubro adicional.
 
 | Familia | Inicial | Negocio | Avanzado | Qué trae desde el plan Inicial | Módulos del plan Avanzado |
 |---|---|---|---|---|---|
@@ -56,6 +56,20 @@ Cada familia de negocios tiene sus propios planes, con contenido y precio distin
 |---|---|
 | **Mensual** | Precio normal |
 | **Anual** | Paga 10 meses y recibe 12 |
+
+## Rubros adicionales
+
+Precios mensuales propuestos con IGV, configurables desde el panel interno. El rubro adicional suma lo necesario para vender en ese rubro. Sus módulos especiales siguen dependiendo del plan o se pagan como extra.
+
+| Rubro que se agrega | Qué suma | Precio al mes |
+|---|---|---|
+| **Bodega y minimarket** | Peso, packs y vencimientos | S/ 15 |
+| **Ropa, calzado y bazar** | Tallas, colores y marcas | S/ 15 |
+| **Barbería, salón y spa** | Servicios y quién atendió | S/ 15 |
+| **Botica** | Presentaciones, lotes, vencimientos y receta | S/ 25 |
+| **Celulares y tecnología** | IMEI, series y garantías | S/ 25 |
+| **Taller y repuestos** | Servicios, compatibilidad y garantías | S/ 25 |
+| **Ferretería y mayorista** | Metro, kilo, caja y presentaciones | S/ 29 |
 
 ## Qué se da y qué se cobra
 
