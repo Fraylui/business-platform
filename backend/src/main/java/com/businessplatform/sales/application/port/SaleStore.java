@@ -58,6 +58,12 @@ public interface SaleStore {
     /** What this branch sold most during the last 30 days. */
     List<UUID> frequentProducts(UUID businessId, UUID branchId, int limit);
 
+    /**
+     * Whether a typed name names a registered product that needs a prescription, by the first word of that product's
+     * name, without accents or capital letters. "amoxicilina genérica" matches "Amoxicilina 500 mg".
+     */
+    boolean namesPrescriptionProduct(UUID businessId, String typedName);
+
     /** Whether the business turned on selling items it has not registered yet. */
     boolean usesMiscItems(UUID businessId);
 

@@ -71,6 +71,24 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
+    public boolean namesPrescriptionProduct(UUID businessId, String typedName) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                """
+                WITH typed AS (
+                    SELECT ' ' || regexp_replace(translate(lower(?), 'áàäâéèëêíìïîóòöôúùüûñ', 'aaaaeeeeiiiioooouuuun'), '[^a-z0-9]+', ' ', 'g') || ' ' AS words
+                )
+                SELECT EXISTS (
+                    SELECT 1 FROM product p, typed
+                    WHERE p.requires_prescription AND p.status = 'ACTIVE'
+                      AND length(split_part(p.sale_search_text, ' ', 1)) >= 4
+                      AND typed.words LIKE '% ' || split_part(p.sale_search_text, ' ', 1) || ' %'
+                )
+                """,
+                Boolean.class,
+                typedName));
+    }
+
+    @Override
     public boolean usesMiscItems(UUID businessId) {
         return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM business_capability WHERE capability = 'MISC_ITEMS')", Boolean.class));

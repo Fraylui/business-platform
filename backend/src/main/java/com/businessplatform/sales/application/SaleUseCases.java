@@ -147,9 +147,9 @@ public class SaleUseCases {
         var from = day.atStartOfDay(BUSINESS_ZONE).toInstant();
         var to = day.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
         var withProfit = context.allows(Permission.COST_VIEW, branchId, me);
-        return new DaySales(
-                day, !everyone, store.summaryBetween(businessId, branchId, from, to, soldBy, withProfit),
-                store.salesBetween(businessId, branchId, from, to, soldBy, DAY_LIMIT));
+        var seesMoney = context.allows(Permission.CASH_VIEW, branchId, me) || context.allows(Permission.REPORT_VIEW, branchId, SOMEONE_ELSE);
+        var summary = seesMoney ? store.summaryBetween(businessId, branchId, from, to, soldBy, withProfit) : null;
+        return new DaySales(day, !everyone, summary, store.salesBetween(businessId, branchId, from, to, soldBy, DAY_LIMIT));
     }
 
     /** What was sold beyond the registered stock, for whoever adjusts stock or sees the branch's reports. */
@@ -263,7 +263,12 @@ public class SaleUseCases {
 
     private NewLine prepareLine(Checkout checkout, LineRequest request) {
         if (request.misc() != null) {
-            return prepareMiscLine(request);
+            var line = prepareMiscLine(request);
+            if (store.namesPrescriptionProduct(checkout.businessId(), line.productName())) {
+                throw new DomainException(
+                        Kind.UNPROCESSABLE, "MISC_NEEDS_PRESCRIPTION", "%s se vende con receta. Búscalo en tus productos.".formatted(line.productName()));
+            }
+            return line;
         }
         if (request.productId() == null || request.presentationId() == null || request.seenPriceCents() == null) {
             throw invalidLine();

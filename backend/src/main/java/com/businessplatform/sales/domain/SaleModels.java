@@ -98,7 +98,10 @@ public final class SaleModels {
     public record DaySummary(
             long count, long totalCents, List<SaleMethodTotal> byMethod, long smallSalesCount, long smallSalesCents, long miscCents, Long grossProfitCents) {}
 
-    /** {@code onlyMine} says the list was limited to the sales of the person asking. */
+    /**
+     * {@code onlyMine} says the list was limited to the sales of the person asking. {@code summary} is missing for whoever
+     * cannot see the money, so the totals never reveal what a blind cash count should find.
+     */
     public record DaySales(LocalDate day, boolean onlyMine, DaySummary summary, List<SaleRow> sales) {}
 
     /** Sold beyond the registered stock, waiting for someone to review it. {@code quantity} is in thousandths of the base unit. */

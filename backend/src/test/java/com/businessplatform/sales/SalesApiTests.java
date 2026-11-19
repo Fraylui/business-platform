@@ -479,6 +479,22 @@ class SalesApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aMiscItemCannotSkipAPrescription() throws Exception {
+        var owner = registerBusiness();
+        useMiscItems(owner);
+        item(owner, "Clonazepam 2 mg", "UNIT", "NONE", ",\"controlled\":true", 150);
+        item(owner, "Amoxicilina 500 mg", "UNIT", "NONE", ",\"requiresPrescription\":true", 200);
+
+        sell(owner, CASH, misc("CLONAZEPAM", 150, 1000))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("MISC_NEEDS_PRESCRIPTION"));
+        sell(owner, CASH, misc("amoxicilína genérica", 200, 1000))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("MISC_NEEDS_PRESCRIPTION"));
+        sell(owner, CASH, misc("Pelota chica", 350, 1000)).andExpect(status().isCreated());
+    }
+
+    @Test
     void miscItemsWaitToBeRegisteredOrDismissed() throws Exception {
         var owner = registerBusiness();
         var stranger = registerBusiness();
@@ -586,11 +602,15 @@ class SalesApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.summary.totalCents").value(0));
         mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "CASHIER")))
                 .andExpect(jsonPath("$.sales", hasSize(3)))
-                .andExpect(jsonPath("$.summary.grossProfitCents").doesNotExist());
+                .andExpect(jsonPath("$.summary").doesNotExist());
         mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "SERVICE_PROFESSIONAL")))
                 .andExpect(jsonPath("$.onlyMine").value(true))
                 .andExpect(jsonPath("$.sales", hasSize(0)));
-        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "WAREHOUSE"))).andExpect(jsonPath("$.onlyMine").value(false));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "WAREHOUSE")))
+                .andExpect(jsonPath("$.onlyMine").value(false))
+                .andExpect(jsonPath("$.summary.totalCents").value(1_900));
+        mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(worker(owner, "ACCOUNTANT")))
+                .andExpect(jsonPath("$.summary.grossProfitCents").value(1_400));
         mvc.perform(get(day, owner.businessId(), branch(owner)).cookie(stranger.session())).andExpect(status().isNotFound());
     }
 

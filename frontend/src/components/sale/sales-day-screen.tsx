@@ -149,22 +149,24 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
       ) : (
         <>
           {shown.onlyMine && <p className="mt-3 text-sm text-ink-soft">Ves solo las ventas que tú hiciste.</p>}
+          {summary && (
+            <>
           <section aria-label="Resumen del día" className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y-2 border-ink py-3 sm:grid-cols-4">
-            <Figure label="Vendido" value={formatMoney(summary!.totalCents)} big />
-            <Figure label="Ventas" value={String(summary!.count)} big />
-            <Figure label="Ventas de hasta S/ 5" value={`${formatMoney(summary!.smallSalesCents)} · ${summary!.smallSalesCount}`} hint="Para la boleta diaria del Nuevo RUS" />
-            {summary!.grossProfitCents != null && (
+            <Figure label="Vendido" value={formatMoney(summary.totalCents)} big />
+            <Figure label="Ventas" value={String(summary.count)} big />
+            <Figure label="Ventas de hasta S/ 5" value={`${formatMoney(summary.smallSalesCents)} · ${summary.smallSalesCount}`} hint="Para la boleta diaria del Nuevo RUS" />
+            {summary.grossProfitCents != null && (
               <Figure
                 label="Ganancia estimada"
-                value={formatMoney(summary!.grossProfitCents)}
-                hint={summary!.miscCents > 0 ? `Sin contar ${formatMoney(summary!.miscCents)} de productos varios` : undefined}
+                value={formatMoney(summary.grossProfitCents)}
+                hint={summary.miscCents > 0 ? `Sin contar ${formatMoney(summary.miscCents)} de productos varios` : undefined}
               />
             )}
           </section>
 
           <section aria-label="Por medio de pago" className="mt-3">
             <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {salesRows(summary!.byMethod)
+              {salesRows(summary.byMethod)
                 .filter((row) => row.amountCents > 0)
                 .map((row) => (
                   <div key={row.method} className="flex gap-1.5">
@@ -174,6 +176,8 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
                 ))}
             </dl>
           </section>
+            </>
+          )}
 
           <FormProblem message={problem} />
 
