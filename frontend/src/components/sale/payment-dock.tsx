@@ -1,6 +1,6 @@
 "use client";
 
-import { BookUser, LoaderCircle, X } from "lucide-react";
+import { BookUser, LoaderCircle, PackageCheck, X } from "lucide-react";
 import { useState } from "react";
 import { billsFor, creditSplit, limitWarning, methodLabel, PAYMENT_METHODS, type CreditChoice, type PaymentChoice } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
@@ -20,12 +20,14 @@ interface PaymentDockProps {
   canLend?: boolean;
   credit?: CreditChoice | null;
   onStartCredit?: () => void;
+  /** Offered only when everything on the counter can be held. */
+  onHold?: () => void;
   onCredit?: (credit: CreditChoice | null) => void;
 }
 
 /** Everything needed to charge stays in one place, with the usual payment already chosen. */
 export function PaymentDock(props: PaymentDockProps) {
-  const { payment, typed, busy, onPayment, onTyped, onCharge, canLend, credit, onStartCredit, onCredit } = props;
+  const { payment, typed, busy, onPayment, onTyped, onCharge, canLend, credit, onStartCredit, onCredit, onHold } = props;
   const [othersOpen, setOthersOpen] = useState(false);
   const [paidNowText, setPaidNowText] = useState(credit && credit.paidNowCents > 0 ? (credit.paidNowCents / 100).toFixed(2) : "");
   const split = credit ? creditSplit(props.totalCents, credit.paidNowCents) : null;
@@ -116,15 +118,29 @@ export function PaymentDock(props: PaymentDockProps) {
       </div>
       )}
 
-      {canLend && !credit && (
-        <button
-          type="button"
-          onClick={onStartCredit}
-          className="mt-1.5 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-notebook font-bold text-notebook"
-        >
-          <BookUser className="size-5" aria-hidden />
-          Fiar
-        </button>
+      {!credit && (canLend || onHold) && (
+        <div className="mt-1.5 flex gap-1.5">
+          {canLend && (
+            <button
+              type="button"
+              onClick={onStartCredit}
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-notebook font-bold text-notebook"
+            >
+              <BookUser className="size-5" aria-hidden />
+              Fiar
+            </button>
+          )}
+          {onHold && (
+            <button
+              type="button"
+              onClick={onHold}
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-paper-ink-soft font-bold text-paper-ink"
+            >
+              <PackageCheck className="size-5" aria-hidden />
+              Separar
+            </button>
+          )}
+        </div>
       )}
 
       {cash && paysNow && (

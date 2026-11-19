@@ -45,6 +45,10 @@ export type SaleCatalogPage = Schemas["CatalogPage"];
 export type Sale = Schemas["SaleDetail"];
 export type SaleReturn = Schemas["ReturnView"];
 export type SaleReturnInput = Schemas["SaleReturnRequest"];
+export type Layaway = Schemas["LayawayView"];
+export type LayawayRow = Schemas["LayawayRow"];
+export type LayawayInput = Schemas["NewLayawayRequest"];
+export type LayawayCancelInput = Schemas["LayawayCancelRequest"];
 export type SaleInput = Schemas["NewSaleRequest"];
 export type SaleSettings = Schemas["SaleSettings"];
 export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
@@ -235,6 +239,16 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/void`, { reason }, { "Idempotency-Key": idempotencyKey }),
   returnSale: (businessId: string, saleId: string, input: SaleReturnInput, idempotencyKey: string) =>
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
+  layaways: (businessId: string, branchId: string) => request<LayawayRow[]>("GET", `${business(businessId)}/branches/${branchId}/layaways`),
+  layaway: (businessId: string, layawayId: string) => request<Layaway>("GET", `${business(businessId)}/layaways/${layawayId}`),
+  createLayaway: (businessId: string, input: LayawayInput, idempotencyKey: string) =>
+    request<Layaway>("POST", `${business(businessId)}/layaways`, input, { "Idempotency-Key": idempotencyKey }),
+  payLayaway: (businessId: string, layawayId: string, payment: { method: PaymentMethod; amountCents: number }, idempotencyKey: string) =>
+    request<Layaway>("POST", `${business(businessId)}/layaways/${layawayId}/payments`, payment, { "Idempotency-Key": idempotencyKey }),
+  deliverLayaway: (businessId: string, layawayId: string, idempotencyKey: string) =>
+    request<Layaway>("POST", `${business(businessId)}/layaways/${layawayId}/delivery`, undefined, { "Idempotency-Key": idempotencyKey }),
+  cancelLayaway: (businessId: string, layawayId: string, input: LayawayCancelInput, idempotencyKey: string) =>
+    request<Layaway>("POST", `${business(businessId)}/layaways/${layawayId}/cancellation`, input, { "Idempotency-Key": idempotencyKey }),
   saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
   reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
   customers: (businessId: string, search: string) =>

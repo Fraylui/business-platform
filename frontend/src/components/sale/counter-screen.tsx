@@ -26,7 +26,9 @@ import {
 import { formatMoney, parseMoney } from "@/domain/money";
 import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type Me, type Sale, type SaleCatalogPage, type SaleItem, type SaleSettings } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
+import { HoldForm } from "../layaways/hold-form";
 import { Sheet } from "../sheet";
+import { holdBlocker } from "@/domain/layaways";
 import { CatalogShelf } from "./catalog-shelf";
 import { CreditPicker } from "./credit-picker";
 import { ItemChooser } from "./item-chooser";
@@ -165,6 +167,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [miscName, setMiscName] = useState<string | null>(null);
   const [credit, setCredit] = useState<CreditChoice | null>(null);
   const [pickingCustomer, setPickingCustomer] = useState(false);
+  const [holding, setHolding] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
@@ -358,6 +361,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       credit={credit}
       onStartCredit={() => setPickingCustomer(true)}
       onCredit={setCredit}
+      onHold={holdBlocker(lines) === null ? () => setHolding(true) : undefined}
     />
   );
   const units = lines.length;
@@ -462,6 +466,29 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
         onConfirm={(item, choice) => {
           setChoosing(null);
           add(item, choice);
+        }}
+      />
+
+      <HoldForm
+        open={holding}
+        businessId={businessId}
+        branchId={branchId}
+        lines={lines}
+        totalCents={total}
+        onClose={() => setHolding(false)}
+        onNeedsRegister={() => {
+          setHolding(false);
+          loadCash();
+          setOpeningRegister(true);
+        }}
+        onHeld={(held) => {
+          setHolding(false);
+          setViewingSale(false);
+          setLines([]);
+          setPayment(startingPayment);
+          setTyped("");
+          setCatalogVersion((version) => version + 1);
+          setNotice(`Separado ${held.code} para ${held.customerName}. Queda por pagar ${formatMoney(held.balanceCents)}.`);
         }}
       />
 

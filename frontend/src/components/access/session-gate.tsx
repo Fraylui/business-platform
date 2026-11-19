@@ -1,6 +1,6 @@
 "use client";
 
-import { BookUser, ChevronDown, ClipboardList, CircleUser, LoaderCircle, LogOut, Menu, Package, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
+import { BookUser, ChevronDown, CircleUser, ClipboardList, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -149,6 +149,10 @@ export function AccessBar() {
           <BookUser className="size-4" aria-hidden />
           <span className={labelClass}>Clientes</span>
         </Link>
+        <Link href="/separados" aria-current={current("/separados")} className={`${itemClass} max-sm:hidden`}>
+          <PackageCheck className="size-4" aria-hidden />
+          <span className={labelClass}>Separados</span>
+        </Link>
         <Link href="/compras" aria-current={current("/compras")} className={`${itemClass} max-sm:hidden`}>
           <ClipboardList className="size-4" aria-hidden />
           <span className={labelClass}>Compras</span>
@@ -170,6 +174,15 @@ export function AccessBar() {
           </button>
           {menuOpen && (
             <div id="more-routes" className="absolute top-full right-0 z-50 mt-1 w-48 overflow-hidden rounded-xl bg-shelf-raised py-1 text-ink shadow-float">
+              <Link
+                href="/separados"
+                aria-current={current("/separados")}
+                onClick={() => setMenuOpen(false)}
+                className="flex h-12 items-center gap-3 px-4 font-semibold hover:bg-well sm:hidden"
+              >
+                <PackageCheck className="size-4" aria-hidden />
+                Separados
+              </Link>
               <Link
                 href="/compras"
                 aria-current={current("/compras")}
