@@ -48,6 +48,10 @@ export type SaleReturnInput = Schemas["SaleReturnRequest"];
 export type Layaway = Schemas["LayawayView"];
 export type LayawayRow = Schemas["LayawayRow"];
 export type CommissionSettings = Schemas["CommissionSettings"];
+export type WorkOrder = Schemas["WorkOrderView"];
+export type WorkOrderRow = Schemas["WorkOrderRow"];
+export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
+export type WorkOrderLine = Schemas["SaleLineRequest"];
 export type CommissionRule = Schemas["CommissionRuleView"];
 export type CommissionRuleInput = Schemas["CommissionRuleRequest"];
 export type CommissionSummary = Schemas["CommissionSummary"];
@@ -246,6 +250,21 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/void`, { reason }, { "Idempotency-Key": idempotencyKey }),
   returnSale: (businessId: string, saleId: string, input: SaleReturnInput, idempotencyKey: string) =>
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
+  workOrders: (businessId: string, branchId: string) => request<WorkOrderRow[]>("GET", `${business(businessId)}/branches/${branchId}/work-orders`),
+  workOrder: (businessId: string, orderId: string) => request<WorkOrder>("GET", `${business(businessId)}/work-orders/${orderId}`),
+  receiveWorkOrder: (businessId: string, input: WorkOrderInput, idempotencyKey: string) =>
+    request<WorkOrder>("POST", `${business(businessId)}/work-orders`, input, { "Idempotency-Key": idempotencyKey }),
+  quoteWorkOrder: (businessId: string, orderId: string, lines: WorkOrderLine[], idempotencyKey: string) =>
+    request<WorkOrder>("POST", `${business(businessId)}/work-orders/${orderId}/items`, { lines }, { "Idempotency-Key": idempotencyKey }),
+  decideWorkOrder: (businessId: string, orderId: string, input: Schemas["WorkOrderDecisionRequest"], idempotencyKey: string) =>
+    request<WorkOrder>("POST", `${business(businessId)}/work-orders/${orderId}/approvals`, input, { "Idempotency-Key": idempotencyKey }),
+  moveWorkOrder: (businessId: string, orderId: string, input: Schemas["WorkOrderStatusRequest"], idempotencyKey: string) =>
+    request<WorkOrder>("POST", `${business(businessId)}/work-orders/${orderId}/status`, input, { "Idempotency-Key": idempotencyKey }),
+  chargeWorkOrder: (businessId: string, orderId: string, payment: Schemas["SalePaymentRequest"], idempotencyKey: string) =>
+    request<WorkOrder>("POST", `${business(businessId)}/work-orders/${orderId}/charge`, { payment }, { "Idempotency-Key": idempotencyKey }),
+  workOrderSettings: (businessId: string) => request<Schemas["WorkOrderSettings"]>("GET", `${business(businessId)}/work-order-settings`),
+  changeWorkOrderSettings: (businessId: string, settings: Schemas["WorkOrderSettings"]) =>
+    request<void>("PUT", `${business(businessId)}/work-order-settings`, settings),
   commissionSettings: (businessId: string) => request<CommissionSettings>("GET", `${business(businessId)}/commission-settings`),
   changeCommissionSettings: (businessId: string, settings: CommissionSettings) => request<void>("PUT", `${business(businessId)}/commission-settings`, settings),
   commissionRules: (businessId: string, productId: string) => request<CommissionRule[]>("GET", `${business(businessId)}/products/${productId}/commission-rules`),

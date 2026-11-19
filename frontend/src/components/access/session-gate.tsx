@@ -1,6 +1,6 @@
 "use client";
 
-import { BookUser, ChevronDown, CircleUser, ClipboardList, HandCoins, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet } from "lucide-react";
+import { BookUser, ChevronDown, CircleUser, ClipboardList, HandCoins, LoaderCircle, LogOut, Menu, Package, PackageCheck, ReceiptText, ShoppingBasket, Users, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -95,6 +95,7 @@ export function AccessBar() {
   const pathname = usePathname();
   const { business } = useActiveBusiness();
   const [commissions, setCommissions] = useState(false);
+  const [workOrders, setWorkOrders] = useState(false);
   const onSales = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -119,7 +120,11 @@ export function AccessBar() {
     if (!business) return;
     let active = true;
     api.capabilities(business.id).then(
-      (capabilities) => active && setCommissions(capabilities.enabled.includes("STAFF_COMMISSIONS")),
+      (capabilities) => {
+        if (!active) return;
+        setCommissions(capabilities.enabled.includes("STAFF_COMMISSIONS"));
+        setWorkOrders(capabilities.enabled.includes("WORK_ORDERS"));
+      },
       () => undefined,
     );
     return () => {
@@ -133,6 +138,7 @@ export function AccessBar() {
   };
 
   const secondary = [
+    ...(workOrders ? [{ href: "/ordenes", label: "Órdenes de trabajo", icon: <Wrench className="size-4" aria-hidden /> }] : []),
     ...(commissions ? [{ href: "/comisiones", label: "Comisiones", icon: <HandCoins className="size-4" aria-hidden /> }] : []),
     { href: "/equipo", label: "Equipo", icon: <Users className="size-4" aria-hidden /> },
     { href: "/cuenta", label: "Mi cuenta", icon: <CircleUser className="size-4" aria-hidden /> },
