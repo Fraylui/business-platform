@@ -26,6 +26,13 @@ Ese sistema ya se probó simulando días de trabajo. Estas prácticas pasan a se
 | Todo o nada: si un producto falla, no se vende ninguno | No quedan ventas a medias |
 | Ticket con "CONTROL INTERNO" y código `CI-00000001` | Nunca se confunde con una boleta o factura |
 | Descuento visible, con tope y registrado | El dueño sabe quién rebajó qué |
+| Si un producto no se puede vender, sugiere alternativos elegidos por el dueño | No se pierde la venta cuando falta una marca |
+| Cada presentación aparece con su precio en el resultado | Pastilla, blíster o caja se agregan con un solo toque |
+| La búsqueda acepta partes de palabras, como "amox 500" | Nadie tiene que escribir el nombre completo |
+| El lector USB y la cámara agregan el producto exacto | Un escaneo rápido nunca agrega el producto anterior |
+| La venta abierta se actualiza si otra caja vendió o cambió un precio | Se evita cobrar con datos viejos |
+| Quien vende ve sus ventas del día y el dueño ve todas | Cada persona ve lo que le corresponde |
+| El ticket impreso mide solo lo que ocupa | No se desperdicia papel |
 
 ## Cómo vende cada tipo de producto
 
@@ -98,6 +105,7 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 18. **Los medicamentos controlados no se venden con una simple marca de receta.** Quedan bloqueados hasta definir su control con un químico farmacéutico.
 19. **Antes de vender un celular se recuerda revisar la lista blanca.** El IMEI queda guardado en la venta.
 20. **La búsqueda de venta encuentra por nombre, marca, código y compatibilidad,** y permite filtrar por marca y línea.
+21. **Cualquier negocio puede indicar productos alternativos.** Si uno está agotado, vencido o bloqueado, la venta muestra "En su lugar" solo con alternativos que sí se pueden vender: Panadol por paracetamol genérico, Gloria por Laive o Motul por Castrol.
 
 La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
@@ -120,6 +128,8 @@ La evidencia está en `docs/notes/sales-and-cash-research.md`.
 | Un taller vende mano de obra, aceite y casco en una sola venta | Pruebas del servidor y recorrido en navegador |
 | Productos iguales de marcas distintas conservan su precio y stock | Prueba automática |
 | Buscar el modelo de una moto encuentra lo compatible | Prueba automática y recorrido en navegador |
+| Un producto sin stock sugiere solo alternativos disponibles | Prueba automática y recorrido en navegador |
+| Un escaneo rápido agrega exactamente el producto escaneado | Recorrido en navegador |
 | Cada ajuste cambia la venta solo en ese negocio | Pruebas del servidor y recorrido con negocios distintos |
 | La pantalla oculta lo que el negocio no usa | Recorrido en navegador |
 | El código de venta nunca decide según el rubro | Prueba de arquitectura |
