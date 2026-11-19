@@ -1232,7 +1232,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PaymentResult"
+                  "$ref" : "#/components/schemas/CommissionPaymentResult"
                 }
               }
             },
@@ -1381,7 +1381,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PersonDetail"
+                  "$ref" : "#/components/schemas/CommissionPersonDetail"
                 }
               }
             },
@@ -2288,7 +2288,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/RuleView"
+                    "$ref" : "#/components/schemas/CommissionRuleView"
                   }
                 }
               }
@@ -3871,6 +3871,48 @@
           }
         }
       },
+      "CommissionEntryView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "baseCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED", "NONE" ]
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "returned" : {
+            "type" : "boolean"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "amountCents", "baseCents", "id", "kind", "percent", "productName", "recordedAt", "returned", "saleCode", "saleId" ]
+      },
       "CommissionPaymentRequest" : {
         "type" : "object",
         "properties" : {
@@ -3900,6 +3942,114 @@
         },
         "required" : [ "branchId", "method", "personId" ]
       },
+      "CommissionPaymentResult" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "owedCents" ]
+      },
+      "CommissionPaymentView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "id", "method", "note", "paidAt", "paidByName" ]
+      },
+      "CommissionPersonDetail" : {
+        "type" : "object",
+        "properties" : {
+          "earnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommissionEntryView"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommissionPaymentView"
+            }
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "earnedCents", "entries", "name", "owedCents", "paidCents", "payments", "personId" ]
+      },
+      "CommissionPersonTotal" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "earnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "count", "earnedCents", "name", "owedCents", "paidCents", "personId" ]
+      },
       "CommissionRuleRequest" : {
         "type" : "object",
         "properties" : {
@@ -3924,6 +4074,30 @@
           }
         },
         "required" : [ "kind" ]
+      },
+      "CommissionRuleView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED", "NONE" ]
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "personName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "kind", "percent", "personId", "personName" ]
       },
       "CommissionSettings" : {
         "type" : "object",
@@ -3980,7 +4154,7 @@
           "people" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/PersonTotal"
+              "$ref" : "#/components/schemas/CommissionPersonTotal"
             }
           },
           "recordPayments" : {
@@ -4452,48 +4626,6 @@
           }
         },
         "required" : [ "secret", "setupUri" ]
-      },
-      "EntryView" : {
-        "type" : "object",
-        "properties" : {
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "baseCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "PERCENT", "FIXED", "NONE" ]
-          },
-          "percent" : {
-            "type" : "number"
-          },
-          "productName" : {
-            "type" : "string"
-          },
-          "recordedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "returned" : {
-            "type" : "boolean"
-          },
-          "saleCode" : {
-            "type" : "string"
-          },
-          "saleId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "amountCents", "baseCents", "id", "kind", "percent", "productName", "recordedAt", "returned", "saleCode", "saleId" ]
       },
       "GrantRequest" : {
         "type" : "object",
@@ -5276,34 +5408,6 @@
         },
         "required" : [ "balanceCents", "movementId" ]
       },
-      "PaymentView" : {
-        "type" : "object",
-        "properties" : {
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "method" : {
-            "type" : "string",
-            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "paidAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "paidByName" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "amountCents", "id", "method", "note", "paidAt", "paidByName" ]
-      },
       "PermissionGrant" : {
         "type" : "object",
         "properties" : {
@@ -5317,43 +5421,6 @@
           }
         },
         "required" : [ "permission", "scope" ]
-      },
-      "PersonDetail" : {
-        "type" : "object",
-        "properties" : {
-          "earnedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "entries" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/EntryView"
-            }
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "owedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "paidCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "payments" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PaymentView"
-            }
-          },
-          "personId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "earnedCents", "entries", "name", "owedCents", "paidCents", "payments", "personId" ]
       },
       "PersonProfile" : {
         "type" : "object",
@@ -5376,35 +5443,6 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
-      },
-      "PersonTotal" : {
-        "type" : "object",
-        "properties" : {
-          "count" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "earnedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "owedCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "paidCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "personId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "count", "earnedCents", "name", "owedCents", "paidCents", "personId" ]
       },
       "Presentation" : {
         "type" : "object",
@@ -6397,30 +6435,6 @@
           }
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
-      },
-      "RuleView" : {
-        "type" : "object",
-        "properties" : {
-          "amountCents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "PERCENT", "FIXED", "NONE" ]
-          },
-          "percent" : {
-            "type" : "number"
-          },
-          "personId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "personName" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "amountCents", "kind", "percent", "personId", "personName" ]
       },
       "SaleCreditRequest" : {
         "type" : "object",

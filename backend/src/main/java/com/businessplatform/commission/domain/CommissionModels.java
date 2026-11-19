@@ -49,16 +49,16 @@ public final class CommissionModels {
     public record CommissionSettings(CommissionBase base, ProductGoesTo productGoesTo, boolean recordPayments, CommissionPeriod period) {}
 
     /** Without a person, the rule applies to everyone who has no rule of their own. */
-    public record RuleChange(UUID personId, RuleKind kind, BigDecimal percent, Long amountCents) {}
+    public record CommissionRuleChange(UUID personId, RuleKind kind, BigDecimal percent, Long amountCents) {}
 
-    public record RuleView(UUID personId, String personName, RuleKind kind, BigDecimal percent, Long amountCents) {}
+    public record CommissionRuleView(UUID personId, String personName, RuleKind kind, BigDecimal percent, Long amountCents) {}
 
     /** {@code earnedCents} and {@code paidCents} are for the period; {@code owedCents} is everything still unpaid. */
-    public record PersonTotal(UUID personId, String name, long earnedCents, long paidCents, long owedCents, int count) {}
+    public record CommissionPersonTotal(UUID personId, String name, long earnedCents, long paidCents, long owedCents, int count) {}
 
-    public record CommissionSummary(LocalDate from, LocalDate to, List<PersonTotal> people, boolean canManage, boolean recordPayments) {}
+    public record CommissionSummary(LocalDate from, LocalDate to, List<CommissionPersonTotal> people, boolean canManage, boolean recordPayments) {}
 
-    public record EntryView(
+    public record CommissionEntryView(
             UUID id,
             UUID saleId,
             String saleCode,
@@ -70,9 +70,9 @@ public final class CommissionModels {
             long amountCents,
             boolean returned) {}
 
-    public record PaymentView(UUID id, PayMethod method, long amountCents, Instant paidAt, String paidByName, String note) {}
+    public record CommissionPaymentView(UUID id, PayMethod method, long amountCents, Instant paidAt, String paidByName, String note) {}
 
-    public record PersonDetail(UUID personId, String name, long earnedCents, long paidCents, long owedCents, List<EntryView> entries, List<PaymentView> payments) {}
+    public record CommissionPersonDetail(UUID personId, String name, long earnedCents, long paidCents, long owedCents, List<CommissionEntryView> entries, List<CommissionPaymentView> payments) {}
 
-    public record PayRequest(UUID personId, UUID branchId, PayMethod method, long amountCents, String note) {}
+    public record CommissionPayRequest(UUID personId, UUID branchId, PayMethod method, long amountCents, String note) {}
 }

@@ -6,7 +6,7 @@ import com.businessplatform.cash.SaleCash.Method;
 import com.businessplatform.purchase.application.port.PurchaseStore;
 import com.businessplatform.purchase.domain.PurchaseModels.DocumentType;
 import com.businessplatform.purchase.domain.PurchaseModels.Payable;
-import com.businessplatform.purchase.domain.PurchaseModels.PaymentDraft;
+import com.businessplatform.purchase.domain.PurchaseModels.PurchasePaymentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseDetail;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseLineView;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchasePaymentView;
@@ -227,7 +227,7 @@ class JdbcPurchaseStore implements PurchaseStore {
     }
 
     @Override
-    public UUID insertPayment(UUID businessId, UUID purchaseId, UUID branchId, PaymentDraft payment, UUID recordedBy) {
+    public UUID insertPayment(UUID businessId, UUID purchaseId, UUID branchId, PurchasePaymentDraft payment, UUID recordedBy) {
         return jdbc(businessId).queryForObject(
                 """
                 INSERT INTO purchase_payment (purchase_id, amount_cents, method, from_register, branch_id, note, recorded_by)

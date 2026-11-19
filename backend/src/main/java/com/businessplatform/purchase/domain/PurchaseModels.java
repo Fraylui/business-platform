@@ -27,7 +27,7 @@ public final class PurchaseModels {
             UUID productId, UUID variantId, UUID presentationId, long quantity, long totalCents, String lotCode, LocalDate expiresOn, List<String> serials) {}
 
     /** {@code fromRegister} means the cash leaves the drawer of the branch. Only cash can. */
-    public record PaymentDraft(Method method, long amountCents, boolean fromRegister, String note) {}
+    public record PurchasePaymentDraft(Method method, long amountCents, boolean fromRegister, String note) {}
 
     /** A new price accepted while registering the purchase, only if the price is still the one the person saw. */
     public record PriceChangeDraft(UUID productId, UUID presentationId, long seenPriceCents, long newPriceCents) {}
@@ -38,7 +38,7 @@ public final class PurchaseModels {
             LocalDate purchasedOn,
             DocumentDraft document,
             List<LineDraft> lines,
-            PaymentDraft payment,
+            PurchasePaymentDraft payment,
             LocalDate dueOn,
             String note,
             List<PriceChangeDraft> priceChanges) {}

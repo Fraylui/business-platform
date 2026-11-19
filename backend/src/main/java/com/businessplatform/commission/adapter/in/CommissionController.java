@@ -1,18 +1,18 @@
 package com.businessplatform.commission.adapter.in;
 
 import com.businessplatform.commission.application.CommissionUseCases;
-import com.businessplatform.commission.application.CommissionUseCases.PaymentResult;
+import com.businessplatform.commission.application.CommissionUseCases.CommissionPaymentResult;
 import com.businessplatform.commission.domain.CommissionModels.CommissionBase;
 import com.businessplatform.commission.domain.CommissionModels.CommissionPeriod;
 import com.businessplatform.commission.domain.CommissionModels.CommissionSettings;
 import com.businessplatform.commission.domain.CommissionModels.CommissionSummary;
 import com.businessplatform.commission.domain.CommissionModels.PayMethod;
-import com.businessplatform.commission.domain.CommissionModels.PayRequest;
-import com.businessplatform.commission.domain.CommissionModels.PersonDetail;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPayRequest;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPersonDetail;
 import com.businessplatform.commission.domain.CommissionModels.ProductGoesTo;
-import com.businessplatform.commission.domain.CommissionModels.RuleChange;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleChange;
 import com.businessplatform.commission.domain.CommissionModels.RuleKind;
-import com.businessplatform.commission.domain.CommissionModels.RuleView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleView;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
@@ -79,7 +79,7 @@ class CommissionController {
     }
 
     @GetMapping("/products/{productId}/commission-rules")
-    List<RuleView> rules(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
+    List<CommissionRuleView> rules(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
         return commissions.rules(access.enter(person, businessId), productId);
     }
 
@@ -90,7 +90,7 @@ class CommissionController {
             @PathVariable UUID businessId,
             @PathVariable UUID productId,
             @Valid @RequestBody CommissionRuleRequest request) {
-        commissions.changeRule(access.enter(person, businessId), productId, new RuleChange(request.personId(), request.kind(), request.percent(), request.amountCents()));
+        commissions.changeRule(access.enter(person, businessId), productId, new CommissionRuleChange(request.personId(), request.kind(), request.percent(), request.amountCents()));
     }
 
     @GetMapping("/commissions")
@@ -103,7 +103,7 @@ class CommissionController {
     }
 
     @GetMapping("/commissions/people/{personId}")
-    PersonDetail detail(
+    CommissionPersonDetail detail(
             @AuthenticationPrincipal AuthenticatedPerson person,
             @PathVariable UUID businessId,
             @PathVariable UUID personId,
@@ -114,7 +114,7 @@ class CommissionController {
 
     @PostMapping("/commission-payments")
     @ResponseStatus(HttpStatus.CREATED)
-    PaymentResult pay(
+    CommissionPaymentResult pay(
             @AuthenticationPrincipal AuthenticatedPerson person,
             @PathVariable UUID businessId,
             @RequestHeader(name = "Idempotency-Key", required = false) String key,
@@ -124,7 +124,7 @@ class CommissionController {
         }
         var context = access.enter(person, businessId);
         return idempotency.run(
-                businessId, person.personId(), key, "commissions.pay", request, PaymentResult.class,
-                () -> commissions.pay(context, new PayRequest(request.personId(), request.branchId(), request.method(), request.amountCents(), request.note())));
+                businessId, person.personId(), key, "commissions.pay", request, CommissionPaymentResult.class,
+                () -> commissions.pay(context, new CommissionPayRequest(request.personId(), request.branchId(), request.method(), request.amountCents(), request.note())));
     }
 }

@@ -9,7 +9,7 @@ import com.businessplatform.purchase.domain.PurchaseModels.DocumentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.DocumentType;
 import com.businessplatform.purchase.domain.PurchaseModels.LineDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.Payable;
-import com.businessplatform.purchase.domain.PurchaseModels.PaymentDraft;
+import com.businessplatform.purchase.domain.PurchaseModels.PurchasePaymentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.SupplierPaymentResult;
 import com.businessplatform.purchase.domain.PurchaseModels.PriceChangeDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseDetail;
@@ -70,8 +70,8 @@ class PurchaseController {
 
     record PurchasePaymentRequest(@NotNull Method method, @PositiveOrZero @Max(MAX_CENTS) long amountCents, Boolean fromRegister, @Size(max = 200) String note) {
 
-        PaymentDraft toDraft() {
-            return new PaymentDraft(method, amountCents, Boolean.TRUE.equals(fromRegister), note);
+        PurchasePaymentDraft toDraft() {
+            return new PurchasePaymentDraft(method, amountCents, Boolean.TRUE.equals(fromRegister), note);
         }
     }
 
@@ -146,7 +146,7 @@ class PurchaseController {
         var context = access.enter(person, businessId);
         return idempotency.run(businessId, person.personId(), requireKey(key), "purchase.pay", request, SupplierPaymentResult.class,
                 () -> purchases.payLater(context, purchaseId, request.branchId(),
-                        new PaymentDraft(request.method(), request.amountCents(), Boolean.TRUE.equals(request.fromRegister()), request.note())));
+                        new PurchasePaymentDraft(request.method(), request.amountCents(), Boolean.TRUE.equals(request.fromRegister()), request.note())));
     }
 
     @GetMapping("/purchase-payables")

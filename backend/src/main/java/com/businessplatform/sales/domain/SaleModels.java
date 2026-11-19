@@ -41,12 +41,12 @@ public final class SaleModels {
      * Without {@code tenderedCents}, cash is taken as the exact amount. A wallet payment stays waiting for review
      * unless the person saw it arrive on the receiving phone.
      */
-    public record PaymentRequest(PaymentMethod method, Long tenderedCents, boolean walletConfirmed) {}
+    public record SalePayment(PaymentMethod method, Long tenderedCents, boolean walletConfirmed) {}
 
-    /** The part of the total a customer owes. The rest is paid with {@link PaymentRequest}. */
+    /** The part of the total a customer owes. The rest is paid with {@link SalePayment}. */
     public record CreditRequest(UUID customerId, long amountCents) {}
 
-    public record SaleRequest(UUID branchId, List<LineRequest> lines, PaymentRequest payment, CreditRequest credit) {}
+    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit) {}
 
     /** What was lent in this sale, and what the customer owed right after it. */
     public record SaleCreditView(UUID customerId, String customerName, long amountCents, long balanceAfterCents) {}

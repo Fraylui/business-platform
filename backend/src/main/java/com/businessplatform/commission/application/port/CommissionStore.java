@@ -1,12 +1,12 @@
 package com.businessplatform.commission.application.port;
 
 import com.businessplatform.commission.domain.CommissionModels.CommissionSettings;
-import com.businessplatform.commission.domain.CommissionModels.EntryView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionEntryView;
 import com.businessplatform.commission.domain.CommissionModels.PayMethod;
-import com.businessplatform.commission.domain.CommissionModels.PaymentView;
-import com.businessplatform.commission.domain.CommissionModels.PersonTotal;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPaymentView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPersonTotal;
 import com.businessplatform.commission.domain.CommissionModels.RuleKind;
-import com.businessplatform.commission.domain.CommissionModels.RuleView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleView;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +35,7 @@ public interface CommissionStore {
     void insertRule(UUID businessId, UUID productId, UUID personId, RuleKind kind, Integer basisPoints, Long amountCents, UUID setBy);
 
     /** The rules in force for a product, the general one first. */
-    List<RuleView> rules(UUID businessId, UUID productId);
+    List<CommissionRuleView> rules(UUID businessId, UUID productId);
 
     record ActiveRule(RuleKind kind, Integer basisPoints, Long amountCents) {}
 
@@ -55,11 +55,11 @@ public interface CommissionStore {
      * Totals per person for the period. {@code branches} limits them to those branches when not null; {@code person}
      * limits them to one person when not null.
      */
-    List<PersonTotal> totals(UUID businessId, LocalDate from, LocalDate to, Set<UUID> branches, UUID person);
+    List<CommissionPersonTotal> totals(UUID businessId, LocalDate from, LocalDate to, Set<UUID> branches, UUID person);
 
-    List<EntryView> entries(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches);
+    List<CommissionEntryView> entries(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches);
 
-    List<PaymentView> payments(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches);
+    List<CommissionPaymentView> payments(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches);
 
     /** Locks the person's account until the transaction ends, so two payments never pay the same debt. */
     long lockOwed(UUID businessId, UUID personId);

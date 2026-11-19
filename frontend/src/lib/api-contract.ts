@@ -1422,6 +1422,24 @@ export interface components {
             countedCents?: number;
             note?: string;
         };
+        CommissionEntryView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            baseCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED" | "NONE";
+            percent: number;
+            productName: string;
+            /** Format: date-time */
+            recordedAt: string;
+            returned: boolean;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+        };
         CommissionPaymentRequest: {
             /** Format: int64 */
             amountCents?: number;
@@ -1433,6 +1451,50 @@ export interface components {
             /** Format: uuid */
             personId: string;
         };
+        CommissionPaymentResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            owedCents: number;
+        };
+        CommissionPaymentView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note: string;
+            /** Format: date-time */
+            paidAt: string;
+            paidByName: string;
+        };
+        CommissionPersonDetail: {
+            /** Format: int64 */
+            earnedCents: number;
+            entries: components["schemas"]["CommissionEntryView"][];
+            name: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            payments: components["schemas"]["CommissionPaymentView"][];
+            /** Format: uuid */
+            personId: string;
+        };
+        CommissionPersonTotal: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            earnedCents: number;
+            name: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            /** Format: uuid */
+            personId: string;
+        };
         CommissionRuleRequest: {
             /** Format: int64 */
             amountCents?: number;
@@ -1441,6 +1503,16 @@ export interface components {
             percent?: number;
             /** Format: uuid */
             personId?: string;
+        };
+        CommissionRuleView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED" | "NONE";
+            percent: number;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
         };
         CommissionSettings: {
             /** @enum {string} */
@@ -1464,7 +1536,7 @@ export interface components {
             canManage: boolean;
             /** Format: date */
             from: string;
-            people: components["schemas"]["PersonTotal"][];
+            people: components["schemas"]["CommissionPersonTotal"][];
             recordPayments: boolean;
             /** Format: date */
             to: string;
@@ -1642,24 +1714,6 @@ export interface components {
         Enrollment: {
             secret: string;
             setupUri: string;
-        };
-        EntryView: {
-            /** Format: int64 */
-            amountCents: number;
-            /** Format: int64 */
-            baseCents: number;
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "PERCENT" | "FIXED" | "NONE";
-            percent: number;
-            productName: string;
-            /** Format: date-time */
-            recordedAt: string;
-            returned: boolean;
-            saleCode: string;
-            /** Format: uuid */
-            saleId: string;
         };
         GrantRequest: {
             /** @enum {string} */
@@ -1952,36 +2006,11 @@ export interface components {
             /** Format: uuid */
             movementId: string;
         };
-        PaymentView: {
-            /** Format: int64 */
-            amountCents: number;
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
-            note: string;
-            /** Format: date-time */
-            paidAt: string;
-            paidByName: string;
-        };
         PermissionGrant: {
             /** @enum {string} */
             permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
-        };
-        PersonDetail: {
-            /** Format: int64 */
-            earnedCents: number;
-            entries: components["schemas"]["EntryView"][];
-            name: string;
-            /** Format: int64 */
-            owedCents: number;
-            /** Format: int64 */
-            paidCents: number;
-            payments: components["schemas"]["PaymentView"][];
-            /** Format: uuid */
-            personId: string;
         };
         PersonProfile: {
             firstNames: string;
@@ -1990,19 +2019,6 @@ export interface components {
             maternalSurname: string;
             paternalSurname: string;
             phone: string;
-        };
-        PersonTotal: {
-            /** Format: int32 */
-            count: number;
-            /** Format: int64 */
-            earnedCents: number;
-            name: string;
-            /** Format: int64 */
-            owedCents: number;
-            /** Format: int64 */
-            paidCents: number;
-            /** Format: uuid */
-            personId: string;
         };
         Presentation: {
             barcode: string;
@@ -2356,16 +2372,6 @@ export interface components {
             owner: boolean;
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
-        };
-        RuleView: {
-            /** Format: int64 */
-            amountCents: number;
-            /** @enum {string} */
-            kind: "PERCENT" | "FIXED" | "NONE";
-            percent: number;
-            /** Format: uuid */
-            personId: string;
-            personName: string;
         };
         SaleCreditRequest: {
             /** Format: int64 */
@@ -3654,7 +3660,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PaymentResult"];
+                    "*/*": components["schemas"]["CommissionPaymentResult"];
                 };
             };
         };
@@ -3751,7 +3757,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PersonDetail"];
+                    "*/*": components["schemas"]["CommissionPersonDetail"];
                 };
             };
         };
@@ -4326,7 +4332,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RuleView"][];
+                    "*/*": components["schemas"]["CommissionRuleView"][];
                 };
             };
         };

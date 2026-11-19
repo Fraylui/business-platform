@@ -23,7 +23,7 @@ import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
-import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
+import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
@@ -459,7 +459,7 @@ public class SaleUseCases {
         return requested;
     }
 
-    private static NewPayment paymentFor(PaymentRequest payment, long total) {
+    private static NewPayment paymentFor(SalePayment payment, long total) {
         if (total == 0) {
             return new NewPayment(payment.method(), 0, payment.method() == PaymentMethod.CASH ? Long.valueOf(0) : null, 0, true);
         }

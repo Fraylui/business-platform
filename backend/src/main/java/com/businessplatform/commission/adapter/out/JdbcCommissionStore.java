@@ -4,13 +4,13 @@ import com.businessplatform.commission.application.port.CommissionStore;
 import com.businessplatform.commission.domain.CommissionModels.CommissionBase;
 import com.businessplatform.commission.domain.CommissionModels.CommissionPeriod;
 import com.businessplatform.commission.domain.CommissionModels.CommissionSettings;
-import com.businessplatform.commission.domain.CommissionModels.EntryView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionEntryView;
 import com.businessplatform.commission.domain.CommissionModels.PayMethod;
-import com.businessplatform.commission.domain.CommissionModels.PaymentView;
-import com.businessplatform.commission.domain.CommissionModels.PersonTotal;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPaymentView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPersonTotal;
 import com.businessplatform.commission.domain.CommissionModels.ProductGoesTo;
 import com.businessplatform.commission.domain.CommissionModels.RuleKind;
-import com.businessplatform.commission.domain.CommissionModels.RuleView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleView;
 import com.businessplatform.commission.domain.CommissionRules;
 import com.businessplatform.tenancy.TenancyService;
 import java.time.LocalDate;
@@ -100,7 +100,7 @@ class JdbcCommissionStore implements CommissionStore {
     }
 
     @Override
-    public List<RuleView> rules(UUID businessId, UUID productId) {
+    public List<CommissionRuleView> rules(UUID businessId, UUID productId) {
         return jdbc(businessId).query(
                 """
                 SELECT r.person_id, r.kind, r.basis_points, r.amount_cents, %s AS person_name
@@ -111,7 +111,7 @@ class JdbcCommissionStore implements CommissionStore {
                 """.formatted(STAFF_NAME),
                 (row, index) -> {
                     var points = row.getObject("basis_points", Integer.class);
-                    return new RuleView(
+                    return new CommissionRuleView(
                             row.getObject("person_id", UUID.class), row.getString("person_name"), RuleKind.valueOf(row.getString("kind")),
                             points == null ? null : CommissionRules.percent(points), row.getObject("amount_cents", Long.class));
                 },
@@ -166,7 +166,7 @@ class JdbcCommissionStore implements CommissionStore {
     }
 
     @Override
-    public List<PersonTotal> totals(UUID businessId, LocalDate from, LocalDate to, Set<UUID> branches, UUID person) {
+    public List<CommissionPersonTotal> totals(UUID businessId, LocalDate from, LocalDate to, Set<UUID> branches, UUID person) {
         var branchList = joined(branches);
         return jdbc(businessId).query(
                 """
@@ -193,14 +193,14 @@ class JdbcCommissionStore implements CommissionStore {
                         PERIOD.formatted("e.recorded_at", "e.recorded_at"), BRANCHES.formatted("e.branch_id"),
                         PERIOD.formatted("p.paid_at", "p.paid_at"), BRANCHES.formatted("p.branch_id"),
                         BRANCHES.formatted("e.branch_id"), BRANCHES.formatted("p.branch_id"), STAFF_NAME),
-                (row, index) -> new PersonTotal(
+                (row, index) -> new CommissionPersonTotal(
                         row.getObject("person_id", UUID.class), row.getString("name"), row.getLong("earned"), row.getLong("paid"), row.getLong("owed"),
                         row.getInt("lines")),
                 from, to, branchList, branchList, from, to, branchList, branchList, branchList, branchList, branchList, branchList, person, person);
     }
 
     @Override
-    public List<EntryView> entries(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches) {
+    public List<CommissionEntryView> entries(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches) {
         var branchList = joined(branches);
         return jdbc(businessId).query(
                 """
@@ -214,7 +214,7 @@ class JdbcCommissionStore implements CommissionStore {
                 """.formatted(PERIOD.formatted("e.recorded_at", "e.recorded_at"), BRANCHES.formatted("e.branch_id")),
                 (row, index) -> {
                     var points = row.getObject("basis_points", Integer.class);
-                    return new EntryView(
+                    return new CommissionEntryView(
                             row.getObject("id", UUID.class), row.getObject("sale_id", UUID.class), "CI-%08d".formatted(row.getLong("number")),
                             row.getTimestamp("recorded_at").toInstant(), row.getString("product_name"), row.getLong("base_cents"),
                             RuleKind.valueOf(row.getString("kind")), points == null ? null : CommissionRules.percent(points), row.getLong("amount_cents"),
@@ -224,7 +224,7 @@ class JdbcCommissionStore implements CommissionStore {
     }
 
     @Override
-    public List<PaymentView> payments(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches) {
+    public List<CommissionPaymentView> payments(UUID businessId, UUID personId, LocalDate from, LocalDate to, Set<UUID> branches) {
         var branchList = joined(branches);
         return jdbc(businessId).query(
                 """
@@ -233,7 +233,7 @@ class JdbcCommissionStore implements CommissionStore {
                 WHERE p.person_id = ? AND %s AND %s
                 ORDER BY p.paid_at DESC
                 """.formatted(STAFF_NAME, PERIOD.formatted("p.paid_at", "p.paid_at"), BRANCHES.formatted("p.branch_id")),
-                (row, index) -> new PaymentView(
+                (row, index) -> new CommissionPaymentView(
                         row.getObject("id", UUID.class), PayMethod.valueOf(row.getString("method")), row.getLong("amount_cents"),
                         row.getTimestamp("paid_at").toInstant(), row.getString("paid_by_name"), row.getString("note")),
                 personId, from, to, branchList, branchList);

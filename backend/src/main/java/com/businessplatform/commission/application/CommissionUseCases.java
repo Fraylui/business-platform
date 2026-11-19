@@ -9,13 +9,13 @@ import com.businessplatform.commission.domain.CommissionModels.CommissionBase;
 import com.businessplatform.commission.domain.CommissionModels.CommissionSettings;
 import com.businessplatform.commission.domain.CommissionModels.CommissionSummary;
 import com.businessplatform.commission.domain.CommissionModels.PayMethod;
-import com.businessplatform.commission.domain.CommissionModels.PayRequest;
-import com.businessplatform.commission.domain.CommissionModels.PersonDetail;
-import com.businessplatform.commission.domain.CommissionModels.PersonTotal;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPayRequest;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPersonDetail;
+import com.businessplatform.commission.domain.CommissionModels.CommissionPersonTotal;
 import com.businessplatform.commission.domain.CommissionModels.ProductGoesTo;
-import com.businessplatform.commission.domain.CommissionModels.RuleChange;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleChange;
 import com.businessplatform.commission.domain.CommissionModels.RuleKind;
-import com.businessplatform.commission.domain.CommissionModels.RuleView;
+import com.businessplatform.commission.domain.CommissionModels.CommissionRuleView;
 import com.businessplatform.commission.domain.CommissionRules;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
@@ -109,7 +109,7 @@ public class CommissionUseCases implements SaleCommissions {
         store.saveSettings(context.businessId(), settings);
     }
 
-    public List<RuleView> rules(AccessContext context, UUID productId) {
+    public List<CommissionRuleView> rules(AccessContext context, UUID productId) {
         requireEnabled(context);
         if (!context.has(Permission.COMMISSION_MANAGE) && !context.has(Permission.COMMISSION_VIEW)) {
             throw DomainException.forbidden();
@@ -121,7 +121,7 @@ public class CommissionUseCases implements SaleCommissions {
     }
 
     /** A new rule never edits the old one: it is recorded on top and applies from now on. */
-    public void changeRule(AccessContext context, UUID productId, RuleChange change) {
+    public void changeRule(AccessContext context, UUID productId, CommissionRuleChange change) {
         requireEnabled(context);
         requireManager(context);
         var businessId = context.businessId();
@@ -163,7 +163,7 @@ public class CommissionUseCases implements SaleCommissions {
     }
 
     /** Someone else's detail "does not exist" for whoever may not see it. */
-    public PersonDetail detail(AccessContext context, UUID personId, LocalDate from, LocalDate to) {
+    public CommissionPersonDetail detail(AccessContext context, UUID personId, LocalDate from, LocalDate to) {
         requireEnabled(context);
         requireRange(from, to);
         var businessId = context.businessId();
@@ -175,16 +175,16 @@ public class CommissionUseCases implements SaleCommissions {
         var branches = self ? null : reach.branches();
         var name = store.staffName(businessId, personId).orElseThrow(DomainException::notFound);
         var total = store.totals(businessId, from, to, branches, personId).stream().findFirst()
-                .orElse(new PersonTotal(personId, name, 0, 0, store.owed(businessId, personId), 0));
-        return new PersonDetail(
+                .orElse(new CommissionPersonTotal(personId, name, 0, 0, store.owed(businessId, personId), 0));
+        return new CommissionPersonDetail(
                 personId, name, total.earnedCents(), total.paidCents(), total.owedCents(), store.entries(businessId, personId, from, to, branches),
                 store.payments(businessId, personId, from, to, branches));
     }
 
-    public record PaymentResult(UUID id, long owedCents) {}
+    public record CommissionPaymentResult(UUID id, long owedCents) {}
 
     /** Never more than is owed. Cash leaves the register under its usual rules. */
-    public PaymentResult pay(AccessContext context, PayRequest request) {
+    public CommissionPaymentResult pay(AccessContext context, CommissionPayRequest request) {
         requireEnabled(context);
         var businessId = context.businessId();
         if (!context.allows(Permission.COMMISSION_MANAGE, request.branchId(), context.personId())) {
@@ -208,7 +208,7 @@ public class CommissionUseCases implements SaleCommissions {
             if (request.method() == PayMethod.CASH) {
                 cash.recordCommissionPayment(businessId, new CommissionPayment(paymentId, request.branchId(), context.personId(), request.amountCents()));
             }
-            return new PaymentResult(paymentId, owed - request.amountCents());
+            return new CommissionPaymentResult(paymentId, owed - request.amountCents());
         });
     }
 

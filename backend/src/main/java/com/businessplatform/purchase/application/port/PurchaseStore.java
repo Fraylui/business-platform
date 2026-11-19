@@ -2,7 +2,7 @@ package com.businessplatform.purchase.application.port;
 
 import com.businessplatform.purchase.domain.PurchaseModels.DocumentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.Payable;
-import com.businessplatform.purchase.domain.PurchaseModels.PaymentDraft;
+import com.businessplatform.purchase.domain.PurchaseModels.PurchasePaymentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseDetail;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseSummary;
 import com.businessplatform.purchase.domain.SupplierModels.SupplierDetail;
@@ -70,7 +70,7 @@ public interface PurchaseStore {
 
     void insertLine(UUID businessId, UUID purchaseId, int position, NewLine line);
 
-    UUID insertPayment(UUID businessId, UUID purchaseId, UUID branchId, PaymentDraft payment, UUID recordedBy);
+    UUID insertPayment(UUID businessId, UUID purchaseId, UUID branchId, PurchasePaymentDraft payment, UUID recordedBy);
 
     /** What a purchase still owes, held until the payment ends. */
     record Owed(UUID id, UUID branchId, long totalCents, long paidCents) {}

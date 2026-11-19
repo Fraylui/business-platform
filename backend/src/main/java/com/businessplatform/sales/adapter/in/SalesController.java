@@ -11,7 +11,7 @@ import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.MiscItem;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
-import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
+import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
 import com.businessplatform.sales.domain.SaleModels.ReturnLineRequest;
 import com.businessplatform.sales.domain.SaleModels.ReturnRequest;
@@ -128,7 +128,7 @@ class SalesController {
             return new SaleRequest(
                     branchId,
                     lines.stream().map(SaleLineRequest::toLine).toList(),
-                    new PaymentRequest(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())),
+                    new SalePayment(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())),
                     credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()));
         }
     }

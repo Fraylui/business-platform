@@ -15,7 +15,7 @@ import com.businessplatform.purchase.application.port.PurchaseStore.NewPurchase;
 import com.businessplatform.purchase.domain.PurchaseModels.DocumentType;
 import com.businessplatform.purchase.domain.PurchaseModels.LineDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.Payable;
-import com.businessplatform.purchase.domain.PurchaseModels.PaymentDraft;
+import com.businessplatform.purchase.domain.PurchaseModels.PurchasePaymentDraft;
 import com.businessplatform.purchase.domain.PurchaseModels.SupplierPaymentResult;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseDetail;
 import com.businessplatform.purchase.domain.PurchaseModels.PurchaseDraft;
@@ -121,7 +121,7 @@ public class PurchaseUseCases {
     }
 
     /** A later payment never goes past what is owed. Cash from the drawer leaves the branch's register. */
-    public SupplierPaymentResult payLater(AccessContext context, UUID purchaseId, UUID branchId, PaymentDraft draft) {
+    public SupplierPaymentResult payLater(AccessContext context, UUID purchaseId, UUID branchId, PurchasePaymentDraft draft) {
         if (!context.allows(Permission.PURCHASE_REGISTER, branchId, context.personId())) {
             throw DomainException.forbidden();
         }
@@ -182,7 +182,7 @@ public class PurchaseUseCases {
         store.changeSettings(context.businessId(), settings.usesTaxCredit());
     }
 
-    private UUID pay(UUID businessId, UUID purchaseId, UUID branchId, PaymentDraft payment, UUID actorId) {
+    private UUID pay(UUID businessId, UUID purchaseId, UUID branchId, PurchasePaymentDraft payment, UUID actorId) {
         var paymentId = store.insertPayment(businessId, purchaseId, branchId, payment, actorId);
         if (payment.fromRegister()) {
             cash.recordSupplierPayment(businessId, new SupplierPayment(paymentId, branchId, actorId, payment.amountCents()));
@@ -191,7 +191,7 @@ public class PurchaseUseCases {
     }
 
     /** Taking cash from the drawer also needs permission to work the register. */
-    private static PaymentDraft cleanPayment(AccessContext context, UUID branchId, PaymentDraft payment) {
+    private static PurchasePaymentDraft cleanPayment(AccessContext context, UUID branchId, PurchasePaymentDraft payment) {
         if (payment == null || payment.amountCents() == 0) {
             return null;
         }
@@ -206,7 +206,7 @@ public class PurchaseUseCases {
                 throw DomainException.forbidden();
             }
         }
-        return new PaymentDraft(payment.method(), payment.amountCents(), payment.fromRegister(), PartyFields.note(payment.note(), NOTE_MAX));
+        return new PurchasePaymentDraft(payment.method(), payment.amountCents(), payment.fromRegister(), PartyFields.note(payment.note(), NOTE_MAX));
     }
 
     private static LocalDate requireDue(PurchaseDraft draft, LocalDate purchasedOn) {
