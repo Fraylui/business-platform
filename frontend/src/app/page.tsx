@@ -1,15 +1,15 @@
 "use client";
 
 import { AccessBar, SessionGate } from "@/components/access/session-gate";
-import { CounterApp } from "@/components/counter-app";
+import { CounterScreen } from "@/components/sale/counter-screen";
 
 export default function Page() {
   return (
     <SessionGate>
-      {() => (
+      {(me) => (
         <>
           <AccessBar />
-          <CounterApp />
+          <CounterScreen me={me} />
         </>
       )}
     </SessionGate>

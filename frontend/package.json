@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "start": "next start -p 4173",
     "verify": "pnpm contract:check && pnpm lint && vitest run && next build && tsc --noEmit",
-    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs && node e2e/two-step-journey.mjs && node e2e/inventory-journey.mjs",
+    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs && node e2e/two-step-journey.mjs && node e2e/inventory-journey.mjs && node e2e/sale-journey.mjs",
     "contract:generate": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts",
     "contract:check": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts --check",
     "lint": "eslint ."

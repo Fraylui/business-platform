@@ -73,10 +73,10 @@ public final class SaleModels {
 
     public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod) {}
 
-    public record CatalogFilter(UUID branchId, String text, String lineName, String brand) {
+    public record CatalogFilter(UUID branchId, String text, String lineName, String brand, boolean everything) {
 
-        public boolean empty() {
-            return blank(text) && blank(lineName) && blank(brand);
+        public boolean showsFrequent() {
+            return !everything && blank(text) && blank(lineName) && blank(brand);
         }
 
         private static boolean blank(String value) {

@@ -113,8 +113,9 @@ class SalesController {
             @PathVariable UUID branchId,
             @RequestParam(required = false) @Size(max = 80) String search,
             @RequestParam(required = false) @Size(max = 60) String line,
-            @RequestParam(required = false) @Size(max = 60) String brand) {
-        return sales.catalog(access.enter(person, businessId), new CatalogFilter(branchId, search, line, brand));
+            @RequestParam(required = false) @Size(max = 60) String brand,
+            @RequestParam(defaultValue = "false") boolean everything) {
+        return sales.catalog(access.enter(person, businessId), new CatalogFilter(branchId, search, line, brand, everything));
     }
 
     @GetMapping("/sale-settings")

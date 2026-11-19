@@ -2016,6 +2016,7 @@ export interface operations {
                 search?: string;
                 line?: string;
                 brand?: string;
+                everything?: boolean;
             };
             header?: never;
             path: {

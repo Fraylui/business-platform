@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Sheet } from "@/components/sheet";
 import { formatDate, formatStock } from "@/domain/inventory";
-import { formatMoney } from "@/domain/sale";
+import { formatMoney } from "@/domain/money";
 import {
   api,
   errorMessage,

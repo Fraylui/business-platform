@@ -105,7 +105,7 @@ public class SaleUseCases {
             throw DomainException.notFound();
         }
         var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
-        if (filter.empty()) {
+        if (filter.showsFrequent()) {
             var frequent = store.frequentProducts(businessId, filter.branchId(), FREQUENT_PRODUCTS);
             if (!frequent.isEmpty()) {
                 return new CatalogPage(catalog.byIds(businessId, filter.branchId(), frequent, today), true);

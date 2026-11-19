@@ -3,7 +3,7 @@
 import { Archive, ArchiveRestore, ArrowLeftRight, LoaderCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
-import { formatMoney } from "@/domain/sale";
+import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { FormProblem } from "./controls";
 

@@ -20,6 +20,13 @@ Trabajo en curso del Loop 5: venta, cobro y caja.
 - Confirmación posterior de pagos con Yape y Plin, y registro de quién atendió cada línea.
 - Catálogo de venta que busca por nombre, marca, código o moto compatible y filtra por línea.
 - Productos alternativos cuando uno no se puede vender, y lo más vendido antes de buscar.
+- Pantalla de venta real en celular y computadora, conectada a productos, stock, cobro y caja.
+- Cobro con vuelto, Yape, Plin, transferencia y tarjeta, con atajos de teclado y venta recuperable al recargar.
+- Ticket de control interno para imprimir o compartir.
+
+### Eliminado
+
+- Prototipo de venta con negocios de ejemplo.
 
 ## [0.4.1] - 2026-11-18
 

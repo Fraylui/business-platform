@@ -152,6 +152,7 @@ class SaleCatalogApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isCreated());
 
         catalog(owner, "search", "").andExpect(jsonPath("$.frequent").value(true)).andExpect(jsonPath("$.items", hasSize(1))).andExpect(jsonPath("$.items[0].name").value("Popular"));
+        catalog(owner, "everything", "true").andExpect(jsonPath("$.frequent").value(false)).andExpect(jsonPath("$.items", hasSize(2)));
     }
 
     @Test

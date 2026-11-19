@@ -1,0 +1,148 @@
+"use client";
+
+import { Printer, Share2, X } from "lucide-react";
+import { methodLabel, ONE, ticketText } from "@/domain/counter";
+import { formatMoney } from "@/domain/money";
+import type { Sale } from "@/lib/api";
+
+const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
+
+async function share(sale: Sale, tradeName: string) {
+  const text = ticketText(sale, tradeName);
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: sale.code, text });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+}
+
+function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeName: string; animated?: boolean; printable?: boolean }) {
+  const waiting = !sale.payment.walletConfirmed;
+  return (
+    <div id={printable ? "printable-receipt" : undefined} className={`torn-paper px-4 pt-6 pb-7 font-mono text-[0.8125rem] ${animated ? "printing" : ""}`}>
+      <p className="text-center font-sans text-base font-bold">{tradeName}</p>
+      <p className="mt-1 text-center text-sm font-bold">CONTROL INTERNO</p>
+      <div className="dashed-rule my-2.5" />
+      <div className="flex justify-between gap-3 text-paper-ink-soft">
+        <span>{sale.code}</span>
+        <span>{dateFormat.format(new Date(sale.soldAt))}</span>
+      </div>
+      {sale.soldByName && <p className="text-paper-ink-soft">Atendió: {sale.soldByName}</p>}
+      <div className="dashed-rule my-2.5" />
+      <ul className="space-y-1.5">
+        {sale.lines.map((line) => (
+          <li key={line.id}>
+            <div className="flex justify-between gap-3">
+              <span>
+                {line.quantity / ONE} x {line.productName}
+              </span>
+              <span className="tabular">{formatMoney(line.totalCents)}</span>
+            </div>
+            <p className="text-xs text-paper-ink-soft">{[line.presentationName, ...line.serials].join(" · ")}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="dashed-rule my-2.5" />
+      {sale.discountCents > 0 && (
+        <p className="flex justify-between">
+          <span>Descuento</span>
+          <span className="tabular">-{formatMoney(sale.discountCents)}</span>
+        </p>
+      )}
+      <div className="flex items-end justify-between">
+        <span className="font-semibold">TOTAL</span>
+        <span className="font-display text-4xl leading-none font-black tabular">{formatMoney(sale.totalCents)}</span>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="min-w-0 text-paper-ink-soft">
+          <p>Pago: {methodLabel(sale.payment.method)}</p>
+          {sale.payment.changeCents > 0 && <p>Vuelto: {formatMoney(sale.payment.changeCents)}</p>}
+        </div>
+        <span
+          aria-hidden
+          className={`stamped shrink-0 rounded-md border-[3px] px-2 py-0.5 text-center font-display text-2xl leading-tight font-black tracking-wider uppercase ${
+            waiting ? "border-paper-notebook text-paper-notebook" : "border-paper-stamp text-paper-stamp"
+          }`}
+        >
+          {waiting ? "Por confirmar" : "Pagado"}
+        </span>
+      </div>
+      <div className="dashed-rule my-2.5" />
+      <p className="text-center text-xs text-paper-ink-soft">No es comprobante de pago</p>
+    </div>
+  );
+}
+
+function Actions({ sale, tradeName }: { sale: Sale; tradeName: string }) {
+  const actionClass = "flex h-13 items-center justify-center gap-2 rounded-xl border border-rule bg-shelf-raised font-semibold shadow-lift transition-colors hover:border-rule-strong";
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" onClick={() => window.print()} className={actionClass}>
+        <Printer className="size-4.5" aria-hidden />
+        Imprimir
+      </button>
+      <button type="button" onClick={() => void share(sale, tradeName)} className={actionClass}>
+        <Share2 className="size-4.5" aria-hidden />
+        Compartir
+      </button>
+    </div>
+  );
+}
+
+function ChangeDue({ cents }: { cents: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 rounded-xl bg-stamp-wash px-4 py-2.5 text-stamp" role="status">
+      <span className="text-lg font-bold whitespace-nowrap">Dar de vuelto</span>
+      <span className="font-display text-5xl leading-none font-black whitespace-nowrap tabular">{formatMoney(cents)}</span>
+    </div>
+  );
+}
+
+/** The finished sale on wide screens. The next product simply starts a new one. */
+export function SaleDone({ sale, tradeName }: { sale: Sale; tradeName: string }) {
+  return (
+    <div className="space-y-3">
+      {sale.payment.changeCents > 0 && <ChangeDue cents={sale.payment.changeCents} />}
+      <div className="paper-shadow">
+        <Receipt sale={sale} tradeName={tradeName} animated />
+      </div>
+      <Actions sale={sale} tradeName={tradeName} />
+      <p className="text-center text-sm text-ink-soft">Toca otro producto para seguir vendiendo.</p>
+    </div>
+  );
+}
+
+/** On phones the result stays small, so the shelf remains ready for the next customer. */
+export function SaleDoneBar({ sale, tradeName, onClose }: { sale: Sale; tradeName: string; onClose: () => void }) {
+  return (
+    <div className="border-t border-rule bg-shelf px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-float">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate font-semibold">
+          Venta registrada <span className="font-mono text-sm text-ink-soft">{sale.code}</span>
+        </p>
+        <button type="button" onClick={onClose} aria-label="Cerrar resumen" className="grid size-11 shrink-0 place-items-center rounded-lg text-ink-soft">
+          <X className="size-5" aria-hidden />
+        </button>
+      </div>
+      {sale.payment.changeCents > 0 && (
+        <div className="mb-2">
+          <ChangeDue cents={sale.payment.changeCents} />
+        </div>
+      )}
+      <Actions sale={sale} tradeName={tradeName} />
+    </div>
+  );
+}
+
+/** The one copy that reaches the printer, on any screen size. */
+export function PrintableTicket({ sale, tradeName }: { sale: Sale; tradeName: string }) {
+  return (
+    <div className="hidden print:block">
+      <Receipt sale={sale} tradeName={tradeName} printable />
+    </div>
+  );
+}

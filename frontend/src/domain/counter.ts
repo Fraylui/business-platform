@@ -1,0 +1,224 @@
+import { formatMoney } from "./money";
+import type { PaymentMethod, Sale, SaleInput, SaleItem } from "@/lib/api";
+
+/** Quantities travel in thousandths, so a quarter kilo is exactly 250. */
+export const ONE = 1000;
+
+export const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: "CASH", label: "Efectivo" },
+  { id: "YAPE", label: "Yape" },
+  { id: "PLIN", label: "Plin" },
+  { id: "TRANSFER", label: "Transferencia" },
+  { id: "CARD", label: "Tarjeta" },
+];
+
+const UNIT_LABELS: Record<SaleItem["unit"], string> = { UNIT: "und.", KILOGRAM: "kg", LITER: "L", METER: "m" };
+const BILLS = [1000, 2000, 5000, 10000, 20000];
+
+export interface CounterLine {
+  key: string;
+  item: SaleItem;
+  variantId: string;
+  variantName: string | null;
+  presentationId: string;
+  presentationName: string;
+  factor: number;
+  listPriceCents: number;
+  unitPriceCents: number;
+  quantity: number;
+  serial: string | null;
+  prescriptionVerified: boolean;
+  attendedBy: string | null;
+}
+
+export interface LineChoice {
+  presentationId?: string;
+  variantId?: string;
+  serial?: string;
+  quantity?: number;
+  prescriptionVerified?: boolean;
+  attendedBy?: string | null;
+}
+
+export type SellVerdict = { sellable: true; warning: string | null } | { sellable: false; reason: string };
+
+/** Decides what happens when someone taps a product, whatever kind of business it belongs to. */
+export function sellVerdict(item: SaleItem, allowWithoutStock: boolean): SellVerdict {
+  if (item.availability === "AVAILABLE" || item.availability === "SERVICE") return { sellable: true, warning: null };
+  if (item.availability === "EXPIRED") return { sellable: false, reason: "Lo que queda está vencido y no se puede vender." };
+  if (item.tracking !== "NONE") return { sellable: false, reason: "No hay unidades registradas para vender." };
+  if (!allowWithoutStock) return { sellable: false, reason: "No hay stock de este producto." };
+  return { sellable: true, warning: "Vendido sin stock: quedará por regularizar." };
+}
+
+export function availabilityLabel(item: SaleItem): string {
+  switch (item.availability) {
+    case "SERVICE":
+      return "Servicio";
+    case "EXPIRED":
+      return "Vencido";
+    case "OUT_OF_STOCK":
+      return "Agotado";
+    case "NEVER_STOCKED":
+      return "Sin stock registrado";
+    default:
+      return `Quedan ${formatQuantity(item.available, item.unit)}`;
+  }
+}
+
+/** Only asks something when the answer is really needed. */
+export function needsChoice(item: SaleItem): boolean {
+  return item.variants.length > 1 || item.tracking === "SERIAL" || item.requiresPrescription || item.unit !== "UNIT";
+}
+
+export function formatQuantity(thousandths: number, unit: SaleItem["unit"]): string {
+  const value = thousandths / ONE;
+  const text = Number.isInteger(value) ? value.toString() : value.toFixed(3).replace(/0+$/, "");
+  return `${text} ${UNIT_LABELS[unit]}`;
+}
+
+export function buildLine(item: SaleItem, choice: LineChoice = {}): CounterLine {
+  const presentation = item.presentations.find((option) => option.id === choice.presentationId) ?? item.presentations[0];
+  const variant = item.variants.find((option) => option.id === choice.variantId) ?? item.variants[0];
+  const serial = choice.serial ?? null;
+  return {
+    key: [item.id, variant.id, presentation.id, serial ?? ""].join("|"),
+    item,
+    variantId: variant.id,
+    variantName: item.variants.length > 1 ? variant.name : null,
+    presentationId: presentation.id,
+    presentationName: presentation.name,
+    factor: presentation.factor,
+    listPriceCents: presentation.priceCents,
+    unitPriceCents: presentation.priceCents,
+    quantity: choice.quantity ?? ONE,
+    serial,
+    prescriptionVerified: choice.prescriptionVerified ?? false,
+    attendedBy: choice.attendedBy ?? null,
+  };
+}
+
+export function addLine(lines: CounterLine[], line: CounterLine): CounterLine[] {
+  const existing = lines.find((candidate) => candidate.key === line.key);
+  if (!existing) return [...lines, line];
+  if (line.serial) return lines;
+  return lines.map((candidate) => (candidate.key === line.key ? { ...candidate, quantity: candidate.quantity + line.quantity } : candidate));
+}
+
+function stepOf(line: CounterLine): number {
+  return line.item.unit === "UNIT" ? ONE : ONE / 4;
+}
+
+export function changeQuantity(lines: CounterLine[], key: string, direction: 1 | -1): CounterLine[] {
+  return lines.flatMap((line) => {
+    if (line.key !== key) return [line];
+    if (line.serial && direction > 0) return [line];
+    const quantity = line.quantity + stepOf(line) * direction;
+    return quantity > 0 ? [{ ...line, quantity }] : [];
+  });
+}
+
+export function setUnitPrice(lines: CounterLine[], key: string, unitPriceCents: number): CounterLine[] {
+  return lines.map((line) => (line.key === key ? { ...line, unitPriceCents: Math.min(unitPriceCents, line.listPriceCents) } : line));
+}
+
+/** Keeps the sale correct when a price changed while it was open, and removes a discount made on the old price. */
+export function refreshPrices(lines: CounterLine[], items: SaleItem[]): CounterLine[] {
+  return lines.map((line) => {
+    const fresh = items.find((item) => item.id === line.item.id);
+    const presentation = fresh?.presentations.find((option) => option.id === line.presentationId);
+    if (!fresh || !presentation || presentation.priceCents === line.listPriceCents) return line;
+    return { ...line, item: fresh, listPriceCents: presentation.priceCents, unitPriceCents: presentation.priceCents };
+  });
+}
+
+export function lineTotal(line: CounterLine): number {
+  return Math.round((line.unitPriceCents * line.quantity) / ONE);
+}
+
+export function saleTotal(lines: CounterLine[]): number {
+  return lines.reduce((total, line) => total + lineTotal(line), 0);
+}
+
+/** Whether the sale asks for more than what is registered, across every presentation of the product. */
+export function exceedsStock(lines: CounterLine[], line: CounterLine): boolean {
+  if (line.item.service) return false;
+  const requested = lines
+    .filter((candidate) => candidate.item.id === line.item.id && candidate.variantId === line.variantId)
+    .reduce((total, candidate) => total + (candidate.quantity * candidate.factor) / ONE, 0);
+  const available = line.item.variants.find((variant) => variant.id === line.variantId)?.available ?? 0;
+  return requested > available;
+}
+
+/** Only bills that would really pay this sale. */
+export function billsFor(totalCents: number): number[] {
+  return BILLS.filter((bill) => bill > totalCents).slice(0, 3);
+}
+
+/** "Give me two soles of rice" becomes the matching quantity. */
+export function quantityForAmount(amountCents: number, priceCents: number): number {
+  return priceCents > 0 ? Math.round((amountCents * ONE) / priceCents) : 0;
+}
+
+export function nextPaymentMethod(method: PaymentMethod): PaymentMethod {
+  const index = PAYMENT_METHODS.findIndex((option) => option.id === method);
+  return PAYMENT_METHODS[(index + 1) % PAYMENT_METHODS.length].id;
+}
+
+export interface PaymentChoice {
+  method: PaymentMethod;
+  tenderedCents: number | null;
+  walletConfirmed: boolean;
+}
+
+export function toSaleInput(lines: CounterLine[], branchId: string, payment: PaymentChoice): SaleInput {
+  return {
+    branchId,
+    payment: {
+      method: payment.method,
+      tenderedCents: payment.method === "CASH" ? (payment.tenderedCents ?? undefined) : undefined,
+      walletConfirmed: payment.walletConfirmed,
+    },
+    lines: lines.map((line) => ({
+      productId: line.item.id,
+      variantId: line.variantId,
+      presentationId: line.presentationId,
+      quantity: line.quantity,
+      seenPriceCents: line.listPriceCents,
+      unitPriceCents: line.unitPriceCents === line.listPriceCents ? undefined : line.unitPriceCents,
+      serials: line.serial ? [line.serial] : undefined,
+      prescriptionVerified: line.prescriptionVerified,
+      attendedBy: line.attendedBy ?? undefined,
+    })),
+  };
+}
+
+export function methodLabel(method: PaymentMethod): string {
+  return PAYMENT_METHODS.find((option) => option.id === method)?.label ?? method;
+}
+
+/** Plain text of the ticket for WhatsApp or any app the person chooses. */
+export function ticketText(sale: Sale, tradeName: string): string {
+  const rows = sale.lines.map((line) => `${line.quantity / ONE} x ${line.productName} (${line.presentationName}): ${formatMoney(line.totalCents)}`);
+  return [
+    tradeName,
+    `CONTROL INTERNO ${sale.code}`,
+    "",
+    ...rows,
+    "",
+    `Total: ${formatMoney(sale.totalCents)}`,
+    `Pago: ${methodLabel(sale.payment.method)}`,
+    "",
+    "No es comprobante de pago.",
+  ].join("\n");
+}
+
+export function parseDraft(stored: string | null): CounterLine[] {
+  if (!stored) return [];
+  try {
+    const lines = JSON.parse(stored) as CounterLine[];
+    return Array.isArray(lines) && lines.every((line) => typeof line.key === "string" && line.quantity > 0 && line.item?.id) ? lines : [];
+  } catch {
+    return [];
+  }
+}

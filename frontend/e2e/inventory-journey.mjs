@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BASE = "http://localhost:4173";
+const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const shots = fileURLToPath(new URL("./screenshots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });

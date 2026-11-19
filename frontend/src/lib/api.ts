@@ -40,6 +40,13 @@ export type MovementPage = Schemas["MovementPage"];
 export type StockMovement = Schemas["StockMovementRequest"];
 export type StockAction = StockMovement["action"];
 export type NewStaff = Schemas["StaffRequest"];
+export type SaleItem = Schemas["Item"];
+export type SaleCatalogPage = Schemas["CatalogPage"];
+export type Sale = Schemas["SaleDetail"];
+export type SaleInput = Schemas["NewSaleRequest"];
+export type SaleSettings = Schemas["SaleSettings"];
+export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
+export type CashStatus = Schemas["CashStatus"];
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "DELETE"]);
 const OFFLINE_MESSAGE = "No pudimos conectar con el servidor. Revisa tu internet e inténtalo otra vez.";
@@ -163,6 +170,20 @@ export const api = {
     request<MovementPage>("GET", `${business(businessId)}/products/${productId}/movements${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
   recordStock: (businessId: string, input: StockMovement, idempotencyKey: string) =>
     request<Schemas["StockResult"]>("POST", `${business(businessId)}/stock-movements`, input, { "Idempotency-Key": idempotencyKey }),
+  saleCatalog: (businessId: string, branchId: string, filter: { search?: string; line?: string; brand?: string; everything?: boolean }) => {
+    const query = new URLSearchParams();
+    if (filter.search) query.set("search", filter.search);
+    if (filter.line) query.set("line", filter.line);
+    if (filter.brand) query.set("brand", filter.brand);
+    if (filter.everything) query.set("everything", "true");
+    return request<SaleCatalogPage>("GET", `${business(businessId)}/branches/${branchId}/sale-catalog?${query}`);
+  },
+  sell: (businessId: string, input: SaleInput, idempotencyKey: string) =>
+    request<Sale>("POST", `${business(businessId)}/sales`, input, { "Idempotency-Key": idempotencyKey }),
+  saleSettings: (businessId: string) => request<SaleSettings>("GET", `${business(businessId)}/sale-settings`),
+  cashStatus: (businessId: string, branchId: string) => request<CashStatus>("GET", `${business(businessId)}/branches/${branchId}/cash-status`),
+  openCashSession: (businessId: string, branchId: string, input: Schemas["OpenSessionRequest"], idempotencyKey: string) =>
+    request<Schemas["SessionView"]>("POST", `${business(businessId)}/branches/${branchId}/cash-sessions`, input, { "Idempotency-Key": idempotencyKey }),
 };
 
 export function errorMessage(error: unknown): string {

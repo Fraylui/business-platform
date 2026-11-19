@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+import {
+  addLine,
+  billsFor,
+  buildLine,
+  changeQuantity,
+  exceedsStock,
+  formatQuantity,
+  lineTotal,
+  needsChoice,
+  nextPaymentMethod,
+  parseDraft,
+  quantityForAmount,
+  refreshPrices,
+  saleTotal,
+  sellVerdict,
+  setUnitPrice,
+  ticketText,
+  toSaleInput,
+} from "./counter";
+import { formatMoney, parseMoney } from "./money";
+import type { Sale, SaleItem } from "@/lib/api";
+
+function item(overrides: Partial<SaleItem> = {}): SaleItem {
+  return {
+    id: "p1",
+    service: false,
+    name: "Aspirina",
+    brand: "",
+    lineName: "",
+    unit: "UNIT",
+    tracking: "NONE",
+    requiresPrescription: false,
+    warrantyMonths: 0,
+    compatibility: "",
+    availability: "AVAILABLE",
+    available: 30000,
+    nearestExpiry: "",
+    alternatives: [],
+    variants: [{ id: "v1", name: "Única", barcode: "", available: 30000, serials: [] }],
+    presentations: [
+      { id: "pill", name: "Pastilla", factor: 1000, priceCents: 100, barcode: "" },
+      { id: "blister", name: "Blíster", factor: 10000, priceCents: 800, barcode: "" },
+    ],
+    ...overrides,
+  };
+}
+
+describe("what can be sold", () => {
+  it("sells what is available and services without asking", () => {
+    expect(sellVerdict(item(), false).sellable).toBe(true);
+    expect(sellVerdict(item({ availability: "SERVICE" }), false).sellable).toBe(true);
+  });
+
+  it("never sells expired products", () => {
+    expect(sellVerdict(item({ availability: "EXPIRED" }), true).sellable).toBe(false);
+  });
+
+  it("warns or blocks a plain product without stock according to the owner", () => {
+    expect(sellVerdict(item({ availability: "OUT_OF_STOCK" }), true)).toMatchObject({ sellable: true, warning: expect.any(String) });
+    expect(sellVerdict(item({ availability: "OUT_OF_STOCK" }), false).sellable).toBe(false);
+  });
+
+  it("always needs real stock for lots and serials", () => {
+    expect(sellVerdict(item({ availability: "NEVER_STOCKED", tracking: "LOT" }), true).sellable).toBe(false);
+    expect(sellVerdict(item({ availability: "OUT_OF_STOCK", tracking: "SERIAL" }), true).sellable).toBe(false);
+  });
+
+  it("asks only when the product needs an answer", () => {
+    expect(needsChoice(item())).toBe(false);
+    expect(needsChoice(item({ unit: "KILOGRAM" }))).toBe(true);
+    expect(needsChoice(item({ tracking: "SERIAL" }))).toBe(true);
+    expect(needsChoice(item({ requiresPrescription: true }))).toBe(true);
+  });
+});
+
+describe("the sale in progress", () => {
+  it("joins the same product and keeps presentations apart", () => {
+    let lines = addLine([], buildLine(item()));
+    lines = addLine(lines, buildLine(item()));
+    lines = addLine(lines, buildLine(item(), { presentationId: "blister" }));
+    expect(lines).toHaveLength(2);
+    expect(lines[0].quantity).toBe(2000);
+    expect(saleTotal(lines)).toBe(1000);
+  });
+
+  it("uses the saved price of each presentation", () => {
+    expect(lineTotal(buildLine(item(), { presentationId: "blister" }))).toBe(800);
+  });
+
+  it("rounds a fraction to the nearest cent", () => {
+    const rice = buildLine(item({ unit: "KILOGRAM", presentations: [{ id: "kg", name: "Kilo", factor: 1000, priceCents: 350, barcode: "" }] }), { quantity: 250 });
+    expect(lineTotal(rice)).toBe(88);
+  });
+
+  it("removes a line that reaches zero and moves weight by quarters", () => {
+    const pill = buildLine(item());
+    expect(changeQuantity([pill], pill.key, -1)).toEqual([]);
+    const rice = buildLine(item({ unit: "KILOGRAM" }));
+    expect(changeQuantity([rice], rice.key, -1)[0].quantity).toBe(750);
+  });
+
+  it("never repeats a serial unit", () => {
+    const phone = buildLine(item({ tracking: "SERIAL" }), { serial: "IMEI-1" });
+    expect(addLine([phone], phone)).toHaveLength(1);
+    expect(changeQuantity([phone], phone.key, 1)[0].quantity).toBe(1000);
+  });
+
+  it("cannot raise a price above the list", () => {
+    const pill = buildLine(item());
+    expect(setUnitPrice([pill], pill.key, 999)[0].unitPriceCents).toBe(100);
+    expect(setUnitPrice([pill], pill.key, 90)[0].unitPriceCents).toBe(90);
+  });
+
+  it("takes the new price and drops a discount made on the old one", () => {
+    const pill = setUnitPrice([buildLine(item())], "p1|v1|pill|", 90);
+    const changed = item({ presentations: [{ id: "pill", name: "Pastilla", factor: 1000, priceCents: 120, barcode: "" }] });
+    expect(refreshPrices(pill, [changed])[0]).toMatchObject({ listPriceCents: 120, unitPriceCents: 120 });
+    expect(refreshPrices(pill, [])[0].unitPriceCents).toBe(90);
+  });
+
+  it("notices when presentations together exceed the stock", () => {
+    const low = item({ variants: [{ id: "v1", name: "Única", barcode: "", available: 12000, serials: [] }] });
+    const lines = [buildLine(low, { quantity: 3000 }), buildLine(low, { presentationId: "blister" })];
+    expect(exceedsStock(lines, lines[0])).toBe(true);
+    expect(exceedsStock([lines[0]], lines[0])).toBe(false);
+    expect(exceedsStock([buildLine(item({ service: true }))], buildLine(item({ service: true })))).toBe(false);
+  });
+});
+
+describe("charging", () => {
+  it("offers only bills that pay the sale", () => {
+    expect(billsFor(1850)).toEqual([2000, 5000, 10000]);
+    expect(billsFor(30000)).toEqual([]);
+  });
+
+  it("turns an amount of money into a quantity", () => {
+    expect(quantityForAmount(200, 400)).toBe(500);
+    expect(quantityForAmount(200, 0)).toBe(0);
+  });
+
+  it("moves through every payment method", () => {
+    expect(nextPaymentMethod("CASH")).toBe("YAPE");
+    expect(nextPaymentMethod("CARD")).toBe("CASH");
+  });
+
+  it("sends a discount only when there is one", () => {
+    const lines = setUnitPrice([buildLine(item()), buildLine(item(), { presentationId: "blister" })], "p1|v1|pill|", 90);
+    const input = toSaleInput(lines, "b1", { method: "CASH", tenderedCents: 2000, walletConfirmed: false });
+    expect(input.lines[0].unitPriceCents).toBe(90);
+    expect(input.lines[1].unitPriceCents).toBeUndefined();
+    expect(input.payment.tenderedCents).toBe(2000);
+  });
+
+  it("does not send cash received with a wallet payment", () => {
+    const input = toSaleInput([buildLine(item())], "b1", { method: "YAPE", tenderedCents: 2000, walletConfirmed: true });
+    expect(input.payment).toMatchObject({ method: "YAPE", walletConfirmed: true });
+    expect(input.payment.tenderedCents).toBeUndefined();
+  });
+});
+
+describe("texts and saved sale", () => {
+  it("reads money the way people type it", () => {
+    expect(parseMoney("12")).toBe(1200);
+    expect(parseMoney("12,5")).toBe(1250);
+    expect(parseMoney("0.05")).toBe(5);
+    expect(parseMoney("abc")).toBeNull();
+    expect(formatMoney(123456)).toBe("S/ 1,234.56");
+  });
+
+  it("shows quantities without useless zeros", () => {
+    expect(formatQuantity(250, "KILOGRAM")).toBe("0.25 kg");
+    expect(formatQuantity(3000, "UNIT")).toBe("3 und.");
+  });
+
+  it("never presents the ticket as a tax receipt", () => {
+    const sale = {
+      code: "CI-00000003",
+      totalCents: 800,
+      payment: { method: "YAPE" },
+      lines: [{ quantity: 1000, productName: "Aspirina", presentationName: "Blíster", totalCents: 800 }],
+    } as Sale;
+    const text = ticketText(sale, "Botica Central");
+    expect(text).toContain("CONTROL INTERNO CI-00000003");
+    expect(text).toContain("No es comprobante de pago.");
+    expect(text).not.toMatch(/boleta|factura/i);
+  });
+
+  it("recovers a valid sale and ignores damaged data", () => {
+    const line = buildLine(item());
+    expect(parseDraft(JSON.stringify([line]))).toHaveLength(1);
+    expect(parseDraft("{roto")).toEqual([]);
+    expect(parseDraft(JSON.stringify([{ key: "x" }]))).toEqual([]);
+    expect(parseDraft(null)).toEqual([]);
+  });
+});

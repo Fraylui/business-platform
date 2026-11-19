@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 
-const BASE = "http://localhost:4173";
+const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
 const problems = [];

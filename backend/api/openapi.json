@@ -709,6 +709,14 @@
             "maxLength" : 60,
             "minLength" : 0
           }
+        }, {
+          "in" : "query",
+          "name" : "everything",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {

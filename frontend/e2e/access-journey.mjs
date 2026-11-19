@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BASE = "http://localhost:4173";
+const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const shots = fileURLToPath(new URL("./screenshots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -85,16 +85,8 @@ try {
   check("registration opens the business", (await page.getByRole("navigation", { name: "Cuenta" }).innerText()).includes("Bodega Santa Rosa"));
   await page.screenshot({ path: shots + "44-after-register.png" });
 
-  await page.getByRole("button", { name: /Bodega La Esquina/ }).click();
-  await wait(page);
-  await page.getByRole("button", { name: /^Huevo/ }).first().click();
-  await page.getByRole("button", { name: "Cobrar", exact: true }).click();
-  await wait(page);
-  await dlg(page).getByRole("button", { name: /Yape/ }).click();
-  await wait(page, 1000);
-  check("sales screen still works after login", (await dlg(page).innerText()).includes("CONTROL INTERNO"));
-  await dlg(page).getByRole("button", { name: "Nueva venta" }).click();
-  await wait(page);
+  await page.getByText("Tu mostrador está vacío").waitFor();
+  check("a new business lands on its own counter", await page.getByRole("link", { name: "Registrar productos" }).isVisible());
 
   await page.getByRole("link", { name: "Equipo" }).click();
   await page.getByRole("heading", { name: "Tu equipo" }).waitFor();
