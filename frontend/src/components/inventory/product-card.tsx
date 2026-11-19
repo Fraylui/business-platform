@@ -17,6 +17,7 @@ const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
   INTERNAL_USE: "Consumo interno",
   COUNT_GAIN: "Conteo: sobró",
   COUNT_LOSS: "Conteo: faltó",
+  SALE: "Venta",
 };
 
 const dateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });

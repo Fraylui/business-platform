@@ -1,0 +1,110 @@
+package com.businessplatform.sales.adapter.in;
+
+import com.businessplatform.common.DomainException;
+import com.businessplatform.idempotency.IdempotencyGuard;
+import com.businessplatform.identity.AuthenticatedPerson;
+import com.businessplatform.sales.application.SaleUseCases;
+import com.businessplatform.sales.domain.SaleModels.LineRequest;
+import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
+import com.businessplatform.sales.domain.SaleModels.SaleDetail;
+import com.businessplatform.sales.domain.SaleModels.SaleRequest;
+import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.team.BusinessAccess;
+import com.businessplatform.team.Permission;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/businesses/{businessId}")
+class SalesController {
+
+    private final BusinessAccess access;
+    private final SaleUseCases sales;
+    private final IdempotencyGuard idempotency;
+
+    SalesController(BusinessAccess access, SaleUseCases sales, IdempotencyGuard idempotency) {
+        this.access = access;
+        this.sales = sales;
+        this.idempotency = idempotency;
+    }
+
+    record SaleLineRequest(
+            @NotNull UUID productId,
+            UUID variantId,
+            @NotNull UUID presentationId,
+            @Positive @Max(1_000_000_000L) long quantity,
+            @PositiveOrZero long seenPriceCents,
+            @PositiveOrZero Long unitPriceCents,
+            @Size(max = 200) List<@NotBlank @Size(max = 60) String> serials,
+            Boolean prescriptionVerified) {
+
+        LineRequest toLine() {
+            return new LineRequest(
+                    productId, variantId, presentationId, quantity, seenPriceCents, unitPriceCents, serials, Boolean.TRUE.equals(prescriptionVerified));
+        }
+    }
+
+    record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents) {}
+
+    record NewSaleRequest(
+            @NotNull UUID branchId,
+            @NotEmpty @Size(max = 200) List<@Valid SaleLineRequest> lines,
+            @NotNull @Valid SalePaymentRequest payment) {
+
+        SaleRequest toSale() {
+            return new SaleRequest(
+                    branchId, lines.stream().map(SaleLineRequest::toLine).toList(), new PaymentRequest(payment.method(), payment.tenderedCents()));
+        }
+    }
+
+    @PostMapping("/sales")
+    @ResponseStatus(HttpStatus.CREATED)
+    SaleDetail sell(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody NewSaleRequest request) {
+        if (key == null) {
+            throw new DomainException(DomainException.Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "La solicitud no se pudo identificar.");
+        }
+        var context = access.enter(person, businessId);
+        return idempotency.run(businessId, person.personId(), key, "sales.sell", request, SaleDetail.class, () -> sales.sell(context, request.toSale()));
+    }
+
+    @GetMapping("/sales/{saleId}")
+    SaleDetail detail(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID saleId) {
+        return sales.detail(access.enter(person, businessId), saleId);
+    }
+
+    @GetMapping("/sale-settings")
+    SaleSettings settings(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        return sales.settings(access.enter(person, businessId));
+    }
+
+    @PutMapping("/sale-settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeSettings(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SaleSettings request) {
+        sales.changeSettings(access.require(person, businessId, Permission.BUSINESS_CONFIGURE), request);
+    }
+}

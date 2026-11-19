@@ -2,6 +2,7 @@ package com.businessplatform.inventory.adapter.out;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.application.port.ProductStore.BranchView;
 import com.businessplatform.inventory.application.port.StockStore;
 import com.businessplatform.inventory.domain.InventoryModels.MovementPage;
@@ -10,6 +11,7 @@ import com.businessplatform.inventory.domain.InventoryModels.MovementView;
 import com.businessplatform.inventory.domain.InventoryModels.ProductKind;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.SerialKind;
+import com.businessplatform.inventory.domain.InventoryModels.StockUnit;
 import com.businessplatform.inventory.domain.InventoryModels.Tracking;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.Date;
@@ -57,6 +59,71 @@ class JdbcStockStore implements StockStore {
                         productId)
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public Optional<SaleStock.Sellable> lockSellable(UUID businessId, UUID productId) {
+        var jdbc = jdbc(businessId);
+        var locked = jdbc.query(
+                "SELECT id, name, kind, unit, requires_prescription, status FROM product WHERE id = ? FOR UPDATE",
+                (row, index) -> new SaleStock.Sellable(
+                        row.getObject("id", UUID.class),
+                        row.getString("name"),
+                        ProductKind.valueOf(row.getString("kind")) == ProductKind.SERVICE,
+                        StockUnit.valueOf(row.getString("unit")) == StockUnit.UNIT,
+                        row.getBoolean("requires_prescription"),
+                        ProductStatus.valueOf(row.getString("status")) == ProductStatus.ACTIVE,
+                        List.of(),
+                        List.of()),
+                productId);
+        if (locked.isEmpty()) {
+            return Optional.empty();
+        }
+        var variants = jdbc.query(
+                "SELECT id, name FROM product_variant WHERE product_id = ? ORDER BY position, id",
+                (row, index) -> new SaleStock.Variant(row.getObject("id", UUID.class), row.getString("name")),
+                productId);
+        var presentations = jdbc.query(
+                "SELECT id, name, factor, price_cents FROM product_presentation WHERE product_id = ? ORDER BY position, id",
+                (row, index) -> new SaleStock.Presentation(
+                        row.getObject("id", UUID.class), row.getString("name"), row.getLong("factor"), row.getLong("price_cents")),
+                productId);
+        var product = locked.getFirst();
+        return Optional.of(new SaleStock.Sellable(
+                product.id(), product.name(), product.service(), product.wholeUnitsOnly(), product.requiresPrescription(), product.active(),
+                variants, presentations));
+    }
+
+    @Override
+    public List<Balance> lockSellableLots(UUID businessId, UUID variantId, UUID locationId, LocalDate today) {
+        return jdbc(businessId).query(
+                """
+                SELECT b.id, b.lot_id, b.quantity, b.value_cents
+                FROM stock_balance b JOIN stock_lot l ON l.id = b.lot_id
+                WHERE b.variant_id = ? AND b.location_id = ? AND b.quantity > 0
+                  AND (l.expires_on IS NULL OR l.expires_on >= ?)
+                ORDER BY l.expires_on NULLS LAST, l.code
+                FOR UPDATE OF b
+                """,
+                (row, index) -> toBalance(row),
+                variantId,
+                locationId,
+                Date.valueOf(today));
+    }
+
+    @Override
+    public boolean hasExpiredStock(UUID businessId, UUID variantId, UUID locationId, LocalDate today) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM stock_balance b JOIN stock_lot l ON l.id = b.lot_id
+                    WHERE b.variant_id = ? AND b.location_id = ? AND b.quantity > 0 AND l.expires_on < ?
+                )
+                """,
+                Boolean.class,
+                variantId,
+                locationId,
+                Date.valueOf(today)));
     }
 
     @Override

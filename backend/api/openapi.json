@@ -404,7 +404,7 @@
     },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
       "put" : {
-        "operationId" : "changeSettings",
+        "operationId" : "changeSettings_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -909,6 +909,140 @@
           }
         },
         "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/sale-settings" : {
+      "get" : {
+        "operationId" : "settings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaleSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/sales" : {
+      "post" : {
+        "operationId" : "sell",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewSaleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/sales/{saleId}" : {
+      "get" : {
+        "operationId" : "detail_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "saleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/staff" : {
@@ -1546,7 +1680,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS" ]
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE" ]
           },
           "valueCents" : {
             "type" : "integer",
@@ -1595,6 +1729,27 @@
           }
         },
         "required" : [ "allBranches", "branchIds", "businessId", "limits", "owner", "permissions" ]
+      },
+      "NewSaleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleLineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/SalePaymentRequest"
+          }
+        },
+        "required" : [ "branchId", "lines", "payment" ]
       },
       "PermissionGrant" : {
         "type" : "object",
@@ -2107,6 +2262,200 @@
           }
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
+      },
+      "SaleDetail" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "discountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleLineView"
+            }
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/SalePaymentView"
+          },
+          "soldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "soldBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soldByName" : {
+            "type" : "string"
+          },
+          "subtotalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "branchId", "code", "discountCents", "id", "lines", "number", "payment", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents" ]
+      },
+      "SaleLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "prescriptionVerified" : {
+            "type" : "boolean"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 1000000000
+          },
+          "seenPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "presentationId", "productId" ]
+      },
+      "SaleLineView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "shortageQuantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "variantName" ]
+      },
+      "SalePaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "tenderedCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "method" ]
+      },
+      "SalePaymentView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "tenderedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amountCents", "changeCents", "method", "tenderedCents" ]
+      },
+      "SaleSettings" : {
+        "type" : "object",
+        "properties" : {
+          "allowSaleWithoutStock" : {
+            "type" : "boolean"
+          }
+        }
       },
       "SerialView" : {
         "type" : "object",

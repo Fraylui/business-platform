@@ -1,5 +1,6 @@
 package com.businessplatform.inventory.application.port;
 
+import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.domain.InventoryModels.MovementPage;
 import com.businessplatform.inventory.domain.InventoryModels.MovementType;
 import com.businessplatform.inventory.domain.InventoryModels.ProductKind;
@@ -41,6 +42,14 @@ public interface StockStore {
 
     /** Serializes every stock change of one product, so its balance can never be raced. */
     Optional<StockProduct> lockProduct(UUID businessId, UUID productId);
+
+    /** Locks the product and returns what a sale needs to know about it. */
+    Optional<SaleStock.Sellable> lockSellable(UUID businessId, UUID productId);
+
+    /** Lots that can still be sold today, the ones that expire first at the top. */
+    List<Balance> lockSellableLots(UUID businessId, UUID variantId, UUID locationId, LocalDate today);
+
+    boolean hasExpiredStock(UUID businessId, UUID variantId, UUID locationId, LocalDate today);
 
     Optional<UUID> defaultLocation(UUID businessId, UUID branchId);
 

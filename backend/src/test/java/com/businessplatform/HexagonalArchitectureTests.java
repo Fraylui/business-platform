@@ -47,6 +47,14 @@ class HexagonalArchitectureTests {
     }
 
     @Test
+    void salesFollowCapabilitiesAndSettingsNeverTheBusinessCategory() {
+        noClasses()
+                .that().resideInAPackage("com.businessplatform.sales..")
+                .should().dependOnClassesThat().resideInAPackage("com.businessplatform.category..")
+                .check(classes);
+    }
+
+    @Test
     void outgoingAdaptersNeverDependOnTheWeb() {
         noClasses()
                 .that().resideInAPackage("..adapter.out..")

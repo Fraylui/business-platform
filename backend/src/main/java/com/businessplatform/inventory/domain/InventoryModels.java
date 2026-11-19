@@ -84,7 +84,8 @@ public final class InventoryModels {
         EXPIRED,
         INTERNAL_USE,
         COUNT_GAIN,
-        COUNT_LOSS
+        COUNT_LOSS,
+        SALE
     }
 
     public record VariantDraft(UUID id, String name, String barcode) {}

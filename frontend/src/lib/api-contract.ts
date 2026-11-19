@@ -252,7 +252,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeSettings"];
+        put: operations["changeSettings_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -399,6 +399,54 @@ export interface paths {
         put: operations["updateRole"];
         post?: never;
         delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/sale-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put: operations["changeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sell"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/sales/{saleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -650,7 +698,7 @@ export interface components {
             quantity: number;
             serial: string;
             /** @enum {string} */
-            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS";
+            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE";
             /** Format: int64 */
             valueCents: number;
             variantName: string;
@@ -667,6 +715,12 @@ export interface components {
             permissions: {
                 [key: string]: "ALL" | "BRANCH" | "OWN";
             };
+        };
+        NewSaleRequest: {
+            /** Format: uuid */
+            branchId: string;
+            lines: components["schemas"]["SaleLineRequest"][];
+            payment: components["schemas"]["SalePaymentRequest"];
         };
         PermissionGrant: {
             /** @enum {string} */
@@ -838,6 +892,83 @@ export interface components {
             owner: boolean;
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
+        };
+        SaleDetail: {
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            /** Format: int64 */
+            discountCents: number;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["SaleLineView"][];
+            /** Format: int64 */
+            number: number;
+            payment: components["schemas"]["SalePaymentView"];
+            /** Format: date-time */
+            soldAt: string;
+            /** Format: uuid */
+            soldBy: string;
+            soldByName: string;
+            /** Format: int64 */
+            subtotalCents: number;
+            /** Format: int64 */
+            totalCents: number;
+        };
+        SaleLineRequest: {
+            prescriptionVerified?: boolean;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: int64 */
+            seenPriceCents?: number;
+            serials?: string[];
+            /** Format: int64 */
+            unitPriceCents?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        SaleLineView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            listPriceCents: number;
+            presentationName: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            serials: string[];
+            /** Format: int64 */
+            shortageQuantity: number;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+            variantName: string;
+        };
+        SalePaymentRequest: {
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int64 */
+            tenderedCents?: number;
+        };
+        SalePaymentView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            changeCents: number;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int64 */
+            tenderedCents: number;
+        };
+        SaleSettings: {
+            allowSaleWithoutStock?: boolean;
         };
         SerialView: {
             /** Format: uuid */
@@ -1300,7 +1431,7 @@ export interface operations {
             };
         };
     };
-    changeSettings: {
+    changeSettings_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1633,6 +1764,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleSettings"];
+                };
+            };
+        };
+    };
+    changeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sell: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleDetail"];
+                };
+            };
+        };
+    };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleDetail"];
+                };
             };
         };
     };

@@ -8,6 +8,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 Trabajo en curso del Loop 5: venta, cobro y caja.
 
+### Agregado
+
+- Venta en el servidor para productos simples, presentaciones, peso, variantes, lotes, series y servicios.
+- El stock baja con cada venta y nunca se venden lotes vencidos.
+- Venta sin stock con lista por regularizar, y opción para que el dueño la bloquee.
+- Descuentos según el límite de cada rol y código de control interno por venta.
+
 ## [0.4.1] - 2026-11-18
 
 ### Corregido
