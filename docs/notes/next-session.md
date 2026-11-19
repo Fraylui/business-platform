@@ -28,7 +28,7 @@ Actualizado el 2026-11-19.
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
-3. **Elegir el Loop 8:** devoluciones, cambios, anulaciones y separados, según `docs/loops/05-sales-payment-and-cash.md`.
+3. **Loop 8, devoluciones y separados:** rama `loop-8-returns-and-layaway`, plan en `docs/loops/08-returns-and-layaway.md`, decisiones tomadas el 2026-11-19. Seguir las entregas en orden.
 
 ## Se define al lanzar la prueba piloto
 
