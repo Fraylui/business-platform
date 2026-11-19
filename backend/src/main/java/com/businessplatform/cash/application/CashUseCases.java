@@ -45,13 +45,25 @@ public class CashUseCases implements SaleCash {
 
     @Override
     public void recordSale(UUID businessId, SaleIncome income) {
-        var mode = store.lockModeForSale(businessId, income.branchId()).orElseThrow(DomainException::notFound);
-        UUID sessionId = null;
-        if (mode != CashMode.INCOME_ONLY) {
-            sessionId = store.lockCurrentForSale(businessId, income.branchId(), mode, income.sellerId())
-                    .orElseThrow(() -> new DomainException(Kind.CONFLICT, "CASH_SESSION_REQUIRED", "Abre la caja antes de cobrar."));
-        }
+        var sessionId = sessionReceiving(businessId, income.branchId(), income.sellerId());
         store.insertSaleMovement(businessId, today(), income.saleId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.sellerId());
+    }
+
+    @Override
+    public void recordCollection(UUID businessId, CollectionIncome income) {
+        var sessionId = sessionReceiving(businessId, income.branchId(), income.receiverId());
+        store.insertCollectionMovement(
+                businessId, today(), income.creditMovementId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.receiverId());
+    }
+
+    /** Null in branches that only track income. Otherwise the register the person works must be open. */
+    private UUID sessionReceiving(UUID businessId, UUID branchId, UUID personId) {
+        var mode = store.lockModeForSale(businessId, branchId).orElseThrow(DomainException::notFound);
+        if (mode == CashMode.INCOME_ONLY) {
+            return null;
+        }
+        return store.lockCurrentForSale(businessId, branchId, mode, personId)
+                .orElseThrow(() -> new DomainException(Kind.CONFLICT, "CASH_SESSION_REQUIRED", "Abre la caja antes de cobrar."));
     }
 
     /** Today's money for branches that do not open a register. */
@@ -61,12 +73,12 @@ public class CashUseCases implements SaleCash {
         var mode = store.mode(businessId, branchId).orElseThrow(DomainException::notFound);
         var day = today();
         if (!context.allows(Permission.CASH_VIEW, branchId, context.personId())) {
-            return new CashDay(day, mode, null, List.of(), null, null, null);
+            return new CashDay(day, mode, null, List.of(), null, null, null, List.of());
         }
         return new CashDay(
                 day, mode, store.dayTotal(businessId, branchId, day, DayMovement.FLOAT), store.daySales(businessId, branchId, day),
                 store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE), expectedToday(businessId, branchId, day),
-                store.lastCount(businessId, branchId, day).orElse(null));
+                store.lastCount(businessId, branchId, day).orElse(null), store.dayCollections(businessId, branchId, day));
     }
 
     public void recordDayMovement(AccessContext context, UUID branchId, DayMovement type, long amountCents, String note) {
@@ -105,11 +117,12 @@ public class CashUseCases implements SaleCash {
     }
 
     private long expectedToday(UUID businessId, UUID branchId, LocalDate day) {
-        var cashSales = store.daySales(businessId, branchId, day).stream()
-                .filter(total -> total.method() == Method.CASH)
-                .mapToLong(MethodTotal::amountCents)
-                .sum();
-        return store.dayTotal(businessId, branchId, day, DayMovement.FLOAT) + cashSales - store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE);
+        var cashIn = cashOf(store.daySales(businessId, branchId, day)) + cashOf(store.dayCollections(businessId, branchId, day));
+        return store.dayTotal(businessId, branchId, day, DayMovement.FLOAT) + cashIn - store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE);
+    }
+
+    private static long cashOf(List<MethodTotal> totals) {
+        return totals.stream().filter(total -> total.method() == Method.CASH).mapToLong(MethodTotal::amountCents).sum();
     }
 
     public CashStatus status(AccessContext context, UUID branchId) {
@@ -237,10 +250,7 @@ public class CashUseCases implements SaleCash {
     }
 
     private long expectedCash(UUID businessId, Session session) {
-        var cashSales = store.salesByMethod(businessId, session.id()).stream()
-                .filter(total -> total.method() == Method.CASH)
-                .mapToLong(MethodTotal::amountCents)
-                .sum();
+        var cashSales = cashOf(store.salesByMethod(businessId, session.id())) + cashOf(store.collectionsByMethod(businessId, session.id()));
         return session.openingCents() + cashSales
                 + store.manualTotal(businessId, session.id(), ManualMovement.CASH_IN)
                 - store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT);
@@ -268,6 +278,7 @@ public class CashUseCases implements SaleCash {
                 session.differenceCents(), session.closingNote(),
                 showTotals ? store.salesByMethod(businessId, session.id()) : List.of(),
                 showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_IN)) : null,
-                showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)) : null);
+                showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)) : null,
+                showTotals ? store.collectionsByMethod(businessId, session.id()) : List.of());
     }
 }

@@ -226,15 +226,42 @@ class JdbcCashStore implements CashStore {
 
     @Override
     public List<MethodTotal> daySales(UUID businessId, UUID branchId, LocalDate day) {
+        return dayTotals(businessId, branchId, day, "SALE");
+    }
+
+    @Override
+    public List<MethodTotal> dayCollections(UUID businessId, UUID branchId, LocalDate day) {
+        return dayTotals(businessId, branchId, day, "COLLECTION");
+    }
+
+    private List<MethodTotal> dayTotals(UUID businessId, UUID branchId, LocalDate day, String type) {
         return jdbc(businessId).query(
                 """
                 SELECT method, sum(amount_cents) AS total FROM cash_movement
-                WHERE branch_id = ? AND business_day = ? AND type = 'SALE' AND session_id IS NULL
+                WHERE branch_id = ? AND business_day = ? AND type = ? AND session_id IS NULL
                 GROUP BY method ORDER BY method
                 """,
                 (row, index) -> new MethodTotal(Method.valueOf(row.getString("method")), row.getLong("total")),
                 branchId,
-                Date.valueOf(day));
+                Date.valueOf(day),
+                type);
+    }
+
+    @Override
+    public void insertCollectionMovement(
+            UUID businessId, LocalDate day, UUID creditMovementId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId) {
+        jdbc(businessId).update(
+                """
+                INSERT INTO cash_movement (business_day, branch_id, session_id, type, method, amount_cents, credit_movement_id, actor_id)
+                VALUES (?, ?, ?::uuid, 'COLLECTION', ?, ?, ?, ?)
+                """,
+                Date.valueOf(day),
+                branchId,
+                sessionId,
+                method.name(),
+                amountCents,
+                creditMovementId,
+                actorId);
     }
 
     @Override
@@ -292,14 +319,24 @@ class JdbcCashStore implements CashStore {
 
     @Override
     public List<MethodTotal> salesByMethod(UUID businessId, UUID sessionId) {
+        return sessionTotals(businessId, sessionId, "SALE");
+    }
+
+    @Override
+    public List<MethodTotal> collectionsByMethod(UUID businessId, UUID sessionId) {
+        return sessionTotals(businessId, sessionId, "COLLECTION");
+    }
+
+    private List<MethodTotal> sessionTotals(UUID businessId, UUID sessionId, String type) {
         return jdbc(businessId).query(
                 """
                 SELECT method, sum(amount_cents) AS total FROM cash_movement
-                WHERE session_id = ? AND type = 'SALE'
+                WHERE session_id = ? AND type = ?
                 GROUP BY method ORDER BY method
                 """,
                 (row, index) -> new MethodTotal(Method.valueOf(row.getString("method")), row.getLong("total")),
-                sessionId);
+                sessionId,
+                type);
     }
 
     @Override

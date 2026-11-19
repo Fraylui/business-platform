@@ -10,6 +10,7 @@
   "capabilities": [
     "EXPIRY_TRACKING",
     "SALE_PRESENTATIONS",
-    "WEIGHT_AND_MEASURE"
+    "WEIGHT_AND_MEASURE",
+    "CUSTOMER_CREDIT"
   ]
 }

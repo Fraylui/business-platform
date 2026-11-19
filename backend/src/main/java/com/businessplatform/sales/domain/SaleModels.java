@@ -43,7 +43,13 @@ public final class SaleModels {
      */
     public record PaymentRequest(PaymentMethod method, Long tenderedCents, boolean walletConfirmed) {}
 
-    public record SaleRequest(UUID branchId, List<LineRequest> lines, PaymentRequest payment) {}
+    /** The part of the total a customer owes. The rest is paid with {@link PaymentRequest}. */
+    public record CreditRequest(UUID customerId, long amountCents) {}
+
+    public record SaleRequest(UUID branchId, List<LineRequest> lines, PaymentRequest payment, CreditRequest credit) {}
+
+    /** What was lent in this sale, and what the customer owed right after it. */
+    public record SaleCreditView(UUID customerId, String customerName, long amountCents, long balanceAfterCents) {}
 
     public record SaleLineView(
             UUID id,
@@ -82,7 +88,8 @@ public final class SaleModels {
             long discountCents,
             long totalCents,
             SalePaymentView payment,
-            List<SaleLineView> lines) {}
+            List<SaleLineView> lines,
+            SaleCreditView credit) {}
 
     /** One sale in the day's list. */
     public record SaleRow(
@@ -93,10 +100,19 @@ public final class SaleModels {
 
     /**
      * Small sales are those of up to S/ 5, which the Nuevo RUS lets a business group in one daily receipt. Gross profit is
-     * only shown to those who can see costs, and it leaves out misc items because their cost is unknown.
+     * only shown to those who can see costs, and it leaves out misc items because their cost is unknown. {@code creditCents} is
+     * what was lent in these sales and {@code collectedCents} what customers paid of their debts.
      */
     public record DaySummary(
-            long count, long totalCents, List<SaleMethodTotal> byMethod, long smallSalesCount, long smallSalesCents, long miscCents, Long grossProfitCents) {}
+            long count,
+            long totalCents,
+            List<SaleMethodTotal> byMethod,
+            long smallSalesCount,
+            long smallSalesCents,
+            long miscCents,
+            Long grossProfitCents,
+            long creditCents,
+            long collectedCents) {}
 
     /**
      * {@code onlyMine} says the list was limited to the sales of the person asking. {@code summary} is missing for whoever

@@ -3,6 +3,7 @@ package com.businessplatform.sales.adapter.out;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.SaleCreditView;
 import com.businessplatform.sales.domain.SaleModels.SaleMethodTotal;
 import com.businessplatform.sales.domain.SaleModels.SaleRow;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
@@ -86,6 +87,12 @@ class JdbcSaleStore implements SaleStore {
                 """,
                 Boolean.class,
                 typedName));
+    }
+
+    @Override
+    public boolean usesCustomerCredit(UUID businessId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM business_capability WHERE capability = 'CUSTOMER_CREDIT')", Boolean.class));
     }
 
     @Override
@@ -260,7 +267,8 @@ class JdbcSaleStore implements SaleStore {
                                         row.getObject("tendered_cents", Long.class),
                                         row.getLong("change_cents"),
                                         row.getBoolean("wallet_confirmed")),
-                                lines),
+                                lines,
+                                creditOf(jdbc, saleId)),
                         saleId)
                 .stream()
                 .findFirst();
@@ -327,10 +335,15 @@ class JdbcSaleStore implements SaleStore {
                        coalesce(sum(s.total_cents) FILTER (WHERE s.total_cents <= ?), 0) AS small_cents,
                        coalesce((SELECT sum(l.total_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id WHERE l.product_id IS NULL AND %s), 0) AS misc_cents,
                        coalesce((SELECT sum(l.total_cents - l.cost_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id
-                                 WHERE l.product_id IS NOT NULL AND %s), 0) AS profit_cents
+                                 WHERE l.product_id IS NOT NULL AND %s), 0) AS profit_cents,
+                       coalesce((SELECT sum(m.amount_cents) FROM customer_credit_movement m JOIN sale s ON s.id = m.sale_id
+                                 WHERE m.type = 'CHARGE' AND %s), 0) AS credit_cents,
+                       coalesce((SELECT sum(m.amount_cents) FROM customer_credit_movement m
+                                 WHERE m.type = 'PAYMENT' AND m.branch_id = ? AND m.recorded_at >= ? AND m.recorded_at < ?
+                                   AND (?::uuid IS NULL OR m.recorded_by = ?::uuid)), 0) AS collected_cents
                 FROM sale s
                 WHERE %s
-                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER),
+                """.formatted(DAY_FILTER, DAY_FILTER, DAY_FILTER, DAY_FILTER),
                 (row, index) -> new DaySummary(
                         row.getLong("sales"),
                         row.getLong("total_cents"),
@@ -338,9 +351,11 @@ class JdbcSaleStore implements SaleStore {
                         row.getLong("small_count"),
                         row.getLong("small_cents"),
                         row.getLong("misc_cents"),
-                        withProfit ? Long.valueOf(row.getLong("profit_cents")) : null),
+                        withProfit ? Long.valueOf(row.getLong("profit_cents")) : null,
+                        row.getLong("credit_cents"),
+                        row.getLong("collected_cents")),
                 concat(new Object[] {SMALL_SALE_CENTS, SMALL_SALE_CENTS}, dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy),
-                        dayValues(branchId, from, to, soldBy)));
+                        dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy), dayValues(branchId, from, to, soldBy)));
     }
 
     /** The Nuevo RUS lets sales of up to S/ 5 go in one daily receipt. */
@@ -434,6 +449,25 @@ class JdbcSaleStore implements SaleStore {
                 productId,
                 resolvedBy,
                 lineId) == 1;
+    }
+
+    /** The customer's name is built only to show it, from its separate parts. */
+    private static SaleCreditView creditOf(JdbcTemplate jdbc, UUID saleId) {
+        return jdbc.query(
+                """
+                SELECT m.customer_id, m.amount_cents,
+                       coalesce(c.trade_name, c.legal_name,
+                                c.first_names || coalesce(' ' || c.paternal_surname, '') || coalesce(' ' || c.maternal_surname, '')) AS customer_name,
+                       (SELECT sum(CASE WHEN x.type = 'CHARGE' THEN x.amount_cents ELSE -x.amount_cents END)
+                        FROM customer_credit_movement x
+                        WHERE x.customer_id = m.customer_id AND (x.recorded_at, x.id) <= (m.recorded_at, m.id)) AS balance_after
+                FROM customer_credit_movement m
+                JOIN customer c ON c.id = m.customer_id
+                WHERE m.sale_id = ? AND m.type = 'CHARGE'
+                """,
+                (row, index) -> new SaleCreditView(
+                        row.getObject("customer_id", UUID.class), row.getString("customer_name"), row.getLong("amount_cents"), row.getLong("balance_after")),
+                saleId).stream().findFirst().orElse(null);
     }
 
     private static List<String> serialsOf(JdbcTemplate jdbc, UUID lineId) {

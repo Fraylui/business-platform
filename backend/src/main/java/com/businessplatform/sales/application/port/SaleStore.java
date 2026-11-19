@@ -64,6 +64,9 @@ public interface SaleStore {
      */
     boolean namesPrescriptionProduct(UUID businessId, String typedName);
 
+    /** Whether the business turned on lending to customers. */
+    boolean usesCustomerCredit(UUID businessId);
+
     /** Whether the business turned on selling items it has not registered yet. */
     boolean usesMiscItems(UUID businessId);
 

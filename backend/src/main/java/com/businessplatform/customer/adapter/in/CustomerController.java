@@ -1,13 +1,18 @@
 package com.businessplatform.customer.adapter.in;
 
 import com.businessplatform.common.DomainException;
+import com.businessplatform.cash.SaleCash.Method;
+import com.businessplatform.customer.application.CreditUseCases;
 import com.businessplatform.customer.application.CustomerUseCases;
+import com.businessplatform.customer.domain.CustomerModels.CreditStatement;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
 import com.businessplatform.customer.domain.CustomerModels.CustomerName;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
 import com.businessplatform.customer.domain.CustomerModels.DocumentType;
+import com.businessplatform.customer.domain.CustomerModels.PaymentDraft;
+import com.businessplatform.customer.domain.CustomerModels.PaymentResult;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.team.BusinessAccess;
@@ -38,13 +43,17 @@ class CustomerController {
 
     private final BusinessAccess access;
     private final CustomerUseCases customers;
+    private final CreditUseCases credit;
     private final IdempotencyGuard idempotency;
 
-    CustomerController(BusinessAccess access, CustomerUseCases customers, IdempotencyGuard idempotency) {
+    CustomerController(BusinessAccess access, CustomerUseCases customers, CreditUseCases credit, IdempotencyGuard idempotency) {
         this.access = access;
         this.customers = customers;
+        this.credit = credit;
         this.idempotency = idempotency;
     }
+
+    record PaymentRequest(@NotNull UUID branchId, @NotNull Method method, @Positive @Max(100_000_000L) long amountCents, @Size(max = 200) String note) {}
 
     record NameRequest(
             @Size(max = 60) String firstNames,
@@ -107,5 +116,26 @@ class CustomerController {
             @PathVariable UUID customerId,
             @Valid @RequestBody CustomerUpdateRequest request) {
         customers.update(access.enter(person, businessId), customerId, request.version(), request.customer().toDraft());
+    }
+
+    @GetMapping("/customers/{customerId}/credit")
+    CreditStatement statement(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID customerId) {
+        return credit.statement(access.enter(person, businessId), customerId);
+    }
+
+    @PostMapping("/customers/{customerId}/payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    PaymentResult pay(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID customerId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody PaymentRequest request) {
+        if (key == null) {
+            throw new DomainException(DomainException.Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "La solicitud no se pudo identificar.");
+        }
+        var context = access.enter(person, businessId);
+        return idempotency.run(businessId, person.personId(), key, "customer.pay", request, PaymentResult.class,
+                () -> credit.pay(context, customerId, new PaymentDraft(request.branchId(), request.method(), request.amountCents(), request.note())));
     }
 }

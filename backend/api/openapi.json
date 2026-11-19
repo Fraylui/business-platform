@@ -1236,6 +1236,93 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/customers/{customerId}/credit" : {
+      "get" : {
+        "operationId" : "statement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditStatement"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/customers/{customerId}/payments" : {
+      "post" : {
+        "operationId" : "pay",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
       "put" : {
         "operationId" : "changeSettings_1",
@@ -2444,7 +2531,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT" ]
             },
             "uniqueItems" : true
           }
@@ -2502,6 +2589,12 @@
       "CashDay" : {
         "type" : "object",
         "properties" : {
+          "collectionsByMethod" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodTotal"
+            }
+          },
           "day" : {
             "type" : "string",
             "format" : "date"
@@ -2532,7 +2625,7 @@
             }
           }
         },
-        "required" : [ "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod" ]
+        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "salesByMethod" ]
       },
       "CashModeRequest" : {
         "type" : "object",
@@ -2679,6 +2772,73 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "CreditMovementView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balanceAfterCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CHARGE", "PAYMENT" ]
+          }
+        },
+        "required" : [ "amountCents", "balanceAfterCents", "id", "method", "note", "recordedAt", "recordedByName", "saleCode", "saleId", "type" ]
+      },
+      "CreditStatement" : {
+        "type" : "object",
+        "properties" : {
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "movements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CreditMovementView"
+            }
+          },
+          "owedSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "balanceCents", "customerId", "movements", "owedSince" ]
       },
       "CustomerDetail" : {
         "type" : "object",
@@ -2892,7 +3052,15 @@
               "$ref" : "#/components/schemas/SaleMethodTotal"
             }
           },
+          "collectedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "creditCents" : {
             "type" : "integer",
             "format" : "int64"
           },
@@ -2917,7 +3085,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "byMethod", "count", "grossProfitCents", "miscCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
+        "required" : [ "byMethod", "collectedCents", "count", "creditCents", "grossProfitCents", "miscCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
       },
       "EmailChange" : {
         "type" : "object",
@@ -2954,7 +3122,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT" ]
             },
             "uniqueItems" : true
           }
@@ -3354,6 +3522,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "credit" : {
+            "$ref" : "#/components/schemas/SaleCreditRequest"
+          },
           "lines" : {
             "type" : "array",
             "items" : {
@@ -3382,6 +3553,45 @@
             "format" : "uuid"
           }
         }
+      },
+      "PaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "branchId", "method" ]
+      },
+      "PaymentResult" : {
+        "type" : "object",
+        "properties" : {
+          "balanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "movementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "balanceCents", "movementId" ]
       },
       "PermissionGrant" : {
         "type" : "object",
@@ -3968,6 +4178,43 @@
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
       },
+      "SaleCreditRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "customerId" ]
+      },
+      "SaleCreditView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "balanceAfterCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "balanceAfterCents", "customerId", "customerName" ]
+      },
       "SaleDetail" : {
         "type" : "object",
         "properties" : {
@@ -3977,6 +4224,9 @@
           },
           "code" : {
             "type" : "string"
+          },
+          "credit" : {
+            "$ref" : "#/components/schemas/SaleCreditView"
           },
           "discountCents" : {
             "type" : "integer",
@@ -4019,7 +4269,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "branchId", "code", "discountCents", "id", "lines", "number", "payment", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents" ]
+        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "payment", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents" ]
       },
       "SaleLineRequest" : {
         "type" : "object",
@@ -4296,6 +4546,12 @@
           "closingNote" : {
             "type" : "string"
           },
+          "collectionsByMethod" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MethodTotal"
+            }
+          },
           "countedCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -4349,7 +4605,7 @@
             "enum" : [ "OPEN", "CLOSED" ]
           }
         },
-        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status" ]
+        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "registerId", "registerName", "salesByMethod", "status" ]
       },
       "ShortageView" : {
         "type" : "object",

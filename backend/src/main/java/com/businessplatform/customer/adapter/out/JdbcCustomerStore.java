@@ -1,7 +1,10 @@
 package com.businessplatform.customer.adapter.out;
 
 import com.businessplatform.audit.AuditLog;
+import com.businessplatform.cash.SaleCash.Method;
 import com.businessplatform.customer.application.port.CustomerStore;
+import com.businessplatform.customer.domain.CustomerModels.CreditMovementType;
+import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
@@ -150,6 +153,59 @@ class JdbcCustomerStore implements CustomerStore {
                             row.getLong("balance_cents"));
                 },
                 values.toArray());
+    }
+
+    @Override
+    public long balance(UUID businessId, UUID customerId) {
+        var balance = jdbc(businessId).queryForObject(
+                "SELECT coalesce(sum(CASE WHEN type = 'CHARGE' THEN amount_cents ELSE -amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
+                Long.class,
+                customerId);
+        return balance == null ? 0 : balance;
+    }
+
+    @Override
+    public UUID insertMovement(UUID businessId, NewMovement movement) {
+        return jdbc(businessId).queryForObject(
+                """
+                INSERT INTO customer_credit_movement (customer_id, type, amount_cents, sale_id, branch_id, method, note, recorded_by)
+                VALUES (?, ?, ?, ?::uuid, ?, ?, ?, ?) RETURNING id
+                """,
+                UUID.class,
+                movement.customerId(),
+                movement.type().name(),
+                movement.amountCents(),
+                movement.saleId(),
+                movement.branchId(),
+                movement.method() == null ? null : movement.method().name(),
+                movement.note(),
+                movement.recordedBy());
+    }
+
+    @Override
+    public List<CreditMovementView> movements(UUID businessId, UUID customerId) {
+        return jdbc(businessId).query(
+                """
+                SELECT m.id, m.type, m.amount_cents, m.method, m.sale_id, s.number, m.note, m.recorded_at, staff.first_names, staff.paternal_surname,
+                       sum(CASE WHEN m.type = 'CHARGE' THEN m.amount_cents ELSE -m.amount_cents END) OVER (ORDER BY m.recorded_at, m.id) AS balance_after
+                FROM customer_credit_movement m
+                LEFT JOIN sale s ON s.id = m.sale_id
+                LEFT JOIN staff_member staff ON staff.person_id = m.recorded_by
+                WHERE m.customer_id = ?
+                ORDER BY m.recorded_at, m.id
+                """,
+                (row, index) -> new CreditMovementView(
+                        row.getObject("id", UUID.class),
+                        CreditMovementType.valueOf(row.getString("type")),
+                        row.getLong("amount_cents"),
+                        row.getString("method") == null ? null : Method.valueOf(row.getString("method")),
+                        row.getObject("sale_id", UUID.class),
+                        row.getObject("number") == null ? null : "CI-%08d".formatted(row.getLong("number")),
+                        row.getString("note"),
+                        row.getTimestamp("recorded_at").toInstant(),
+                        row.getString("first_names") == null ? null : row.getString("first_names") + " " + row.getString("paternal_surname"),
+                        row.getLong("balance_after")),
+                customerId);
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.businessplatform.customer.application.port;
 
+import com.businessplatform.cash.SaleCash.Method;
+import com.businessplatform.customer.domain.CustomerModels.CreditMovementType;
+import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
@@ -25,6 +28,17 @@ public interface CustomerStore {
 
     /** Every word must appear in a name, the phone or the document, without accents or capital letters. */
     List<CustomerSummary> search(UUID businessId, String text, int limit);
+
+    /** The sum of the whole account: charges add, payments subtract. */
+    long balance(UUID businessId, UUID customerId);
+
+    record NewMovement(
+            UUID customerId, CreditMovementType type, long amountCents, UUID saleId, UUID branchId, Method method, String note, UUID recordedBy) {}
+
+    UUID insertMovement(UUID businessId, NewMovement movement);
+
+    /** The whole account, oldest first. */
+    List<CreditMovementView> movements(UUID businessId, UUID customerId);
 
     void recordEvent(UUID businessId, UUID actorId, String action, UUID customerId);
 }

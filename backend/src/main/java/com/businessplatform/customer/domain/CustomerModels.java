@@ -1,6 +1,8 @@
 package com.businessplatform.customer.domain;
 
+import com.businessplatform.cash.SaleCash.Method;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** The vocabulary of customers. Each part of a name is kept apart, and money is in cents. */
@@ -39,6 +41,32 @@ public final class CustomerModels {
             return String.join(" ", java.util.stream.Stream.of(firstNames, paternalSurname, maternalSurname).filter(java.util.Objects::nonNull).toList());
         }
     }
+
+    public enum CreditMovementType {
+        CHARGE,
+        PAYMENT
+    }
+
+    /** A debt payment received at one branch. The note says who paid or why, when it helps. */
+    public record PaymentDraft(UUID branchId, Method method, long amountCents, String note) {}
+
+    /** One line of a customer's account. A charge always comes from a sale; a payment always has its method. */
+    public record CreditMovementView(
+            UUID id,
+            CreditMovementType type,
+            long amountCents,
+            Method method,
+            UUID saleId,
+            String saleCode,
+            String note,
+            Instant recordedAt,
+            String recordedByName,
+            long balanceAfterCents) {}
+
+    /** {@code owedSince} is when the oldest unpaid credit was given, paying older debts first. Missing when nothing is owed. */
+    public record CreditStatement(UUID customerId, long balanceCents, Instant owedSince, List<CreditMovementView> movements) {}
+
+    public record PaymentResult(UUID movementId, long balanceCents) {}
 
     /** A missing limit means nothing may be lent beyond what a role allows. */
     public record CustomerDraft(

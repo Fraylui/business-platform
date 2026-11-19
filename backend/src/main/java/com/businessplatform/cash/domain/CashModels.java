@@ -45,7 +45,8 @@ public final class CashModels {
             List<MethodTotal> salesByMethod,
             Long expensesCents,
             Long expectedCashCents,
-            CashCountView lastCount) {}
+            CashCountView lastCount,
+            List<MethodTotal> collectionsByMethod) {}
 
     public record RegisterView(UUID id, String name, boolean isDefault, UUID openSessionId, String openedByName) {}
 
@@ -71,7 +72,8 @@ public final class CashModels {
             String closingNote,
             List<MethodTotal> salesByMethod,
             Long cashInCents,
-            Long cashOutCents) {}
+            Long cashOutCents,
+            List<MethodTotal> collectionsByMethod) {}
 
     public record CashStatus(CashMode mode, boolean sessionRequired, List<RegisterView> registers, SessionView currentSession) {}
 }

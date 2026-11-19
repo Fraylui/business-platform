@@ -4,6 +4,8 @@ import com.businessplatform.cash.SaleCash;
 import com.businessplatform.cash.SaleCash.SaleIncome;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.customer.CustomerCredit;
+import com.businessplatform.customer.CustomerCredit.Charge;
 import com.businessplatform.inventory.SaleCatalog;
 import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.SaleStock.Sellable;
@@ -15,6 +17,7 @@ import com.businessplatform.sales.application.port.SaleStore.NewLine;
 import com.businessplatform.sales.application.port.SaleStore.NewPayment;
 import com.businessplatform.sales.application.port.SaleStore.NewSale;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
+import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
@@ -58,13 +61,15 @@ public class SaleUseCases {
     private final SaleStock stock;
     private final SaleCash cash;
     private final SaleCatalog catalog;
+    private final CustomerCredit credit;
     private final Clock clock;
 
-    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, Clock clock) {
+    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, Clock clock) {
         this.store = store;
         this.stock = stock;
         this.cash = cash;
         this.catalog = catalog;
+        this.credit = credit;
         this.clock = clock;
     }
 
@@ -86,11 +91,17 @@ public class SaleUseCases {
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
-            var payment = paymentFor(request.payment(), total);
+            var lent = request.credit() == null ? 0 : lend(checkout, request.credit(), total);
+            var payment = paymentFor(request.payment(), total - lent);
             store.save(businessId, new NewSale(
                     checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines));
-            cash.recordSale(businessId, new SaleIncome(
-                    checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), total));
+            if (lent > 0) {
+                credit.charge(businessId, new Charge(checkout.saleId(), request.credit().customerId(), request.branchId(), lent, context.personId()));
+            }
+            if (payment.amountCents() > 0) {
+                cash.recordSale(businessId, new SaleIncome(
+                        checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), payment.amountCents()));
+            }
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
         });
     }
@@ -238,6 +249,33 @@ public class SaleUseCases {
         });
     }
 
+    /**
+     * Lending needs the function turned on and permission to authorize credit. What goes past the customer's limit, or all of
+     * it when there is no limit, must fit in the seller's role. No interest is ever added.
+     */
+    private long lend(Checkout checkout, CreditRequest request, long total) {
+        var businessId = checkout.businessId();
+        var context = checkout.context();
+        if (!store.usesCustomerCredit(businessId)) {
+            throw new DomainException(Kind.FORBIDDEN, "CREDIT_NOT_ENABLED", "Este negocio no tiene activado el fiado.");
+        }
+        if (!context.allows(Permission.CREDIT_AUTHORIZE, checkout.branchId(), context.personId())) {
+            throw new DomainException(Kind.FORBIDDEN, "CREDIT_FORBIDDEN", "Tu rol no puede fiar.");
+        }
+        if (request.customerId() == null || request.amountCents() <= 0 || request.amountCents() > total) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_CREDIT", "Lo fiado debe ser mayor que cero y no pasar el total.");
+        }
+        var account = credit.lockAccount(businessId, request.customerId()).orElseThrow(DomainException::notFound);
+        var limit = account.limitCents() == null ? 0 : account.limitCents();
+        var after = account.balanceCents() + request.amountCents();
+        var beyond = Math.min(request.amountCents(), Math.max(0, after - limit));
+        if (beyond > 0 && !context.withinLimit(LimitKey.CREDIT_CENTS, beyond)) {
+            throw new DomainException(
+                    Kind.FORBIDDEN, "CREDIT_LIMIT_EXCEEDED", "Fiar esto pasa el límite de %s. Necesita autorización de alguien con un límite mayor.".formatted(account.displayName()));
+        }
+        return request.amountCents();
+    }
+
     /** Products are always locked in the same order, so two sales can never block each other forever. */
     private List<NewLine> prepareLines(Checkout checkout, List<LineRequest> requests) {
         if (requests.stream().anyMatch(request -> request.misc() != null)) {
@@ -363,6 +401,9 @@ public class SaleUseCases {
     }
 
     private static NewPayment paymentFor(PaymentRequest payment, long total) {
+        if (total == 0) {
+            return new NewPayment(payment.method(), 0, payment.method() == PaymentMethod.CASH ? Long.valueOf(0) : null, 0, true);
+        }
         if (payment.method() != PaymentMethod.CASH) {
             var wallet = payment.method() == PaymentMethod.YAPE || payment.method() == PaymentMethod.PLIN;
             return new NewPayment(payment.method(), total, null, 0, !wallet || payment.walletConfirmed());

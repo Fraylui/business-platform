@@ -79,6 +79,14 @@ public interface CashStore {
     /** Sales of the day that did not go through a register session. */
     List<MethodTotal> daySales(UUID businessId, UUID branchId, LocalDate day);
 
+    /** Debt payments received today outside any register. */
+    List<MethodTotal> dayCollections(UUID businessId, UUID branchId, LocalDate day);
+
+    List<MethodTotal> collectionsByMethod(UUID businessId, UUID sessionId);
+
+    void insertCollectionMovement(
+            UUID businessId, LocalDate day, UUID creditMovementId, UUID branchId, UUID sessionId, Method method, long amountCents, UUID actorId);
+
     long dayTotal(UUID businessId, UUID branchId, LocalDate day, DayMovement type);
 
     void insertCount(UUID businessId, LocalDate day, UUID branchId, long expectedCents, long countedCents, String note, UUID countedBy);

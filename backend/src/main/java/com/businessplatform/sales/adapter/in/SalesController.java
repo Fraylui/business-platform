@@ -5,6 +5,7 @@ import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleUseCases;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
+import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.MiscItem;
@@ -79,6 +80,8 @@ class SalesController {
         }
     }
 
+    record SaleCreditRequest(@NotNull UUID customerId, @Positive @Max(100_000_000_000L) long amountCents) {}
+
     record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
 
     record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod) {}
@@ -91,13 +94,15 @@ class SalesController {
     record NewSaleRequest(
             @NotNull UUID branchId,
             @NotEmpty @Size(max = 200) List<@Valid SaleLineRequest> lines,
-            @NotNull @Valid SalePaymentRequest payment) {
+            @NotNull @Valid SalePaymentRequest payment,
+            @Valid SaleCreditRequest credit) {
 
         SaleRequest toSale() {
             return new SaleRequest(
                     branchId,
                     lines.stream().map(SaleLineRequest::toLine).toList(),
-                    new PaymentRequest(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())));
+                    new PaymentRequest(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())),
+                    credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()));
         }
     }
 

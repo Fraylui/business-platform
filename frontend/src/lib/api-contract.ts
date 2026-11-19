@@ -516,6 +516,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/customers/{customerId}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/customers/{customerId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/inventory/settings": {
         parameters: {
             query?: never;
@@ -944,7 +976,7 @@ export interface components {
             tradeName: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -966,6 +998,7 @@ export interface components {
             note: string;
         };
         CashDay: {
+            collectionsByMethod: components["schemas"]["MethodTotal"][];
             /** Format: date */
             day: string;
             /** Format: int64 */
@@ -1026,6 +1059,34 @@ export interface components {
         CreatedRole: {
             /** Format: uuid */
             id: string;
+        };
+        CreditMovementView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            balanceAfterCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+            /** @enum {string} */
+            type: "CHARGE" | "PAYMENT";
+        };
+        CreditStatement: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: uuid */
+            customerId: string;
+            movements: components["schemas"]["CreditMovementView"][];
+            /** Format: date-time */
+            owedSince: string;
         };
         CustomerDetail: {
             /** Format: int64 */
@@ -1105,7 +1166,11 @@ export interface components {
         DaySummary: {
             byMethod: components["schemas"]["SaleMethodTotal"][];
             /** Format: int64 */
+            collectedCents: number;
+            /** Format: int64 */
             count: number;
+            /** Format: int64 */
+            creditCents: number;
             /** Format: int64 */
             grossProfitCents: number;
             /** Format: int64 */
@@ -1126,7 +1191,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT")[];
         };
         Enrollment: {
             secret: string;
@@ -1269,6 +1334,7 @@ export interface components {
         NewSaleRequest: {
             /** Format: uuid */
             branchId: string;
+            credit?: components["schemas"]["SaleCreditRequest"];
             lines: components["schemas"]["SaleLineRequest"][];
             payment: components["schemas"]["SalePaymentRequest"];
         };
@@ -1277,6 +1343,21 @@ export interface components {
             openingCents?: number;
             /** Format: uuid */
             registerId?: string;
+        };
+        PaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note?: string;
+        };
+        PaymentResult: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: uuid */
+            movementId: string;
         };
         PermissionGrant: {
             /** @enum {string} */
@@ -1476,10 +1557,26 @@ export interface components {
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
         };
+        SaleCreditRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: uuid */
+            customerId: string;
+        };
+        SaleCreditView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            balanceAfterCents: number;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+        };
         SaleDetail: {
             /** Format: uuid */
             branchId: string;
             code: string;
+            credit: components["schemas"]["SaleCreditView"];
             /** Format: int64 */
             discountCents: number;
             /** Format: uuid */
@@ -1609,6 +1706,7 @@ export interface components {
             closedAt: string;
             closedByName: string;
             closingNote: string;
+            collectionsByMethod: components["schemas"]["MethodTotal"][];
             /** Format: int64 */
             countedCents: number;
             /** Format: int64 */
@@ -2632,6 +2730,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditStatement"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResult"];
+                };
             };
         };
     };

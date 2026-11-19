@@ -13,6 +13,7 @@
     "WARRANTY",
     "SERIAL_NUMBERS",
     "WEIGHT_AND_MEASURE",
-    "VARIANTS"
+    "VARIANTS",
+    "CUSTOMER_CREDIT"
   ]
 }
