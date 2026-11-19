@@ -3,6 +3,7 @@ package com.businessplatform.sales.application.port;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import java.util.function.Supplier;
 
 public interface SaleStore {
 
+    /** {@code productId} and {@code variantId} are null for an item sold before it was registered. */
     record NewLine(
             UUID id,
             UUID productId,
@@ -52,6 +54,9 @@ public interface SaleStore {
     /** What this branch sold most during the last 30 days. */
     List<UUID> frequentProducts(UUID businessId, UUID branchId, int limit);
 
+    /** Whether the business turned on selling items it has not registered yet. */
+    boolean usesMiscItems(UUID businessId);
+
     SaleSettings settings(UUID businessId);
 
     void changeSettings(UUID businessId, SaleSettings settings);
@@ -67,4 +72,14 @@ public interface SaleStore {
     void save(UUID businessId, NewSale sale);
 
     Optional<SaleDetail> find(UUID businessId, UUID saleId);
+
+    List<UnregisteredItem> unregisteredItems(UUID businessId, UUID branchId);
+
+    /** The branch of a miscellaneous item, whether or not it was already resolved. */
+    Optional<UUID> unregisteredBranch(UUID businessId, UUID lineId);
+
+    boolean productExists(UUID businessId, UUID productId);
+
+    /** False when someone already resolved it. A null product means it will not be registered. */
+    boolean resolveUnregistered(UUID businessId, UUID lineId, UUID productId, UUID resolvedBy);
 }

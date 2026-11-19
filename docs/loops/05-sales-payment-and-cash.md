@@ -127,6 +127,21 @@ El sistema se adapta a la persona que vende, aunque nunca haya usado uno.
 
 La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
+## Producto varios
+
+Diseño de la regla 22, construido el 2026-11-19.
+
+| Tema | Cómo funciona |
+|---|---|
+| **Función** | Código `MISC_ITEMS`. Viene activa en bazar y ferretería, y cualquier negocio puede activarla. El servidor rechaza la venta si el negocio no la tiene |
+| **Permiso** | `SALES_MISC_ITEM`. Lo tienen el dueño, el administrador y el encargado. El dueño puede dárselo al cajero |
+| **Qué se pide** | Nombre, precio y cantidad en unidades enteras. Si la búsqueda no encuentra nada, se ofrece vender lo escrito como producto varios |
+| **Stock** | No se toca, porque el producto aún no existe |
+| **Costo** | Desconocido. Se guarda como cero y la línea queda marcada, para que la ganancia no se calcule con un costo inventado |
+| **Descuento** | No aplica: el precio lo escribe quien vende |
+| **Lista por registrar** | Quien gestiona productos ve cada producto varios con nombre, precio, fecha y quién lo vendió. Puede registrarlo como producto o marcar que no se registrará |
+| **Historial** | La venta nunca cambia. Registrar el producto después no modifica la venta ni descuenta stock |
+
 ## Entregas
 
 | # | Entrega | Resultado |

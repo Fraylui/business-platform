@@ -733,6 +733,44 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items" : {
+      "get" : {
+        "operationId" : "unregisteredItems",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UnregisteredItem"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews" : {
       "get" : {
         "operationId" : "walletsPending",
@@ -1938,6 +1976,44 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution" : {
+      "post" : {
+        "operationId" : "resolveUnregistered",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "lineId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnregisteredResolutionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sales-controller" ]
+      }
+    },
     "/api/v1/me" : {
       "get" : {
         "operationId" : "me",
@@ -2108,7 +2184,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS" ]
             },
             "uniqueItems" : true
           }
@@ -2374,7 +2450,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS" ]
             },
             "uniqueItems" : true
           }
@@ -2398,7 +2474,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -2614,6 +2690,23 @@
         },
         "required" : [ "amountCents", "method" ]
       },
+      "MiscItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000
+          }
+        },
+        "required" : [ "name" ]
+      },
       "MovementPage" : {
         "type" : "object",
         "properties" : {
@@ -2761,7 +2854,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -3395,6 +3488,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "misc" : {
+            "$ref" : "#/components/schemas/MiscItemRequest"
+          },
           "prescriptionVerified" : {
             "type" : "boolean"
           },
@@ -3436,8 +3532,7 @@
             "type" : "string",
             "format" : "uuid"
           }
-        },
-        "required" : [ "presentationId", "productId" ]
+        }
       },
       "SaleLineView" : {
         "type" : "object",
@@ -3489,11 +3584,14 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "unregistered" : {
+            "type" : "boolean"
+          },
           "variantName" : {
             "type" : "string"
           }
         },
-        "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "variantName" ]
+        "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "unregistered", "variantName" ]
       },
       "SalePaymentRequest" : {
         "type" : "object",
@@ -3878,6 +3976,50 @@
           }
         },
         "required" : [ "currentPassword" ]
+      },
+      "UnregisteredItem" : {
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "soldByName" : {
+            "type" : "string"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lineId", "name", "quantity", "saleCode", "saleId", "soldAt", "soldByName", "unitPriceCents" ]
+      },
+      "UnregisteredResolutionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "Variant" : {
         "type" : "object",

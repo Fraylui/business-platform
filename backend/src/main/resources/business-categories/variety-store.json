@@ -10,6 +10,7 @@
   "capabilities": [
     "SALE_PRESENTATIONS",
     "VARIANTS",
-    "WARRANTY"
+    "WARRANTY",
+    "MISC_ITEMS"
   ]
 }

@@ -17,17 +17,24 @@ public final class SaleModels {
         CARD
     }
 
-    /** {@code seenPriceCents} is the list price on screen. {@code unitPriceCents} is only sent for a discount. */
+    /** Something sold before it was registered. Its price is whatever the seller typed. */
+    public record MiscItem(String name, long priceCents) {}
+
+    /**
+     * {@code seenPriceCents} is the list price on screen. {@code unitPriceCents} is only sent for a discount. A line
+     * carries either a product or a {@link MiscItem}, never both.
+     */
     public record LineRequest(
             UUID productId,
             UUID variantId,
             UUID presentationId,
             long quantity,
-            long seenPriceCents,
+            Long seenPriceCents,
             Long unitPriceCents,
             List<String> serials,
             boolean prescriptionVerified,
-            UUID attendedBy) {}
+            UUID attendedBy,
+            MiscItem misc) {}
 
     /**
      * Without {@code tenderedCents}, cash is taken as the exact amount. A wallet payment stays waiting for review
@@ -50,7 +57,12 @@ public final class SaleModels {
             long shortageQuantity,
             List<String> serials,
             UUID attendedBy,
-            String attendedByName) {}
+            String attendedByName,
+            boolean unregistered) {}
+
+    /** A miscellaneous item waiting for someone to register it as a product or decide not to. */
+    public record UnregisteredItem(
+            UUID lineId, UUID saleId, String saleCode, Instant soldAt, String soldByName, String name, long quantity, long unitPriceCents) {}
 
     public record SalePaymentView(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents, boolean walletConfirmed) {}
 

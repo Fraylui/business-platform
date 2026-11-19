@@ -6,11 +6,13 @@ import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleUseCases;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
+import com.businessplatform.sales.domain.SaleModels.MiscItem;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.Permission;
@@ -51,26 +53,35 @@ class SalesController {
         this.idempotency = idempotency;
     }
 
+    /** Something the business sells but has not registered yet. */
+    record MiscItemRequest(@NotBlank @Size(max = 80) String name, @Positive @Max(100_000_000L) long priceCents) {}
+
+    /** Either a registered product, with its presentation, or a miscellaneous item. */
     record SaleLineRequest(
-            @NotNull UUID productId,
+            UUID productId,
             UUID variantId,
-            @NotNull UUID presentationId,
+            UUID presentationId,
             @Positive @Max(1_000_000_000L) long quantity,
-            @PositiveOrZero long seenPriceCents,
+            @PositiveOrZero Long seenPriceCents,
             @PositiveOrZero Long unitPriceCents,
             @Size(max = 200) List<@NotBlank @Size(max = 60) String> serials,
             Boolean prescriptionVerified,
-            UUID attendedBy) {
+            UUID attendedBy,
+            @Valid MiscItemRequest misc) {
 
         LineRequest toLine() {
             return new LineRequest(
-                    productId, variantId, presentationId, quantity, seenPriceCents, unitPriceCents, serials, Boolean.TRUE.equals(prescriptionVerified), attendedBy);
+                    productId, variantId, presentationId, quantity, seenPriceCents, unitPriceCents, serials, Boolean.TRUE.equals(prescriptionVerified), attendedBy,
+                    misc == null ? null : new MiscItem(misc.name(), misc.priceCents()));
         }
     }
 
     record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
 
     record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod) {}
+
+    /** Without a product, the item is marked as one that will not be registered. */
+    record UnregisteredResolutionRequest(UUID productId) {}
 
     record WalletReviewRequest(boolean received, @Size(max = 200) String note) {}
 
@@ -144,5 +155,20 @@ class SalesController {
             @PathVariable UUID saleId,
             @Valid @RequestBody WalletReviewRequest request) {
         return sales.reviewWallet(access.enter(person, businessId), saleId, request.received(), request.note());
+    }
+
+    @GetMapping("/branches/{branchId}/unregistered-items")
+    List<UnregisteredItem> unregisteredItems(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId) {
+        return sales.unregisteredItems(access.enter(person, businessId), branchId);
+    }
+
+    @PostMapping("/unregistered-items/{lineId}/resolution")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resolveUnregistered(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID lineId,
+            @Valid @RequestBody UnregisteredResolutionRequest request) {
+        sales.resolveUnregistered(access.enter(person, businessId), lineId, request.productId());
     }
 }

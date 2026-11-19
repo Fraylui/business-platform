@@ -19,6 +19,7 @@ import static com.businessplatform.team.Permission.PRODUCT_MANAGE;
 import static com.businessplatform.team.Permission.PURCHASE_REGISTER;
 import static com.businessplatform.team.Permission.PURCHASE_VIEW;
 import static com.businessplatform.team.Permission.REPORT_VIEW;
+import static com.businessplatform.team.Permission.SALES_MISC_ITEM;
 import static com.businessplatform.team.Permission.SALES_SELL;
 import static com.businessplatform.team.Permission.SALES_VOID;
 import static com.businessplatform.team.Permission.STAFF_MANAGE;
@@ -39,7 +40,7 @@ public enum RoleTemplate {
     ADMINISTRATOR(
             "Administrador",
             Map.ofEntries(
-                    Map.entry(SALES_SELL, ALL), Map.entry(DISCOUNT_APPLY, ALL), Map.entry(SALES_VOID, ALL),
+                    Map.entry(SALES_SELL, ALL), Map.entry(DISCOUNT_APPLY, ALL), Map.entry(SALES_MISC_ITEM, ALL), Map.entry(SALES_VOID, ALL),
                     Map.entry(CASH_OPERATE, ALL), Map.entry(CASH_VIEW, ALL), Map.entry(COST_VIEW, ALL),
                     Map.entry(PRODUCT_MANAGE, ALL), Map.entry(PRICE_CHANGE, ALL), Map.entry(STOCK_ADJUST, ALL), Map.entry(PURCHASE_REGISTER, ALL),
                     Map.entry(PURCHASE_VIEW, ALL), Map.entry(CREDIT_AUTHORIZE, ALL), Map.entry(REPORT_VIEW, ALL),
@@ -48,7 +49,7 @@ public enum RoleTemplate {
     MANAGER(
             "Encargado",
             Map.ofEntries(
-                    Map.entry(SALES_SELL, BRANCH), Map.entry(DISCOUNT_APPLY, BRANCH), Map.entry(SALES_VOID, BRANCH),
+                    Map.entry(SALES_SELL, BRANCH), Map.entry(DISCOUNT_APPLY, BRANCH), Map.entry(SALES_MISC_ITEM, BRANCH), Map.entry(SALES_VOID, BRANCH),
                     Map.entry(CASH_OPERATE, BRANCH), Map.entry(CASH_VIEW, BRANCH), Map.entry(PRODUCT_MANAGE, BRANCH),
                     Map.entry(STOCK_ADJUST, BRANCH), Map.entry(PURCHASE_REGISTER, BRANCH), Map.entry(PURCHASE_VIEW, BRANCH),
                     Map.entry(CREDIT_AUTHORIZE, BRANCH), Map.entry(REPORT_VIEW, BRANCH)),

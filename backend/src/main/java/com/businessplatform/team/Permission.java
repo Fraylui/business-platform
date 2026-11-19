@@ -4,6 +4,7 @@ package com.businessplatform.team;
 public enum Permission {
     SALES_SELL,
     DISCOUNT_APPLY,
+    SALES_MISC_ITEM,
     SALES_VOID,
     CASH_OPERATE,
     CASH_VIEW,

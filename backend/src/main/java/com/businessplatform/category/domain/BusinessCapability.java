@@ -15,5 +15,6 @@ public enum BusinessCapability {
     PRESCRIPTIONS,
     SERVICES,
     STAFF_COMMISSIONS,
-    COMBOS
+    COMBOS,
+    MISC_ITEMS
 }

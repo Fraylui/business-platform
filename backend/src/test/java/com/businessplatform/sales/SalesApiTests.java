@@ -408,6 +408,115 @@ class SalesApiTests extends PlatformIntegrationTest {
         return mvc.perform(signed(post("/api/v1/businesses/{id}/sales/{s}/wallet-review", owner.businessId(), saleId), session).content(body));
     }
 
+    private static String misc(String name, long priceCents, long quantity) {
+        return "{\"misc\":{\"name\":\"%s\",\"priceCents\":%d},\"quantity\":%d}".formatted(name, priceCents, quantity);
+    }
+
+    private void useMiscItems(Owner owner) throws Exception {
+        mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", owner.businessId()), owner.session()).content("{\"enabled\":[\"MISC_ITEMS\"]}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aMiscItemIsSoldOnlyWhereTheFunctionIsOn() throws Exception {
+        var owner = registerBusiness();
+        var soap = stocked(owner, "Jabón", 500, 5_000);
+
+        sell(owner, CASH, misc("Pelota chica", 350, 2000))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MISC_ITEMS_NOT_ENABLED"));
+        useMiscItems(owner);
+        var movements = count(owner, "stock_movement");
+
+        sell(owner, CASH, misc("  Pelota   chica ", 350, 2000), soap.line(1000))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.totalCents").value(1_200))
+                .andExpect(jsonPath("$.lines[0].productName").value("Pelota chica"))
+                .andExpect(jsonPath("$.lines[0].productId").doesNotExist())
+                .andExpect(jsonPath("$.lines[0].unregistered").value(true))
+                .andExpect(jsonPath("$.lines[0].totalCents").value(700))
+                .andExpect(jsonPath("$.lines[1].unregistered").value(false));
+
+        assertThat(count(owner, "stock_movement")).isEqualTo(movements + 1);
+        assertThat(stockOf(owner, soap)).isEqualTo(4_000);
+    }
+
+    @Test
+    void onlyRolesTheOwnerAllowsSellMiscItems() throws Exception {
+        var owner = registerBusiness();
+        useMiscItems(owner);
+
+        sellAs(worker(owner, "CASHIER"), owner, CASH, misc("Llavero", 200, 1000))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MISC_ITEM_FORBIDDEN"));
+        sellAs(worker(owner, "MANAGER"), owner, CASH, misc("Llavero", 200, 1000)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aMiscItemNeedsANamePriceAndWholeUnits() throws Exception {
+        var owner = registerBusiness();
+        var soap = stocked(owner, "Jabón", 500, 5_000);
+        useMiscItems(owner);
+
+        sell(owner, CASH, misc("Llavero", 200, 1500)).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_QUANTITY"));
+        sell(owner, CASH, misc("Llavero", 0, 1000)).andExpect(status().isBadRequest());
+        sell(owner, CASH, misc(" ", 200, 1000)).andExpect(status().isBadRequest());
+        sell(owner, CASH, "{\"misc\":{\"name\":\"Llavero\",\"priceCents\":200},\"quantity\":1000,\"unitPriceCents\":100}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_PRICE"));
+        sell(owner, CASH, "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"misc\":{\"name\":\"Llavero\",\"priceCents\":200},\"quantity\":1000}"
+                        .formatted(soap.id(), soap.presentationId()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_LINE"));
+        sell(owner, CASH, "{\"quantity\":1000,\"seenPriceCents\":200}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_LINE"));
+
+        assertThat(count(owner, "sale")).isZero();
+    }
+
+    @Test
+    void miscItemsWaitToBeRegisteredOrDismissed() throws Exception {
+        var owner = registerBusiness();
+        var stranger = registerBusiness();
+        useMiscItems(owner);
+        sell(owner, CASH, misc("Pelota chica", 350, 2000)).andExpect(status().isCreated());
+        sell(owner, CASH, misc("Vela aromática", 600, 1000)).andExpect(status().isCreated());
+        var cashier = worker(owner, "CASHIER");
+        var pending = "/api/v1/businesses/{id}/branches/{b}/unregistered-items";
+
+        var listed = mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].name").value("Vela aromática"))
+                .andExpect(jsonPath("$[1].quantity").value(2000))
+                .andExpect(jsonPath("$[1].unitPriceCents").value(350))
+                .andExpect(jsonPath("$[1].soldByName").value("Ana María Quispe"))
+                .andReturn().getResponse().getContentAsString();
+        var candle = JsonPath.<String>read(listed, "$[0].lineId");
+        var ball = JsonPath.<String>read(listed, "$[1].lineId");
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(cashier)).andExpect(status().isForbidden());
+        resolve(cashier, owner, ball, "{}").andExpect(status().isForbidden());
+        resolve(stranger.session(), owner, ball, "{}").andExpect(status().isNotFound());
+        resolve(owner.session(), owner, ball, "{\"productId\":\"%s\"}".formatted(UUID.randomUUID())).andExpect(status().isNotFound());
+
+        var registered = item(owner, "Pelota chica", "UNIT", "NONE", "", 350);
+        resolve(owner.session(), owner, ball, "{\"productId\":\"%s\"}".formatted(registered.id())).andExpect(status().isNoContent());
+        resolve(owner.session(), owner, ball, "{}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_ALREADY_RESOLVED"));
+        resolve(owner.session(), owner, candle, "{}").andExpect(status().isNoContent());
+        resolve(owner.session(), owner, UUID.randomUUID().toString(), "{}").andExpect(status().isNotFound());
+
+        mvc.perform(get(pending, owner.businessId(), branch(owner)).cookie(owner.session())).andExpect(jsonPath("$", hasSize(0)));
+        assertThat(stockOf(owner, registered)).isZero();
+        var jdbc = tenancy.open(owner.businessId()).jdbc();
+        assertThatThrownBy(() -> jdbc.update("UPDATE sale_line SET product_id = ?, variant_id = product_id", UUID.fromString(registered.id())))
+                .hasMessageContaining("append-only");
+    }
+
+    private ResultActions resolve(Cookie session, Owner owner, String lineId, String body) throws Exception {
+        return mvc.perform(signed(post("/api/v1/businesses/{id}/unregistered-items/{l}/resolution", owner.businessId(), lineId), session).content(body));
+    }
+
     @Test
     void aSaleInAnUnknownBranchIsRejected() throws Exception {
         var owner = registerBusiness();

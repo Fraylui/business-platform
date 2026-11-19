@@ -21,6 +21,7 @@ import com.businessplatform.sales.domain.SaleModels.PaymentRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.team.AccessContext;
@@ -43,6 +44,10 @@ public class SaleUseCases {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
     private static final int FREQUENT_PRODUCTS = 12;
     private static final int CATALOG_PAGE = 30;
+    private static final long ONE = 1_000;
+    private static final int MISC_NAME_MAX = 80;
+    private static final String MISC_VARIANT = "Única";
+    private static final String MISC_PRESENTATION = "Unidad";
 
     private final SaleStore store;
     private final SaleStock stock;
@@ -151,16 +156,65 @@ public class SaleUseCases {
         });
     }
 
+    /** What was sold as a miscellaneous item and still waits for a decision, newest first. */
+    public List<UnregisteredItem> unregisteredItems(AccessContext context, UUID branchId) {
+        if (!context.allows(Permission.PRODUCT_MANAGE, branchId, context.personId())) {
+            throw DomainException.forbidden();
+        }
+        return store.unregisteredItems(context.businessId(), branchId);
+    }
+
+    /**
+     * Links the item to the product created for it, or records that it will not be registered. The sale itself never
+     * changes and no stock is withdrawn afterwards.
+     */
+    public void resolveUnregistered(AccessContext context, UUID lineId, UUID productId) {
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            var branchId = store.unregisteredBranch(businessId, lineId).orElseThrow(DomainException::notFound);
+            if (!context.allows(Permission.PRODUCT_MANAGE, branchId, context.personId())) {
+                throw DomainException.forbidden();
+            }
+            if (productId != null && !store.productExists(businessId, productId)) {
+                throw DomainException.notFound();
+            }
+            if (!store.resolveUnregistered(businessId, lineId, productId, context.personId())) {
+                throw new DomainException(Kind.CONFLICT, "ITEM_ALREADY_RESOLVED", "Este producto ya fue revisado.");
+            }
+            return null;
+        });
+    }
+
     /** Products are always locked in the same order, so two sales can never block each other forever. */
     private List<NewLine> prepareLines(Checkout checkout, List<LineRequest> requests) {
+        if (requests.stream().anyMatch(request -> request.misc() != null)) {
+            requireMiscItems(checkout);
+        }
         var prepared = new NewLine[requests.size()];
         IntStream.range(0, requests.size()).boxed()
-                .sorted(Comparator.comparing(index -> requests.get(index).productId()))
+                .sorted(Comparator.comparing(index -> requests.get(index).productId(), Comparator.nullsLast(Comparator.naturalOrder())))
                 .forEach(index -> prepared[index] = prepareLine(checkout, requests.get(index)));
         return Arrays.asList(prepared);
     }
 
+    /** The function must be turned on for the business, and the role of the person selling must allow it. */
+    private void requireMiscItems(Checkout checkout) {
+        if (!store.usesMiscItems(checkout.businessId())) {
+            throw new DomainException(Kind.FORBIDDEN, "MISC_ITEMS_NOT_ENABLED", "Este negocio no tiene activada la venta de productos varios.");
+        }
+        var context = checkout.context();
+        if (!context.allows(Permission.SALES_MISC_ITEM, checkout.branchId(), context.personId())) {
+            throw new DomainException(Kind.FORBIDDEN, "MISC_ITEM_FORBIDDEN", "Tu rol no puede vender productos varios.");
+        }
+    }
+
     private NewLine prepareLine(Checkout checkout, LineRequest request) {
+        if (request.misc() != null) {
+            return prepareMiscLine(request);
+        }
+        if (request.productId() == null || request.presentationId() == null || request.seenPriceCents() == null) {
+            throw invalidLine();
+        }
         var product = stock.lockForSale(checkout.businessId(), request.productId()).orElseThrow(DomainException::notFound);
         requireSellable(product, request);
         if (request.attendedBy() != null && !store.activeStaff(checkout.businessId(), request.attendedBy())) {
@@ -184,6 +238,31 @@ public class SaleUseCases {
                 baseQuantity, presentation.priceCents(), unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),
                 request.prescriptionVerified(), request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList(),
                 request.attendedBy());
+    }
+
+    /** Nothing is withdrawn: the product does not exist yet, so its stock and cost are unknown. */
+    private static NewLine prepareMiscLine(LineRequest request) {
+        var misc = request.misc();
+        var name = misc.name() == null ? "" : misc.name().strip().replaceAll("\\s+", " ");
+        var hasProductDetails = request.productId() != null || request.variantId() != null || request.presentationId() != null
+                || (request.serials() != null && !request.serials().isEmpty()) || request.prescriptionVerified() || request.attendedBy() != null;
+        if (hasProductDetails || name.isEmpty() || name.length() > MISC_NAME_MAX) {
+            throw invalidLine();
+        }
+        if (misc.priceCents() <= 0) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_PRICE", "Escribe el precio de %s.".formatted(name));
+        }
+        if (request.unitPriceCents() != null && request.unitPriceCents() != misc.priceCents()) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_PRICE", "El precio de un producto varios se escribe directamente.");
+        }
+        var quantity = SaleRules.baseQuantity(request.quantity(), ONE, true);
+        return new NewLine(
+                UUID.randomUUID(), null, null, name, MISC_VARIANT, MISC_PRESENTATION, ONE, quantity, quantity, misc.priceCents(), misc.priceCents(),
+                SaleRules.lineTotal(misc.priceCents(), quantity), 0, 0, false, List.of(), null);
+    }
+
+    private static DomainException invalidLine() {
+        return new DomainException(Kind.UNPROCESSABLE, "INVALID_LINE", "Revisa los productos de la venta.");
     }
 
     private static void requireSellable(Sellable product, LineRequest request) {

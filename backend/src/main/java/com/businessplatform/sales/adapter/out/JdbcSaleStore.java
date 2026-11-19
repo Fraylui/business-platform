@@ -6,6 +6,7 @@ import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleLineView;
 import com.businessplatform.sales.domain.SaleModels.SalePaymentView;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.tenancy.TenancyService;
@@ -61,6 +62,12 @@ class JdbcSaleStore implements SaleStore {
                 UUID.class,
                 branchId,
                 limit);
+    }
+
+    @Override
+    public boolean usesMiscItems(UUID businessId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM business_capability WHERE capability = 'MISC_ITEMS')", Boolean.class));
     }
 
     @Override
@@ -161,6 +168,9 @@ class JdbcSaleStore implements SaleStore {
         for (var serial : line.serials()) {
             jdbc.update("INSERT INTO sale_line_serial (sale_line_id, serial) VALUES (?, ?)", line.id(), serial);
         }
+        if (line.productId() == null) {
+            jdbc.update("INSERT INTO unregistered_sale_item (sale_line_id, branch_id) VALUES (?, ?)", line.id(), sale.branchId());
+        }
         if (line.shortageQuantity() > 0) {
             jdbc.update(
                     "INSERT INTO sale_shortage (sale_line_id, branch_id, product_id, variant_id, quantity) VALUES (?, ?, ?, ?, ?)",
@@ -194,7 +204,8 @@ class JdbcSaleStore implements SaleStore {
                             row.getLong("shortage_quantity"),
                             serialsOf(jdbc, lineId),
                             row.getObject("attended_by", UUID.class),
-                            fullName(row.getString("first_names"), row.getString("paternal_surname")));
+                            fullName(row.getString("first_names"), row.getString("paternal_surname")),
+                            row.getObject("product_id") == null);
                 },
                 saleId);
         return jdbc.query(
@@ -229,6 +240,55 @@ class JdbcSaleStore implements SaleStore {
                         saleId)
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public List<UnregisteredItem> unregisteredItems(UUID businessId, UUID branchId) {
+        return jdbc(businessId).query(
+                """
+                SELECT l.id, s.id AS sale_id, s.number, s.sold_at, l.product_name, l.quantity, l.unit_price_cents, staff.first_names, staff.paternal_surname
+                FROM unregistered_sale_item u
+                JOIN sale_line l ON l.id = u.sale_line_id
+                JOIN sale s ON s.id = l.sale_id
+                LEFT JOIN staff_member staff ON staff.person_id = s.sold_by
+                WHERE u.branch_id = ? AND u.outcome IS NULL
+                ORDER BY u.created_at DESC, l.id
+                LIMIT 200
+                """,
+                (row, index) -> new UnregisteredItem(
+                        row.getObject("id", UUID.class),
+                        row.getObject("sale_id", UUID.class),
+                        SaleRules.code(row.getLong("number")),
+                        row.getTimestamp("sold_at").toInstant(),
+                        fullName(row.getString("first_names"), row.getString("paternal_surname")),
+                        row.getString("product_name"),
+                        row.getLong("quantity"),
+                        row.getLong("unit_price_cents")),
+                branchId);
+    }
+
+    @Override
+    public Optional<UUID> unregisteredBranch(UUID businessId, UUID lineId) {
+        return jdbc(businessId).queryForList("SELECT branch_id FROM unregistered_sale_item WHERE sale_line_id = ?", UUID.class, lineId).stream().findFirst();
+    }
+
+    @Override
+    public boolean productExists(UUID businessId, UUID productId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject("SELECT EXISTS (SELECT 1 FROM product WHERE id = ?)", Boolean.class, productId));
+    }
+
+    @Override
+    public boolean resolveUnregistered(UUID businessId, UUID lineId, UUID productId, UUID resolvedBy) {
+        return jdbc(businessId).update(
+                """
+                UPDATE unregistered_sale_item
+                SET outcome = ?, product_id = ?::uuid, resolved_at = now(), resolved_by = ?
+                WHERE sale_line_id = ? AND outcome IS NULL
+                """,
+                productId == null ? "DISMISSED" : "REGISTERED",
+                productId,
+                resolvedBy,
+                lineId) == 1;
     }
 
     private static List<String> serialsOf(JdbcTemplate jdbc, UUID lineId) {

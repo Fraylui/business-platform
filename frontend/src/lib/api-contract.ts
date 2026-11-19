@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["unregisteredItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/wallet-reviews": {
         parameters: {
             query?: never;
@@ -756,6 +772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveUnregistered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -832,7 +864,7 @@ export interface components {
             tradeName: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -921,7 +953,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS")[];
         };
         Enrollment: {
             secret: string;
@@ -929,7 +961,7 @@ export interface components {
         };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -1009,6 +1041,11 @@ export interface components {
             /** @enum {string} */
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
         };
+        MiscItemRequest: {
+            name: string;
+            /** Format: int64 */
+            priceCents?: number;
+        };
         MovementPage: {
             items: components["schemas"]["MovementView"][];
             nextCursor: string;
@@ -1063,7 +1100,7 @@ export interface components {
         };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -1282,11 +1319,12 @@ export interface components {
         SaleLineRequest: {
             /** Format: uuid */
             attendedBy?: string;
+            misc?: components["schemas"]["MiscItemRequest"];
             prescriptionVerified?: boolean;
             /** Format: uuid */
-            presentationId: string;
+            presentationId?: string;
             /** Format: uuid */
-            productId: string;
+            productId?: string;
             /** Format: int64 */
             quantity?: number;
             /** Format: int64 */
@@ -1318,6 +1356,7 @@ export interface components {
             totalCents: number;
             /** Format: int64 */
             unitPriceCents: number;
+            unregistered: boolean;
             variantName: string;
         };
         SalePaymentRequest: {
@@ -1457,6 +1496,25 @@ export interface components {
         };
         TwoStepSetup: {
             currentPassword: string;
+        };
+        UnregisteredItem: {
+            /** Format: uuid */
+            lineId: string;
+            name: string;
+            /** Format: int64 */
+            quantity: number;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+            /** Format: date-time */
+            soldAt: string;
+            soldByName: string;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
+        UnregisteredResolutionRequest: {
+            /** Format: uuid */
+            productId?: string;
         };
         Variant: {
             /** Format: int64 */
@@ -2034,6 +2092,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CatalogPage"];
+                };
+            };
+        };
+    };
+    unregisteredItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnregisteredItem"][];
                 };
             };
         };
@@ -2838,6 +2919,31 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["StockResult"];
                 };
+            };
+        };
+    };
+    resolveUnregistered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnregisteredResolutionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
