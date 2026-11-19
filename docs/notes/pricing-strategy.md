@@ -104,6 +104,26 @@ Con 60 % de clientes en Inicial, 30 % en Negocio y 10 % en Avanzado, cada client
 
 Si 6 % de los clientes se retira cada mes, un cliente deja cerca de S/ 686 en toda su permanencia. Conseguir un cliente no debería costar más de S/ 229.
 
+## Alcance nacional
+
+El producto se vende en todo el Perú. Ayacucho es el lugar de arranque y de prueba, no el límite del mercado.
+
+| Mercado | Tamaño de referencia |
+|---|---|
+| **Micro y pequeñas empresas formales** | 2,326,126, con 44.2 % en comercio y 41.6 % en servicios |
+| **Bodegas** | Entre 512,000 y 535,000 |
+| **Boticas y farmacias independientes** | Cerca de 30,600 |
+
+| Lo que exige vender en todo el país | Cómo se resuelve |
+|---|---|
+| **Cada región paga distinto** | Cada negocio elige su medio de pago principal |
+| **Internet inestable en varias zonas** | Pantallas livianas y venta sin internet en el Loop 11 |
+| **Celulares modestos** | Diseño para Android de gama baja |
+| **Clientes lejos de nosotros** | Registro solo, ayuda dentro del sistema y soporte por WhatsApp |
+| **Venta en regiones** | Canal digital, referidos y aliados locales con comisión |
+| **Direcciones de todo el país** | Departamento, provincia y distrito según el ubigeo oficial |
+| **Datos personales** | Cumplir la Ley 29733, incluido el flujo de datos si el servidor está fuera del país |
+
 ## Modelo financiero por etapas
 
 Análisis del 2026-11-18. Cada cliente deja S/ 41.17 al mes después de IGV, soporte, servidor y administración. El sueldo de los fundadores, el retiro de clientes y la capacidad del servidor son supuestos.
@@ -176,6 +196,7 @@ Los gastos fijos incluyen 10 % sobre sueldos por cargas de microempresa, contado
 - [Leadsales: calculadora de WhatsApp API](https://leadsales.io/en/tools/whatsapp-api-pricing-calculator/)
 - [SBS: tipo de cambio contable](https://www.sbs.gob.pe/app/pp/SISTIP_PORTAL/Paginas/Publicacion/TipoCambioContable.aspx)
 - [Andina: empresas formales en Perú](https://andina.pe/agencia/noticia-peru-numero-empresas-formales-crecio-2024-y-suman-234-millones-1029970.aspx)
+- [DIGEMID: establecimientos farmacéuticos](https://api-repositorio-digemid.minsa.gob.pe/server/api/core/bitstreams/cb5f2246-1d9b-4f7b-a68d-0816457a2e7a/content)
 - [Stripe: precios y empaquetado de SaaS](https://stripe.com/zh-us/resources/more/saas-pricing-and-packaging-strategy)
 - [Focus Digital: retiro de clientes por segmento](https://focus-digital.co/average-churn-rate-by-industry-saas/)
 - [Kalungi: retiro de clientes en SaaS](https://kalungi.com/blog/saas-churn-rate-benchmarks)

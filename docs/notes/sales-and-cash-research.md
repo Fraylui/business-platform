@@ -26,7 +26,7 @@ Hecha el 2026-11-18 para el Loop 5. Las cifras de prensa y de proveedores son or
 
 ## Validar en campo
 
-Preguntar en 5 negocios de Huamanga:
+Empezar con 5 negocios de Huamanga y repetir en Lima, costa norte, sur y selva antes de vender en cada zona:
 
 1. ¿Cómo te pagan más: efectivo, Yape o Plin?
 2. ¿Quién confirma que llegó un Yape?

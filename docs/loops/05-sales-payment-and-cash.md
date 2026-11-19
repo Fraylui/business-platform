@@ -184,6 +184,6 @@ La evidencia está en `docs/notes/sales-and-cash-research.md`.
 ## Riesgos abiertos
 
 - El ticket de control interno no reemplaza la boleta y debe validarse con un contador antes del piloto.
-- No hay cifras de medios de pago en Huamanga. Hay que preguntar en 5 negocios reales.
+- El producto es para todo el Perú, y los medios de pago cambian por región. Hay que validar con negocios reales, empezando por Huamanga.
 - El cobro por función se aplica en el Loop 13. Mientras tanto, las funciones de este loop quedan disponibles para probar (`docs/decisions/0009-paid-functions.md`).
 - Ferreterías y mayoristas necesitan proformas y listas de precios, que aún no tienen loop asignado.
