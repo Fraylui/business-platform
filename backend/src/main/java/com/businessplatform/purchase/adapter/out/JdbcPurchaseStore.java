@@ -245,8 +245,9 @@ class JdbcPurchaseStore implements PurchaseStore {
             return Optional.empty();
         }
         return jdbc.query(
-                        "SELECT p.id, p.total_cents, %s AS paid_cents FROM purchase p WHERE p.id = ?".formatted(PAID),
-                        (row, index) -> new Owed(row.getObject("id", UUID.class), row.getLong("total_cents"), row.getLong("paid_cents")),
+                        "SELECT p.id, p.branch_id, p.total_cents, %s AS paid_cents FROM purchase p WHERE p.id = ?".formatted(PAID),
+                        (row, index) -> new Owed(
+                                row.getObject("id", UUID.class), row.getObject("branch_id", UUID.class), row.getLong("total_cents"), row.getLong("paid_cents")),
                         purchaseId)
                 .stream()
                 .findFirst();

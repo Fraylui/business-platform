@@ -73,7 +73,7 @@ public interface PurchaseStore {
     UUID insertPayment(UUID businessId, UUID purchaseId, UUID branchId, PaymentDraft payment, UUID recordedBy);
 
     /** What a purchase still owes, held until the payment ends. */
-    record Owed(UUID id, long totalCents, long paidCents) {}
+    record Owed(UUID id, UUID branchId, long totalCents, long paidCents) {}
 
     Optional<Owed> lockPurchase(UUID businessId, UUID purchaseId);
 

@@ -132,6 +132,9 @@ public class PurchaseUseCases {
                 throw DomainException.notFound();
             }
             var owed = store.lockPurchase(businessId, purchaseId).orElseThrow(DomainException::notFound);
+            if (!context.allows(Permission.PURCHASE_REGISTER, owed.branchId(), context.personId())) {
+                throw DomainException.notFound();
+            }
             var remaining = owed.totalCents() - owed.paidCents();
             if (payment.amountCents() > remaining) {
                 throw paymentTooHigh();
@@ -141,19 +144,30 @@ public class PurchaseUseCases {
         });
     }
 
+    /** A role limited to some branches never learns about the purchases of the others. */
     public PurchaseDetail detail(AccessContext context, UUID purchaseId) {
-        requireView(context);
-        return store.findPurchase(context.businessId(), purchaseId).orElseThrow(DomainException::notFound);
+        var purchase = store.findPurchase(context.businessId(), purchaseId).orElseThrow(DomainException::notFound);
+        if (!seesBranch(context, purchase.branchId())) {
+            throw DomainException.notFound();
+        }
+        return purchase;
     }
 
     public List<PurchaseSummary> branchPurchases(AccessContext context, UUID branchId) {
-        requireView(context);
+        if (!seesBranch(context, branchId)) {
+            throw DomainException.forbidden();
+        }
         return store.branchPurchases(context.businessId(), branchId, LIST_LIMIT);
     }
 
     public List<Payable> payables(AccessContext context) {
         requireView(context);
-        return store.payables(context.businessId(), today());
+        return store.payables(context.businessId(), today()).stream().filter(payable -> seesBranch(context, payable.branchId())).toList();
+    }
+
+    private static boolean seesBranch(AccessContext context, UUID branchId) {
+        var me = context.personId();
+        return context.allows(Permission.PURCHASE_VIEW, branchId, me) || context.allows(Permission.PURCHASE_REGISTER, branchId, me);
     }
 
     public PurchaseSettings settings(AccessContext context) {

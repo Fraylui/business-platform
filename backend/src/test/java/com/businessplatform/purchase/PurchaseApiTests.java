@@ -218,6 +218,30 @@ class PurchaseApiTests extends PlatformIntegrationTest {
         mvc.perform(get("/api/v1/businesses/{id}/purchases/{p}", stranger.businessId(), id).cookie(stranger.session())).andExpect(status().isNotFound());
     }
 
+    @Test
+    void aBranchRoleOnlySeesAndPaysItsOwnBranch() throws Exception {
+        var owner = registerBusiness();
+        var milk = product(owner);
+        var supplier = supplier(owner);
+        var jdbc = tenancy.open(owner.businessId()).jdbc();
+        var other = jdbc.queryForObject("INSERT INTO branch (name) VALUES ('Mercado Central') RETURNING id", UUID.class);
+        jdbc.update("INSERT INTO branch_cash_setting (branch_id) VALUES (?) ON CONFLICT DO NOTHING", other);
+        var elsewhere = buy(owner.session(), owner, """
+                {"branchId":"%s","supplierId":"%s","lines":[%s],"dueOn":"%s"}
+                """.formatted(other, supplier, milk.line(1, 4_800), TODAY.plusDays(5)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var elsewhereId = JsonPath.<String>read(elsewhere, "$.id");
+        var manager = worker(owner, "MANAGER");
+
+        mvc.perform(get("/api/v1/businesses/{id}/purchases/{p}", owner.businessId(), elsewhereId).cookie(manager)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/purchases", owner.businessId(), other).cookie(manager)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/businesses/{id}/purchase-payables", owner.businessId()).cookie(manager)).andExpect(jsonPath("$", hasSize(0)));
+        pay(manager, owner, elsewhereId, UUID.randomUUID().toString(), "{\"branchId\":\"%s\",\"method\":\"CASH\",\"amountCents\":100}".formatted(branch(owner)))
+                .andExpect(status().isNotFound());
+        payables(owner).andExpect(jsonPath("$", hasSize(1)));
+    }
+
     private ResultActions buy(Cookie session, Owner owner, String body) throws Exception {
         return mvc.perform(signed(post("/api/v1/businesses/{id}/purchases", owner.businessId()), session)
                 .header("Idempotency-Key", UUID.randomUUID().toString())

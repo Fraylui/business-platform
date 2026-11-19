@@ -59,6 +59,18 @@ La investigación está en `docs/notes/purchases-research.md`.
 - Registro de Compras para SUNAT y libros electrónicos.
 - Precios negociados y contratos con proveedores.
 
+## Revisión de seguridad del cierre
+
+Hecha el 2026-11-19 sobre las rutas nuevas del loop. Compras y pagos no se editan ni se borran; los reintentos no duplican; sacar efectivo del cajón exige permiso de caja; un precio solo cambia si sigue siendo el que la persona vio.
+
+| Hallazgo | Corrección |
+|---|---|
+| Un pago revisaba el permiso en la sucursal desde donde se pagaba, no en la de la compra | Ahora también se exige permiso en la sucursal de la compra; si no lo tiene, la compra "no existe" para esa persona |
+| El detalle y la lista de deudas no filtraban por sucursal | Un rol limitado a su sucursal solo ve las compras y deudas de esa sucursal |
+| Dos tipos de la API de compras se llamaban igual que los de clientes y uno pisaba al otro en el contrato | Se renombraron los de compras |
+
+Queda como decisión consciente: quien puede ver compras ve sus montos, aunque no tenga permiso de ver costos.
+
 ## Riesgos abiertos
 
 - El tratamiento del IGV en las compras debe validarlo un contador.
