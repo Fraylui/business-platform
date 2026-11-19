@@ -39,6 +39,8 @@ Ese sistema ya se probó simulando días de trabajo. Estas prácticas pasan a se
 | **Serie o IMEI** | La unidad exacta | Marca esa unidad como vendida |
 | **Con receta** | Confirmar que se revisó la receta | Queda registrado quién confirmó |
 | **Servicio** | Quién lo atendió, si hay varios | No toca el stock |
+| **Misma clase de producto, varias marcas** | Elegir la marca en los resultados, cada una con su precio | Cada marca lleva su propio stock |
+| **Repuesto o accesorio para moto** | Buscar por el modelo de la moto, como "Pulsar 180" | Descuenta el producto elegido |
 
 Los filtros por línea de producto ordenan la búsqueda, y el resumen del día muestra cuánto vendió cada línea.
 
@@ -95,6 +97,7 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 17. **El resumen del día muestra el total de ventas de hasta S/ 5,** para ayudar con la boleta diaria del Nuevo RUS. El sistema no emite esa boleta.
 18. **Los medicamentos controlados no se venden con una simple marca de receta.** Quedan bloqueados hasta definir su control con un químico farmacéutico.
 19. **Antes de vender un celular se recuerda revisar la lista blanca.** El IMEI queda guardado en la venta.
+20. **La búsqueda de venta encuentra por nombre, marca, código y compatibilidad,** y permite filtrar por marca y línea.
 
 La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
@@ -114,6 +117,9 @@ La evidencia está en `docs/notes/sales-and-cash-research.md`.
 | Criterio | Cómo se comprueba |
 |---|---|
 | Una venta mezcla todos los tipos de producto | Pruebas del servidor y recorrido en navegador |
+| Un taller vende mano de obra, aceite y casco en una sola venta | Pruebas del servidor y recorrido en navegador |
+| Productos iguales de marcas distintas conservan su precio y stock | Prueba automática |
+| Buscar el modelo de una moto encuentra lo compatible | Prueba automática y recorrido en navegador |
 | Cada ajuste cambia la venta solo en ese negocio | Pruebas del servidor y recorrido con negocios distintos |
 | La pantalla oculta lo que el negocio no usa | Recorrido en navegador |
 | El código de venta nunca decide según el rubro | Prueba de arquitectura |
@@ -142,7 +148,8 @@ La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
 - Fiado y clientes: Loop 6.
 - Devoluciones, cambios, anulaciones y separados: Loop 8.
-- Comisiones de servicios: Loop 9.
+- Comisiones de servicios y órdenes de trabajo para talleres: Loop 9.
+- Características por producto, como certificación, talla o viscosidad: se define antes del piloto de motos.
 - Venta sin internet: Loop 11.
 - Facturación electrónica: según lo que pida el piloto.
 

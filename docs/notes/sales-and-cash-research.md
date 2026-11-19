@@ -12,6 +12,8 @@ Hecha el 2026-11-18 para el Loop 5. Las cifras de prensa y de proveedores son or
 | **Botica** | Vender sin exigir receta se multa. Los controlados exigen verificar la receta y anotar la dispensación | Marcar "receta revisada" no basta para controlados. Esa venta necesita su propio control antes del piloto |
 | **Ferretería** | Muchos pedidos llegan por WhatsApp y requieren cotización. Se vende por kilo, caja, ciento, metro o rollo. Descuentos y crédito los aprueba una persona | Proformas y listas de precios quedan como necesidad pendiente |
 | **Celulares** | Si el equipo no está en la lista blanca, el comprador puede exigir a la tienda que lo registre | El IMEI queda en la venta y se avisa antes de vender. El sistema no consulta esa lista |
+| **Taller y repuestos de motos** | Combina mano de obra, repuestos, aceites y accesorios de muchas marcas. La compatibilidad por modelo y cilindrada es un dato central. Una orden de trabajo separa mano de obra y repuestos, registra el estado del vehículo y la aprobación del cliente | Buscar por nombre, marca y moto compatible. Servicio y productos van en una sola venta. La orden de trabajo se construye en el Loop 9 |
+| **Cascos** | La norma del MTC exige certificaciones como ECE R22, DOT, JIS o SNELL, con etiqueta visible | Hace falta guardar características de cada producto, como certificación, talla y viscosidad |
 | **Barbería y salón** | La comisión se calcula por servicio o producto y se reparte al cobrar | Cada línea debe guardar quién atendió desde ahora, porque una venta cerrada no se edita |
 | **Control de caja** | Se recomienda un cajero por caja, conteo sin ver el esperado, descontar el fondo inicial, retiros parciales y arqueo al cambiar de persona | Se mantiene el conteo a ciegas y el cambio de turno será cerrar y abrir |
 
@@ -51,5 +53,8 @@ Preguntar en 5 negocios de Huamanga:
 - [La República: comprobantes falsos de Yape](https://larepublica.pe/economia/2024/11/29/evita-estafas-en-yape-aprende-a-identificar-comprobantes-falsos-y-protege-tu-dinero-atmp-1529808)
 - [Kom: inteligencia artificial para ferreterías en Perú](https://kom.pe/ia-para-ferreterias/)
 - [DPL News: registro de celulares en Renteseg](https://dplnews.com/?p=238849)
+- [Modelo.pe: orden de trabajo y presupuesto de taller](https://modelo.pe/orden-de-trabajo-y-presupuesto-de-taller-mecanico-automotriz/)
+- [Kom: tienda de accesorios para motos en Perú](https://kom.pe/tienda-virtual-accesorios-motos-peru/)
+- [LP Derecho: especificaciones de cascos, R.D. 008-2025-MTC/18](https://lpderecho.pe/especificaciones-tecnicas-uso-cascos-seguridad-chaleco-motociclistas-resolucion-directoral-008-2025-mtc-18/)
 - [AgendaPro: comisiones en salones](https://agendapro.com/blog/por-que-usar-un-sistema-de-comisiones-automatizado-en-tu-salon-ventajas-y-como-implementarlo/)
 - [Cursa: arqueo al cerrar el turno](https://cursa.app/es/articulo/arqueo-de-caja-como-cuadrar-el-efectivo-al-cerrar-el-turno)
