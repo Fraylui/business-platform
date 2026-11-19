@@ -64,7 +64,8 @@ public final class ProductRules {
                 service ? 0 : draft.minimumStock(),
                 draft.warrantyMonths(),
                 optional(draft.compatibility()),
-                !service && draft.requiresPrescription(),
+                !service && (draft.requiresPrescription() || draft.controlled()),
+                !service && draft.controlled(),
                 variants,
                 presentations);
     }

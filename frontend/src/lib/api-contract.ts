@@ -984,7 +984,7 @@ export interface components {
         Item: {
             alternatives: components["schemas"]["Alternative"][];
             /** @enum {string} */
-            availability: "AVAILABLE" | "SERVICE" | "EXPIRED" | "OUT_OF_STOCK" | "NEVER_STOCKED";
+            availability: "AVAILABLE" | "BLOCKED" | "SERVICE" | "EXPIRED" | "OUT_OF_STOCK" | "NEVER_STOCKED";
             /** Format: int64 */
             available: number;
             brand: string;
@@ -1145,6 +1145,7 @@ export interface components {
         ProductDetail: {
             brand: string;
             compatibility: string;
+            controlled: boolean;
             hasMovements: boolean;
             /** Format: uuid */
             id: string;
@@ -1183,6 +1184,7 @@ export interface components {
         ProductRequest: {
             brand?: string;
             compatibility?: string;
+            controlled?: boolean;
             /** @enum {string} */
             kind: "PRODUCT" | "SERVICE";
             lineName?: string;

@@ -518,6 +518,36 @@ class SalesApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aControlledMedicineIsNeverSoldNorSuggested() throws Exception {
+        var owner = registerBusiness();
+        var clonazepam = item(owner, "Clonazepam", "UNIT", "NONE", ",\"controlled\":true", 150);
+        var paracetamol = stocked(owner, "Paracetamol", 100, 5_000);
+        stock(owner, clonazepam, "\"action\":\"OPENING\",\"quantity\":5000");
+        var calm = stocked(owner, "Valeriana", 900, 5_000);
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), paracetamol.id()), owner.session())
+                        .content("{\"productIds\":[\"%s\"]}".formatted(clonazepam.id())))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/alternatives", owner.businessId(), clonazepam.id()), owner.session())
+                        .content("{\"productIds\":[\"%s\"]}".formatted(calm.id())))
+                .andExpect(status().is2xxSuccessful());
+
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", owner.businessId(), clonazepam.id()).cookie(owner.session()))
+                .andExpect(jsonPath("$.controlled").value(true))
+                .andExpect(jsonPath("$.requiresPrescription").value(true));
+        sell(owner, CASH, clonazepam.line(1000, ",\"prescriptionVerified\":true"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CONTROLLED_SALE_BLOCKED"));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sale-catalog", owner.businessId(), branch(owner)).param("search", "clonazepam").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[0].availability").value("BLOCKED"))
+                .andExpect(jsonPath("$.items[0].alternatives[0].name").value("Valeriana"));
+        sell(owner, CASH, paracetamol.line(5000)).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sale-catalog", owner.businessId(), branch(owner)).param("search", "paracetamol").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[0].availability").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.items[0].alternatives", hasSize(0)));
+        assertThat(stockOf(owner, clonazepam)).isEqualTo(5_000);
+    }
+
+    @Test
     void aSaleInAnUnknownBranchIsRejected() throws Exception {
         var owner = registerBusiness();
         var haircut = service(owner, "Corte", 1_500);

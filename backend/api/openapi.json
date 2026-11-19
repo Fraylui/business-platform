@@ -2531,7 +2531,7 @@
           },
           "availability" : {
             "type" : "string",
-            "enum" : [ "AVAILABLE", "SERVICE", "EXPIRED", "OUT_OF_STOCK", "NEVER_STOCKED" ]
+            "enum" : [ "AVAILABLE", "BLOCKED", "SERVICE", "EXPIRED", "OUT_OF_STOCK", "NEVER_STOCKED" ]
           },
           "available" : {
             "type" : "integer",
@@ -2972,6 +2972,9 @@
           "compatibility" : {
             "type" : "string"
           },
+          "controlled" : {
+            "type" : "boolean"
+          },
           "hasMovements" : {
             "type" : "boolean"
           },
@@ -3053,7 +3056,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "brand", "compatibility", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variants", "version", "warrantyMonths" ]
+        "required" : [ "brand", "compatibility", "controlled", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variants", "version", "warrantyMonths" ]
       },
       "ProductPage" : {
         "type" : "object",
@@ -3082,6 +3085,9 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "controlled" : {
+            "type" : "boolean"
           },
           "kind" : {
             "type" : "string",

@@ -154,7 +154,7 @@ public class ProductUseCases {
         var variants = current.variants().stream().map(item -> new VariantDraft(item.id(), item.name(), item.barcode())).toList();
         return new ProductDraft(
                 draft.kind(), draft.name(), draft.brand(), draft.lineName(), draft.unit(), draft.tracking(), draft.serialKind(), draft.minimumStock(),
-                draft.warrantyMonths(), draft.compatibility(), draft.requiresPrescription(), variants, draft.presentations());
+                draft.warrantyMonths(), draft.compatibility(), draft.requiresPrescription(), draft.controlled(), variants, draft.presentations());
     }
 
     /** What the ledger already recorded cannot change meaning afterwards. */
@@ -197,7 +197,7 @@ public class ProductUseCases {
         return new ProductDetail(
                 product.id(), product.version(), product.kind(), product.name(), product.brand(), product.lineName(), product.unit(), product.tracking(),
                 product.serialKind(), product.status(), product.minimumStock(), product.warrantyMonths(), product.compatibility(),
-                product.requiresPrescription(), product.hasMovements(), product.stock(), null, product.variants(), product.presentations(),
+                product.requiresPrescription(), product.controlled(), product.hasMovements(), product.stock(), null, product.variants(), product.presentations(),
                 product.lots(), product.serials());
     }
 }

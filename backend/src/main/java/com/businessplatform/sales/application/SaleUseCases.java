@@ -269,6 +269,10 @@ public class SaleUseCases {
         if (!product.active()) {
             throw new DomainException(Kind.CONFLICT, "PRODUCT_ARCHIVED", "%s ya no está a la venta.".formatted(product.name()));
         }
+        if (product.controlled()) {
+            throw new DomainException(
+                    Kind.UNPROCESSABLE, "CONTROLLED_SALE_BLOCKED", "%s es un medicamento controlado. Su venta aún no está habilitada.".formatted(product.name()));
+        }
         if (product.requiresPrescription() && !request.prescriptionVerified()) {
             throw new DomainException(Kind.UNPROCESSABLE, "PRESCRIPTION_REQUIRED", "Confirma que revisaste la receta de %s.".formatted(product.name()));
         }

@@ -7,9 +7,10 @@ import java.util.UUID;
 /** What the counter needs to know to offer any product, whatever the business sells. */
 public interface SaleCatalog {
 
-    /** Never stocked means nobody registered it yet. Out of stock means it ran out. */
+    /** Never stocked means nobody registered it yet. Out of stock means it ran out. Blocked can never be sold yet. */
     enum Availability {
         AVAILABLE,
+        BLOCKED,
         SERVICE,
         EXPIRED,
         OUT_OF_STOCK,

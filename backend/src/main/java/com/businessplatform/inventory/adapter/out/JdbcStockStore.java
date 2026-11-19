@@ -65,13 +65,14 @@ class JdbcStockStore implements StockStore {
     public Optional<SaleStock.Sellable> lockSellable(UUID businessId, UUID productId) {
         var jdbc = jdbc(businessId);
         var locked = jdbc.query(
-                "SELECT id, name, kind, unit, requires_prescription, status FROM product WHERE id = ? FOR UPDATE",
+                "SELECT id, name, kind, unit, requires_prescription, controlled, status FROM product WHERE id = ? FOR UPDATE",
                 (row, index) -> new SaleStock.Sellable(
                         row.getObject("id", UUID.class),
                         row.getString("name"),
                         ProductKind.valueOf(row.getString("kind")) == ProductKind.SERVICE,
                         StockUnit.valueOf(row.getString("unit")) == StockUnit.UNIT,
                         row.getBoolean("requires_prescription"),
+                        row.getBoolean("controlled"),
                         ProductStatus.valueOf(row.getString("status")) == ProductStatus.ACTIVE,
                         List.of(),
                         List.of()),
@@ -90,7 +91,7 @@ class JdbcStockStore implements StockStore {
                 productId);
         var product = locked.getFirst();
         return Optional.of(new SaleStock.Sellable(
-                product.id(), product.name(), product.service(), product.wholeUnitsOnly(), product.requiresPrescription(), product.active(),
+                product.id(), product.name(), product.service(), product.wholeUnitsOnly(), product.requiresPrescription(), product.controlled(), product.active(),
                 variants, presentations));
     }
 

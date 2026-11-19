@@ -21,7 +21,7 @@ class InventoryRulesTests {
     private static final PresentationDraft UNIT_PRICE = new PresentationDraft(null, "Unidad", ONE_UNIT, 150, null);
 
     private static ProductDraft product(StockUnit unit, Tracking tracking, List<VariantDraft> variants, List<PresentationDraft> presentations) {
-        return new ProductDraft(ProductKind.PRODUCT, " Arroz extra ", " ", null, unit, tracking, null, 0, null, null, false, variants, presentations);
+        return new ProductDraft(ProductKind.PRODUCT, " Arroz extra ", " ", null, unit, tracking, null, 0, null, null, false, false, variants, presentations);
     }
 
     @Test
@@ -48,7 +48,7 @@ class InventoryRulesTests {
     @Test
     void aServiceNeverCarriesStockRules() {
         var draft = new ProductDraft(
-                ProductKind.SERVICE, "Corte", null, null, StockUnit.KILOGRAM, Tracking.LOT, null, 5_000, null, null, true, null, List.of(UNIT_PRICE));
+                ProductKind.SERVICE, "Corte", null, null, StockUnit.KILOGRAM, Tracking.LOT, null, 5_000, null, null, true, true, null, List.of(UNIT_PRICE));
 
         var clean = ProductRules.validated(draft);
 
@@ -56,6 +56,18 @@ class InventoryRulesTests {
         assertThat(clean.unit()).isEqualTo(StockUnit.UNIT);
         assertThat(clean.minimumStock()).isZero();
         assertThat(clean.requiresPrescription()).isFalse();
+        assertThat(clean.controlled()).isFalse();
+    }
+
+    @Test
+    void aControlledMedicineAlwaysNeedsAPrescription() {
+        var draft = new ProductDraft(
+                ProductKind.PRODUCT, "Clonazepam", null, null, StockUnit.UNIT, Tracking.LOT, null, 0, null, null, false, true, null, List.of(UNIT_PRICE));
+
+        var clean = ProductRules.validated(draft);
+
+        assertThat(clean.controlled()).isTrue();
+        assertThat(clean.requiresPrescription()).isTrue();
     }
 
     @Test

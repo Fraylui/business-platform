@@ -18,6 +18,7 @@ public interface SaleStock {
             boolean service,
             boolean wholeUnitsOnly,
             boolean requiresPrescription,
+            boolean controlled,
             boolean active,
             List<Variant> variants,
             List<Presentation> presentations) {}

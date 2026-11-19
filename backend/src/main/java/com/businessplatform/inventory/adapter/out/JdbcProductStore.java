@@ -66,8 +66,8 @@ class JdbcProductStore implements ProductStore {
             return jdbc(businessId).queryForObject(
                     """
                     INSERT INTO product (kind, name, brand, search_text, line_id, unit, tracking, serial_kind, minimum_stock,
-                                         warranty_months, compatibility, requires_prescription)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                         warranty_months, compatibility, requires_prescription, controlled)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                     """,
                     UUID.class,
                     draft.kind().name(),
@@ -81,7 +81,8 @@ class JdbcProductStore implements ProductStore {
                     draft.minimumStock(),
                     draft.warrantyMonths(),
                     draft.compatibility(),
-                    draft.requiresPrescription());
+                    draft.requiresPrescription(),
+                    draft.controlled());
         } catch (DuplicateKeyException exception) {
             throw nameTaken();
         }
@@ -94,7 +95,7 @@ class JdbcProductStore implements ProductStore {
                     """
                     UPDATE product SET kind = ?, name = ?, brand = ?, search_text = ?, line_id = ?, unit = ?, tracking = ?, serial_kind = ?,
                                        minimum_stock = ?, warranty_months = ?, compatibility = ?, requires_prescription = ?,
-                                       version = version + 1, updated_at = now()
+                                       controlled = ?, version = version + 1, updated_at = now()
                     WHERE id = ?
                     """,
                     draft.kind().name(),
@@ -109,6 +110,7 @@ class JdbcProductStore implements ProductStore {
                     draft.warrantyMonths(),
                     draft.compatibility(),
                     draft.requiresPrescription(),
+                    draft.controlled(),
                     productId);
         } catch (DuplicateKeyException exception) {
             throw nameTaken();
@@ -303,6 +305,7 @@ class JdbcProductStore implements ProductStore {
                                 row.getObject("warranty_months", Integer.class),
                                 row.getString("compatibility"),
                                 row.getBoolean("requires_prescription"),
+                                row.getBoolean("controlled"),
                                 row.getBoolean("has_movements"),
                                 ((Number) totals.get("quantity")).longValue(),
                                 ((Number) totals.get("value_cents")).longValue(),

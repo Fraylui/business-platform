@@ -104,6 +104,7 @@ public final class InventoryModels {
             Integer warrantyMonths,
             String compatibility,
             boolean requiresPrescription,
+            boolean controlled,
             List<VariantDraft> variants,
             List<PresentationDraft> presentations) {}
 
@@ -152,6 +153,7 @@ public final class InventoryModels {
             Integer warrantyMonths,
             String compatibility,
             boolean requiresPrescription,
+            boolean controlled,
             boolean hasMovements,
             long stock,
             Long stockValueCents,

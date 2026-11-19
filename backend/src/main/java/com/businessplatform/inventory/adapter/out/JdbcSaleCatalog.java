@@ -33,7 +33,7 @@ class JdbcSaleCatalog implements SaleCatalog {
 
     private record Base(
             UUID id, boolean service, String name, String brand, String lineName, Unit unit, Tracking tracking, boolean prescription,
-            Integer warrantyMonths, String compatibility) {}
+            boolean controlled, Integer warrantyMonths, String compatibility) {}
 
     @Override
     public List<Item> search(UUID businessId, Query query) {
@@ -97,7 +97,7 @@ class JdbcSaleCatalog implements SaleCatalog {
         var available = stock.stream().mapToLong(VariantStock::available).sum();
         var expired = stock.stream().mapToLong(VariantStock::expired).sum();
         var nearest = stock.stream().map(VariantStock::nearestExpiry).filter(java.util.Objects::nonNull).min(LocalDate::compareTo).orElse(null);
-        var availability = availability(base.service(), available, expired, moved);
+        var availability = base.controlled() ? Availability.BLOCKED : availability(base.service(), available, expired, moved);
         var variants = stock.stream()
                 .map(item -> new Variant(item.id(), item.name(), item.barcode(), item.available(), serials.getOrDefault(item.id(), List.of())))
                 .toList();
@@ -124,7 +124,8 @@ class JdbcSaleCatalog implements SaleCatalog {
         var result = new HashMap<UUID, Base>();
         jdbc.query(
                 """
-                SELECT p.id, p.kind, p.name, p.brand, pl.name AS line_name, p.unit, p.tracking, p.requires_prescription, p.warranty_months, p.compatibility
+                SELECT p.id, p.kind, p.name, p.brand, pl.name AS line_name, p.unit, p.tracking, p.requires_prescription, p.controlled, p.warranty_months,
+                       p.compatibility
                 FROM product p LEFT JOIN product_line pl ON pl.id = p.line_id
                 WHERE p.id IN (%s) AND p.status = 'ACTIVE'
                 """.formatted(marks),
@@ -133,7 +134,7 @@ class JdbcSaleCatalog implements SaleCatalog {
                     result.put(id, new Base(
                             id, "SERVICE".equals(row.getString("kind")), row.getString("name"), row.getString("brand"), row.getString("line_name"),
                             Unit.valueOf(row.getString("unit")), Tracking.valueOf(row.getString("tracking")), row.getBoolean("requires_prescription"),
-                            row.getObject("warranty_months", Integer.class), row.getString("compatibility")));
+                            row.getBoolean("controlled"), row.getObject("warranty_months", Integer.class), row.getString("compatibility")));
                 },
                 ids.toArray());
         return result;
@@ -212,7 +213,7 @@ class JdbcSaleCatalog implements SaleCatalog {
                 """
                 SELECT a.product_id, p.id, p.name, p.brand, a.position, sum(b.quantity) AS available
                 FROM product_alternative a
-                JOIN product p ON p.id = a.alternative_id AND p.status = 'ACTIVE'
+                JOIN product p ON p.id = a.alternative_id AND p.status = 'ACTIVE' AND NOT p.controlled
                 JOIN stock_balance b ON b.product_id = p.id AND b.location_id = %s
                 LEFT JOIN stock_lot l ON l.id = b.lot_id
                 WHERE (l.id IS NULL OR l.expires_on IS NULL OR l.expires_on >= ?) AND a.product_id IN (%s)

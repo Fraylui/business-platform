@@ -109,6 +109,7 @@ class InventoryController {
             Integer warrantyMonths,
             @Size(max = 200) String compatibility,
             Boolean requiresPrescription,
+            Boolean controlled,
             @Size(max = 100) List<@Valid VariantRequest> variants,
             @NotEmpty @Size(max = 20) List<@Valid PresentationRequest> presentations) {
 
@@ -122,6 +123,7 @@ class InventoryController {
             return new ProductDraft(
                     kind, name, brand, lineName, unit, tracking, serialKind, minimumStock == null ? 0 : minimumStock, warrantyMonths, compatibility,
                     Boolean.TRUE.equals(requiresPrescription),
+                    Boolean.TRUE.equals(controlled),
                     variantDrafts, presentationDrafts);
         }
     }
