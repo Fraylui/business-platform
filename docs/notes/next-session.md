@@ -4,9 +4,9 @@ Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** ninguna abierta. El Loop 8 se unió a `main`.
-- **Versión estable:** `main` está en `v0.8.0`.
-- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` Loop 7 (compras y proveedores) como `v0.7.0` y Loop 8 (devoluciones y separados) como `v0.8.0`, todos el 2026-11-19.
+- **Rama de trabajo:** ninguna abierta. El Loop 9 se unió a `main`.
+- **Versión estable:** `main` está en `v0.9.0`.
+- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` Loop 7 (compras y proveedores) como `v0.7.0` Loop 8 (devoluciones y separados) como `v0.8.0` y Loop 9 (servicios, comisiones y órdenes de trabajo) como `v0.9.0`, todos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
 ## Terminado en el Loop 5
@@ -29,7 +29,7 @@ Actualizado el 2026-11-19.
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
 3. **Probar devoluciones y separados con personas:** qué hacen hoy con el adelanto de un separado que nadie recoge (validarlo con un abogado) y cómo tratan el ticket en una devolución (validarlo con un contador).
-4. **Loop 9, servicios, comisiones y órdenes de trabajo:** rama `loop-9-services-and-commissions`, plan en `docs/loops/09-services-and-commissions.md`, investigación en `docs/notes/services-research.md`. Decisión del usuario: cada negocio elige sus reglas como ajustes. Lista la entrega 1 (comisiones en el servidor: módulo commission, reglas por producto y persona, cálculo al vender, devoluciones, pagos, permisos COMMISSION_VIEW y COMMISSION_MANAGE). Lista la entrega 2 (comisión en la ficha del producto, pantalla /comisiones con Mis comisiones, equipo, pagos y ajustes; menú Más con Equipo, Mi cuenta, Comisiones y Salir; recorrido commissions-journey). Lista la entrega 3 (órdenes de trabajo en el servidor: función WORK_ORDERS, recepción, presupuesto sin tocar stock, aprobación por trabajo con su medio, firma exigible, pasos y cobro de lo aprobado como venta). Lista la entrega 4 (pantalla /ordenes: recibir, presupuestar con buscador, respuesta del cliente con su medio, empezar, listo, cobrar y entregar, imprimir para firmar, WhatsApp para presupuesto y aviso; recorrido work-orders-journey). Sigue la entrega 5: cierre con revisión de seguridad, quality.cmd y v0.9.0.
+4. **Loop 10, reportes y avisos:** investigar primero con fuentes, preguntar solo lo que decide el usuario (las reglas de cada negocio son ajustes) y escribir el plan en `docs/loops/10-...`.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
 
 ## Cuidado con la memoria de la laptop

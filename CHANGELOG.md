@@ -6,6 +6,31 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-11-19
+
+Loop 9: servicios, comisiones y órdenes de trabajo.
+
+### Agregado
+
+- Comisiones por servicio o producto, como porcentaje o monto fijo por unidad, con una comisión distinta por persona si se quiere.
+- Cada negocio elige si la comisión sale de lo cobrado o del precio normal, a quién va la de un producto, cada cuánto se revisa y si se registran los pagos.
+- La comisión se calcula al vender y queda guardada; una devolución la descuenta.
+- Pantalla Comisiones: cada persona ve lo suyo; quien administra ve al equipo, lo que se debe y paga, en efectivo desde la caja o por otro medio.
+- Órdenes de trabajo para talleres y servicio técnico: recepción con estado y accesorios, presupuesto sin tocar stock, respuesta del cliente por trabajo con su medio, firma exigible, avance y cobro solo de lo aprobado.
+- Pantalla Órdenes con un paso principal a la vez, presupuesto y aviso por WhatsApp e impresión de la orden para firmar.
+- Nuevas funciones del negocio: Comisiones y Órdenes de trabajo; nuevos permisos para ver y pagar comisiones.
+
+### Cambiado
+
+- Equipo, Mi cuenta, Comisiones, Órdenes y Salir viven en el menú "Más", para que la barra quepa en cualquier pantalla.
+- Una venta puede registrarse al precio acordado antes, en separados y órdenes.
+
+### Seguridad
+
+- Una prueba impide que dos tipos de la API compartan nombre.
+- Un encargado de sucursal solo ve las comisiones de sus sucursales.
+- No se cobra un medicamento controlado al entregar un separado o una orden.
+
 ## [0.8.0] - 2026-11-19
 
 Loop 8: devoluciones, cambios, anulaciones y separados.

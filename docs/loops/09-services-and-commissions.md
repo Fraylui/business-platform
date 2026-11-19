@@ -74,6 +74,24 @@ Somos un SaaS intuitivo, profesional y moderno. Que todo sea configurable no deb
 - Agenda y citas: entran según lo que pida el piloto.
 - Aprobación del cliente por enlace propio: se evalúa con el piloto.
 
+## Revisión de seguridad del cierre
+
+Hecha el 2026-11-19 sobre las rutas nuevas del loop. Reglas, comisiones, pagos, órdenes, presupuestos, respuestas y pasos no se editan ni se borran; los reintentos no duplican; cada acción revisa el permiso en la sucursal de la orden o del pago; los precios del presupuesto respetan el límite de descuento del rol; nada se cobra sin aprobación.
+
+| Hallazgo | Corrección |
+|---|---|
+| El tipo del pago de comisiones se llamaba igual que el de clientes y lo borraba del contrato de la API (ya había pasado en el Loop 7) | Nombres propios para cada módulo y una prueba que falla si dos tipos de la API se llaman igual |
+| Un encargado de sucursal veía lo que se le debe a una persona sumando todas las sucursales cuando no tenía movimientos en el período | Solo ve lo de sus sucursales |
+| Al cobrar una orden o entregar un separado no se revisaba si el producto pasó a ser un medicamento controlado | Se rechaza como en el mostrador |
+| "Empezar trabajo" y "Marcar como listo" compartían la clave anti-duplicados y el segundo paso fallaba | Cada paso tiene su clave |
+| Comisiones no se podía activar desde Productos | Comisiones y órdenes de trabajo aparecen en las funciones del negocio |
+
+Quedan como decisiones conscientes:
+
+- Quien vende puede anotar qué persona del equipo hizo un servicio, y con eso a quién va la comisión (regla del Loop 5). Queda registrado quién lo anotó.
+- Quien vende puede registrar la respuesta del cliente. Para más control, cada taller puede exigir la firma en la orden impresa.
+- Una orden aprobada se puede cobrar sin pasar por "en trabajo" y "listo", para trabajos rápidos.
+
 ## Riesgos abiertos
 
 - El trato de las comisiones en planilla lo define el contador de cada negocio.
