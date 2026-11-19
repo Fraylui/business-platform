@@ -29,6 +29,8 @@ public interface CustomerStore {
     /** Every word must appear in a name, the phone or the document, without accents or capital letters. */
     List<CustomerSummary> search(UUID businessId, String text, int limit);
 
+    boolean branchExists(UUID businessId, UUID branchId);
+
     /** The sum of the whole account: charges add, payments subtract. */
     long balance(UUID businessId, UUID customerId);
 

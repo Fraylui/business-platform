@@ -64,7 +64,17 @@ La investigación está en `docs/notes/credit-research.md`.
 - Mensajes automáticos por WhatsApp, porque tienen costo y exigen consentimiento.
 - El límite de clientes con fiado según el plan se aplica con el cobro por función en el Loop 13.
 
+## Revisión de seguridad del cierre
+
+Hecha el 2026-11-19 sobre las rutas nuevas del loop. Cada ruta revisa el negocio, la sucursal y el permiso en el servidor; el libro del fiado no se puede editar ni borrar; los abonos y las ventas fiadas bloquean al cliente para que dos operaciones no pasen el límite juntas; un reintento no duplica un abono.
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| Un abono con una sucursal inexistente respondía con un error interno | Ahora responde "no encontrado" y no guarda nada |
+| Un abono por Yape o Plin baja la deuda al instante, sin la confirmación posterior que tienen las ventas | Queda como riesgo abierto: el abono guarda quién lo registró. Se decide con el usuario si pasa por "Pagos por confirmar" |
+
 ## Riesgos abiertos
 
+- Un trabajador podría registrar un abono por Yape o Plin que nunca llegó. Queda el nombre de quien lo registró en la cuenta del cliente.
 - No hay cifras públicas de cuánto se fía ni de cuánto se pierde. Se preguntará en las 5 bodegas de Huamanga.
 - El uso de datos personales debe validarse con la revisión legal de la Ley 29733.

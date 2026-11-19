@@ -61,7 +61,7 @@ public class CreditUseCases implements CustomerCredit {
         }
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
-            if (!store.lock(businessId, customerId)) {
+            if (!store.branchExists(businessId, payment.branchId()) || !store.lock(businessId, customerId)) {
                 throw DomainException.notFound();
             }
             var balance = store.balance(businessId, customerId);

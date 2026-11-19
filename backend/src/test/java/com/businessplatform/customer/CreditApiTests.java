@@ -178,6 +178,8 @@ class CreditApiTests extends PlatformIntegrationTest {
 
         pay(worker(owner, "WAREHOUSE"), owner, rosa, UUID.randomUUID().toString(), body).andExpect(status().isForbidden());
         pay(stranger.session(), owner, rosa, UUID.randomUUID().toString(), body).andExpect(status().isNotFound());
+        pay(owner.session(), owner, rosa, UUID.randomUUID().toString(), "{\"branchId\":\"%s\",\"method\":\"CASH\",\"amountCents\":100}".formatted(UUID.randomUUID()))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/businesses/{id}/customers/{c}/credit", stranger.businessId(), rosa).cookie(stranger.session())).andExpect(status().isNotFound());
     }
 

@@ -156,6 +156,11 @@ class JdbcCustomerStore implements CustomerStore {
     }
 
     @Override
+    public boolean branchExists(UUID businessId, UUID branchId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject("SELECT EXISTS (SELECT 1 FROM branch WHERE id = ?)", Boolean.class, branchId));
+    }
+
+    @Override
     public long balance(UUID businessId, UUID customerId) {
         var balance = jdbc(businessId).queryForObject(
                 "SELECT coalesce(sum(CASE WHEN type = 'CHARGE' THEN amount_cents ELSE -amount_cents END), 0) FROM customer_credit_movement WHERE customer_id = ?",
