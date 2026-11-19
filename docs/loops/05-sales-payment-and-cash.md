@@ -83,6 +83,23 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 | **Barbería que vende productos** | Servicio con quien atendió y productos en la misma venta |
 | **Ferretería** | Venta por metro, kilo o caja, con buscador directo |
 
+## Intuitivo para quien atiende
+
+El sistema se adapta a la persona que vende, aunque nunca haya usado uno.
+
+| Regla | Cómo se comprueba |
+|---|---|
+| Hace su primera venta sin que nadie le explique | 5 personas reales lo intentan sin ayuda |
+| Aprende lo básico en 5 minutos | Se mide con esas 5 personas |
+| Una venta común toma 2 toques | Recorrido en navegador |
+| Una sola acción principal por pantalla | Revisión de pantallas |
+| Palabras del negocio, sin términos técnicos | Revisión de textos |
+| Cada error dice qué pasó y qué hacer | Revisión de mensajes |
+| Las pantallas vacías enseñan el siguiente paso | Revisión de pantallas |
+| Solo aparece lo que ese negocio usa | Recorrido con negocios distintos |
+| Botones grandes y letra ajustable | Revisión en celular y computadora |
+| Nada se pierde si se equivoca o se corta la conexión | Recorrido en navegador |
+
 ## Decisiones
 
 1. **Vender sin stock:** se permite con una advertencia y cada dueño puede bloquearlo. El stock nunca baja de 0: lo vendido de más va a una lista "por regularizar".
@@ -106,6 +123,7 @@ Dos negocios del mismo rubro pueden necesitar cosas diferentes. Por eso la venta
 19. **Antes de vender un celular se recuerda revisar la lista blanca.** El IMEI queda guardado en la venta.
 20. **La búsqueda de venta encuentra por nombre, marca, código y compatibilidad,** y permite filtrar por marca y línea.
 21. **Cualquier negocio puede indicar productos alternativos.** Si uno está agotado, vencido o bloqueado, la venta muestra "En su lugar" solo con alternativos que sí se pueden vender: Panadol por paracetamol genérico, Gloria por Laive o Motul por Castrol.
+22. **Un bazar puede vender algo que aún no registró.** La opción "Producto varios" pide nombre y precio, no toca el stock y queda en una lista para registrarlo después. El dueño decide quién puede usarla.
 
 La evidencia está en `docs/notes/sales-and-cash-research.md`.
 
