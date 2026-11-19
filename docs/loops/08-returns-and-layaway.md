@@ -74,6 +74,22 @@ La investigación está en `docs/notes/returns-research.md`.
 - Devoluciones a proveedor: se evalúan con el piloto.
 - Notas de crédito electrónicas: llegan con la facturación electrónica.
 
+## Revisión de seguridad del cierre
+
+Hecha el 2026-11-19 sobre las rutas nuevas del loop. Ninguna anulación, devolución, separado, abono ni cierre se edita o se borra; los reintentos no duplican; cada acción revisa el permiso en la sucursal de la venta o del separado; los montos y cantidades se recalculan en el servidor y nunca pasan lo vendido o lo pagado.
+
+| Hallazgo | Corrección |
+|---|---|
+| Una venta con Yape o Plin "por confirmar" se podía anular devolviendo un dinero que quizá nunca llegó | El dinero se devuelve solo cuando el pago está confirmado en Caja; si se marcó como no recibido, no se devuelve dinero. Lo fiado sigue bajando la deuda |
+| La caja restaba las devoluciones y los pagos a proveedores del efectivo esperado sin mostrarlos | El desglose de la caja ahora los muestra |
+| Al leer una venta con devoluciones se abrían consultas una dentro de otra y se agotaban las conexiones | Se leen por pasos, una consulta a la vez |
+
+Quedan como decisiones conscientes:
+
+- Los abonos de un separado por Yape o Plin se registran como recibidos, sin pasar por "pagos por confirmar". Si se quiere el mismo control que en ventas y fiado, se agrega en un loop posterior.
+- Si el negocio permite vender sin stock registrado, una venta puede pasar el stock que queda aunque haya productos separados; queda "por regularizar" como cualquier otra.
+- Dos devoluciones en efectivo al mismo tiempo en una sucursal sin caja por persona revisan el efectivo disponible por separado. Es poco probable en una tienda pequeña; se vigila en el piloto.
+
 ## Riesgos abiertos
 
 - Qué hacer con el adelanto de un separado que nadie recoge debe validarlo un abogado.

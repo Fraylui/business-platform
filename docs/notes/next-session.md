@@ -4,9 +4,9 @@ Actualizado el 2026-11-19.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** ninguna abierta. El Loop 7 se unió a `main`.
-- **Versión estable:** `main` está en `v0.7.0`.
-- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` y Loop 7 (compras y proveedores) como `v0.7.0`, todos el 2026-11-19.
+- **Rama de trabajo:** ninguna abierta. El Loop 8 se unió a `main`.
+- **Versión estable:** `main` está en `v0.8.0`.
+- **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` Loop 7 (compras y proveedores) como `v0.7.0` y Loop 8 (devoluciones y separados) como `v0.8.0`, todos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
 ## Terminado en el Loop 5
@@ -28,7 +28,13 @@ Actualizado el 2026-11-19.
 
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
-3. **Loop 8, devoluciones y separados:** rama `loop-8-returns-and-layaway`, plan en `docs/loops/08-returns-and-layaway.md`, decisiones tomadas el 2026-11-19. Listas la entrega 1 (anulaciones y devoluciones en el servidor) y la 2 (pantalla desde Ventas, recorrido returns-journey). Lista la entrega 3 (separados en el servidor: reservar, abonar, entregar, cancelar). Lista la entrega 4 (pantalla de separados: Separar desde el mostrador, /separados, abonar, entregar, cancelar; recorrido layaways-journey). Sigue la entrega 5: cierre con recorrido completo, revisión de seguridad, quality.cmd y versión v0.8.0.
+3. **Probar devoluciones y separados con personas:** qué hacen hoy con el adelanto de un separado que nadie recoge (validarlo con un abogado) y cómo tratan el ticket en una devolución (validarlo con un contador).
+4. **Loop 9, servicios y comisiones:** investigar primero con fuentes, preguntar solo lo que decide el usuario y escribir el plan en `docs/loops/09-...`.
+5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
+
+## Cuidado con la memoria de la laptop
+
+Al cerrar `backend\local.cmd` o una prueba cortada, su base de datos interna (`postgres.exe` en `embedded-pg`) puede quedar encendida. Antes de correr `quality.cmd`, revisar que no queden bases huérfanas sin un Java vivo y cerrarlas por su número de proceso.
 
 ## Se define al lanzar la prueba piloto
 

@@ -6,6 +6,35 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-11-19
+
+Loop 8: devoluciones, cambios, anulaciones y separados.
+
+### Agregado
+
+- Anular una venta el mismo día: todo vuelve al estante y el dinero se devuelve como se pagó.
+- Devolver productos de una venta después, con motivo, eligiendo si cada uno vuelve al estante o está dañado. Nunca se devuelve más de lo vendido.
+- Lo devuelto vuelve a los mismos lotes y números de serie, con el costo que tenía en la venta.
+- Si la venta fue fiada, lo devuelto baja primero la deuda del cliente y solo el resto se devuelve como dinero.
+- El efectivo devuelto sale de la caja y nunca más de lo que hay.
+- Cambios: después de una devolución, "Vender el cambio" lleva al mostrador.
+- Separados: reservar productos con un adelanto y una fecha límite, registrar abonos, entregar cuando está pagado y cancelar devolviendo lo pagado por defecto. Lo separado no se vende a otro.
+- Pantalla Separados con los abiertos, lo que falta cobrar, los vencidos y los cerrados.
+
+### Cambiado
+
+- La lista de ventas marca las anuladas y las que tienen devoluciones, y el resumen del día muestra lo devuelto.
+- La caja muestra en su desglose las devoluciones, los pagos a proveedores y los cobros de fiado y separados.
+
+### Corregido
+
+- En celular, el sello del ticket ya no ensancha la hoja mientras se anima.
+
+### Seguridad
+
+- Anular, devolver y cancelar un separado piden el permiso de anular y respetan el monto del rol.
+- No se devuelve dinero de un pago por Yape o Plin que no está confirmado o que no llegó.
+
 ## [0.7.0] - 2026-11-19
 
 Loop 7: compras y proveedores.
