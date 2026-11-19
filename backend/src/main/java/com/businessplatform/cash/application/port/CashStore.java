@@ -89,6 +89,12 @@ public interface CashStore {
 
     long sessionSupplierPayments(UUID businessId, UUID sessionId);
 
+    long dayCommissionPayments(UUID businessId, UUID branchId, LocalDate day);
+
+    long sessionCommissionPayments(UUID businessId, UUID sessionId);
+
+    void insertCommissionPaymentMovement(UUID businessId, LocalDate day, UUID commissionPaymentId, UUID branchId, UUID sessionId, long amountCents, UUID actorId);
+
     /** Cash given back today outside any register. */
     long dayRefunds(UUID businessId, UUID branchId, LocalDate day);
 

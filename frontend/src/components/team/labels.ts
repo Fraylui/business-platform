@@ -30,6 +30,13 @@ export const permissionGroups: { title: string; permissions: { key: Permission; 
     ],
   },
   {
+    title: "Comisiones",
+    permissions: [
+      { key: "COMMISSION_VIEW", label: "Puede ver las comisiones de todos" },
+      { key: "COMMISSION_MANAGE", label: "Puede fijar y pagar comisiones" },
+    ],
+  },
+  {
     title: "Administración",
     permissions: [
       { key: "REPORT_VIEW", label: "Puede ver reportes" },

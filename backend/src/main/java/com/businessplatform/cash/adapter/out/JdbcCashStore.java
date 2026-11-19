@@ -315,6 +315,34 @@ class JdbcCashStore implements CashStore {
     }
 
     @Override
+    public long dayCommissionPayments(UUID businessId, UUID branchId, LocalDate day) {
+        var total = jdbc(businessId).queryForObject(
+                "SELECT coalesce(sum(amount_cents), 0) FROM cash_movement WHERE branch_id = ? AND business_day = ? AND type = 'COMMISSION_PAYMENT' AND session_id IS NULL",
+                Long.class,
+                branchId,
+                Date.valueOf(day));
+        return total == null ? 0 : total;
+    }
+
+    @Override
+    public long sessionCommissionPayments(UUID businessId, UUID sessionId) {
+        var total = jdbc(businessId).queryForObject(
+                "SELECT coalesce(sum(amount_cents), 0) FROM cash_movement WHERE session_id = ? AND type = 'COMMISSION_PAYMENT'", Long.class, sessionId);
+        return total == null ? 0 : total;
+    }
+
+    @Override
+    public void insertCommissionPaymentMovement(
+            UUID businessId, LocalDate day, UUID commissionPaymentId, UUID branchId, UUID sessionId, long amountCents, UUID actorId) {
+        jdbc(businessId).update(
+                """
+                INSERT INTO cash_movement (business_day, branch_id, session_id, type, method, amount_cents, commission_payment_id, actor_id)
+                VALUES (?, ?, ?::uuid, 'COMMISSION_PAYMENT', 'CASH', ?, ?, ?)
+                """,
+                Date.valueOf(day), branchId, sessionId, amountCents, commissionPaymentId, actorId);
+    }
+
+    @Override
     public long sessionSupplierPayments(UUID businessId, UUID sessionId) {
         var total = jdbc(businessId).queryForObject(
                 "SELECT coalesce(sum(amount_cents), 0) FROM cash_movement WHERE session_id = ? AND type = 'SUPPLIER_PAYMENT'", Long.class, sessionId);

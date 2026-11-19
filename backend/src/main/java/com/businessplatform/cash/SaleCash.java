@@ -33,6 +33,11 @@ public interface SaleCash {
      */
     void recordSupplierPayment(UUID businessId, SupplierPayment payment);
 
+    /** Commissions paid in cash leave the register, never more than it holds. */
+    record CommissionPayment(UUID commissionPaymentId, UUID branchId, UUID payerId, long amountCents) {}
+
+    void recordCommissionPayment(UUID businessId, CommissionPayment payment);
+
     /** Money given back for a return or a void, by the method chosen. */
     record Refund(UUID returnId, UUID branchId, UUID actorId, Method method, long amountCents) {}
 

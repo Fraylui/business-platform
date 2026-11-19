@@ -1061,7 +1061,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_6",
+        "operationId" : "detail_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1196,6 +1196,199 @@
           }
         },
         "tags" : [ "cash-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/commission-payments" : {
+      "post" : {
+        "operationId" : "pay_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommissionPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "commission-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/commission-settings" : {
+      "get" : {
+        "operationId" : "settings_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommissionSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commission-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommissionSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commission-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/commissions" : {
+      "get" : {
+        "operationId" : "summary_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommissionSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commission-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
+      "get" : {
+        "operationId" : "detail_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "personId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PersonDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commission-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/credit-payments/{movementId}/wallet-review" : {
@@ -2066,6 +2259,80 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/commission-rules" : {
+      "get" : {
+        "operationId" : "rules",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RuleView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commission-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeRule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommissionRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "commission-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/products/{productId}/movements" : {
@@ -3444,6 +3711,10 @@
               "$ref" : "#/components/schemas/MethodTotal"
             }
           },
+          "commissionPaymentsCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "day" : {
             "type" : "string",
             "format" : "date"
@@ -3482,7 +3753,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "collectionsByMethod", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "refundsCents", "salesByMethod", "supplierPaymentsCents" ]
+        "required" : [ "collectionsByMethod", "commissionPaymentsCents", "day", "expectedCashCents", "expensesCents", "floatCents", "lastCount", "mode", "refundsCents", "salesByMethod", "supplierPaymentsCents" ]
       },
       "CashModeRequest" : {
         "type" : "object",
@@ -3599,6 +3870,128 @@
             "minLength" : 0
           }
         }
+      },
+      "CommissionPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000000
+          },
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "branchId", "method", "personId" ]
+      },
+      "CommissionRuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 100000000
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED", "NONE" ]
+          },
+          "percent" : {
+            "type" : "number",
+            "maximum" : 1000,
+            "minimum" : 0
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "CommissionSettings" : {
+        "type" : "object",
+        "properties" : {
+          "base" : {
+            "type" : "string",
+            "enum" : [ "CHARGED", "LIST" ]
+          },
+          "period" : {
+            "type" : "string",
+            "enum" : [ "DAY", "WEEK", "FORTNIGHT", "MONTH" ]
+          },
+          "productGoesTo" : {
+            "type" : "string",
+            "enum" : [ "ATTENDANT", "SELLER" ]
+          },
+          "recordPayments" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "base", "period", "productGoesTo", "recordPayments" ]
+      },
+      "CommissionSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "base" : {
+            "type" : "string",
+            "enum" : [ "CHARGED", "LIST" ]
+          },
+          "period" : {
+            "type" : "string",
+            "enum" : [ "DAY", "WEEK", "FORTNIGHT", "MONTH" ]
+          },
+          "productGoesTo" : {
+            "type" : "string",
+            "enum" : [ "ATTENDANT", "SELLER" ]
+          },
+          "recordPayments" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "base", "period", "productGoesTo" ]
+      },
+      "CommissionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "canManage" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonTotal"
+            }
+          },
+          "recordPayments" : {
+            "type" : "boolean"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "canManage", "from", "people", "recordPayments", "to" ]
       },
       "CreatedCustomer" : {
         "type" : "object",
@@ -4060,12 +4453,54 @@
         },
         "required" : [ "secret", "setupUri" ]
       },
+      "EntryView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "baseCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED", "NONE" ]
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "returned" : {
+            "type" : "boolean"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "amountCents", "baseCents", "id", "kind", "percent", "productName", "recordedAt", "returned", "saleCode", "saleId" ]
+      },
       "GrantRequest" : {
         "type" : "object",
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -4841,12 +5276,40 @@
         },
         "required" : [ "balanceCents", "movementId" ]
       },
+      "PaymentView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidByName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "id", "method", "note", "paidAt", "paidByName" ]
+      },
       "PermissionGrant" : {
         "type" : "object",
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
           },
           "scope" : {
             "type" : "string",
@@ -4854,6 +5317,43 @@
           }
         },
         "required" : [ "permission", "scope" ]
+      },
+      "PersonDetail" : {
+        "type" : "object",
+        "properties" : {
+          "earnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryView"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentView"
+            }
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "earnedCents", "entries", "name", "owedCents", "paidCents", "payments", "personId" ]
       },
       "PersonProfile" : {
         "type" : "object",
@@ -4876,6 +5376,35 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "PersonTotal" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "earnedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "owedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "count", "earnedCents", "name", "owedCents", "paidCents", "personId" ]
       },
       "Presentation" : {
         "type" : "object",
@@ -5869,6 +6398,30 @@
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
       },
+      "RuleView" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "FIXED", "NONE" ]
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "personName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "kind", "percent", "personId", "personName" ]
+      },
       "SaleCreditRequest" : {
         "type" : "object",
         "properties" : {
@@ -6328,6 +6881,10 @@
               "$ref" : "#/components/schemas/MethodTotal"
             }
           },
+          "commissionPaymentsCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "countedCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -6389,7 +6946,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "refundsCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
+        "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "commissionPaymentsCents", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "refundsCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
       },
       "ShortageView" : {
         "type" : "object",

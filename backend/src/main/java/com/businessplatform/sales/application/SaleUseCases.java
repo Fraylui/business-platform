@@ -2,6 +2,8 @@ package com.businessplatform.sales.application;
 
 import com.businessplatform.cash.SaleCash;
 import com.businessplatform.cash.SaleCash.SaleIncome;
+import com.businessplatform.commission.SaleCommissions;
+import com.businessplatform.commission.SaleCommissions.SoldLine;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
@@ -62,14 +64,16 @@ public class SaleUseCases {
     private final SaleCash cash;
     private final SaleCatalog catalog;
     private final CustomerCredit credit;
+    private final SaleCommissions commissions;
     private final Clock clock;
 
-    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, Clock clock) {
+    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock) {
         this.store = store;
         this.stock = stock;
         this.cash = cash;
         this.catalog = catalog;
         this.credit = credit;
+        this.commissions = commissions;
         this.clock = clock;
     }
 
@@ -96,6 +100,7 @@ public class SaleUseCases {
             var payment = paymentFor(request.payment(), total - lent);
             store.save(businessId, new NewSale(
                     checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines));
+            recordCommissions(businessId, request.branchId(), context.personId(), lines);
             if (lent > 0) {
                 credit.charge(businessId, new Charge(checkout.saleId(), request.credit().customerId(), request.branchId(), lent, context.personId()));
             }
@@ -125,6 +130,7 @@ public class SaleUseCases {
         var total = lines.stream().mapToLong(NewLine::totalCents).sum();
         var payment = new NewPayment(method, total, method == PaymentMethod.CASH ? Long.valueOf(total) : null, 0, true);
         store.save(businessId, new NewSale(checkout.saleId(), store.nextNumber(businessId), branchId, context.personId(), total, 0, total, payment, lines));
+        recordCommissions(businessId, branchId, context.personId(), lines);
         return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
     }
 
@@ -143,6 +149,13 @@ public class SaleUseCases {
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), line.quantity(),
                 baseQuantity, line.unitPriceCents(), line.unitPriceCents(), total, withdrawn.costCents(), 0, false, line.serials(), null);
+    }
+
+    private void recordCommissions(UUID businessId, UUID branchId, UUID sellerId, List<NewLine> lines) {
+        commissions.recordSale(businessId, branchId, sellerId, lines.stream()
+                .map(line -> new SoldLine(
+                        line.id(), line.productId(), line.quantity(), SaleRules.lineTotal(line.listPriceCents(), line.quantity()), line.totalCents(), line.attendedBy()))
+                .toList());
     }
 
     public SaleDetail detail(AccessContext context, UUID saleId) {

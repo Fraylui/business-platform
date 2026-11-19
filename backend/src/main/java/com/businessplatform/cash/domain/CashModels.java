@@ -48,7 +48,8 @@ public final class CashModels {
             CashCountView lastCount,
             List<MethodTotal> collectionsByMethod,
             Long supplierPaymentsCents,
-            Long refundsCents) {}
+            Long refundsCents,
+            Long commissionPaymentsCents) {}
 
     public record RegisterView(UUID id, String name, boolean isDefault, UUID openSessionId, String openedByName) {}
 
@@ -77,7 +78,8 @@ public final class CashModels {
             Long cashOutCents,
             List<MethodTotal> collectionsByMethod,
             Long supplierPaymentsCents,
-            Long refundsCents) {}
+            Long refundsCents,
+            Long commissionPaymentsCents) {}
 
     public record CashStatus(CashMode mode, boolean sessionRequired, List<RegisterView> registers, SessionView currentSession) {}
 }

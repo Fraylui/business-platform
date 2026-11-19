@@ -2,6 +2,8 @@ package com.businessplatform.sales.application;
 
 import com.businessplatform.cash.SaleCash;
 import com.businessplatform.cash.SaleCash.Refund;
+import com.businessplatform.commission.SaleCommissions;
+import com.businessplatform.commission.SaleCommissions.ReturnedLine;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
@@ -46,13 +48,15 @@ public class SaleReturnUseCases {
     private final SaleStock stock;
     private final SaleCash cash;
     private final CustomerCredit credit;
+    private final SaleCommissions commissions;
     private final Clock clock;
 
-    public SaleReturnUseCases(SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, Clock clock) {
+    public SaleReturnUseCases(SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, SaleCommissions commissions, Clock clock) {
         this.store = store;
         this.stock = stock;
         this.cash = cash;
         this.credit = credit;
+        this.commissions = commissions;
         this.clock = clock;
     }
 
@@ -155,6 +159,9 @@ public class SaleReturnUseCases {
                         context.personId(), SaleStock.Purpose.SALE));
             }
         }
+        commissions.recordReturn(businessId, returnId, takings.stream()
+                .map(taking -> new ReturnedLine(taking.line().id(), taking.quantity(), taking.line().quantity()))
+                .toList());
         if (creditBack > 0) {
             credit.creditBack(businessId, new CreditBack(returnId, sale.customerId(), sale.branchId(), creditBack, context.personId()));
         }

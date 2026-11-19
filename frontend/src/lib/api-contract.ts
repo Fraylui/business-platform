@@ -491,7 +491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_6"];
+        get: operations["detail_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -526,6 +526,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordMovement_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/commission-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/commission-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_2"];
+        put: operations["changeSettings_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/commissions/people/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_6"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -798,6 +862,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/commission-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rules"];
+        put: operations["changeRule"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1287,6 +1367,8 @@ export interface components {
         };
         CashDay: {
             collectionsByMethod: components["schemas"]["MethodTotal"][];
+            /** Format: int64 */
+            commissionPaymentsCents: number;
             /** Format: date */
             day: string;
             /** Format: int64 */
@@ -1339,6 +1421,53 @@ export interface components {
             /** Format: int64 */
             countedCents?: number;
             note?: string;
+        };
+        CommissionPaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note?: string;
+            /** Format: uuid */
+            personId: string;
+        };
+        CommissionRuleRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED" | "NONE";
+            percent?: number;
+            /** Format: uuid */
+            personId?: string;
+        };
+        CommissionSettings: {
+            /** @enum {string} */
+            base: "CHARGED" | "LIST";
+            /** @enum {string} */
+            period: "DAY" | "WEEK" | "FORTNIGHT" | "MONTH";
+            /** @enum {string} */
+            productGoesTo: "ATTENDANT" | "SELLER";
+            recordPayments: boolean;
+        };
+        CommissionSettingsRequest: {
+            /** @enum {string} */
+            base: "CHARGED" | "LIST";
+            /** @enum {string} */
+            period: "DAY" | "WEEK" | "FORTNIGHT" | "MONTH";
+            /** @enum {string} */
+            productGoesTo: "ATTENDANT" | "SELLER";
+            recordPayments?: boolean;
+        };
+        CommissionSummary: {
+            canManage: boolean;
+            /** Format: date */
+            from: string;
+            people: components["schemas"]["PersonTotal"][];
+            recordPayments: boolean;
+            /** Format: date */
+            to: string;
         };
         CreatedCustomer: {
             /** Format: uuid */
@@ -1514,9 +1643,27 @@ export interface components {
             secret: string;
             setupUri: string;
         };
+        EntryView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: int64 */
+            baseCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED" | "NONE";
+            percent: number;
+            productName: string;
+            /** Format: date-time */
+            recordedAt: string;
+            returned: boolean;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+        };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -1805,11 +1952,36 @@ export interface components {
             /** Format: uuid */
             movementId: string;
         };
+        PaymentView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            note: string;
+            /** Format: date-time */
+            paidAt: string;
+            paidByName: string;
+        };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
+        };
+        PersonDetail: {
+            /** Format: int64 */
+            earnedCents: number;
+            entries: components["schemas"]["EntryView"][];
+            name: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            payments: components["schemas"]["PaymentView"][];
+            /** Format: uuid */
+            personId: string;
         };
         PersonProfile: {
             firstNames: string;
@@ -1818,6 +1990,19 @@ export interface components {
             maternalSurname: string;
             paternalSurname: string;
             phone: string;
+        };
+        PersonTotal: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int64 */
+            earnedCents: number;
+            name: string;
+            /** Format: int64 */
+            owedCents: number;
+            /** Format: int64 */
+            paidCents: number;
+            /** Format: uuid */
+            personId: string;
         };
         Presentation: {
             barcode: string;
@@ -2172,6 +2357,16 @@ export interface components {
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
         };
+        RuleView: {
+            /** Format: int64 */
+            amountCents: number;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED" | "NONE";
+            percent: number;
+            /** Format: uuid */
+            personId: string;
+            personName: string;
+        };
         SaleCreditRequest: {
             /** Format: int64 */
             amountCents?: number;
@@ -2348,6 +2543,8 @@ export interface components {
             closedByName: string;
             closingNote: string;
             collectionsByMethod: components["schemas"]["MethodTotal"][];
+            /** Format: int64 */
+            commissionPaymentsCents: number;
             /** Format: int64 */
             countedCents: number;
             /** Format: int64 */
@@ -3353,7 +3550,7 @@ export interface operations {
             };
         };
     };
-    detail_6: {
+    detail_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3430,6 +3627,131 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    pay_3: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResult"];
+                };
+            };
+        };
+    };
+    settings_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommissionSettings"];
+                };
+            };
+        };
+    };
+    changeSettings_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summary_1: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommissionSummary"];
+                };
+            };
+        };
+    };
+    detail_6: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PersonDetail"];
                 };
             };
         };
@@ -3976,6 +4298,54 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleView"][];
+                };
+            };
+        };
+    };
+    changeRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionRuleRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

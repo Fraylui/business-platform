@@ -10,6 +10,8 @@ import static com.businessplatform.team.LimitKey.VOID_CENTS;
 import static com.businessplatform.team.Permission.BUSINESS_CONFIGURE;
 import static com.businessplatform.team.Permission.CASH_OPERATE;
 import static com.businessplatform.team.Permission.CASH_VIEW;
+import static com.businessplatform.team.Permission.COMMISSION_MANAGE;
+import static com.businessplatform.team.Permission.COMMISSION_VIEW;
 import static com.businessplatform.team.Permission.COST_VIEW;
 import static com.businessplatform.team.Permission.CREDIT_AUTHORIZE;
 import static com.businessplatform.team.Permission.DATA_EXPORT;
@@ -44,7 +46,7 @@ public enum RoleTemplate {
                     Map.entry(CASH_OPERATE, ALL), Map.entry(CASH_VIEW, ALL), Map.entry(COST_VIEW, ALL),
                     Map.entry(PRODUCT_MANAGE, ALL), Map.entry(PRICE_CHANGE, ALL), Map.entry(STOCK_ADJUST, ALL), Map.entry(PURCHASE_REGISTER, ALL),
                     Map.entry(PURCHASE_VIEW, ALL), Map.entry(CREDIT_AUTHORIZE, ALL), Map.entry(REPORT_VIEW, ALL),
-                    Map.entry(STAFF_MANAGE, ALL), Map.entry(BUSINESS_CONFIGURE, ALL)),
+                    Map.entry(STAFF_MANAGE, ALL), Map.entry(BUSINESS_CONFIGURE, ALL), Map.entry(COMMISSION_VIEW, ALL), Map.entry(COMMISSION_MANAGE, ALL)),
             Map.of(DISCOUNT_PERCENT, 20L, VOID_CENTS, 50_000L, CREDIT_CENTS, 100_000L, STOCK_ADJUST_UNITS, 100_000L)),
     MANAGER(
             "Encargado",
@@ -52,7 +54,7 @@ public enum RoleTemplate {
                     Map.entry(SALES_SELL, BRANCH), Map.entry(DISCOUNT_APPLY, BRANCH), Map.entry(SALES_MISC_ITEM, BRANCH), Map.entry(SALES_VOID, BRANCH),
                     Map.entry(CASH_OPERATE, BRANCH), Map.entry(CASH_VIEW, BRANCH), Map.entry(PRODUCT_MANAGE, BRANCH),
                     Map.entry(STOCK_ADJUST, BRANCH), Map.entry(PURCHASE_REGISTER, BRANCH), Map.entry(PURCHASE_VIEW, BRANCH),
-                    Map.entry(CREDIT_AUTHORIZE, BRANCH), Map.entry(REPORT_VIEW, BRANCH)),
+                    Map.entry(CREDIT_AUTHORIZE, BRANCH), Map.entry(REPORT_VIEW, BRANCH), Map.entry(COMMISSION_VIEW, BRANCH)),
             Map.of(DISCOUNT_PERCENT, 15L, VOID_CENTS, 10_000L, CREDIT_CENTS, 20_000L, STOCK_ADJUST_UNITS, 10_000L)),
     CASHIER(
             "Cajero",
@@ -68,7 +70,7 @@ public enum RoleTemplate {
             Map.of(DISCOUNT_PERCENT, 5L)),
     ACCOUNTANT(
             "Contador",
-            Map.of(CASH_VIEW, ALL, COST_VIEW, ALL, PURCHASE_VIEW, ALL, REPORT_VIEW, ALL, DATA_EXPORT, ALL),
+            Map.of(CASH_VIEW, ALL, COST_VIEW, ALL, PURCHASE_VIEW, ALL, REPORT_VIEW, ALL, DATA_EXPORT, ALL, COMMISSION_VIEW, ALL),
             Map.of()),
     READ_ONLY("Solo lectura", Map.of(REPORT_VIEW, ALL), Map.of());
 

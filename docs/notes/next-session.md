@@ -29,7 +29,7 @@ Actualizado el 2026-11-19.
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
 3. **Probar devoluciones y separados con personas:** qué hacen hoy con el adelanto de un separado que nadie recoge (validarlo con un abogado) y cómo tratan el ticket en una devolución (validarlo con un contador).
-4. **Loop 9, servicios, comisiones y órdenes de trabajo:** rama `loop-9-services-and-commissions`, plan en `docs/loops/09-services-and-commissions.md`, investigación en `docs/notes/services-research.md`. Decisión del usuario: cada negocio elige sus reglas como ajustes. Sigue la entrega 1: comisiones en el servidor.
+4. **Loop 9, servicios, comisiones y órdenes de trabajo:** rama `loop-9-services-and-commissions`, plan en `docs/loops/09-services-and-commissions.md`, investigación en `docs/notes/services-research.md`. Decisión del usuario: cada negocio elige sus reglas como ajustes. Lista la entrega 1 (comisiones en el servidor: módulo commission, reglas por producto y persona, cálculo al vender, devoluciones, pagos, permisos COMMISSION_VIEW y COMMISSION_MANAGE). Sigue la entrega 2: pantalla de comisiones.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
 
 ## Cuidado con la memoria de la laptop

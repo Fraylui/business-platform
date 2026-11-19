@@ -70,6 +70,12 @@ public class CashUseCases implements SaleCash {
     }
 
     @Override
+    public void recordCommissionPayment(UUID businessId, CommissionPayment payment) {
+        var sessionId = refundSession(businessId, payment.branchId(), payment.payerId(), Method.CASH, payment.amountCents());
+        store.insertCommissionPaymentMovement(businessId, today(), payment.commissionPaymentId(), payment.branchId(), sessionId, payment.amountCents(), payment.payerId());
+    }
+
+    @Override
     public void recordRefund(UUID businessId, Refund refund) {
         var sessionId = refundSession(businessId, refund.branchId(), refund.actorId(), refund.method(), refund.amountCents());
         store.insertRefundMovement(businessId, today(), refund.returnId(), refund.branchId(), sessionId, refund.method(), refund.amountCents(), refund.actorId());
@@ -118,13 +124,14 @@ public class CashUseCases implements SaleCash {
         var mode = store.mode(businessId, branchId).orElseThrow(DomainException::notFound);
         var day = today();
         if (!context.allows(Permission.CASH_VIEW, branchId, context.personId())) {
-            return new CashDay(day, mode, null, List.of(), null, null, null, List.of(), null, null);
+            return new CashDay(day, mode, null, List.of(), null, null, null, List.of(), null, null, null);
         }
         return new CashDay(
                 day, mode, store.dayTotal(businessId, branchId, day, DayMovement.FLOAT), store.daySales(businessId, branchId, day),
                 store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE), expectedToday(businessId, branchId, day),
                 store.lastCount(businessId, branchId, day).orElse(null), store.dayCollections(businessId, branchId, day),
-                store.daySupplierPayments(businessId, branchId, day), store.dayRefunds(businessId, branchId, day));
+                store.daySupplierPayments(businessId, branchId, day), store.dayRefunds(businessId, branchId, day),
+                store.dayCommissionPayments(businessId, branchId, day));
     }
 
     public void recordDayMovement(AccessContext context, UUID branchId, DayMovement type, long amountCents, String note) {
@@ -165,7 +172,8 @@ public class CashUseCases implements SaleCash {
     private long expectedToday(UUID businessId, UUID branchId, LocalDate day) {
         var cashIn = cashOf(store.daySales(businessId, branchId, day)) + cashOf(store.dayCollections(businessId, branchId, day));
         return store.dayTotal(businessId, branchId, day, DayMovement.FLOAT) + cashIn - store.dayTotal(businessId, branchId, day, DayMovement.EXPENSE)
-                - store.daySupplierPayments(businessId, branchId, day) - store.dayRefunds(businessId, branchId, day);
+                - store.daySupplierPayments(businessId, branchId, day) - store.dayRefunds(businessId, branchId, day)
+                - store.dayCommissionPayments(businessId, branchId, day);
     }
 
     private static long cashOf(List<MethodTotal> totals) {
@@ -302,7 +310,8 @@ public class CashUseCases implements SaleCash {
                 + store.manualTotal(businessId, session.id(), ManualMovement.CASH_IN)
                 - store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)
                 - store.sessionSupplierPayments(businessId, session.id())
-                - store.sessionRefunds(businessId, session.id());
+                - store.sessionRefunds(businessId, session.id())
+                - store.sessionCommissionPayments(businessId, session.id());
     }
 
     /** Whoever counts the money only sees the expected amount with permission, so the count stays honest. */
@@ -330,6 +339,7 @@ public class CashUseCases implements SaleCash {
                 showTotals ? Long.valueOf(store.manualTotal(businessId, session.id(), ManualMovement.CASH_OUT)) : null,
                 showTotals ? store.collectionsByMethod(businessId, session.id()) : List.of(),
                 showTotals ? Long.valueOf(store.sessionSupplierPayments(businessId, session.id())) : null,
-                showTotals ? Long.valueOf(store.sessionRefunds(businessId, session.id())) : null);
+                showTotals ? Long.valueOf(store.sessionRefunds(businessId, session.id())) : null,
+                showTotals ? Long.valueOf(store.sessionCommissionPayments(businessId, session.id())) : null);
     }
 }
