@@ -39,7 +39,10 @@ Estos tres planes son el punto de partida aprobado y se pueden cambiar desde el 
 
 | Qué se puede configurar | Ejemplo |
 |---|---|
+| **Familias de negocio** | Crear una familia, cambiar sus rubros o darle planes propios |
 | **Planes** | Crear, renombrar, ocultar o retirar un plan |
+| **Formas de pago** | Mensual, anual u otro período, con su descuento |
+| **Extras** | Crear un extra, cambiar su precio o definir en qué planes se ofrece |
 | **Por tipo de negocio** | El plan Inicial de una botica trae lotes y el de una tienda de ropa trae tallas |
 | **Módulos** | Mover fiado del plan Negocio al plan Inicial |
 | **Límites** | Cantidad de usuarios, sucursales, cajas y almacenes |
