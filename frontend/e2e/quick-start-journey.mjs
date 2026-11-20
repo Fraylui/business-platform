@@ -12,7 +12,6 @@ const results = [];
 const problems = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? " -> " + extra : ""}`);
 const suffix = String(Date.now()).slice(-7);
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function api(page, method, path, body) {
   return page.evaluate(
