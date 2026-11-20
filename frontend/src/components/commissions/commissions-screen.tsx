@@ -112,7 +112,7 @@ function Commissions({ businessId }: { businessId: string }) {
     return (
       <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
         <div>
-          <p className="font-display text-4xl font-black uppercase">Sin comisiones</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">Sin comisiones</p>
           <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu negocio no usa comisiones. Se activan en Productos, en las funciones del negocio.</p>
         </div>
       </main>
@@ -128,7 +128,7 @@ function Commissions({ businessId }: { businessId: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Comisiones</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Comisiones</h1>
         {can("COMMISSION_MANAGE") && place.settings && (
           <button type="button" onClick={() => setAdjusting(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-rule-strong px-3 font-semibold">
             <Settings2 className="size-4" aria-hidden />
@@ -238,12 +238,12 @@ function Everyone({ summary, onOpen }: { summary: CommissionSummary; onOpen: (pe
       <div className="grid grid-cols-2 gap-4 pb-3">
         <div>
           <p className="text-sm text-ink-soft">Ganado en el período</p>
-          <p className="font-display text-4xl leading-none font-black tabular">{formatMoney(earned)}</p>
+          <p className="font-display text-4xl leading-none font-semibold tabular">{formatMoney(earned)}</p>
         </div>
         {summary.recordPayments && (
           <div>
             <p className="text-sm text-ink-soft">Por pagar en total</p>
-            <p className={`font-display text-4xl leading-none font-black tabular ${owed > 0 ? "text-warn" : ""}`}>{formatMoney(owed)}</p>
+            <p className={`font-display text-4xl leading-none font-semibold tabular ${owed > 0 ? "text-warn" : ""}`}>{formatMoney(owed)}</p>
           </div>
         )}
       </div>
@@ -262,7 +262,7 @@ function Everyone({ summary, onOpen }: { summary: CommissionSummary; onOpen: (pe
                   {summary.recordPayments && person.owedCents > 0 ? ` · le debes ${formatMoney(person.owedCents)}` : ""}
                 </span>
               </span>
-              <span className="font-display text-2xl leading-none font-black tabular">{formatMoney(person.earnedCents)}</span>
+              <span className="font-display text-2xl leading-none font-semibold tabular">{formatMoney(person.earnedCents)}</span>
             </button>
           </li>
         ))}
@@ -296,7 +296,7 @@ function Mine({ businessId, personId, from, to, earned, owed }: { businessId: st
   return (
     <section aria-label="Mis comisiones" className="mt-4">
       <p className="text-sm text-ink-soft">Llevas ganado</p>
-      <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(earned)}</p>
+      <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(earned)}</p>
       {owed > 0 && <p className="mt-1 font-semibold text-ink-mid">Por cobrar: {formatMoney(owed)}</p>}
       <FormProblem message={failure} />
       {detail && <Entries detail={detail} />}
@@ -372,19 +372,19 @@ function PersonCard({ businessId, personId, from, to, canPay, branches, onPaid }
   if (!detail) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   return (
     <div className="space-y-4 p-4">
-      <p className="font-display text-3xl leading-tight font-black">{detail.name}</p>
+      <p className="font-display text-3xl leading-tight font-semibold">{detail.name}</p>
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-shelf p-3 text-sm">
         <div>
           <dt className="text-ink-soft">Ganado</dt>
-          <dd className="font-display text-2xl font-black tabular">{formatMoney(detail.earnedCents)}</dd>
+          <dd className="font-display text-2xl font-semibold tabular">{formatMoney(detail.earnedCents)}</dd>
         </div>
         <div>
           <dt className="text-ink-soft">Pagado</dt>
-          <dd className="font-display text-2xl font-black tabular">{formatMoney(detail.paidCents)}</dd>
+          <dd className="font-display text-2xl font-semibold tabular">{formatMoney(detail.paidCents)}</dd>
         </div>
         <div>
           <dt className="text-ink-soft">Le debes</dt>
-          <dd className={`font-display text-2xl font-black tabular ${detail.owedCents > 0 ? "text-warn" : ""}`}>{formatMoney(detail.owedCents)}</dd>
+          <dd className={`font-display text-2xl font-semibold tabular ${detail.owedCents > 0 ? "text-warn" : ""}`}>{formatMoney(detail.owedCents)}</dd>
         </div>
       </dl>
       {canPay && detail.owedCents > 0 && !paying && (

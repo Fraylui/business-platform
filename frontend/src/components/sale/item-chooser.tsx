@@ -28,7 +28,7 @@ export function ItemChooser({ item, presentationId, takenSerials, onClose, onCon
 function Question({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mt-4">
-      <legend className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">{title}</legend>
+      <legend className="font-display text-base font-semibold text-ink-mid">{title}</legend>
       <div className="mt-1.5 flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
@@ -170,7 +170,7 @@ function ChooserBody({ item, presentationId, takenSerials, onConfirm }: Omit<Ite
         className="mt-5 flex h-15 w-full items-center justify-between gap-3 rounded-xl bg-ink px-5 font-bold text-counter transition-opacity disabled:opacity-35"
       >
         <span>Agregar a la venta</span>
-        <span className="font-display text-3xl font-black whitespace-nowrap tabular">{formatMoney(total)}</span>
+        <span className="font-display text-3xl font-semibold whitespace-nowrap tabular">{formatMoney(total)}</span>
       </button>
     </form>
   );

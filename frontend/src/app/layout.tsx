@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, Onest, Spline_Sans_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import { themeBootScript } from "@/components/shell/theme";
 import "./globals.css";
 
-const body = Onest({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const sign = Big_Shoulders({ subsets: ["latin"], variable: "--font-sign", display: "swap" });
-const receipt = Spline_Sans_Mono({ subsets: ["latin"], variable: "--font-receipt", display: "swap" });
+const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const receipt = Geist_Mono({ subsets: ["latin"], variable: "--font-receipt", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Mostrador de venta",
@@ -16,14 +16,17 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ebe3d3" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1711" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfbfc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1012" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-PE" className={`${body.variable} ${sign.variable} ${receipt.variable}`}>
+    <html lang="es-PE" className={`${body.variable} ${receipt.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

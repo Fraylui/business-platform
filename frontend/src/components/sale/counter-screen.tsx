@@ -106,7 +106,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
     return (
       <main className="grid min-h-[70dvh] place-items-center px-4 text-center">
         <div>
-          <p className="font-display text-4xl font-black uppercase">No se puede vender</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">No se puede vender</p>
           <p className="mx-auto mt-2 max-w-sm text-ink-mid">{blocked}</p>
           <div className="mt-4 flex justify-center gap-2">
             <button
@@ -433,14 +433,14 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
                   <span className="block font-mono text-xs text-paper-ink-soft tabular">
                     {units} {units === 1 ? "PRODUCTO" : "PRODUCTOS"}
                   </span>
-                  <span className="block font-display text-[1.75rem] leading-none font-black whitespace-nowrap tabular">{formatMoney(total)}</span>
+                  <span className="block font-display text-[1.75rem] leading-none font-semibold whitespace-nowrap tabular">{formatMoney(total)}</span>
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewingSale(true)}
                 disabled={lines.length === 0}
-                className="h-14 shrink-0 rounded-xl bg-sign px-6 font-display text-3xl font-black tracking-wide text-on-sign uppercase transition-colors active:bg-sign-pressed disabled:bg-paper-well disabled:text-paper-well-ink"
+                className="h-14 shrink-0 rounded-xl bg-sign px-6 font-display text-lg font-semibold text-on-sign transition-colors active:bg-sign-pressed disabled:bg-paper-well disabled:text-paper-well-ink"
               >
                 Cobrar
               </button>

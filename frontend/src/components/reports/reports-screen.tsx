@@ -125,7 +125,7 @@ function Reports({ businessId }: { businessId: string }) {
     return (
       <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
         <div>
-          <p className="font-display text-4xl font-black uppercase">Sin acceso a reportes</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">Sin acceso a reportes</p>
           <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu rol no puede ver reportes. Pídeselo al dueño del negocio.</p>
         </div>
       </main>
@@ -139,7 +139,7 @@ function Reports({ businessId }: { businessId: string }) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Reportes</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Reportes</h1>
         {place.branches.length > 1 && (
           <label className="text-sm font-semibold">
             Sucursal
@@ -231,13 +231,13 @@ function Headline({ summary, period }: { summary: ReportSummary; period: Commiss
     <section aria-label="Resumen" className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
       <div className="sm:col-span-2">
         <p className="text-sm text-ink-soft">Vendido</p>
-        <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(summary.totalCents)}</p>
+        <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(summary.totalCents)}</p>
         <Change current={summary.totalCents} previous={summary.previous.totalCents} period={period} />
       </div>
       {summary.grossProfitCents != null && (
         <div className="sm:col-span-2">
           <p className="text-sm text-ink-soft">Ganancia estimada</p>
-          <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(summary.grossProfitCents)}</p>
+          <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(summary.grossProfitCents)}</p>
           <Change current={summary.grossProfitCents} previous={summary.previous.grossProfitCents ?? 0} period={period} />
         </div>
       )}
@@ -253,7 +253,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-t border-rule pt-2">
       <p className="text-sm text-ink-soft">{label}</p>
-      <p className="font-display text-3xl leading-none font-black tabular">{value}</p>
+      <p className="font-display text-3xl leading-none font-semibold tabular">{value}</p>
     </div>
   );
 }
@@ -271,7 +271,7 @@ function Methods({ summary }: { summary: ReportSummary }) {
   const shares = barShares(summary.byMethod.map((item) => item.amountCents));
   return (
     <section aria-label="Por medio de pago">
-      <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Por medio de pago</h2>
+      <h2 className="font-display text-base font-semibold">Por medio de pago</h2>
       <ul className="mt-2 space-y-2">
         {summary.byMethod.map((item, index) => (
           <li key={item.method} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-center gap-3">
@@ -294,7 +294,7 @@ function Timeline({ timeline, period }: { timeline: ReportTimeline; period: Comm
     <section aria-label="Cuándo se vende" className="space-y-6">
       {period !== "DAY" && (
         <div>
-          <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Por día</h2>
+          <h2 className="font-display text-base font-semibold">Por día</h2>
           <div className="mt-2 flex h-36 items-end gap-1" role="list">
             {timeline.days.map((item, index) => (
               <div key={item.day} role="listitem" className="flex h-full min-w-0 flex-1 flex-col items-center" title={`${formatDate(item.day)}: ${formatMoney(item.totalCents)}`}>
@@ -308,7 +308,7 @@ function Timeline({ timeline, period }: { timeline: ReportTimeline; period: Comm
         </div>
       )}
       <div>
-        <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Por hora</h2>
+        <h2 className="font-display text-base font-semibold">Por hora</h2>
         {peak.length > 0 && <p className="text-sm text-ink-soft">Se vende más a las {peak.map(hourLabel).join(", ")}</p>}
         <div className="mt-2 flex h-28 items-end gap-1">
           {hours.map((item, index) => (
@@ -331,7 +331,7 @@ function TopProducts({ products, download }: { products: ReportProduct[]; downlo
   return (
     <section aria-label="Lo más vendido">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Lo más vendido</h2>
+        <h2 className="font-display text-base font-semibold">Lo más vendido</h2>
         {download && products.length > 0 && (
           <a href={download} download className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
             <Download className="size-4" aria-hidden />
@@ -368,7 +368,7 @@ function People({ people }: { people: ReportPerson[] }) {
   const shares = barShares(people.map((item) => item.totalCents));
   return (
     <section aria-label="Por persona">
-      <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Por persona</h2>
+      <h2 className="font-display text-base font-semibold">Por persona</h2>
       <ul className="mt-2 space-y-3">
         {people.map((person, index) => (
           <li key={person.personId}>
@@ -389,7 +389,7 @@ function Idle({ products }: { products: ReportIdleProduct[] }) {
   const parked = products.reduce((sum, item) => sum + (item.valueCents ?? 0), 0);
   return (
     <section aria-label="Lo que no se mueve">
-      <h2 className="font-display text-xl font-extrabold tracking-wide uppercase">Lo que no se mueve</h2>
+      <h2 className="font-display text-base font-semibold">Lo que no se mueve</h2>
       <p className="text-sm text-ink-soft">
         Productos con stock que no se vendieron en los últimos 30 días.
         {parked > 0 ? ` Tienes ${formatMoney(parked)} parados en ellos.` : ""}

@@ -85,7 +85,7 @@ function Purchases({ businessId }: { businessId: string }) {
     return (
       <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
         <div>
-          <p className="font-display text-4xl font-black uppercase">Sin acceso a compras</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">Sin acceso a compras</p>
           <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu rol no puede ver ni registrar compras.</p>
         </div>
       </main>
@@ -99,7 +99,7 @@ function Purchases({ businessId }: { businessId: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Compras</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Compras</h1>
         {can("PURCHASE_REGISTER") && place.branchId && (
           <button
             type="button"
@@ -222,7 +222,7 @@ function PurchaseList({ businessId, branchId, onOpen }: { businessId: string; br
   if (items.length === 0) {
     return (
       <div className="mx-auto mt-10 max-w-sm text-center">
-        <p className="font-display text-3xl font-black uppercase">Aún no hay compras</p>
+        <p className="font-display text-3xl font-semibold">Aún no hay compras</p>
         <p className="mt-1 text-ink-mid">Registra lo que te trae cada proveedor y el stock sube solo.</p>
       </div>
     );
@@ -240,7 +240,7 @@ function PurchaseList({ businessId, branchId, onOpen }: { businessId: string; br
               </span>
             </span>
             <span className="text-right">
-              <span className="block font-display text-2xl leading-none font-black tabular">{formatMoney(item.totalCents)}</span>
+              <span className="block font-display text-2xl leading-none font-semibold tabular">{formatMoney(item.totalCents)}</span>
               {item.owedCents > 0 && <span className="text-sm font-semibold text-warn">Debes {formatMoney(item.owedCents)}</span>}
             </span>
           </button>
@@ -285,7 +285,7 @@ function Payables({ businessId, onOpen }: { businessId: string; onOpen: (id: str
                   {item.dueOn ? dueLabel(item.daysToDue, item.overdue) : "Sin vencimiento"} · {item.code}
                 </span>
               </span>
-              <span className="font-display text-2xl leading-none font-black tabular">{formatMoney(item.owedCents)}</span>
+              <span className="font-display text-2xl leading-none font-semibold tabular">{formatMoney(item.owedCents)}</span>
             </button>
           </li>
         ))}
@@ -427,7 +427,7 @@ function PurchaseCard({ businessId, purchaseId, branchId, canPay, canTakeFromReg
   return (
     <div className="space-y-4 px-5 py-4">
       <div>
-        <h2 className="font-display text-3xl leading-tight font-black uppercase">{purchase.code}</h2>
+        <h2 className="font-display text-3xl leading-tight font-semibold">{purchase.code}</h2>
         <p className="text-sm text-ink-soft">
           {purchase.supplierName ?? "Sin proveedor"} · {formatDate(purchase.purchasedOn)} · {document}
           {purchase.recordedByName ? ` · registró ${purchase.recordedByName}` : ""}
@@ -449,7 +449,7 @@ function PurchaseCard({ businessId, purchaseId, branchId, canPay, canTakeFromReg
       <section aria-label="Saldo de la compra" className="rounded-xl border-2 border-ink p-4">
         <p className="flex items-baseline justify-between">
           <span className="font-semibold">Total</span>
-          <span className="font-display text-3xl font-black tabular">{formatMoney(purchase.totalCents)}</span>
+          <span className="font-display text-3xl font-semibold tabular">{formatMoney(purchase.totalCents)}</span>
         </p>
         {purchase.taxCents > 0 && <p className="text-sm text-ink-soft">IGV recuperable: {formatMoney(purchase.taxCents)}</p>}
         <p className={`mt-1 font-semibold ${purchase.owedCents > 0 ? "text-warn" : "text-stamp"}`}>{paidLabel(purchase.totalCents, purchase.paidCents)}</p>

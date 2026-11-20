@@ -88,7 +88,7 @@ function CashWorkspace({ businessId }: { businessId: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Caja</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Caja</h1>
         {place.branches.length > 1 && (
           <label className="text-sm font-semibold">
             Sucursal
@@ -288,7 +288,7 @@ function Centered({ title, detail }: { title: string; detail: string }) {
   return (
     <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
       <div>
-        <p className="font-display text-4xl font-black uppercase">{title}</p>
+        <p className="font-display text-2xl font-semibold tracking-tight">{title}</p>
         <p className="mx-auto mt-2 max-w-sm text-ink-mid">{detail}</p>
       </div>
     </main>
@@ -324,7 +324,7 @@ function SalesByMethod({ totals }: { totals: { method: CashDay["salesByMethod"][
   const total = rows.reduce((sum, row) => sum + row.amountCents, 0);
   return (
     <section aria-label="Ventas por medio de pago" className="mt-5">
-      <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Ventas por medio de pago</h2>
+      <h2 className="font-display text-base font-semibold text-ink-mid">Ventas por medio de pago</h2>
       <dl className="mt-1">
         {rows.map((row) => (
           <Row key={row.method} label={methodLabel(row.method)} value={formatMoney(row.amountCents)} />
@@ -344,7 +344,7 @@ function TodayCash({ day, canOperate, onAction }: { day: CashDay; canOperate: bo
       {visible ? (
         <section aria-label="Efectivo de hoy" className="mt-5">
           <p className="text-sm font-semibold text-ink-soft">Efectivo que debe haber hoy</p>
-          <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(day.expectedCashCents ?? 0)}</p>
+          <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(day.expectedCashCents ?? 0)}</p>
           <dl className="mt-3 max-w-md">
             <Row label="Sencillo inicial" value={formatMoney(day.floatCents ?? 0)} />
             <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashSales)}`} />
@@ -399,7 +399,7 @@ function OpenSession({ session, canOperate, onAction }: { session: CashSession; 
       {visible ? (
         <>
           <p className="mt-4 text-sm font-semibold text-ink-soft">Efectivo que debe haber</p>
-          <p className="font-display text-6xl leading-none font-black tabular">{formatMoney(session.expectedCents ?? 0)}</p>
+          <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(session.expectedCents ?? 0)}</p>
           <dl className="mt-3 max-w-md">
             <Row label="Sencillo inicial" value={formatMoney(session.openingCents)} />
             {cashOf(session.salesByMethod) > 0 && <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashOf(session.salesByMethod))}`} />}
@@ -433,7 +433,7 @@ function ClosedRegister({ status, canOperate, last, onOpen }: { status: CashStat
     <section aria-label="Caja cerrada" className="mt-5">
       {last && last.differenceCents != null && (
         <div className="mb-4 rounded-xl border-2 border-ink p-4">
-          <p className="font-display text-2xl font-black uppercase">Caja cerrada</p>
+          <p className="font-display text-2xl font-semibold">Caja cerrada</p>
           <dl className="mt-1 max-w-md">
             <Row label="Debía haber" value={formatMoney(last.expectedCents ?? 0)} />
             <Row label="Contaste" value={formatMoney(last.countedCents ?? 0)} />
@@ -597,7 +597,7 @@ function CashSettings({ businessId, branchId, status, onSaved }: { businessId: s
         type="button"
         disabled={busy || mode === status.mode}
         onClick={() => void save()}
-        className="h-14 w-full rounded-xl bg-sign font-display text-2xl font-black tracking-wide text-on-sign uppercase disabled:opacity-50"
+        className="h-14 w-full rounded-xl bg-sign font-display text-base font-semibold text-on-sign disabled:opacity-50"
       >
         {busy ? "Guardando" : `Usar ${chosen?.label.toLowerCase() ?? ""}`}
       </button>
@@ -686,7 +686,7 @@ function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onRe
 
   return (
     <section aria-label="Pagos por confirmar" className="mt-8">
-      <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Pagos por confirmar</h2>
+      <h2 className="font-display text-base font-semibold text-ink-mid">Pagos por confirmar</h2>
       <p className="text-sm text-ink-soft">Revisa en el celular que recibe el dinero si cada pago llegó. Si un abono no llegó, la deuda del cliente vuelve a subir.</p>
       <ul className="mt-2 divide-y divide-rule">
         {wallets.map((wallet) => (
@@ -698,7 +698,7 @@ function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onRe
                   {methodLabel(wallet.method)} · {wallet.title}
                 </span>
               </p>
-              <p className="shrink-0 font-display text-2xl font-black tabular">{formatMoney(wallet.amountCents)}</p>
+              <p className="shrink-0 font-display text-2xl font-semibold tabular">{formatMoney(wallet.amountCents)}</p>
             </div>
             <p className="text-sm text-ink-soft">
               {dayAndTime.format(new Date(wallet.at))}

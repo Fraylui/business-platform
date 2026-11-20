@@ -44,7 +44,7 @@ export function AccountScreen({ me }: { me: Me }) {
     <div className="min-h-dvh">
       <AccessBar />
       <main className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
-        <h1 className="font-display text-6xl leading-none font-black uppercase">Mi cuenta</h1>
+        <h1 className="font-display text-6xl leading-none font-semibold">Mi cuenta</h1>
 
         <dl className="mt-5 divide-y divide-rule border-y border-rule">
           <div className="py-3">

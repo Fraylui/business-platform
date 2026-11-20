@@ -99,7 +99,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Clientes</h1>
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Clientes</h1>
           {owed > 0 && (
             <p className="mt-1 text-ink-mid">
               Te deben <strong className="tabular">{formatMoney(owed)}</strong>
@@ -150,7 +150,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
       {!shown && !failure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
       {shown && shown.length === 0 && (
         <div className="mx-auto mt-10 max-w-sm text-center">
-          <p className="font-display text-3xl font-black uppercase">{search || onlyOwing ? "Sin resultados" : "Aún no hay clientes"}</p>
+          <p className="font-display text-3xl font-semibold">{search || onlyOwing ? "Sin resultados" : "Aún no hay clientes"}</p>
           <p className="mt-1 text-ink-mid">{search || onlyOwing ? "Prueba con otro nombre o número." : "Anótalos al fiarles desde el mostrador o con Nuevo."}</p>
         </div>
       )}
@@ -171,7 +171,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className={`block font-display text-3xl leading-none font-black tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-soft"}`}>
+                  <span className={`block font-display text-3xl leading-none font-semibold tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-soft"}`}>
                     {formatMoney(customer.balanceCents)}
                   </span>
                   {customer.creditLimitCents != null && <span className="text-xs text-ink-soft">Límite {formatMoney(customer.creditLimitCents)}</span>}
@@ -269,7 +269,7 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
   return (
     <div className="space-y-5 px-5 py-4">
       <div>
-        <h2 className="font-display text-3xl leading-tight font-black uppercase">{customer.displayName}</h2>
+        <h2 className="font-display text-3xl leading-tight font-semibold">{customer.displayName}</h2>
         <p className="text-sm text-ink-soft">
           {[customer.phone, customer.documentNumber ? `${customer.documentType} ${customer.documentNumber}` : null, customer.note].filter(Boolean).join(" · ") ||
             "Sin datos de contacto"}
@@ -278,7 +278,7 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
 
       <section aria-label="Saldo" className="rounded-xl border-2 border-ink p-4">
         <p className="text-sm font-semibold text-ink-soft">{owes ? "Debe" : "No debe nada"}</p>
-        <p className={`font-display text-6xl leading-none font-black tabular ${owes ? "text-danger" : ""}`}>{formatMoney(statement.balanceCents)}</p>
+        <p className={`font-display text-6xl leading-none font-semibold tabular ${owes ? "text-danger" : ""}`}>{formatMoney(statement.balanceCents)}</p>
         {since && <p className="mt-1 font-semibold text-warn">{since}</p>}
         {customer.creditLimitCents != null && <p className="mt-1 text-sm text-ink-soft">Límite de fiado: {formatMoney(customer.creditLimitCents)}</p>}
       </section>

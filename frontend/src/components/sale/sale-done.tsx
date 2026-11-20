@@ -58,7 +58,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
       )}
       <div className="flex items-end justify-between">
         <span className="font-semibold">TOTAL</span>
-        <span className="font-display text-4xl leading-none font-black tabular">{formatMoney(sale.totalCents)}</span>
+        <span className="font-display text-4xl leading-none font-semibold tabular">{formatMoney(sale.totalCents)}</span>
       </div>
       {credit && (
         <div className="mt-2 space-y-0.5">
@@ -85,7 +85,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
         </div>
         <span
           aria-hidden
-          className={`stamped shrink-0 rounded-md border-[3px] px-2 py-0.5 text-center font-display text-2xl leading-tight font-black tracking-wider uppercase ${
+          className={`stamped shrink-0 rounded-md border-[3px] px-2 py-0.5 text-center font-display text-2xl leading-tight font-semibold tracking-wider ${
             waiting || credit ? "border-paper-notebook text-paper-notebook" : "border-paper-stamp text-paper-stamp"
           }`}
         >
@@ -118,7 +118,7 @@ function ChangeDue({ cents }: { cents: number }) {
   return (
     <div className="flex items-baseline justify-between gap-3 rounded-xl bg-stamp-wash px-4 py-2.5 text-stamp" role="status">
       <span className="text-lg font-bold whitespace-nowrap">Dar de vuelto</span>
-      <span className="font-display text-5xl leading-none font-black whitespace-nowrap tabular">{formatMoney(cents)}</span>
+      <span className="font-display text-5xl leading-none font-semibold whitespace-nowrap tabular">{formatMoney(cents)}</span>
     </div>
   );
 }

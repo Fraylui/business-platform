@@ -107,7 +107,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
     return (
       <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
         <div>
-          <p className="font-display text-4xl font-black uppercase">Sin órdenes de trabajo</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">Sin órdenes de trabajo</p>
           <p className="mx-auto mt-2 max-w-sm text-ink-mid">Se activan en Productos, en las funciones del negocio.</p>
         </div>
       </main>
@@ -130,7 +130,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Órdenes</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Órdenes</h1>
         <div className="flex flex-wrap items-end gap-2">
           {place.branches.length > 1 && (
             <label className="text-sm font-semibold">
@@ -185,7 +185,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
           </section>
           {closed.length > 0 && (
             <section aria-label="Órdenes cerradas" className="mt-8">
-              <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Entregadas y canceladas</h2>
+              <h2 className="font-display text-base font-semibold text-ink-mid">Entregadas y canceladas</h2>
               <List rows={closed} today={today} onOpen={(id) => void show(id)} />
             </section>
           )}
@@ -255,7 +255,7 @@ function List({ rows, today, onOpen }: { rows: WorkOrderRow[]; today: string; on
                 <span className={`block text-sm ${late ? "font-semibold text-danger" : STATUS_TONE[row.status]}`}>
                   {late ? "Atrasada" : row.pendingCount > 0 ? "Por aprobar" : STATUS_LABELS[row.status]}
                 </span>
-                {row.approvedCents > 0 && <span className="font-display text-xl leading-none font-black tabular">{formatMoney(row.approvedCents)}</span>}
+                {row.approvedCents > 0 && <span className="font-display text-xl leading-none font-semibold tabular">{formatMoney(row.approvedCents)}</span>}
               </span>
             </button>
           </li>

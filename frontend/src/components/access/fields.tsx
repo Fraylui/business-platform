@@ -113,7 +113,7 @@ export function SubmitButton({ busy, busyLabel, children }: { busy: boolean; bus
     <button
       type="submit"
       disabled={busy}
-      className="flex h-15 w-full items-center justify-center gap-2 rounded-xl bg-sign font-display text-[1.75rem] font-black tracking-wide text-on-sign uppercase transition-colors hover:bg-sign-pressed disabled:opacity-70"
+      className="flex h-15 w-full items-center justify-center gap-2 rounded-xl bg-sign font-display text-[1.75rem] font-semibold text-on-sign transition-colors hover:bg-sign-pressed disabled:opacity-70"
     >
       {busy && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
       {busy ? busyLabel : children}

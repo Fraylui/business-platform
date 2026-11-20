@@ -215,7 +215,7 @@ export function PurchaseForm({ businessId, branchId, recoversTax, canChangePrice
       <section aria-label="Pago" className="space-y-3 rounded-xl bg-shelf p-4">
         <p className="flex items-baseline justify-between">
           <span className="font-semibold">Total de la compra</span>
-          <span className="font-display text-3xl font-black tabular">{formatMoney(totalCents)}</span>
+          <span className="font-display text-3xl font-semibold tabular">{formatMoney(totalCents)}</span>
         </p>
         {taxApplies && totalCents > 0 && (
           <p className="text-sm text-ink-soft">

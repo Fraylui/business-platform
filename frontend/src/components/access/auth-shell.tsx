@@ -13,7 +13,7 @@ export function AuthShell({ sign, lead, ticketLabel, children, footer }: AuthShe
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-x-16 gap-y-6 px-4 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_28rem]">
       <div>
-        <h1 className="font-display text-6xl leading-none font-black tracking-tight uppercase sm:text-8xl">{sign}</h1>
+        <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">{sign}</h1>
         <p className="mt-3 max-w-md text-lg text-ink-mid">{lead}</p>
       </div>
 

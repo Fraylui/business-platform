@@ -32,7 +32,7 @@ export function PendingRegistration({ groups, onRegister, onDismiss }: PendingRe
             <li key={group.key} className="py-3">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 font-semibold break-words">{group.name}</p>
-                <p className="shrink-0 font-display text-2xl leading-none font-black tabular">{formatMoney(group.lastPriceCents)}</p>
+                <p className="shrink-0 font-display text-2xl leading-none font-semibold tabular">{formatMoney(group.lastPriceCents)}</p>
               </div>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {units} {units === 1 ? "unidad vendida" : "unidades vendidas"} · última el {formatDate(limaDate(group.lastSoldAt))}

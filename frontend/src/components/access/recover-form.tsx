@@ -45,7 +45,7 @@ export function RecoverForm() {
     >
       {sent ? (
         <div role="status" className="space-y-3">
-          <p className="font-display text-3xl leading-none font-black uppercase">Revisa tu correo</p>
+          <p className="font-display text-3xl leading-none font-semibold">Revisa tu correo</p>
           <p>Si la cuenta tiene un correo confirmado, te enviamos un enlace. Vence en 30 minutos.</p>
           <p className="text-sm text-paper-ink-soft">
             ¿No tienes correo? Si eres trabajador, pide una clave temporal al dueño. Si eres dueño, comunícate con soporte.

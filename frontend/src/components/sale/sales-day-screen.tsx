@@ -115,7 +115,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Ventas</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Ventas</h1>
         <div className="flex flex-wrap gap-2">
           {place && place.branches.length > 1 && (
             <label className="text-sm font-semibold">
@@ -212,7 +212,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
                         </span>
                       </span>
                       <span className="text-right">
-                        <span className={`block font-display text-2xl leading-none font-black tabular ${sale.voided ? "text-ink-soft line-through" : ""}`}>{formatMoney(sale.totalCents)}</span>
+                        <span className={`block font-display text-2xl leading-none font-semibold tabular ${sale.voided ? "text-ink-soft line-through" : ""}`}>{formatMoney(sale.totalCents)}</span>
                         <span className={`text-sm ${sale.walletConfirmed ? "text-ink-soft" : "font-semibold text-warn"}`}>
                           {opening === sale.id ? "Abriendo" : methodLabel(sale.method)}
                           {!sale.walletConfirmed && " · por confirmar"}
@@ -228,7 +228,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
 
           {shortages.length > 0 && (
             <section aria-label="Por regularizar" className="mt-8">
-              <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Por regularizar</h2>
+              <h2 className="font-display text-base font-semibold text-ink-mid">Por regularizar</h2>
               <p className="text-sm text-ink-soft">Se vendió más de lo registrado. Revisa el stock real y luego márcalo como revisado.</p>
               <ul className="mt-2 divide-y divide-rule">
                 {shortages.map((shortage) => (
@@ -287,7 +287,7 @@ function Figure({ label, value, hint, big = false }: { label: string; value: str
   return (
     <div className="min-w-0">
       <p className="text-sm font-semibold text-ink-mid">{label}</p>
-      <p className={`font-display leading-none font-black tabular ${big ? "text-4xl" : "text-2xl"}`}>{value}</p>
+      <p className={`font-display leading-none font-semibold tabular ${big ? "text-4xl" : "text-2xl"}`}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-ink-soft">{hint}</p>}
     </div>
   );

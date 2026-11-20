@@ -1,77 +1,123 @@
+/*
+ * The whole look comes from a few values. The platform sets its brand accent; each business may set its own; light,
+ * dark and high contrast are derived, never painted by hand. Colors are OKLCH so equal lightness reads as equal.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* The shop: a kraft counter under daylight. */
-  --counter: #ebe3d3;
-  --shelf: #f4eee1;
-  --shelf-raised: #fbf7ee;
-  --well: #e2d9c7;
-  --rule: rgb(46 36 20 / 0.14);
-  --rule-soft: rgb(46 36 20 / 0.08);
-  --rule-strong: rgb(46 36 20 / 0.32);
+  /* Brand inputs: hue and strength of the accent, and a slight tint of the neutrals toward it. */
+  --accent-h: 38;
+  --accent-c: 0.19;
+  --neutral-h: 255;
 
-  /* Ink levels. */
-  --ink: #211c14;
-  --ink-mid: #4f4737;
-  --ink-soft: #655c4b;
-  --ink-faint: #8b8270;
+  /* Surfaces. */
+  --counter: oklch(0.985 0.002 var(--neutral-h));
+  --shelf: oklch(0.965 0.004 var(--neutral-h));
+  --shelf-raised: oklch(1 0 0);
+  --well: oklch(0.935 0.006 var(--neutral-h));
+  --rule: oklch(0.25 0.02 var(--neutral-h) / 0.11);
+  --rule-soft: oklch(0.25 0.02 var(--neutral-h) / 0.065);
+  --rule-strong: oklch(0.25 0.02 var(--neutral-h) / 0.24);
 
-  /* Thermal paper keeps its own colors in every theme. */
-  --paper: #fffdf7;
-  --paper-ink: #24201a;
-  --paper-ink-soft: #625b4e;
-  --paper-rule: rgb(36 32 26 / 0.28);
-  --paper-stamp: #1c6a44;
-  --paper-notebook: #2340a8;
-  --paper-well: #e6dfd0;
-  --paper-well-ink: #766d5c;
+  /* Text. */
+  --ink: oklch(0.2 0.012 var(--neutral-h));
+  --ink-mid: oklch(0.36 0.012 var(--neutral-h));
+  --ink-soft: oklch(0.47 0.012 var(--neutral-h));
+  --ink-faint: oklch(0.6 0.01 var(--neutral-h));
 
-  /* Meaning. */
-  --sign: #c22f16;
-  --sign-pressed: #a02510;
-  --on-sign: #fff8ef;
-  --notebook: #2340a8;
-  --notebook-wash: rgb(35 64 168 / 0.1);
-  --stamp: #1c6a44;
-  --stamp-wash: rgb(28 106 68 / 0.11);
-  --warn: #855400;
-  --warn-wash: rgb(176 112 0 / 0.14);
-  --danger: #ab2413;
+  /* The printed ticket keeps its own colors in every theme. */
+  --paper: #ffffff;
+  --paper-ink: #17181c;
+  --paper-ink-soft: #5b5e66;
+  --paper-rule: rgb(23 24 28 / 0.22);
+  --paper-stamp: #157347;
+  --paper-notebook: #2e55c6;
+  --paper-well: #eef0f3;
+  --paper-well-ink: #6b6f78;
 
-  --scrim: rgb(33 26 14 / 0.46);
-  --lift: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 1px 2px rgb(58 44 20 / 0.14);
-  --float: 0 18px 44px -18px rgb(45 32 10 / 0.5);
+  /* Meaning. "sign" is the brand accent for the one main action of a screen. */
+  --sign: oklch(0.56 var(--accent-c) var(--accent-h));
+  --sign-pressed: oklch(0.5 var(--accent-c) var(--accent-h));
+  --sign-wash: oklch(0.56 var(--accent-c) var(--accent-h) / 0.1);
+  --on-sign: oklch(0.99 0.005 var(--accent-h));
+  --notebook: oklch(0.52 0.17 258);
+  --notebook-wash: oklch(0.52 0.17 258 / 0.1);
+  --stamp: oklch(0.5 0.12 155);
+  --stamp-wash: oklch(0.5 0.12 155 / 0.1);
+  --warn: oklch(0.52 0.11 70);
+  --warn-wash: oklch(0.75 0.14 75 / 0.16);
+  --danger: oklch(0.53 0.19 27);
+
+  --scrim: oklch(0.15 0.01 var(--neutral-h) / 0.42);
+  --lift: 0 1px 2px oklch(0.2 0.02 var(--neutral-h) / 0.06), 0 0 0 1px var(--rule-soft);
+  --float: 0 24px 56px -20px oklch(0.2 0.03 var(--neutral-h) / 0.28), 0 0 0 1px var(--rule-soft);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --counter: #1b1711;
-    --shelf: #241f17;
-    --shelf-raised: #2d271d;
-    --well: #15120d;
-    --rule: rgb(244 232 208 / 0.14);
-    --rule-soft: rgb(244 232 208 / 0.08);
-    --rule-strong: rgb(244 232 208 / 0.3);
-
-    --ink: #f4ecdc;
-    --ink-mid: #d6ccb9;
-    --ink-soft: #b5aa96;
-    --ink-faint: #8f8572;
-
-    --sign: #d9401f;
-    --sign-pressed: #bd3216;
-    --notebook: #9db2ff;
-    --notebook-wash: rgb(157 178 255 / 0.14);
-    --stamp: #6fcf9f;
-    --stamp-wash: rgb(111 207 159 / 0.13);
-    --warn: #eeb95c;
-    --warn-wash: rgb(238 185 92 / 0.14);
-    --danger: #ff8a75;
-
-    --scrim: rgb(5 4 2 / 0.66);
-    --lift: 0 1px 0 rgb(255 255 255 / 0.04) inset;
-    --float: 0 18px 44px -18px rgb(0 0 0 / 0.8);
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --counter: oklch(0.155 0.005 var(--neutral-h));
+    --shelf: oklch(0.195 0.006 var(--neutral-h));
+    --shelf-raised: oklch(0.21 0.007 var(--neutral-h));
+    --well: oklch(0.125 0.004 var(--neutral-h));
+    --rule: oklch(0.95 0.01 var(--neutral-h) / 0.1);
+    --rule-soft: oklch(0.95 0.01 var(--neutral-h) / 0.06);
+    --rule-strong: oklch(0.95 0.01 var(--neutral-h) / 0.22);
+    --ink: oklch(0.96 0.004 var(--neutral-h));
+    --ink-mid: oklch(0.83 0.008 var(--neutral-h));
+    --ink-soft: oklch(0.71 0.01 var(--neutral-h));
+    --ink-faint: oklch(0.56 0.01 var(--neutral-h));
+    --sign: oklch(0.66 var(--accent-c) var(--accent-h));
+    --sign-pressed: oklch(0.6 var(--accent-c) var(--accent-h));
+    --sign-wash: oklch(0.66 var(--accent-c) var(--accent-h) / 0.14);
+    --on-sign: oklch(0.16 0.02 var(--accent-h));
+    --notebook: oklch(0.74 0.12 258);
+    --notebook-wash: oklch(0.74 0.12 258 / 0.14);
+    --stamp: oklch(0.76 0.13 155);
+    --stamp-wash: oklch(0.76 0.13 155 / 0.13);
+    --warn: oklch(0.82 0.13 78);
+    --warn-wash: oklch(0.82 0.13 78 / 0.13);
+    --danger: oklch(0.72 0.16 25);
+    --scrim: oklch(0.05 0 0 / 0.66);
+    --lift: 0 0 0 1px var(--rule-soft);
+    --float: 0 24px 56px -20px oklch(0 0 0 / 0.7), 0 0 0 1px var(--rule);
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --counter: oklch(0.155 0.005 var(--neutral-h));
+  --shelf: oklch(0.195 0.006 var(--neutral-h));
+  --shelf-raised: oklch(0.21 0.007 var(--neutral-h));
+  --well: oklch(0.125 0.004 var(--neutral-h));
+  --rule: oklch(0.95 0.01 var(--neutral-h) / 0.1);
+  --rule-soft: oklch(0.95 0.01 var(--neutral-h) / 0.06);
+  --rule-strong: oklch(0.95 0.01 var(--neutral-h) / 0.22);
+  --ink: oklch(0.96 0.004 var(--neutral-h));
+  --ink-mid: oklch(0.83 0.008 var(--neutral-h));
+  --ink-soft: oklch(0.71 0.01 var(--neutral-h));
+  --ink-faint: oklch(0.56 0.01 var(--neutral-h));
+  --sign: oklch(0.66 var(--accent-c) var(--accent-h));
+  --sign-pressed: oklch(0.6 var(--accent-c) var(--accent-h));
+  --sign-wash: oklch(0.66 var(--accent-c) var(--accent-h) / 0.14);
+  --on-sign: oklch(0.16 0.02 var(--accent-h));
+  --notebook: oklch(0.74 0.12 258);
+  --notebook-wash: oklch(0.74 0.12 258 / 0.14);
+  --stamp: oklch(0.76 0.13 155);
+  --stamp-wash: oklch(0.76 0.13 155 / 0.13);
+  --warn: oklch(0.82 0.13 78);
+  --warn-wash: oklch(0.82 0.13 78 / 0.13);
+  --danger: oklch(0.72 0.16 25);
+  --scrim: oklch(0.05 0 0 / 0.66);
+  --lift: 0 0 0 1px var(--rule-soft);
+  --float: 0 24px 56px -20px oklch(0 0 0 / 0.7), 0 0 0 1px var(--rule);
+}
+
+/* For people who need it: stronger text and borders, in either theme. */
+:root[data-contrast="high"] {
+  --ink-mid: var(--ink);
+  --ink-soft: var(--ink-mid);
+  --rule: var(--rule-strong);
 }
 
 @theme inline {
@@ -96,6 +142,7 @@
   --color-paper-well-ink: var(--paper-well-ink);
   --color-sign: var(--sign);
   --color-sign-pressed: var(--sign-pressed);
+  --color-sign-wash: var(--sign-wash);
   --color-on-sign: var(--on-sign);
   --color-notebook: var(--notebook);
   --color-notebook-wash: var(--notebook-wash);
@@ -108,6 +155,6 @@
   --shadow-lift: var(--lift);
   --shadow-float: var(--float);
   --font-sans: var(--font-body);
-  --font-display: var(--font-sign);
+  --font-display: var(--font-body);
   --font-mono: var(--font-receipt);
 }

@@ -67,7 +67,7 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
 
         {lines.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="font-display text-3xl leading-none font-extrabold uppercase">Empieza aquí</p>
+            <p className="font-display text-3xl leading-none font-semibold">Empieza aquí</p>
             <p className="mx-auto mt-2 max-w-56 text-sm text-paper-ink-soft">Toca un producto o escanéalo. Aparecerá en esta tira.</p>
           </div>
         ) : (
@@ -151,7 +151,7 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
             <button type="button" onClick={onClear} className="-ml-2 h-11 rounded-lg px-2 text-sm font-medium text-paper-ink-soft underline underline-offset-4">
               Vaciar
             </button>
-            <p className="font-display text-5xl leading-none font-black whitespace-nowrap tabular">{formatMoney(saleTotal(lines))}</p>
+            <p className="font-display text-5xl leading-none font-semibold whitespace-nowrap tabular">{formatMoney(saleTotal(lines))}</p>
           </div>
         )}
       </div>

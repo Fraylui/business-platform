@@ -63,13 +63,13 @@ export function WorkOrderCard({ businessId, branchId, order, tradeName, people, 
     }
   };
 
-  const mainButton = "flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sign px-4 font-display text-2xl font-black tracking-wide text-on-sign uppercase disabled:opacity-60";
+  const mainButton = "flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-sign px-4 font-display text-base font-semibold text-on-sign disabled:opacity-60";
   const quietButton = "inline-flex h-11 items-center gap-2 rounded-lg border border-rule-strong px-3 font-semibold";
 
   return (
     <div className="space-y-5 p-4">
       <header>
-        <p className="font-display text-3xl leading-tight font-black break-words">{order.item.description}</p>
+        <p className="font-display text-3xl leading-tight font-semibold break-words">{order.item.description}</p>
         <p className="text-ink-soft">
           {order.customerName}
           {order.phone ? ` · ${order.phone}` : ""}
@@ -108,7 +108,7 @@ export function WorkOrderCard({ businessId, branchId, order, tradeName, people, 
           <h3 className="font-semibold">Presupuesto</h3>
           {order.items.length > 0 && (
             <p className="text-sm text-ink-soft">
-              Aprobado <span className="font-display text-xl font-black text-ink tabular">{formatMoney(order.approvedCents)}</span>
+              Aprobado <span className="font-display text-base font-semibold text-ink tabular">{formatMoney(order.approvedCents)}</span>
             </p>
           )}
         </div>
@@ -566,7 +566,7 @@ function ChargeForm({ businessId, orderId, totalCents, onCancel, onCharged }: { 
     >
       <p className="flex items-baseline justify-between">
         <span className="font-semibold">Total aprobado</span>
-        <span className="font-display text-3xl font-black tabular">{formatMoney(totalCents)}</span>
+        <span className="font-display text-3xl font-semibold tabular">{formatMoney(totalCents)}</span>
       </p>
       <Chips legend="¿Cómo paga?" options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))} value={method} onChange={setMethod} />
       {method === "CASH" && <TextField label="Recibido (opcional)" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} placeholder={(totalCents / 100).toFixed(2)} />}

@@ -39,7 +39,7 @@ export function ConfirmEmail() {
       }
     >
       {done ? (
-        <p role="status" className="font-display text-3xl leading-none font-black uppercase">
+        <p role="status" className="font-display text-3xl leading-none font-semibold">
           Correo confirmado
         </p>
       ) : (

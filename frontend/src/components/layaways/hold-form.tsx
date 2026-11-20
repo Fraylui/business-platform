@@ -79,7 +79,7 @@ function HoldFields({ businessId, branchId, lines, totalCents, onHeld, onNeedsRe
         <span className="font-semibold">
           {lines.length} {lines.length === 1 ? "producto" : "productos"}
         </span>
-        <span className="font-display text-3xl font-black tabular">{formatMoney(totalCents)}</span>
+        <span className="font-display text-3xl font-semibold tabular">{formatMoney(totalCents)}</span>
       </p>
       <p className="text-sm text-ink-soft">Los productos dejan de estar a la venta hasta que se entreguen o se cancele el separado.</p>
       <fieldset className="space-y-3">

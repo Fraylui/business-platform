@@ -81,7 +81,7 @@ export function PaymentDock(props: PaymentDockProps) {
           />
           <p className="mt-2 flex items-baseline justify-between font-bold">
             <span>Queda fiado</span>
-            <span className="font-display text-3xl leading-none font-black tabular">{formatMoney(split.creditCents)}</span>
+            <span className="font-display text-3xl leading-none font-semibold tabular">{formatMoney(split.creditCents)}</span>
           </p>
           {warning && <p className="mt-1 text-sm font-semibold text-warn">{warning}</p>}
         </section>
@@ -162,7 +162,7 @@ export function PaymentDock(props: PaymentDockProps) {
                 type="button"
                 aria-pressed={!typed && payment.tenderedCents === bill}
                 onClick={() => setTendered(bill)}
-                className={`h-12 rounded-lg border font-display text-2xl leading-none font-black whitespace-nowrap transition-colors tabular ${
+                className={`h-12 rounded-lg border font-display text-2xl leading-none font-semibold whitespace-nowrap transition-colors tabular ${
                   !typed && payment.tenderedCents === bill ? "border-stamp bg-stamp-wash text-stamp" : "border-rule bg-shelf-raised shadow-lift"
                 }`}
               >
@@ -186,7 +186,7 @@ export function PaymentDock(props: PaymentDockProps) {
             {change > 0 && (
               <>
                 <span className="font-bold text-stamp">Vuelto</span>
-                <span className="font-display text-3xl leading-none font-black text-stamp tabular">{formatMoney(change)}</span>
+                <span className="font-display text-3xl leading-none font-semibold text-stamp tabular">{formatMoney(change)}</span>
               </>
             )}
             {short && <span className="font-semibold text-danger">Faltan {formatMoney(totalCents - (tendered ?? 0))}</span>}
@@ -210,7 +210,7 @@ export function PaymentDock(props: PaymentDockProps) {
         type="button"
         onClick={onCharge}
         disabled={busy || totalCents < 0 || short || invalid}
-        className="mt-2 flex h-16 w-full items-center justify-between gap-3 rounded-xl bg-sign px-5 font-display text-3xl font-black tracking-wide text-on-sign uppercase transition-colors hover:bg-sign-pressed active:bg-sign-pressed disabled:bg-well disabled:text-ink-faint"
+        className="mt-2 flex h-16 w-full items-center justify-between gap-3 rounded-xl bg-sign px-5 font-display text-lg font-semibold text-on-sign transition-colors hover:bg-sign-pressed active:bg-sign-pressed disabled:bg-well disabled:text-ink-faint"
       >
         <span className="flex items-center gap-2">
           {busy && <LoaderCircle className="size-6 animate-spin" aria-hidden />}

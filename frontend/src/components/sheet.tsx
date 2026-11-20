@@ -79,7 +79,7 @@ export function Sheet({ open, title, onClose, children, header, closable = true 
           >
             {header ?? (
               <div className="flex items-center justify-between gap-3 border-b border-rule-soft px-5 py-3.5">
-                <h2 className="font-display text-2xl leading-none font-extrabold tracking-wide uppercase">{title}</h2>
+                <h2 className="font-display text-2xl leading-none font-semibold">{title}</h2>
                 {closable && (
                   <button
                     type="button"

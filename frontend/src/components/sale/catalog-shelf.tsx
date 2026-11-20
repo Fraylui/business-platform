@@ -57,7 +57,7 @@ function FrequentTag({ item, count, allowWithoutStock, onPick }: { item: SaleIte
         className="price-tag flex h-full min-h-24 w-full flex-col justify-between bg-shelf-raised py-2.5 pr-3 pl-8 text-left transition-colors hover:bg-well active:bg-well disabled:opacity-45"
       >
         <span className="line-clamp-2 text-[0.9375rem] leading-tight font-semibold">{item.name}</span>
-        <span className="mt-2 block font-display text-[1.75rem] leading-none font-black whitespace-nowrap tabular">
+        <span className="mt-2 block font-display text-[1.75rem] leading-none font-semibold whitespace-nowrap tabular">
           {verdict.sellable ? formatMoney(item.presentations[0].priceCents) : availabilityLabel(item)}
         </span>
       </button>
@@ -133,7 +133,7 @@ function ProductRow({
                 className="flex h-12 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 shadow-lift transition-colors hover:border-rule-strong active:bg-well"
               >
                 {!single && <span className="text-sm font-semibold text-ink-mid">{presentation.name}</span>}
-                <span className="font-display text-2xl leading-none font-black whitespace-nowrap tabular">{formatMoney(presentation.priceCents)}</span>
+                <span className="font-display text-2xl leading-none font-semibold whitespace-nowrap tabular">{formatMoney(presentation.priceCents)}</span>
               </button>
             ))}
           </div>
@@ -262,7 +262,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
               </>
             ) : (
               <>
-                <p className="font-display text-3xl font-extrabold uppercase">Tu mostrador está vacío</p>
+                <p className="font-display text-3xl font-semibold">Tu mostrador está vacío</p>
                 <p className="mx-auto mt-1 max-w-sm text-ink-soft">Registra lo que vendes y aparecerá aquí, listo para cobrar.</p>
                 <Link href="/productos" className="mt-4 inline-grid h-12 place-items-center rounded-xl bg-ink px-6 font-bold text-counter">
                   Registrar productos
@@ -272,7 +272,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </div>
         ) : frequent ? (
           <>
-            <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Lo que más sale</h2>
+            <h2 className="font-display text-base font-semibold text-ink-mid">Lo que más sale</h2>
             <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
               {items.map((item) => (
                 <FrequentTag key={item.id} item={item} count={countInSale(item.id)} allowWithoutStock={allowWithoutStock} onPick={() => onPick(item)} />
@@ -280,7 +280,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             </ul>
             {otherItems.length > 0 && (
               <>
-                <h2 className="mt-6 font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Todos tus productos</h2>
+                <h2 className="mt-6 font-display text-base font-semibold text-ink-mid">Todos tus productos</h2>
                 <ul className="mt-1 divide-y divide-rule-soft">
                   {otherItems.map((item) => (
                     <ProductRow
@@ -298,7 +298,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </>
         ) : (
           <>
-            <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">
+            <h2 className="font-display text-base font-semibold text-ink-mid">
               {filtered ? `${items.length} ${items.length === 1 ? "resultado" : "resultados"}` : "Tus productos"}
             </h2>
             <ul className="mt-1 divide-y divide-rule-soft">

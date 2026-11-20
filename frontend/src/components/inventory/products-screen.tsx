@@ -173,7 +173,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
     <main className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-5xl leading-none font-black whitespace-nowrap uppercase sm:text-6xl">Tu estante</h1>
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight whitespace-nowrap sm:text-[2rem]">Tu estante</h1>
           {summary?.stockValueCents != null && summary.stockValueCents > 0 && (
             <p className="mt-1 text-ink-mid">
               Mercadería a costo: <strong className="tabular">{formatMoney(summary.stockValueCents)}</strong>
@@ -201,7 +201,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
             onClick={() => setAttention(filter.value)}
             className={`relative min-w-0 border-rule px-2 py-2.5 text-left transition-colors not-first:border-l hover:bg-shelf ${attention === filter.value ? "bg-shelf-raised" : ""}`}
           >
-            <span className={`block font-display text-4xl leading-none font-black tabular ${filter.tone}`}>{filter.count ?? "–"}</span>
+            <span className={`block font-display text-4xl leading-none font-semibold tabular ${filter.tone}`}>{filter.count ?? "–"}</span>
             <span className="block truncate text-sm font-semibold text-ink-mid">{filter.label}</span>
             {attention === filter.value && <span className="absolute inset-x-0 -bottom-0.5 h-1 bg-sign" aria-hidden />}
           </button>
@@ -261,7 +261,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
 
       {nothingYet && (
         <div className="mx-auto mt-10 max-w-sm text-center">
-          <p className="font-display text-4xl font-black uppercase">Tu estante está vacío</p>
+          <p className="font-display text-2xl font-semibold tracking-tight">Tu estante está vacío</p>
           <p className="mt-1 text-ink-mid">Agrega lo que más vendes. Con unos pocos productos ya puedes empezar.</p>
         </div>
       )}
@@ -398,7 +398,7 @@ function ProductRow({ product, onOpen }: { product: ProductSummary; onOpen: () =
           )}
         </span>
         <span className="text-right">
-          <span className="block font-display text-3xl leading-none font-black tabular">{formatMoney(product.priceCents)}</span>
+          <span className="block font-display text-3xl leading-none font-semibold tabular">{formatMoney(product.priceCents)}</span>
           <span className={`mt-0.5 block text-sm font-semibold tabular ${out ? "text-danger" : product.lowStock ? "text-warn" : "text-ink-soft"}`}>
             {service ? "Servicio" : out ? "Sin stock" : formatStock(product.stock, product.unit)}
           </span>

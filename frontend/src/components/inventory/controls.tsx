@@ -65,7 +65,7 @@ export function PrimaryButton({ busy, busyLabel, children }: { busy: boolean; bu
     <button
       type="submit"
       disabled={busy}
-      className="h-14 w-full rounded-xl bg-sign font-display text-2xl font-black tracking-wide text-on-sign uppercase transition-colors hover:bg-sign-pressed disabled:opacity-60"
+      className="h-14 w-full rounded-xl bg-sign font-display text-base font-semibold text-on-sign transition-colors hover:bg-sign-pressed disabled:opacity-60"
     >
       {busy ? busyLabel : children}
     </button>

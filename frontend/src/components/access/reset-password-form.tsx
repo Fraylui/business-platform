@@ -55,7 +55,7 @@ export function ResetPasswordForm() {
     >
       {done ? (
         <div role="status" className="space-y-2">
-          <p className="font-display text-3xl leading-none font-black uppercase">Contraseña cambiada</p>
+          <p className="font-display text-3xl leading-none font-semibold">Contraseña cambiada</p>
           <p>Cerramos tus sesiones abiertas. Ingresa con tu nueva contraseña.</p>
         </div>
       ) : (

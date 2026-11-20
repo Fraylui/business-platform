@@ -42,7 +42,7 @@ export function RolesPanel({ businessId, roles, onChanged }: RolesPanelProps) {
               onClick={() => setEditing(role)}
               className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left transition-colors enabled:hover:bg-shelf sm:px-2"
             >
-              <span className="font-display text-2xl leading-none font-extrabold uppercase">{role.name}</span>
+              <span className="font-display text-2xl leading-none font-semibold">{role.name}</span>
               <span className="inline-flex items-center gap-1.5 text-sm text-ink-soft">
                 {role.owner ? (
                   <>
@@ -138,7 +138,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
 
       {permissionGroups.map((group) => (
         <fieldset key={group.title}>
-          <legend className="font-display text-2xl font-extrabold text-ink-mid uppercase">{group.title}</legend>
+          <legend className="font-display text-lg font-semibold text-ink-mid">{group.title}</legend>
           <div className="divide-y divide-rule-soft">
             {group.permissions.map((permission) => {
               const scope = grants[permission.key];
@@ -179,7 +179,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
       ))}
 
       <fieldset>
-        <legend className="font-display text-2xl font-extrabold text-ink-mid uppercase">Límites sin autorización</legend>
+        <legend className="font-display text-lg font-semibold text-ink-mid">Límites sin autorización</legend>
         <p className="text-sm text-ink-soft">Si lo dejas vacío, necesitará la aprobación de alguien más.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {limitFields.map((field) => (

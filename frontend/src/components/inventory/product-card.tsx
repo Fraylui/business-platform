@@ -105,7 +105,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
         <h3 className="text-xl leading-tight font-bold break-words">{product.name}</h3>
         <p className="text-sm text-ink-soft">{[isService ? "Servicio" : null, product.brand, product.lineName].filter(Boolean).join(" · ")}</p>
         {!isService && (
-          <p className={`mt-2 font-display text-6xl leading-none font-black tabular ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
+          <p className={`mt-2 font-display text-6xl leading-none font-semibold tabular ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
             {formatStock(product.stock, product.unit)}
           </p>
         )}
@@ -150,7 +150,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           {product.presentations.map((item) => (
             <li key={item.id} className="flex items-baseline justify-between gap-3 py-2">
               <span className="min-w-0">{item.name}</span>
-              <span className="font-display text-2xl font-black tabular">{formatMoney(item.priceCents)}</span>
+              <span className="font-display text-2xl font-semibold tabular">{formatMoney(item.priceCents)}</span>
             </li>
           ))}
         </ul>

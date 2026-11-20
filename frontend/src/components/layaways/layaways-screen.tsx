@@ -96,7 +96,7 @@ function Layaways({ businessId }: { businessId: string }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-5xl leading-none font-black uppercase sm:text-6xl">Separados</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Separados</h1>
         {place.branches.length > 1 && (
           <label className="text-sm font-semibold">
             Sucursal
@@ -141,7 +141,7 @@ function Layaways({ businessId }: { businessId: string }) {
               <span className="font-semibold">{open.length === 1 ? "1 separado abierto" : `${open.length} separados abiertos`}</span>
               <span className="text-right">
                 <span className="block text-sm text-ink-soft">Por cobrar</span>
-                <span className="font-display text-3xl font-black tabular">{formatMoney(owed)}</span>
+                <span className="font-display text-3xl font-semibold tabular">{formatMoney(owed)}</span>
               </span>
             </div>
             {open.length === 0 ? (
@@ -152,7 +152,7 @@ function Layaways({ businessId }: { businessId: string }) {
           </section>
           {closed.length > 0 && (
             <section aria-label="Separados cerrados" className="mt-8">
-              <h2 className="font-display text-xl font-extrabold tracking-wide text-ink-mid uppercase">Entregados y cancelados</h2>
+              <h2 className="font-display text-base font-semibold text-ink-mid">Entregados y cancelados</h2>
               <List rows={closed} today={today} onOpen={(id) => void show(id)} />
             </section>
           )}
@@ -197,7 +197,7 @@ function List({ rows, today, onOpen }: { rows: LayawayRow[]; today: string; onOp
               </span>
             </span>
             <span className="text-right">
-              <span className="block font-display text-2xl leading-none font-black tabular">
+              <span className="block font-display text-2xl leading-none font-semibold tabular">
                 {row.status === "OPEN" ? formatMoney(row.totalCents - row.paidCents) : formatMoney(row.totalCents)}
               </span>
               <span className={`text-sm ${row.overdue ? "font-semibold text-danger" : "text-ink-soft"}`}>
@@ -243,7 +243,7 @@ function LayawayCard({ businessId, layaway, today, canCancel, onChanged }: CardP
   return (
     <div className="space-y-4 p-4">
       <div>
-        <p className="font-display text-3xl leading-tight font-black">{layaway.customerName}</p>
+        <p className="font-display text-3xl leading-tight font-semibold">{layaway.customerName}</p>
         <p className={`text-sm ${layaway.overdue ? "font-semibold text-danger" : "text-ink-soft"}`}>
           {isOpen ? `${layawayDue(today, layaway.dueOn)} · ${formatDate(layaway.dueOn)}` : STATUS_LABELS[layaway.status]}
         </p>
@@ -257,7 +257,7 @@ function LayawayCard({ businessId, layaway, today, canCancel, onChanged }: CardP
         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-well" role="progressbar" aria-valuenow={paidShare(layaway.totalCents, layaway.paidCents)} aria-valuemin={0} aria-valuemax={100} aria-label="Pagado">
           <div className="h-full rounded-full bg-stamp" style={{ width: `${paidShare(layaway.totalCents, layaway.paidCents)}%` }} />
         </div>
-        {isOpen && <p className="mt-2 font-display text-2xl font-black tabular">{paid ? "Pagado completo" : `Falta ${formatMoney(layaway.balanceCents)}`}</p>}
+        {isOpen && <p className="mt-2 font-display text-2xl font-semibold tabular">{paid ? "Pagado completo" : `Falta ${formatMoney(layaway.balanceCents)}`}</p>}
       </section>
 
       <section aria-label="Productos separados">
@@ -315,7 +315,7 @@ function LayawayCard({ businessId, layaway, today, canCancel, onChanged }: CardP
               type="button"
               disabled={busy}
               onClick={() => void deliver()}
-              className="h-14 flex-1 rounded-xl bg-sign px-5 font-display text-2xl font-black tracking-wide text-on-sign uppercase disabled:opacity-60"
+              className="h-14 flex-1 rounded-xl bg-sign px-5 font-display text-base font-semibold text-on-sign disabled:opacity-60"
             >
               {busy ? "Entregando" : "Entregar"}
             </button>
