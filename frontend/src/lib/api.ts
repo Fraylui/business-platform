@@ -22,6 +22,7 @@ export type PermissionGrant = Schemas["PermissionGrant"];
 export type Role = Schemas["RoleView"];
 export type RoleInput = Schemas["RoleRequest"];
 export type Branch = Schemas["BranchView"];
+export type ProductSort = "NAME" | "PRICE_HIGH" | "PRICE_LOW" | "STOCK_LOW" | "STOCK_HIGH";
 export type StaffMember = Schemas["StaffView"];
 export type MyAccess = Schemas["MyAccess"];
 export type NewBusiness = Schemas["RegisterBusiness"];
@@ -201,8 +202,9 @@ export const api = {
   changeInventorySettings: (businessId: string, expiryAlertDays: number) =>
     request<void>("PUT", `${business(businessId)}/inventory/settings`, { expiryAlertDays }),
   productLines: (businessId: string) => request<string[]>("GET", `${business(businessId)}/product-lines`),
-  products: (businessId: string, filter: { search?: string; attention?: ProductAttention; cursor?: string }) => {
+  products: (businessId: string, filter: { search?: string; attention?: ProductAttention; sort?: ProductSort; cursor?: string }) => {
     const query = new URLSearchParams();
+    if (filter.sort && filter.sort !== "NAME") query.set("sort", filter.sort);
     if (filter.search) query.set("search", filter.search);
     if (filter.attention) query.set("attention", filter.attention);
     if (filter.cursor) query.set("cursor", filter.cursor);

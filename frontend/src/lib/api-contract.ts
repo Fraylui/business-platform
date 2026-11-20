@@ -5150,6 +5150,7 @@ export interface operations {
                 search?: string;
                 status?: "ACTIVE" | "ARCHIVED";
                 attention?: "ALL" | "LOW_STOCK" | "EXPIRING";
+                sort?: "NAME" | "PRICE_HIGH" | "PRICE_LOW" | "STOCK_LOW" | "STOCK_HIGH";
                 cursor?: string;
                 limit?: number;
             };

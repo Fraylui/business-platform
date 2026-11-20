@@ -43,6 +43,15 @@ public final class InventoryModels {
         ARCHIVED
     }
 
+    /** Orders the shelf the way the owner asks: by name, price or how much is left. */
+    public enum ProductSort {
+        NAME,
+        PRICE_HIGH,
+        PRICE_LOW,
+        STOCK_LOW,
+        STOCK_HIGH
+    }
+
     public enum Attention {
         ALL,
         LOW_STOCK,
@@ -111,7 +120,7 @@ public final class InventoryModels {
             List<VariantDraft> variants,
             List<PresentationDraft> presentations) {}
 
-    public record ProductQuery(String search, ProductStatus status, Attention attention, String cursor, int limit) {}
+    public record ProductQuery(String search, ProductStatus status, Attention attention, ProductSort sort, String cursor, int limit) {}
 
     public record ProductSummary(
             UUID id,

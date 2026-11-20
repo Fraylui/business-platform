@@ -16,6 +16,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductDraft;
 import com.businessplatform.inventory.domain.InventoryModels.ProductKind;
 import com.businessplatform.inventory.domain.InventoryModels.ProductPage;
 import com.businessplatform.inventory.domain.InventoryModels.ProductQuery;
+import com.businessplatform.inventory.domain.InventoryModels.ProductSort;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.SerialKind;
 import com.businessplatform.inventory.domain.InventoryModels.StockAction;
@@ -173,9 +174,10 @@ class InventoryController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) ProductStatus status,
             @RequestParam(required = false) Attention attention,
+            @RequestParam(required = false) ProductSort sort,
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "50") int limit) {
-        return products.search(access.enter(person, businessId), new ProductQuery(search, status, attention, cursor, limit));
+        return products.search(access.enter(person, businessId), new ProductQuery(search, status, attention, sort, cursor, limit));
     }
 
     @PostMapping("/products")

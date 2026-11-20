@@ -2,6 +2,7 @@ package com.businessplatform.inventory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -349,6 +350,54 @@ class InventoryApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].name").value("Gamma"))
                 .andExpect(jsonPath("$.nextCursor").doesNotExist());
+    }
+
+    @Test
+    void theListSortsByPriceOrStockAndKeepsTheOrderAcrossPages() throws Exception {
+        var owner = registerBusiness();
+        var prices = new int[] {900, 150, 4500, 2500};
+        var stocks = new int[] {30, 2, 12, 0};
+        var names = List.of("Arroz", "Bolsa", "Cerveza", "Detergente");
+        for (var index = 0; index < names.size(); index += 1) {
+            var id = create(owner, """
+                    {"kind":"PRODUCT","name":"%s","unit":"UNIT","tracking":"NONE","requiresPrescription":false,
+                     "presentations":[{"name":"Unidad","factor":1000,"priceCents":%d}]}
+                    """.formatted(names.get(index), prices[index]));
+            if (stocks[index] > 0) {
+                move(owner, id, "\"action\":\"OPENING\",\"quantity\":%d,\"totalCostCents\":100".formatted(stocks[index] * 1000))
+                        .andExpect(status().isCreated());
+            }
+        }
+
+        var first = mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId())
+                        .param("sort", "PRICE_HIGH").param("limit", "2").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[*].name", contains("Cerveza", "Detergente")))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId())
+                        .param("sort", "PRICE_HIGH").param("cursor", JsonPath.<String>read(first, "$.nextCursor")).cookie(owner.session()))
+                .andExpect(jsonPath("$.items[*].name", contains("Arroz", "Bolsa")))
+                .andExpect(jsonPath("$.nextCursor").doesNotExist());
+
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "STOCK_LOW").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[*].name", contains("Detergente", "Bolsa", "Cerveza", "Arroz")));
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "PRICE_LOW").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[0].name").value("Bolsa"));
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "STOCK_HIGH").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[0].name").value("Arroz"));
+    }
+
+    @Test
+    void aPageFromOneOrderCannotContinueAnother() throws Exception {
+        var owner = registerBusiness();
+        for (var name : List.of("Alfa", "Beta", "Gamma")) {
+            create(owner, product(name, "UNIT", "NONE", ""));
+        }
+        var first = mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("limit", "2").cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId())
+                        .param("sort", "PRICE_HIGH").param("cursor", JsonPath.<String>read(first, "$.nextCursor")).cookie(owner.session()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

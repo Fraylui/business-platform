@@ -2590,6 +2590,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "NAME", "PRICE_HIGH", "PRICE_LOW", "STOCK_LOW", "STOCK_HIGH" ]
+          }
+        }, {
+          "in" : "query",
           "name" : "cursor",
           "required" : false,
           "schema" : {

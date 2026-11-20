@@ -12,6 +12,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductDetail;
 import com.businessplatform.inventory.domain.InventoryModels.ProductDraft;
 import com.businessplatform.inventory.domain.InventoryModels.ProductPage;
 import com.businessplatform.inventory.domain.InventoryModels.ProductQuery;
+import com.businessplatform.inventory.domain.InventoryModels.ProductSort;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.VariantDraft;
 import com.businessplatform.inventory.domain.ProductRules;
@@ -121,6 +122,7 @@ public class ProductUseCases {
                 query.search() == null ? "" : ProductRules.searchText(query.search(), null),
                 Objects.requireNonNullElse(query.status(), ProductStatus.ACTIVE),
                 Objects.requireNonNullElse(query.attention(), Attention.ALL),
+                Objects.requireNonNullElse(query.sort(), ProductSort.NAME),
                 query.cursor(),
                 Math.clamp(query.limit(), 1, 100));
         return store.search(context.businessId(), normalized, branchesOf(context), expiringBy, context.has(Permission.COST_VIEW));

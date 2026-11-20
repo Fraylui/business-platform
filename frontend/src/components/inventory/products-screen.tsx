@@ -1,6 +1,8 @@
 "use client";
 
 import { LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
+import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Sheet } from "@/components/sheet";
@@ -17,6 +19,7 @@ import {
   type ProductAttention,
   type ProductDetail,
   type ProductPage,
+  type ProductSort,
   type ProductSummary,
   type UnregisteredItem,
 } from "@/lib/api";
@@ -51,6 +54,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   const [attention, setAttention] = useState<ProductAttention>("ALL");
+  const [sort, setSort] = useState<ProductSort>("NAME");
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; page: ProductPage } | null>(null);
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
@@ -64,7 +68,19 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const searchTimer = useRef<number | undefined>(undefined);
 
-  const listKey = `${search}|${attention}|${revision}`;
+  const listKey = `${search}|${attention}|${sort}|${revision}`;
+  const searchBox = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || target.closest("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      searchBox.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -89,7 +105,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
 
   useEffect(() => {
     let active = true;
-    api.products(businessId, { search, attention }).then(
+    api.products(businessId, { search, attention, sort }).then(
       (page) => {
         if (active) setResult({ key: listKey, page });
       },
@@ -100,7 +116,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
     return () => {
       active = false;
     };
-  }, [businessId, search, attention, listKey]);
+  }, [businessId, search, attention, sort, listKey]);
 
   useEffect(() => {
     if (!notice) return;
@@ -149,7 +165,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
     if (!result?.page.nextCursor) return;
     setLoadingMore(true);
     try {
-      const next = await api.products(businessId, { search, attention, cursor: result.page.nextCursor });
+      const next = await api.products(businessId, { search, attention, sort, cursor: result.page.nextCursor });
       setResult({ key: result.key, page: { items: [...result.page.items, ...next.items], nextCursor: next.nextCursor } });
     } catch (reason) {
       setFailure({ key: listKey, message: errorMessage(reason) });
@@ -162,10 +178,10 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const listFailure = failure?.key === listKey || failure?.key === "workshop" ? failure.message : null;
   const summary = workshop?.summary;
   const canMoveStock = can("STOCK_ADJUST") || can("PURCHASE_REGISTER");
-  const filters: { value: ProductAttention; label: string; count: number | undefined; tone: string }[] = [
-    { value: "ALL", label: "Productos", count: summary?.products, tone: "" },
-    { value: "LOW_STOCK", label: "Se acaban", count: summary?.lowStock, tone: summary?.lowStock ? "text-warn" : "" },
-    { value: "EXPIRING", label: "Por vencer", count: summary?.expiring, tone: summary?.expiring ? "text-danger" : "" },
+  const filters = [
+    { value: "ALL" as const, label: "Productos", count: summary?.products },
+    { value: "LOW_STOCK" as const, label: "Se acaban", count: summary?.lowStock, tone: summary?.lowStock ? "text-warn" : undefined },
+    { value: "EXPIRING" as const, label: "Por vencer", count: summary?.expiring, tone: summary?.expiring ? "text-danger" : undefined },
   ];
   const nothingYet = shown?.items.length === 0 && !search && attention === "ALL";
 
@@ -195,21 +211,6 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         )}
       </div>
 
-      <div role="group" aria-label="Filtrar productos" className="mt-4 grid grid-cols-3 border-y border-rule">
-        {filters.map((filter) => (
-          <button
-            key={filter.value}
-            type="button"
-            aria-pressed={attention === filter.value}
-            onClick={() => setAttention(filter.value)}
-            className={`relative min-w-0 border-rule px-2 py-2.5 text-left transition-colors not-first:border-l hover:bg-shelf ${attention === filter.value ? "bg-shelf-raised" : ""}`}
-          >
-            <span className={`block font-display text-4xl leading-none font-semibold tabular ${filter.tone}`}>{filter.count ?? "–"}</span>
-            <span className="block truncate text-sm font-semibold text-ink-mid">{filter.label}</span>
-            {attention === filter.value && <span className="absolute inset-x-0 -bottom-0.5 h-1 bg-sign" aria-hidden />}
-          </button>
-        ))}
-      </div>
 
       {pendingGroups.length > 0 && (
         <button
@@ -227,28 +228,36 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         </button>
       )}
 
-      <div className="sticky top-0 z-10 -mx-4 mt-3 flex gap-2 bg-counter/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
+      <div className="sticky top-14 z-10 -mx-4 mt-5 space-y-2.5 border-b border-rule bg-counter/95 px-4 py-3 backdrop-blur-sm lg:top-0 sm:-mx-10 sm:px-10">
+        <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" aria-hidden />
           <input
+            ref={searchBox}
             type="search"
             value={typed}
             onChange={(event) => typeSearch(event.target.value)}
             aria-label="Buscar por nombre, marca o código de barras"
-            placeholder="Buscar producto"
-            className="h-12 w-full rounded-xl border border-rule-strong bg-shelf-raised pr-3 pl-10 text-base outline-none focus:border-ink"
+            placeholder="Buscar producto o código"
+            className="h-10 w-full rounded-lg border border-rule bg-shelf-raised pr-10 pl-9 text-[15px] outline-none placeholder:text-ink-faint focus:border-ink-soft"
           />
+          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-rule px-1.5 font-mono text-[11px] text-ink-faint sm:block">/</kbd>
         </div>
         {can("PRODUCT_MANAGE") && (
           <button
             type="button"
             onClick={() => setForm({ product: null })}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
           >
-            <PackagePlus className="size-5" aria-hidden />
+            <PackagePlus className="size-4" aria-hidden />
             Agregar
           </button>
         )}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <FilterChips label="Filtrar productos" chips={filters} value={attention} onChange={setAttention} />
+          <SortMenu options={SORTS} value={sort} onChange={setSort} />
+        </div>
       </div>
 
       {listFailure && (
@@ -272,11 +281,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
       {shown && shown.items.length === 0 && !nothingYet && <p className="mt-8 text-center text-ink-mid">No encontramos productos con ese filtro.</p>}
 
       {shown && shown.items.length > 0 && (
-        <ul className="mt-1 divide-y divide-rule">
-          {shown.items.map((product) => (
-            <ProductRow key={product.id} product={product} onOpen={() => setViewingId(product.id)} />
-          ))}
-        </ul>
+        <ProductList products={shown.items} sort={sort} onSort={setSort} onOpen={setViewingId} showValue={can("COST_VIEW")} />
       )}
 
       {shown?.nextCursor && (
@@ -387,26 +392,100 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   );
 }
 
-function ProductRow({ product, onOpen }: { product: ProductSummary; onOpen: () => void }) {
-  const service = product.kind === "SERVICE";
-  const out = !service && product.stock === 0;
+const SORTS: { value: ProductSort; label: string }[] = [
+  { value: "NAME", label: "Nombre, de la A a la Z" },
+  { value: "PRICE_HIGH", label: "Precio, mayor primero" },
+  { value: "PRICE_LOW", label: "Precio, menor primero" },
+  { value: "STOCK_LOW", label: "Lo que se acaba primero" },
+  { value: "STOCK_HIGH", label: "Lo que más hay primero" },
+];
+
+/** Stock in words and in tone: what is out, what is running low, and services that have none. */
+function StockText({ product }: { product: ProductSummary }) {
+  if (product.kind === "SERVICE") return <span className="text-ink-soft">Servicio</span>;
+  if (product.stock === 0) return <span className="font-medium text-danger">Sin stock</span>;
+  return <span className={product.lowStock ? "font-medium text-warn" : "text-ink-mid"}>{formatStock(product.stock, product.unit)}</span>;
+}
+
+function Expiry({ product }: { product: ProductSummary }) {
+  if (!product.expiringSoon || !product.nearestExpiry) return null;
+  return <span className="ml-2 inline-block rounded bg-warn-wash px-1.5 py-0.5 align-middle text-[11px] font-medium text-warn">Vence {formatDate(product.nearestExpiry)}</span>;
+}
+
+/**
+ * The shelf as a table on a computer, where every column title sorts it, and as a compact list on a phone, where the
+ * sort menu above does the same. The server sorts, so every page keeps the order.
+ */
+function ProductList({
+  products,
+  sort,
+  onSort,
+  onOpen,
+  showValue,
+}: {
+  products: ProductSummary[];
+  sort: ProductSort;
+  onSort: (sort: ProductSort) => void;
+  onOpen: (id: string) => void;
+  showValue: boolean;
+}) {
+  const wide = useMedia(TABLE_WIDTH);
+  if (!wide) {
+    return (
+      <ul className="divide-y divide-rule-soft">
+        {products.map((product) => (
+          <li key={product.id}>
+            <button type="button" onClick={() => onOpen(product.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-left">
+              <span className="min-w-0">
+                <span className="block font-medium break-words">{product.name}</span>
+                <span className="block truncate text-[13px] text-ink-soft">{[product.brand, product.lineName].filter(Boolean).join(" · ") || product.presentationName}</span>
+                <Expiry product={product} />
+              </span>
+              <span className="text-right">
+                <span className="block font-mono text-[15px] font-semibold tabular">{formatMoney(product.priceCents)}</span>
+                <span className="block text-[13px] tabular">
+                  <StockText product={product} />
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const price = sort === "PRICE_HIGH" || sort === "PRICE_LOW";
+  const stock = sort === "STOCK_LOW" || sort === "STOCK_HIGH";
   return (
-    <li>
-      <button type="button" onClick={onOpen} className="grid min-h-18 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 text-left transition-colors hover:bg-shelf sm:px-2">
-        <span className="min-w-0">
-          <span className="block font-semibold break-words">{product.name}</span>
-          <span className="block truncate text-sm text-ink-soft">{[product.brand, product.lineName].filter(Boolean).join(" · ") || product.presentationName}</span>
-          {product.expiringSoon && product.nearestExpiry && (
-            <span className="mt-0.5 inline-block rounded bg-warn-wash px-1.5 py-0.5 text-xs font-bold text-warn">Vence {formatDate(product.nearestExpiry)}</span>
-          )}
-        </span>
-        <span className="text-right">
-          <span className="block font-display text-3xl leading-none font-semibold tabular">{formatMoney(product.priceCents)}</span>
-          <span className={`mt-0.5 block text-sm font-semibold tabular ${out ? "text-danger" : product.lowStock ? "text-warn" : "text-ink-soft"}`}>
-            {service ? "Servicio" : out ? "Sin stock" : formatStock(product.stock, product.unit)}
-          </span>
-        </span>
-      </button>
-    </li>
+    <table className="w-full text-sm">
+      <caption className="sr-only">Productos del estante</caption>
+      <thead className="border-b border-rule">
+        <tr>
+          <SortHeader label="Producto" active={sort === "NAME"} direction="ascending" onSort={() => onSort("NAME")} />
+          <PlainHeader>Presentación</PlainHeader>
+          <SortHeader label="Precio" align="right" active={price} direction={sort === "PRICE_LOW" ? "ascending" : "descending"} onSort={() => onSort(sort === "PRICE_HIGH" ? "PRICE_LOW" : "PRICE_HIGH")} />
+          <SortHeader label="Stock" align="right" active={stock} direction={sort === "STOCK_HIGH" ? "descending" : "ascending"} onSort={() => onSort(sort === "STOCK_LOW" ? "STOCK_HIGH" : "STOCK_LOW")} />
+          {showValue && <PlainHeader align="right">A costo</PlainHeader>}
+        </tr>
+      </thead>
+      <tbody>
+        {products.map((product) => (
+          <tr key={product.id} onClick={() => onOpen(product.id)} className="cursor-pointer border-b border-rule-soft transition-colors hover:bg-shelf">
+            <td className="max-w-0 px-3 py-2.5">
+              <button type="button" onClick={(event) => (event.stopPropagation(), onOpen(product.id))} className="block w-full truncate text-left font-medium outline-offset-2">
+                {product.name}
+                <Expiry product={product} />
+              </button>
+              {(product.brand || product.lineName) && <span className="block truncate text-[13px] text-ink-soft">{[product.brand, product.lineName].filter(Boolean).join(" · ")}</span>}
+            </td>
+            <td className="px-3 py-2.5 text-ink-mid">{product.presentationName}</td>
+            <td className="px-3 py-2.5 text-right font-mono font-semibold tabular">{formatMoney(product.priceCents)}</td>
+            <td className="px-3 py-2.5 text-right tabular">
+              <StockText product={product} />
+            </td>
+            {showValue && <td className="px-3 py-2.5 text-right font-mono text-ink-mid tabular">{product.stockValueCents != null ? formatMoney(product.stockValueCents) : "—"}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

@@ -14,6 +14,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductDraft;
 import com.businessplatform.inventory.domain.InventoryModels.ProductKind;
 import com.businessplatform.inventory.domain.InventoryModels.ProductPage;
 import com.businessplatform.inventory.domain.InventoryModels.ProductQuery;
+import com.businessplatform.inventory.domain.InventoryModels.ProductSort;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.ProductSummary;
 import com.businessplatform.inventory.domain.InventoryModels.SerialKind;
@@ -331,10 +332,11 @@ class JdbcProductStore implements ProductStore {
             where.append(" AND s.nearest_expiry <= ?");
             values.add(Date.valueOf(expiringBy));
         }
+        var order = SortOrder.of(query.sort());
         if (query.cursor() != null && !query.cursor().isBlank()) {
-            var cursor = decodeCursor(query.cursor());
-            where.append(" AND (p.search_text, p.id) > (?, ?)");
-            values.add(cursor[0]);
+            var cursor = decodeCursor(query.cursor(), query.sort());
+            where.append(" AND (").append(order.key()).append(", p.id) ").append(order.after()).append(" (?, ?)");
+            values.add(order.numeric() ? (Object) Long.parseLong(cursor[0]) : cursor[0]);
             values.add(UUID.fromString(cursor[1]));
         }
         values.add(query.limit() + 1);
@@ -357,20 +359,46 @@ class JdbcProductStore implements ProductStore {
                 LEFT JOIN product_line pl ON pl.id = p.line_id
                 LEFT JOIN s ON s.product_id = p.id
                 WHERE %s
-                ORDER BY p.search_text, p.id
+                ORDER BY %s, p.id %s
                 LIMIT ?
-                """.formatted(filter.sql(), where),
+                """.formatted(filter.sql(), where, order.key() + " " + order.direction(), order.direction()),
                 (row, index) -> new SearchRow(
                         row.getString("search_text"),
                         toSummary(row, expiringBy, includeValue)),
                 values.toArray());
         var hasMore = rows.size() > query.limit();
         var page = hasMore ? rows.subList(0, query.limit()) : rows;
-        var next = hasMore ? encodeCursor(page.getLast().searchText(), page.getLast().summary().id()) : null;
+        var next = hasMore ? encodeCursor(query.sort(), order.keyOf(page.getLast()), page.getLast().summary().id()) : null;
         return new ProductPage(page.stream().map(SearchRow::summary).toList(), next);
     }
 
     private record SearchRow(String searchText, ProductSummary summary) {}
+
+    /** How each order reads the list and where the next page starts. Ids break ties so pages never repeat or skip. */
+    private record SortOrder(String key, String direction, boolean numeric) {
+
+        static SortOrder of(ProductSort sort) {
+            return switch (sort) {
+                case NAME -> new SortOrder("p.search_text", "ASC", false);
+                case PRICE_HIGH -> new SortOrder("pr.price_cents", "DESC", true);
+                case PRICE_LOW -> new SortOrder("pr.price_cents", "ASC", true);
+                case STOCK_LOW -> new SortOrder("coalesce(s.quantity, 0)", "ASC", true);
+                case STOCK_HIGH -> new SortOrder("coalesce(s.quantity, 0)", "DESC", true);
+            };
+        }
+
+        String after() {
+            return "ASC".equals(direction) ? ">" : "<";
+        }
+
+        String keyOf(SearchRow row) {
+            return switch (key) {
+                case "pr.price_cents" -> Long.toString(row.summary().priceCents());
+                case "coalesce(s.quantity, 0)" -> Long.toString(row.summary().stock());
+                default -> row.searchText();
+            };
+        }
+    }
 
     private static ProductSummary toSummary(java.sql.ResultSet row, LocalDate expiringBy, boolean includeValue) throws java.sql.SQLException {
         var stock = row.getLong("stock");
@@ -481,15 +509,18 @@ class JdbcProductStore implements ProductStore {
         return joined;
     }
 
-    private static String encodeCursor(String searchText, UUID id) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString((searchText + "\n" + id).getBytes(StandardCharsets.UTF_8));
+    private static String encodeCursor(ProductSort sort, String key, UUID id) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString((sort.name() + "\n" + key + "\n" + id).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static String[] decodeCursor(String cursor) {
+    /** A page continues only the order it came from; a cursor from another order would skip or repeat products. */
+    private static String[] decodeCursor(String cursor, ProductSort sort) {
         try {
-            var parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split("\n", 2);
-            UUID.fromString(parts[1]);
-            return parts;
+            var parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split("\n", 3);
+            if (parts.length != 3 || !sort.name().equals(parts[0])) throw new IllegalArgumentException("another order");
+            UUID.fromString(parts[2]);
+            if (SortOrder.of(sort).numeric()) Long.parseLong(parts[1]);
+            return new String[] {parts[1], parts[2]};
         } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException exception) {
             throw new DomainException(Kind.INVALID, "INVALID_CURSOR", "Vuelve a cargar la lista.");
         }
