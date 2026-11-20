@@ -282,10 +282,4 @@ class OfflineSaleApiTests extends PlatformIntegrationTest {
     private long stockOf(Owner owner, Item product) throws Exception {
         return JsonPath.<Number>read(detail(owner, product.id()), "$.stock").longValue();
     }
-
-    private String branch(Owner owner) throws Exception {
-        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(branches, "$[0].id");
-    }
 }

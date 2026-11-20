@@ -117,10 +117,4 @@ class PushApiTests extends PlatformIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         return "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":1000,\"seenPriceCents\":500}".formatted(id, JsonPath.<String>read(detail, "$.presentations[0].id"));
     }
-
-    private String branch(Owner owner) throws Exception {
-        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.<List<String>>read(branches, "$[*].id").getFirst();
-    }
 }

@@ -1,5 +1,6 @@
 package com.businessplatform;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.sql.SQLException;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -98,6 +100,40 @@ public abstract class PlatformIntegrationTest {
         } catch (AssertionError expected) {
             return false;
         }
+    }
+
+    protected static final String NEW_PASSWORD = "otra frase larga y segura";
+
+    /** The business's first branch, where a new business sells. */
+    protected String branch(Owner owner) throws Exception {
+        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(branches, "$[0].id");
+    }
+
+    /** Adds a worker with one of the starting roles at the first branch, signed in with their own password. */
+    protected Cookie worker(Owner owner, String template) throws Exception {
+        var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+        return workerWithRole(owner, JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst());
+    }
+
+    /** Adds a worker with the given role at the first branch, signed in with their own password. */
+    protected Cookie workerWithRole(Owner owner, String roleId) throws Exception {
+        var phone = nextPhone();
+        var body = """
+                {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",
+                 "phone":"%s","roleId":"%s","branchIds":["%s"]}
+                """.formatted(phone, roleId, branch(owner));
+        var added = mvc.perform(signed(post("/api/v1/businesses/{id}/staff", owner.businessId()), owner.session()).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var temporary = JsonPath.<String>read(added, "$.temporaryPassword");
+        var session = login(phone, temporary);
+        mvc.perform(signed(post("/api/v1/auth/password"), session)
+                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, NEW_PASSWORD)))
+                .andExpect(status().isNoContent());
+        return session;
     }
 
     protected static String nextPhone() {

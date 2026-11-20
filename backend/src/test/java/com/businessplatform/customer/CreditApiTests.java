@@ -22,7 +22,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 class CreditApiTests extends PlatformIntegrationTest {
 
-    private static final String NEW_PASSWORD = "otra frase larga y segura";
     private static final String CASH = "{\"method\":\"CASH\"}";
 
     @Autowired
@@ -338,31 +337,5 @@ class CreditApiTests extends PlatformIntegrationTest {
                         .content("{\"productId\":\"%s\",\"branchId\":\"%s\",\"action\":\"OPENING\",\"quantity\":100000}".formatted(id, branch(owner))))
                 .andExpect(status().isCreated());
         return new Item(id, JsonPath.read(detail, "$.presentations[0].id"), priceCents);
-    }
-
-    private String branch(Owner owner) throws Exception {
-        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(branches, "$[0].id");
-    }
-
-    private Cookie worker(Owner owner, String template) throws Exception {
-        var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        var roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst();
-        var phone = nextPhone();
-        var body = """
-                {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",
-                 "phone":"%s","roleId":"%s","branchIds":["%s"]}
-                """.formatted(phone, roleId, branch(owner));
-        var added = mvc.perform(signed(post("/api/v1/businesses/{id}/staff", owner.businessId()), owner.session()).content(body))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        var temporary = JsonPath.<String>read(added, "$.temporaryPassword");
-        var session = login(phone, temporary);
-        mvc.perform(signed(post("/api/v1/auth/password"), session)
-                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, NEW_PASSWORD)))
-                .andExpect(status().isNoContent());
-        return session;
     }
 }

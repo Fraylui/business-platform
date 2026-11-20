@@ -24,7 +24,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 class CategoryApiTests extends PlatformIntegrationTest {
 
-    private static final String NEW_PASSWORD = "otra frase larga y segura";
 
     @Test
     void anyoneCanReadTheCategoriesBeforeRegistering() throws Exception {

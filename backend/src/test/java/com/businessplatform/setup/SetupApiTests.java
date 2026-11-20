@@ -17,8 +17,6 @@ import org.springframework.test.web.servlet.ResultActions;
 /** The quick-start list marks each step when the business really did it, not when someone clicks. */
 class SetupApiTests extends PlatformIntegrationTest {
 
-    private static final String NEW_PASSWORD = "otra frase larga y segura";
-
     @Test
     void eachStepIsDoneWhenTheBusinessDoesIt() throws Exception {
         var owner = registerBusiness();
@@ -84,31 +82,5 @@ class SetupApiTests extends PlatformIntegrationTest {
 
     private ResultActions change(Owner owner, Cookie session, String body) throws Exception {
         return mvc.perform(signed(put("/api/v1/businesses/{id}/setup", owner.businessId()), session).content(body));
-    }
-
-    private String branch(Owner owner) throws Exception {
-        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(branches, "$[0].id");
-    }
-
-    private Cookie worker(Owner owner, String template) throws Exception {
-        var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        var roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst();
-        var phone = nextPhone();
-        var body = """
-                {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",
-                 "phone":"%s","roleId":"%s","branchIds":["%s"]}
-                """.formatted(phone, roleId, branch(owner));
-        var added = mvc.perform(signed(post("/api/v1/businesses/{id}/staff", owner.businessId()), owner.session()).content(body))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        var temporary = JsonPath.<String>read(added, "$.temporaryPassword");
-        var session = login(phone, temporary);
-        mvc.perform(signed(post("/api/v1/auth/password"), session)
-                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, NEW_PASSWORD)))
-                .andExpect(status().isNoContent());
-        return session;
     }
 }

@@ -23,7 +23,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 class WorkOrderApiTests extends PlatformIntegrationTest {
 
-    private static final String NEW_PASSWORD = "otra frase larga y segura";
     private static final String RECEPTION = """
             "customer":{"firstNames":"Pedro","paternalSurname":"Huamán","phone":"987654321"},
             "item":{"description":"Moto Honda CB190","plate":"1234-AB","mileage":15000,"condition":"Rayón en el tanque","accessories":"Casco"},
@@ -48,7 +47,7 @@ class WorkOrderApiTests extends PlatformIntegrationTest {
         var oilChange = create(owner, "Cambio de aceite", "SERVICE", 3_000);
         var oil = create(owner, "Aceite 20W50", "PRODUCT", 4_000);
         var plug = create(owner, "Bujía", "PRODUCT", 1_500);
-        var mechanic = worker(owner, "SERVICE_PROFESSIONAL");
+        var mechanic = namedWorker(owner, "SERVICE_PROFESSIONAL");
 
         var created = receive(owner.session(), owner, "\"promisedOn\":\"%s\"".formatted(LocalDate.now(ZoneId.of("America/Lima")).plusDays(2)))
                 .andExpect(status().isCreated())
@@ -223,29 +222,9 @@ class WorkOrderApiTests extends PlatformIntegrationTest {
         return JsonPath.<Number>read(detail, "$.stock").longValue();
     }
 
-    private String branch(Owner owner) throws Exception {
-        var branches = mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(branches, "$[0].id");
-    }
-
-    private Worker worker(Owner owner, String template) throws Exception {
-        var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
-                .andReturn().getResponse().getContentAsString();
-        var roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst();
-        var phone = nextPhone();
-        var body = """
-                {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",
-                 "phone":"%s","roleId":"%s","branchIds":["%s"]}
-                """.formatted(phone, roleId, branch(owner));
-        var added = mvc.perform(signed(post("/api/v1/businesses/{id}/staff", owner.businessId()), owner.session()).content(body))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        var temporary = JsonPath.<String>read(added, "$.temporaryPassword");
-        var session = login(phone, temporary);
-        mvc.perform(signed(post("/api/v1/auth/password"), session)
-                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, NEW_PASSWORD)))
-                .andExpect(status().isNoContent());
+    /** A worker together with who they are, for checks about their own records. */
+    private Worker namedWorker(Owner owner, String template) throws Exception {
+        var session = worker(owner, template);
         var me = mvc.perform(get("/api/v1/me").cookie(session)).andReturn().getResponse().getContentAsString();
         return new Worker(session, JsonPath.read(me, "$.person.id"));
     }
