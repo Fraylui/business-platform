@@ -3,6 +3,7 @@
 import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
+import { BranchPicker, MoneyMix, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
@@ -87,28 +88,9 @@ function CashWorkspace({ businessId }: { businessId: string }) {
   }
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Operación</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Caja</h1>
-        </div>
-        {place.branches.length > 1 && (
-          <label className="text-sm font-semibold">
-            Sucursal
-            <select
-              value={branchId}
-              onChange={(event) => setBranchId(event.target.value)}
-              className="mt-1 block h-11 rounded-lg border border-rule-strong bg-shelf-raised px-3 font-normal"
-            >
-              {place.branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
+      <PageHeader area="Operación" title="Caja" lead="El dinero del cajón: lo que debe haber, de dónde vino y a dónde fue.">
+        <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />
+      </PageHeader>
       <BranchCash
         key={branchId}
         businessId={businessId}
@@ -183,18 +165,17 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
 
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y border-rule py-2">
-        <p className="font-semibold">
-          <span className="text-ink-soft">Modo: </span>
-          {modeLabel(status.mode)}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-y border-rule py-2.5">
+        <p className="text-sm text-ink-soft">
+          Modo <span className="ml-1 inline-flex h-6 items-center rounded-full bg-well px-2.5 text-xs font-semibold text-ink">{modeLabel(status.mode)}</span>
         </p>
         {canConfigure && (
-          <span className="flex flex-wrap">
-            <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-lg px-2 font-semibold underline underline-offset-4">
+          <span className="flex flex-wrap gap-1">
+            <button type="button" onClick={() => setSettingsOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-ink-mid hover:bg-well hover:text-ink">
               <Settings2 className="size-4" aria-hidden />
               Cambiar modo
             </button>
-            <button type="button" onClick={() => setSaleSettingsOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-lg px-2 font-semibold underline underline-offset-4">
+            <button type="button" onClick={() => setSaleSettingsOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-ink-mid hover:bg-well hover:text-ink">
               <ShoppingBasket className="size-4" aria-hidden />
               Ajustes de venta
             </button>
@@ -303,8 +284,8 @@ function ActionButton({ icon, label, onClick, strong = false }: { icon: ReactNod
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 font-bold transition-colors ${
-        strong ? "bg-ink text-counter" : "border border-rule-strong hover:border-ink"
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
+        strong ? "bg-sign text-on-sign hover:bg-sign-pressed" : "border border-rule bg-shelf-raised hover:border-rule-strong"
       }`}
     >
       {icon}
@@ -313,27 +294,79 @@ function ActionButton({ icon, label, onClick, strong = false }: { icon: ReactNod
   );
 }
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+interface TapeLine {
+  label: string;
+  cents: number;
+  sign?: "+" | "−";
+}
+
+/**
+ * The drawer's reckoning printed like the closing ticket of a register: where the cash came from and where it went,
+ * down to what should be there. Lines with nothing are left out so the ticket stays short.
+ */
+function CashTape({ title, lines, totalLabel, totalCents, children }: { title: string; lines: TapeLine[]; totalLabel: string; totalCents: number; children?: ReactNode }) {
+  const shown = lines.filter((line, index) => index === 0 || line.cents !== 0);
   return (
-    <div className={`flex items-baseline justify-between gap-3 py-1.5 ${strong ? "border-t border-rule pt-2.5 font-bold" : ""}`}>
-      <dt className={strong ? "" : "text-ink-mid"}>{label}</dt>
-      <dd className="font-mono tabular">{value}</dd>
+    <div className="torn-paper paper-shadow w-full px-5 pt-5 pb-6 font-mono text-[13px]">
+      <p className="flex justify-between text-[10.5px] tracking-[0.1em] text-paper-ink-soft uppercase">
+        <span>{title}</span>
+        <span>{timeOf.format(new Date())}</span>
+      </p>
+      <dl className="mt-3 space-y-1.5">
+        {shown.map((line) => (
+          <div key={line.label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-paper-ink-soft">{line.label}</dt>
+            <dd className="tabular">
+              {line.sign ? `${line.sign} ` : ""}
+              {formatMoney(line.cents)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <span className="dashed-rule mt-3 block" aria-hidden />
+      <p className="mt-2.5 flex items-baseline justify-between gap-3 text-[15px] font-semibold">
+        <span>{totalLabel}</span>
+        <span className="tabular">{formatMoney(totalCents)}</span>
+      </p>
+      {children}
     </div>
   );
 }
 
+/** The drawer at a glance: the figure that matters, what to do next, and the reckoning beside it. */
+function DrawerLayout({ label, figure, lead, actions, tape, after }: { label: string; figure: ReactNode; lead?: ReactNode; actions?: ReactNode; tape?: ReactNode; after?: ReactNode }) {
+  return (
+    <>
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+        <div className="min-w-0">
+          {lead}
+          <p className="mt-4 text-sm text-ink-soft">{label}</p>
+          <div className="mt-1">{figure}</div>
+          {actions && <div className="mt-6 flex flex-wrap gap-2">{actions}</div>}
+        </div>
+        {tape}
+      </div>
+      {after}
+    </>
+  );
+}
+
+function BigMoney({ cents }: { cents: number }) {
+  return <p className="font-display text-[3rem] leading-none font-semibold sm:text-[3.75rem]">{formatMoney(cents)}</p>;
+}
+
 function SalesByMethod({ totals }: { totals: { method: CashDay["salesByMethod"][number]["method"]; amountCents: number }[] }) {
-  const rows = salesRows(totals);
+  const rows = salesRows(totals).filter((row) => row.amountCents > 0);
   const total = rows.reduce((sum, row) => sum + row.amountCents, 0);
   return (
-    <section aria-label="Ventas por medio de pago" className="mt-5">
-      <h2 className="font-display text-[15px] font-semibold text-ink">Ventas por medio de pago</h2>
-      <dl className="mt-1">
-        {rows.map((row) => (
-          <Row key={row.method} label={methodLabel(row.method)} value={formatMoney(row.amountCents)} />
-        ))}
-        <Row label="Total vendido" value={formatMoney(total)} strong />
-      </dl>
+    <section aria-label="Ventas por medio de pago" className="mt-12 border-t border-rule pt-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-[15px] font-semibold">Ventas por medio de pago</h2>
+        <p className="text-sm text-ink-soft">
+          Vendido <span className="font-mono font-semibold text-ink tabular">{formatMoney(total)}</span>
+        </p>
+      </div>
+      {rows.length === 0 ? <p className="text-sm text-ink-soft">Todavía no hay ventas.</p> : <MoneyMix totals={rows} />}
     </section>
   );
 }
@@ -343,44 +376,55 @@ function TodayCash({ day, canOperate, onAction }: { day: CashDay; canOperate: bo
   const cashSales = day.salesByMethod.filter((total) => total.method === "CASH").reduce((sum, total) => sum + total.amountCents, 0);
   const cashCollected = (day.collectionsByMethod ?? []).filter((total) => total.method === "CASH").reduce((sum, total) => sum + total.amountCents, 0);
   return (
-    <>
-      {visible ? (
-        <section aria-label="Efectivo de hoy" className="mt-5">
-          <p className="text-sm font-semibold text-ink-soft">Efectivo que debe haber hoy</p>
-          <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(day.expectedCashCents ?? 0)}</p>
-          <dl className="mt-3 max-w-md">
-            <Row label="Sencillo inicial" value={formatMoney(day.floatCents ?? 0)} />
-            <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashSales)}`} />
-            {cashCollected > 0 && <Row label="Cobros de fiado y separados" value={`+ ${formatMoney(cashCollected)}`} />}
-            {(day.refundsCents ?? 0) > 0 && <Row label="Devoluciones en efectivo" value={`− ${formatMoney(day.refundsCents ?? 0)}`} />}
-            {(day.supplierPaymentsCents ?? 0) > 0 && <Row label="Pagos a proveedores" value={`− ${formatMoney(day.supplierPaymentsCents ?? 0)}`} />}
-            <Row label="Gastos en efectivo" value={`− ${formatMoney(day.expensesCents ?? 0)}`} />
-          </dl>
-          {day.lastCount && <LastCount count={day.lastCount} />}
-        </section>
-      ) : (
-        <p className="mt-5 text-ink-mid">Tu rol puede anotar movimientos, pero no ver cuánto efectivo hay.</p>
-      )}
-      {canOperate && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <ActionButton icon={<Banknote className="size-5" aria-hidden />} label="Contar efectivo" onClick={() => onAction("COUNT")} strong />
-          <ActionButton icon={<Receipt className="size-5" aria-hidden />} label="Anotar gasto" onClick={() => onAction("EXPENSE")} />
-          <ActionButton icon={<Plus className="size-5" aria-hidden />} label="Sencillo inicial" onClick={() => onAction("FLOAT")} />
-        </div>
-      )}
-      {visible && <SalesByMethod totals={day.salesByMethod} />}
-    </>
+    <section aria-label="Efectivo de hoy">
+      <DrawerLayout
+        label={visible ? "Efectivo que debe haber hoy" : "Efectivo de hoy"}
+        figure={visible ? <BigMoney cents={day.expectedCashCents ?? 0} /> : <p className="text-ink-mid">Tu rol puede anotar movimientos, pero no ver cuánto efectivo hay.</p>}
+        lead={day.lastCount ? <LastCount count={day.lastCount} /> : undefined}
+        actions={
+          canOperate ? (
+            <>
+              <ActionButton icon={<Banknote className="size-4" aria-hidden />} label="Contar efectivo" onClick={() => onAction("COUNT")} strong />
+              <ActionButton icon={<Receipt className="size-4" aria-hidden />} label="Anotar gasto" onClick={() => onAction("EXPENSE")} />
+              <ActionButton icon={<Plus className="size-4" aria-hidden />} label="Sencillo inicial" onClick={() => onAction("FLOAT")} />
+            </>
+          ) : undefined
+        }
+        tape={
+          visible ? (
+            <CashTape
+              title="Cuadre de hoy"
+              totalLabel="Debe haber"
+              totalCents={day.expectedCashCents ?? 0}
+              lines={[
+                { label: "Sencillo inicial", cents: day.floatCents ?? 0 },
+                { label: "Ventas en efectivo", cents: cashSales, sign: "+" },
+                { label: "Cobros de fiado y separados", cents: cashCollected, sign: "+" },
+                { label: "Devoluciones en efectivo", cents: day.refundsCents ?? 0, sign: "−" },
+                { label: "Pagos a proveedores", cents: day.supplierPaymentsCents ?? 0, sign: "−" },
+                { label: "Pago de comisiones", cents: day.commissionPaymentsCents ?? 0, sign: "−" },
+                { label: "Gastos en efectivo", cents: day.expensesCents ?? 0, sign: "−" },
+              ]}
+            />
+          ) : undefined
+        }
+        after={visible ? <SalesByMethod totals={day.salesByMethod} /> : undefined}
+      />
+    </section>
   );
 }
 
 function LastCount({ count }: { count: CashCount }) {
   const difference = differenceText(count.differenceCents);
+  const tone = difference.tone === "ok" ? "bg-stamp-wash text-stamp" : difference.tone === "short" ? "bg-danger/10 text-danger" : "bg-warn-wash text-warn";
   return (
-    <p className="mt-3 rounded-lg bg-shelf px-3 py-2 text-sm">
-      Último conteo a las {timeOf.format(new Date(count.countedAt))}
-      {count.countedByName ? ` por ${count.countedByName}` : ""}: {formatMoney(count.countedCents)} ·{" "}
-      <strong className={difference.tone === "ok" ? "text-stamp" : difference.tone === "short" ? "text-danger" : "text-warn"}>{difference.text}</strong>
-      {count.note ? ` · ${count.note}` : ""}
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+      <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${tone}`}>{difference.text}</span>
+      <span>
+        Último conteo a las {timeOf.format(new Date(count.countedAt))}
+        {count.countedByName ? ` por ${count.countedByName}` : ""}: <span className="font-mono text-ink tabular">{formatMoney(count.countedCents)}</span>
+        {count.note ? ` · ${count.note}` : ""}
+      </span>
     </p>
   );
 }
@@ -391,79 +435,104 @@ const cashOf = (totals: { method: string; amountCents: number }[]) =>
 function OpenSession({ session, canOperate, onAction }: { session: CashSession; canOperate: boolean; onAction: (action: Action) => void }) {
   const visible = session.expectedCents != null;
   return (
-    <section aria-label="Caja abierta" className="mt-5">
-      <p className="inline-flex items-center gap-2 rounded-full bg-stamp-wash px-3 py-1 text-sm font-bold text-stamp">
-        <LockOpen className="size-4" aria-hidden />
-        {session.registerName} abierta
-      </p>
-      <p className="mt-2 text-sm text-ink-mid">
-        La abrió {session.openedByName ?? "alguien del equipo"} el {dayAndTime.format(new Date(session.openedAt))} con {formatMoney(session.openingCents)}.
-      </p>
-      {visible ? (
-        <>
-          <p className="mt-4 text-sm font-semibold text-ink-soft">Efectivo que debe haber</p>
-          <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(session.expectedCents ?? 0)}</p>
-          <dl className="mt-3 max-w-md">
-            <Row label="Sencillo inicial" value={formatMoney(session.openingCents)} />
-            {cashOf(session.salesByMethod) > 0 && <Row label="Ventas en efectivo" value={`+ ${formatMoney(cashOf(session.salesByMethod))}`} />}
-            {cashOf(session.collectionsByMethod ?? []) > 0 && (
-              <Row label="Cobros de fiado y separados" value={`+ ${formatMoney(cashOf(session.collectionsByMethod ?? []))}`} />
-            )}
-            {(session.refundsCents ?? 0) > 0 && <Row label="Devoluciones en efectivo" value={`− ${formatMoney(session.refundsCents ?? 0)}`} />}
-            {(session.supplierPaymentsCents ?? 0) > 0 && <Row label="Pagos a proveedores" value={`− ${formatMoney(session.supplierPaymentsCents ?? 0)}`} />}
-            <Row label="Ingresos" value={`+ ${formatMoney(session.cashInCents ?? 0)}`} />
-            <Row label="Retiros" value={`− ${formatMoney(session.cashOutCents ?? 0)}`} />
-          </dl>
-        </>
-      ) : (
-        <p className="mt-4 text-ink-mid">Al cerrar contarás el efectivo sin ver el monto esperado, para que el conteo sea honesto.</p>
-      )}
-      {canOperate && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <ActionButton icon={<Lock className="size-5" aria-hidden />} label="Cerrar caja" onClick={() => onAction("CLOSE")} strong />
-          <ActionButton icon={<Plus className="size-5" aria-hidden />} label="Ingreso" onClick={() => onAction("CASH_IN")} />
-          <ActionButton icon={<Minus className="size-5" aria-hidden />} label="Retiro" onClick={() => onAction("CASH_OUT")} />
-        </div>
-      )}
-      {visible && <SalesByMethod totals={session.salesByMethod} />}
+    <section aria-label="Caja abierta">
+      <DrawerLayout
+        lead={
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full bg-stamp-wash px-3 py-1 text-sm font-semibold text-stamp">
+              <span className="size-2 rounded-full bg-stamp" aria-hidden />
+              {session.registerName} abierta
+            </p>
+            <p className="mt-2 text-sm text-ink-soft">
+              La abrió {session.openedByName ?? "alguien del equipo"} el {dayAndTime.format(new Date(session.openedAt))} con {formatMoney(session.openingCents)}.
+            </p>
+          </div>
+        }
+        label="Efectivo que debe haber"
+        figure={visible ? <BigMoney cents={session.expectedCents ?? 0} /> : <p className="max-w-md text-ink-mid">Al cerrar contarás el efectivo sin ver el monto esperado, para que el conteo sea honesto.</p>}
+        actions={
+          canOperate ? (
+            <>
+              <ActionButton icon={<Lock className="size-4" aria-hidden />} label="Cerrar caja" onClick={() => onAction("CLOSE")} strong />
+              <ActionButton icon={<Plus className="size-4" aria-hidden />} label="Ingreso" onClick={() => onAction("CASH_IN")} />
+              <ActionButton icon={<Minus className="size-4" aria-hidden />} label="Retiro" onClick={() => onAction("CASH_OUT")} />
+            </>
+          ) : undefined
+        }
+        tape={
+          visible ? (
+            <CashTape
+              title={session.registerName}
+              totalLabel="Debe haber"
+              totalCents={session.expectedCents ?? 0}
+              lines={[
+                { label: "Sencillo inicial", cents: session.openingCents },
+                { label: "Ventas en efectivo", cents: cashOf(session.salesByMethod), sign: "+" },
+                { label: "Cobros de fiado y separados", cents: cashOf(session.collectionsByMethod ?? []), sign: "+" },
+                { label: "Ingresos", cents: session.cashInCents ?? 0, sign: "+" },
+                { label: "Devoluciones en efectivo", cents: session.refundsCents ?? 0, sign: "−" },
+                { label: "Pagos a proveedores", cents: session.supplierPaymentsCents ?? 0, sign: "−" },
+                { label: "Pago de comisiones", cents: session.commissionPaymentsCents ?? 0, sign: "−" },
+                { label: "Retiros", cents: session.cashOutCents ?? 0, sign: "−" },
+              ]}
+            />
+          ) : undefined
+        }
+        after={visible ? <SalesByMethod totals={session.salesByMethod} /> : undefined}
+      />
     </section>
   );
 }
 
 function ClosedRegister({ status, canOperate, last, onOpen }: { status: CashStatus; canOperate: boolean; last: CashSession | null; onOpen: () => void }) {
   const othersOpen = status.registers.filter((register) => register.openSessionId);
+  const closedTape =
+    last && last.differenceCents != null ? (
+      <CashTape
+        title="Cierre de caja"
+        totalLabel={differenceText(last.differenceCents).text}
+        totalCents={Math.abs(last.differenceCents)}
+        lines={[
+          { label: "Debía haber", cents: last.expectedCents ?? 0 },
+          { label: "Contaste", cents: last.countedCents ?? 0 },
+        ]}
+      >
+        <p className={`mt-3 text-center font-sans text-sm font-semibold ${last.differenceCents === 0 ? "text-paper-stamp" : "text-danger"}`}>
+          {last.differenceCents === 0 ? "Todo en orden" : "Quedó anotado con su explicación"}
+        </p>
+      </CashTape>
+    ) : undefined;
   return (
-    <section aria-label="Caja cerrada" className="mt-5">
-      {last && last.differenceCents != null && (
-        <div className="mb-4 rounded-xl border-2 border-ink p-4">
-          <p className="font-display text-2xl font-semibold">Caja cerrada</p>
-          <dl className="mt-1 max-w-md">
-            <Row label="Debía haber" value={formatMoney(last.expectedCents ?? 0)} />
-            <Row label="Contaste" value={formatMoney(last.countedCents ?? 0)} />
-          </dl>
-          <p className={`mt-1 font-bold ${last.differenceCents === 0 ? "text-stamp" : last.differenceCents < 0 ? "text-danger" : "text-warn"}`}>
-            {differenceText(last.differenceCents).text}
+    <section aria-label="Caja cerrada">
+      <DrawerLayout
+        lead={
+          <p className="inline-flex items-center gap-2 rounded-full bg-well px-3 py-1 text-sm font-semibold text-ink-mid">
+            <span className="size-2 rounded-full bg-ink-faint" aria-hidden />
+            Cerrada
           </p>
-        </div>
-      )}
-      <p className="font-semibold">No tienes una caja abierta.</p>
-      <p className="mt-1 text-ink-mid">Ábrela para poder cobrar en el mostrador.</p>
-      {othersOpen.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm text-ink-mid">
-          {othersOpen.map((register) => (
-            <li key={register.id}>
-              {register.name}: abierta por {register.openedByName ?? "otra persona"}
-            </li>
-          ))}
-        </ul>
-      )}
-      {canOperate ? (
-        <div className="mt-4">
-          <ActionButton icon={<LockOpen className="size-5" aria-hidden />} label="Abrir caja" onClick={onOpen} strong />
-        </div>
-      ) : (
-        <p className="mt-3 text-sm text-ink-soft">Tu rol no puede abrir caja.</p>
-      )}
+        }
+        label="No tienes una caja abierta."
+        figure={<p className="max-w-md text-ink-mid">Ábrela para poder cobrar en el mostrador.</p>}
+        actions={
+          canOperate ? (
+            <ActionButton icon={<LockOpen className="size-4" aria-hidden />} label="Abrir caja" onClick={onOpen} strong />
+          ) : (
+            <p className="text-sm text-ink-soft">Tu rol no puede abrir caja.</p>
+          )
+        }
+        tape={closedTape}
+        after={
+          othersOpen.length > 0 ? (
+            <ul className="mt-8 space-y-1 text-sm text-ink-soft">
+              {othersOpen.map((register) => (
+                <li key={register.id}>
+                  {register.name}: abierta por {register.openedByName ?? "otra persona"}
+                </li>
+              ))}
+            </ul>
+          ) : undefined
+        }
+      />
     </section>
   );
 }
