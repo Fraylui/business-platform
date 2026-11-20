@@ -48,6 +48,14 @@ public interface AlertStore {
 
     TaxCap taxCap(UUID businessId, NrusCategory category);
 
+    /** Every branch of the business, for whoever works in all of them. */
+    List<UUID> branches(UUID businessId);
+
+    /** The active businesses a person belongs to, with their trade name. */
+    record Membership(UUID businessId, String tradeName) {}
+
+    List<Membership> businessesOf(UUID personId);
+
     /** Records that this alert reached the person today; false when it already had. */
     boolean markDelivered(UUID businessId, UUID personId, String alertKey, LocalDate day);
 }

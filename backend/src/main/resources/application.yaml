@@ -35,6 +35,9 @@ platform:
     sensitive-per-minute: ${RATE_LIMIT_SENSITIVE_PER_MINUTE:20}
     general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:600}
     client-ip-header: ${CLIENT_IP_HEADER:}
+  push:
+    public-key: ${PUSH_PUBLIC_KEY:}
+    private-key: ${PUSH_PRIVATE_KEY:}
   mail:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${MAIL_FROM:}

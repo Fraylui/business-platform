@@ -216,6 +216,19 @@ class JdbcAlertStore implements AlertStore {
     }
 
     @Override
+    public List<UUID> branches(UUID businessId) {
+        return jdbc(businessId).queryForList("SELECT id FROM branch ORDER BY is_main DESC, name", UUID.class);
+    }
+
+    @Override
+    public List<Membership> businessesOf(UUID personId) {
+        return tenancy.businessesOf(personId).stream()
+                .filter(business -> "ACTIVE".equalsIgnoreCase(business.status()))
+                .map(business -> new Membership(business.id(), business.tradeName()))
+                .toList();
+    }
+
+    @Override
     public boolean markDelivered(UUID businessId, UUID personId, String alertKey, LocalDate day) {
         return jdbc(businessId).update(
                 "INSERT INTO alert_delivery (person_id, alert_key, day) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", personId, alertKey, Date.valueOf(day)) == 1;
