@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { themeBootScript } from "@/components/shell/theme";
 import "./globals.css";
 
-const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const receipt = Geist_Mono({ subsets: ["latin"], variable: "--font-receipt", display: "swap" });
+const body = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body", display: "swap" });
+const receipt = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-receipt", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Mostrador de venta",

@@ -12,14 +12,24 @@ export interface Command {
   run: () => void;
 }
 
+const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+
 /** Spanish-friendly matching: ignores accents and case, and every typed word must appear somewhere. */
 export function matches(command: Pick<Command, "label" | "group" | "keywords">, query: string): boolean {
-  const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const haystack = fold(`${command.label} ${command.group} ${command.keywords ?? ""}`);
-  return fold(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.includes(word));
+  return words(query).every((word) => haystack.includes(word));
+}
+
+/** Matches whose name holds what was typed come before matches found only through related words. */
+export function rank<T extends Pick<Command, "label" | "group" | "keywords">>(commands: T[], query: string): T[] {
+  const typed = words(query);
+  const byName = (command: T) => (typed.every((word) => fold(command.label).includes(word)) ? 0 : 1);
+  return commands
+    .filter((command) => matches(command, query))
+    .map((command, index) => ({ command, index, score: byName(command) }))
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map((entry) => entry.command);
 }
 
 /** One box to go anywhere or do anything, opened with Ctrl + K or the search button. */
@@ -34,7 +44,7 @@ function Palette({ onClose, commands }: { onClose: () => void; commands: Command
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
-  const found = useMemo(() => commands.filter((command) => matches(command, query)), [commands, query]);
+  const found = useMemo(() => rank(commands, query), [commands, query]);
 
   useEffect(() => {
     input.current?.focus();

@@ -103,6 +103,42 @@ class CategoryApiTests extends PlatformIntegrationTest {
         change(owner.session(), owner.businessId(), "[\"FLYING\"]").andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aBusinessStartsWithThePlatformColorAndTheOwnerCanChooseItsOwn() throws Exception {
+        var owner = register("[\"pharmacy\"]", null);
+
+        appearance(owner.session(), owner.businessId()).andExpect(status().isOk()).andExpect(jsonPath("$.accent").value("PLATFORM"));
+        changeAppearance(owner.session(), owner.businessId(), "TEAL").andExpect(status().isNoContent());
+
+        appearance(owner.session(), owner.businessId()).andExpect(jsonPath("$.accent").value("TEAL"));
+    }
+
+    @Test
+    void everyoneInTheBusinessSeesItsColorButOnlyWhoConfiguresCanChangeIt() throws Exception {
+        var owner = register("[\"pharmacy\"]", null);
+        changeAppearance(owner.session(), owner.businessId(), "BLUE").andExpect(status().isNoContent());
+        var cashier = cashier(owner);
+
+        appearance(cashier, owner.businessId()).andExpect(status().isOk()).andExpect(jsonPath("$.accent").value("BLUE"));
+        changeAppearance(cashier, owner.businessId(), "ROSE").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anotherBusinessCannotSeeOrChangeTheColor() throws Exception {
+        var owner = register("[\"pharmacy\"]", null);
+        var stranger = register("[\"clothing\"]", null);
+
+        appearance(stranger.session(), owner.businessId()).andExpect(status().isNotFound());
+        changeAppearance(stranger.session(), owner.businessId(), "ROSE").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyTheOfferedColorsAreAccepted() throws Exception {
+        var owner = register("[\"pharmacy\"]", null);
+
+        changeAppearance(owner.session(), owner.businessId(), "#ff0000").andExpect(status().isBadRequest());
+    }
+
     private Owner register(String categories, String other) throws Exception {
         var phone = nextPhone();
         return ownerFrom(registration(phone, categories, other).andExpect(status().isCreated()).andReturn(), phone);
@@ -124,6 +160,15 @@ class CategoryApiTests extends PlatformIntegrationTest {
     private ResultActions change(Cookie session, UUID businessId, String enabled) throws Exception {
         return mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", businessId), session)
                 .content("{\"enabled\":%s}".formatted(enabled)));
+    }
+
+    private ResultActions appearance(Cookie session, UUID businessId) throws Exception {
+        return mvc.perform(get("/api/v1/businesses/{id}/appearance", businessId).cookie(session));
+    }
+
+    private ResultActions changeAppearance(Cookie session, UUID businessId, String accent) throws Exception {
+        return mvc.perform(signed(put("/api/v1/businesses/{id}/appearance", businessId), session)
+                .content("{\"accent\":\"%s\"}".formatted(accent)));
     }
 
     private Cookie cashier(Owner owner) throws Exception {

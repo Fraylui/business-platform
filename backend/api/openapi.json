@@ -437,6 +437,61 @@
         "tags" : [ "alert-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/appearance" : {
+      "get" : {
+        "operationId" : "appearance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppearanceView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeAppearance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppearanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches" : {
       "get" : {
         "operationId" : "branches",
@@ -4632,6 +4687,26 @@
           }
         },
         "required" : [ "productIds" ]
+      },
+      "AppearanceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accent" : {
+            "type" : "string",
+            "enum" : [ "PLATFORM", "ORANGE", "RED", "ROSE", "VIOLET", "BLUE", "TEAL", "GREEN", "AMBER", "GRAPHITE" ]
+          }
+        },
+        "required" : [ "accent" ]
+      },
+      "AppearanceView" : {
+        "type" : "object",
+        "properties" : {
+          "accent" : {
+            "type" : "string",
+            "enum" : [ "PLATFORM", "ORANGE", "RED", "ROSE", "VIOLET", "BLUE", "TEAL", "GREEN", "AMBER", "GRAPHITE" ]
+          }
+        },
+        "required" : [ "accent" ]
       },
       "AssignmentRequest" : {
         "type" : "object",

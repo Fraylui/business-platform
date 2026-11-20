@@ -16,6 +16,7 @@ import {
   PackageCheck,
   ReceiptText,
   Search,
+  Settings2,
   ShoppingBasket,
   Sun,
   Users,
@@ -28,9 +29,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { formatMoney } from "@/domain/money";
 import { useActiveBusiness } from "@/state/active-business";
 import { CommandPalette, type Command } from "./command-palette";
-import { applyTheme, readTheme, type ThemeChoice } from "./theme";
+import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "./theme";
 
 interface Destination {
   href: string;
@@ -45,7 +47,7 @@ interface Section {
 }
 
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor(commissions: boolean, workOrders: boolean): Section[] {
+function sectionsFor(commissions: boolean, workOrders: boolean, configure: boolean): Section[] {
   return [
     {
       title: "Operación",
@@ -76,6 +78,9 @@ function sectionsFor(commissions: boolean, workOrders: boolean): Section[] {
       title: "Análisis",
       items: [{ href: "/reportes", label: "Reportes", icon: ChartColumn, keywords: "ganancia mas vendido excel" }],
     },
+    ...(configure
+      ? [{ title: "Negocio", items: [{ href: "/ajustes", label: "Ajustes", icon: Settings2, keywords: "color marca apariencia configurar" }] }]
+      : []),
   ];
 }
 
@@ -89,11 +94,12 @@ export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { business, businesses, select } = useActiveBusiness();
-  const [modules, setModules] = useState({ commissions: false, workOrders: false });
-  const [alerts, setAlerts] = useState<{ kind: string; title: string; detail: string; link: string }[]>([]);
+  const [modules, setModules] = useState({ commissions: false, workOrders: false, configure: false });
+  const [alerts, setAlerts] = useState<{ kind: string; title: string; detail: string; link: string; count: number }[]>([]);
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
+  const [today, setToday] = useState<{ totalCents: number; count: number; onlyMine: boolean } | null>(null);
   // The frame mounts only after the session loads in the browser, so the saved choice is readable here.
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
 
@@ -101,20 +107,37 @@ export function AccessBar() {
     if (!business) return;
     let active = true;
     api.capabilities(business.id).then(
-      (capabilities) => active && setModules({ commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"), workOrders: capabilities.enabled.includes("WORK_ORDERS") }),
+      (capabilities) =>
+        active &&
+        setModules((current) => ({ ...current, commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"), workOrders: capabilities.enabled.includes("WORK_ORDERS") })),
       () => undefined,
     );
     Promise.all([api.access(business.id), api.branches(business.id)])
       .then(([access, branches]) => {
+        if (active) setModules((current) => ({ ...current, configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions }));
         const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
         const main = allowed.find((branch) => branch.main) ?? allowed[0];
-        return main ? api.alerts(business.id, main.id) : null;
+        if (!main) return null;
+        api.daySales(business.id, main.id).then(
+          (day) => active && setToday({ totalCents: day.summary.totalCents, count: day.summary.count, onlyMine: day.onlyMine }),
+          () => active && setToday(null),
+        );
+        return api.alerts(business.id, main.id);
       })
       .then((list) => active && list && setAlerts(list.alerts), () => undefined);
     return () => {
       active = false;
     };
   }, [business, pathname]);
+
+  useEffect(() => {
+    if (!business) return;
+    let active = true;
+    api.appearance(business.id).then((appearance) => active && applyAccent(appearance.accent), () => undefined);
+    return () => {
+      active = false;
+    };
+  }, [business]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -127,8 +150,17 @@ export function AccessBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const sections = useMemo(() => sectionsFor(modules.commissions, modules.workOrders), [modules]);
+  const sections = useMemo(() => sectionsFor(modules.commissions, modules.workOrders, modules.configure), [modules]);
   const isCurrent = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  // Alerts point at screens; the menu shows how many things wait on each one.
+  const waiting = useMemo(() => {
+    const counts = new Map<string, number>();
+    alerts.forEach((alert) => {
+      const path = alert.link.split("?")[0];
+      counts.set(path, (counts.get(path) ?? 0) + Math.max(alert.count, 1));
+    });
+    return counts;
+  }, [alerts]);
 
   const signOut = useCallback(async () => {
     await api.logout().catch(() => undefined);
@@ -156,39 +188,48 @@ export function AccessBar() {
 
   return (
     <>
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-rule bg-shelf lg:flex" aria-label="Menú">
-        <div className="flex items-center gap-2 px-3 pt-3">
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-62 flex-col border-r border-rule bg-counter lg:flex" aria-label="Menú">
+        <div className="flex items-center gap-1 px-3 pt-3">
           <BusinessSwitcher name={business?.tradeName ?? "Mi negocio"} businesses={businesses} current={business?.id} onSelect={select} />
           <AlertsButton alerts={alerts} open={bell} onToggle={() => setBell((open) => !open)} onClose={() => setBell(false)} align="left" />
         </div>
+        {today && <DayTape {...today} active={isCurrent("/ventas")} />}
         <button
           type="button"
           onClick={() => setPalette(true)}
-          className="mx-3 mt-3 flex h-9 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-2.5 text-sm text-ink-soft shadow-lift hover:text-ink"
+          className="mx-3 mt-4 flex h-9 items-center gap-2 rounded-md bg-well px-2.5 text-sm text-ink-soft transition-colors hover:text-ink"
         >
           <Search className="size-4" aria-hidden />
-          <span className="flex-1 text-left">Buscar o ir a…</span>
-          <kbd className="rounded border border-rule px-1.5 font-mono text-[11px] text-ink-faint">Ctrl K</kbd>
+          <span className="flex-1 text-left">Ir a…</span>
+          <kbd className="font-mono text-[11px] text-ink-faint">Ctrl K</kbd>
         </button>
-        <nav aria-label="Principal" className="no-scrollbar mt-4 flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+        <nav aria-label="Principal" className="no-scrollbar mt-1 flex-1 overflow-y-auto pb-4">
           {sections.map((section) => (
-            <div key={section.title}>
-              <p className="px-2 pb-1 text-xs font-medium text-ink-faint">{section.title}</p>
-              <ul className="space-y-0.5">
+            <div key={section.title} className="mt-4">
+              <p className="px-5 pb-1 font-mono text-[10.5px] font-medium tracking-[0.12em] text-ink-faint uppercase">{section.title}</p>
+              <ul>
                 {section.items.map((item) => {
                   const active = isCurrent(item.href);
                   const Icon = item.icon;
+                  const pending = waiting.get(item.href) ?? 0;
                   return (
                     <li key={item.href}>
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex h-9 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors ${
-                          active ? "bg-shelf-raised font-semibold text-ink shadow-lift" : "text-ink-mid hover:bg-well hover:text-ink"
+                        className={`relative flex h-9 items-center gap-3 pr-4 pl-5 text-[14px] transition-colors ${
+                          active
+                            ? "bg-well font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sign"
+                            : "text-ink-mid hover:bg-well/60 hover:text-ink"
                         }`}
                       >
-                        <Icon className={`size-4 ${active ? "text-sign" : ""}`} aria-hidden />
-                        {item.label}
+                        <Icon className={`size-[17px] shrink-0 ${active ? "text-ink" : "text-ink-soft"}`} strokeWidth={1.75} aria-hidden />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {pending > 0 && (
+                          <span className="font-mono text-xs font-medium text-warn tabular" aria-label={`${pending} por atender`}>
+                            {pending}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
@@ -197,18 +238,25 @@ export function AccessBar() {
             </div>
           ))}
         </nav>
-        <div className="border-t border-rule p-3">
+        <div className="flex items-center gap-1 border-t border-rule px-3 py-2.5">
+          <Link
+            href="/cuenta"
+            aria-current={isCurrent("/cuenta") ? "page" : undefined}
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-[13px] whitespace-nowrap text-ink-mid transition-colors hover:bg-well hover:text-ink"
+          >
+            <CircleUser className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <span className="truncate">Mi cuenta</span>
+          </Link>
           <ThemeSwitch value={theme} onChange={chooseTheme} />
-          <div className="mt-2 flex items-center gap-1">
-            <Link href="/cuenta" aria-current={isCurrent("/cuenta") ? "page" : undefined} className="flex h-9 flex-1 items-center gap-2.5 rounded-lg px-2 text-sm text-ink-mid hover:bg-well hover:text-ink">
-              <CircleUser className="size-4" aria-hidden />
-              Mi cuenta
-            </Link>
-            <button type="button" onClick={() => void signOut()} className="flex h-9 items-center gap-2 rounded-lg px-2 text-sm text-ink-mid hover:bg-well hover:text-ink">
-              <LogOut className="size-4" aria-hidden />
-              Salir
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Salir"
+            title="Salir"
+            onClick={() => void signOut()}
+            className="grid size-9 place-items-center rounded-md text-ink-soft transition-colors hover:bg-well hover:text-ink"
+          >
+            <LogOut className="size-4" strokeWidth={1.75} aria-hidden />
+          </button>
         </div>
       </aside>
 
@@ -218,6 +266,11 @@ export function AccessBar() {
           <Search className="size-5" aria-hidden />
         </button>
         <AlertsButton alerts={alerts} open={bell} onToggle={() => setBell((open) => !open)} onClose={() => setBell(false)} align="right" />
+        {pathname === "/" && (
+          <button type="button" aria-label="Más" onClick={() => setMore(true)} className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-mid hover:bg-well">
+            <LayoutGrid className="size-5" aria-hidden />
+          </button>
+        )}
       </header>
 
       {pathname !== "/" && (
@@ -245,11 +298,6 @@ export function AccessBar() {
             </li>
           </ul>
         </nav>
-      )}
-      {pathname === "/" && (
-        <button type="button" onClick={() => setMore(true)} className="sr-only focus:not-sr-only lg:hidden">
-          Más
-        </button>
       )}
 
       {more && (
@@ -306,6 +354,32 @@ export function AccessBar() {
   );
 }
 
+const dayLabel = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Lima" });
+
+/** The day so far, printed like the strip that comes out of the register. Opens the day's sales. */
+function DayTape({ totalCents, count, onlyMine, active }: { totalCents: number; count: number; onlyMine: boolean; active: boolean }) {
+  const sales = `${count} ${count === 1 ? "venta" : "ventas"}`;
+  return (
+    <Link
+      href="/ventas"
+      aria-current={active ? "page" : undefined}
+      aria-label={`${onlyMine ? "Tus ventas de hoy" : "Vendido hoy"}: ${formatMoney(totalCents)}, ${sales}`}
+      className="torn-paper paper-shadow mx-3 mt-3 block px-3.5 pt-3.5 pb-4 font-mono transition-transform duration-150 hover:-translate-y-px"
+    >
+      <span className="flex items-center justify-between text-[10.5px] tracking-[0.1em] text-paper-ink-soft uppercase">
+        <span>{onlyMine ? "Tus ventas" : "Hoy"}</span>
+        <span>{dayLabel.format(new Date()).replaceAll(".", "")}</span>
+      </span>
+      <span className="mt-2 block text-[22px] leading-none font-semibold tracking-tight tabular">{formatMoney(totalCents)}</span>
+      <span className="dashed-rule mt-3 block" aria-hidden />
+      <span className="mt-2 flex items-center justify-between text-[11px] text-paper-ink-soft">
+        <span className="tabular">{sales}</span>
+        <span aria-hidden>Ver el día →</span>
+      </span>
+    </Link>
+  );
+}
+
 function BusinessSwitcher(props: { name: string; businesses: { id: string; tradeName: string }[]; current?: string; onSelect: (id: string) => void }) {
   const { name, businesses, current, onSelect } = props;
   const initials = name
@@ -315,8 +389,8 @@ function BusinessSwitcher(props: { name: string; businesses: { id: string; trade
     .join("")
     .toUpperCase();
   return (
-    <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-well">
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-md bg-sign text-xs font-semibold text-on-sign">
+    <div className="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 hover:bg-well">
+      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[5px] bg-ink font-mono text-[11px] font-semibold text-counter">
         {initials}
       </span>
       {businesses.length < 2 ? (
@@ -343,7 +417,7 @@ function BusinessSwitcher(props: { name: string; businesses: { id: string; trade
 }
 
 function AlertsButton(props: {
-  alerts: { kind: string; title: string; detail: string; link: string }[];
+  alerts: { kind: string; title: string; detail: string; link: string; count: number }[];
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -407,7 +481,7 @@ function ThemeSwitch({ value, onChange }: { value: ThemeChoice; onChange: (choic
     { value: "system", label: "Automático", icon: Monitor },
   ];
   return (
-    <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-0.5 rounded-lg bg-well p-0.5">
+    <div role="radiogroup" aria-label="Tema" className="flex shrink-0 items-center">
       {options.map((option) => {
         const Icon = option.icon;
         const selected = value === option.value;
@@ -420,7 +494,7 @@ function ThemeSwitch({ value, onChange }: { value: ThemeChoice; onChange: (choic
             aria-label={option.label}
             title={option.label}
             onClick={() => onChange(option.value)}
-            className={`grid h-7 place-items-center rounded-md transition-colors ${selected ? "bg-shelf-raised text-ink shadow-lift" : "text-ink-soft hover:text-ink"}`}
+            className={`grid size-8 place-items-center rounded-md transition-colors ${selected ? "bg-well text-ink" : "text-ink-faint hover:text-ink"}`}
           >
             <Icon className="size-3.5" aria-hidden />
           </button>

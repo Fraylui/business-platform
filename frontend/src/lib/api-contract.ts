@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appearance"];
+        put: operations["changeAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches": {
         parameters: {
             query?: never;
@@ -1704,6 +1720,14 @@ export interface components {
         };
         AlternativesRequest: {
             productIds: string[];
+        };
+        AppearanceRequest: {
+            /** @enum {string} */
+            accent: "PLATFORM" | "ORANGE" | "RED" | "ROSE" | "VIOLET" | "BLUE" | "TEAL" | "GREEN" | "AMBER" | "GRAPHITE";
+        };
+        AppearanceView: {
+            /** @enum {string} */
+            accent: "PLATFORM" | "ORANGE" | "RED" | "ROSE" | "VIOLET" | "BLUE" | "TEAL" | "GREEN" | "AMBER" | "GRAPHITE";
         };
         AssignmentRequest: {
             branchIds: string[];
@@ -3836,6 +3860,52 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AlertList"];
                 };
+            };
+        };
+    };
+    appearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppearanceView"];
+                };
+            };
+        };
+    };
+    changeAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearanceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

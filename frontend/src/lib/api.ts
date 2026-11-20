@@ -191,6 +191,9 @@ export const api = {
   revokeStaff: (businessId: string, personId: string) => request<void>("DELETE", `${business(businessId)}/staff/${personId}`),
   alerts: (businessId: string, branchId: string) =>
     request<Schemas["AlertList"]>("GET", `${business(businessId)}/alerts?branchId=${encodeURIComponent(branchId)}`),
+  appearance: (businessId: string) => request<Schemas["AppearanceView"]>("GET", `${business(businessId)}/appearance`),
+  changeAppearance: (businessId: string, accent: Schemas["AppearanceView"]["accent"]) =>
+    request<void>("PUT", `${business(businessId)}/appearance`, { accent }),
   capabilities: (businessId: string) => request<{ enabled: BusinessCapability[] }>("GET", `${business(businessId)}/capabilities`),
   changeCapabilities: (businessId: string, enabled: BusinessCapability[]) =>
     request<void>("PUT", `${business(businessId)}/capabilities`, { enabled }),

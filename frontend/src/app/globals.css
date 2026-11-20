@@ -176,8 +176,8 @@ button:not(:disabled) {
 
 /* Display text: tighter, with figures that line up in columns. */
 .font-display {
-  letter-spacing: -0.022em;
-  font-feature-settings: "tnum" 1, "ss01" 1;
+  letter-spacing: -0.018em;
+  font-feature-settings: "tnum" 1;
 }
 
 h1,

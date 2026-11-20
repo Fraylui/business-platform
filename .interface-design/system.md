@@ -1,0 +1,107 @@
+# Design system: Precisión
+
+The rules every screen follows. The tokens live in `frontend/src/styles/tokens.css`, the frame in `frontend/src/components/shell/`, and the research in `docs/notes/design-research.md`.
+
+## Who and what
+
+- **Who uses it:** the owner of a small shop in Peru (bodega, pharmacy, hardware, clothing, workshop) and their counter staff. They use it on a phone behind the counter, often with a queue waiting, and on a laptop at night to check the numbers.
+- **What they do most:** charge a sale in seconds, know how much money is in the drawer, and see what is running out.
+- **How it should feel:** like a precise instrument on a working counter. It is calm and exact, with numbers that can be trusted at a glance. It is never playful and never decorated.
+
+## Domain
+
+- **Places and objects:** the counter, the receipt tape, the drawer, the shelf, the notebook of debts (the "cuaderno" for "fiado"), the price tag and the scanner beep.
+- **Colors of that world:** white thermal paper, near-black ink, the bank green of a paid stamp, the ballpoint blue of the notebook, the amber of a warning sticker and the red of an urgent sign.
+- **Signature:** **the receipt tape.**
+  - The sale in progress is a strip of thermal paper with a torn edge and amounts in mono type, and it keeps its paper colors in every theme.
+  - It appears in the counter tape, the finished sale, the printable ticket, the paid stamp, and the cash count.
+  - Nothing else in the app uses paper.
+
+## Rejected defaults
+
+| Default | What we do instead |
+|---|---|
+| Colored sidebar | Same family as the canvas (`--shelf`), separated by a soft rule |
+| Metric cards with an icon on the left and a big number | Figures set in type: large tabular numbers with a plain label, and a comparison sentence ("50 % más que ayer") |
+| Several bright accents | One accent, the brand color, used only for the single main action and the current selection |
+
+## Tokens (names come from the shop)
+
+- **Surfaces, from low to high:**
+  - `--well`: inputs, which sit inset and slightly darker
+  - `--counter`: the canvas
+  - `--shelf`: the sidebar and quiet panels
+  - `--shelf-raised`: cards, menus and dialogs
+  - Each step changes only 2 to 4 % of lightness.
+- **Ink, four levels:**
+  - `--ink`: primary text
+  - `--ink-mid`: secondary text
+  - `--ink-soft`: metadata
+  - `--ink-faint`: placeholders and disabled text
+- **Rules:**
+  - `--rule-soft` for separators inside a card
+  - `--rule` as the standard
+  - `--rule-strong` for emphasis and for high contrast
+  - All rules are translucent, never solid hex.
+- **Meaning:**
+  - `--sign`: the brand accent and the one main action. It is built from `--accent-h` and `--accent-c`, and each business picks it in Ajustes from a fixed set that is safe for contrast.
+  - `--stamp`: paid and success.
+  - `--notebook`: credit, debts and information.
+  - `--warn`: running out and attention.
+  - `--danger`: destructive actions and errors.
+  - Each has a `-wash` tint for backgrounds.
+- **Themes:**
+  - Light, dark, and the device default, chosen per person with `data-theme`.
+  - High contrast through `data-contrast="high"`.
+  - The business accent is painted before the first render from storage, so it never flashes.
+
+## Type
+
+- **Geist** for everything. Headings are semibold with tight tracking (`-0.022em`); they never use forced uppercase.
+- **Geist Mono** only on the receipt tape and for codes.
+- Figures are always tabular. Money is the largest thing on the screen where money is the point.
+- **Scale:**
+  - Page title: 28 to 32 px
+  - Section title: 16 px semibold
+  - Body: 15 to 16 px
+  - Metadata: 13 to 14 px
+  - Hero figure: 36 to 60 px
+
+## Space, shape and depth
+
+- **Space:** a 4 px base. Controls are 36 to 48 px tall, and 44 px or more on touch screens. Pages have 16 px gutters on phones and 32 px on computers.
+- **Radius:**
+  - 8 px for controls and menu items
+  - 12 px for buttons and choices
+  - 16 px for cards and dialogs
+  - Pills only for counts
+- **Depth:** a soft rule plus a 1 to 2 px shadow (`--lift`) on raised surfaces. Floating layers such as menus, the palette and sheets use `--float`. In dark mode, depth comes from rules, not shadows.
+
+## Frame
+
+- **Computer:**
+  - A 240 px side menu grouped by work: Operación, Catálogo, Personas, Análisis and Negocio.
+  - Above the menu sit the business mark, the alerts bell and the search box (Ctrl + K). Below it sit the theme switch, the account and the exit.
+- **Phone:**
+  - A top bar with the business, search and the bell.
+  - A bottom bar with Vender, Ventas, Caja, Productos and Más; Más opens a sheet with everything.
+  - On the counter, the bottom bar gives way to the payment dock, and Más moves to the top bar.
+- **Command palette:**
+  - Matching ignores accents and word order.
+  - Screens whose name matches come first, then the rest of the results.
+
+## Motion
+
+- 120 to 200 ms, decelerating (`cubic-bezier(0.2, 0.9, 0.3, 1)`), with no bounce.
+- Only for things that appear or move in place: the palette, sheets and the paid stamp.
+- Motion is turned off under `prefers-reduced-motion`.
+
+## States
+
+- Every control has hover, focus-visible, active and disabled states.
+- Every list has loading, empty and error states. Empty states tell people what to do next, in plain Spanish.
+
+## Patterns already built
+
+- **Choice grid** (Ajustes > color and theme): buttons with `role="radio"`, a 48 px height and a 12 px radius. The selected one gets `border-ink` and `bg-shelf`; the others `border-rule`.
+- **Settings card:** `rounded-2xl border border-rule bg-shelf-raised p-5 sm:p-6 shadow-lift`. It has a 16 px semibold title, one line of help in `--ink-soft`, and saves itself, with "Guardado" as feedback.

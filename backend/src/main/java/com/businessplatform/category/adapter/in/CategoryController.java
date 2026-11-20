@@ -1,6 +1,7 @@
 package com.businessplatform.category.adapter.in;
 
 import com.businessplatform.category.application.CategoryUseCases;
+import com.businessplatform.category.domain.BrandAccent;
 import com.businessplatform.category.domain.BusinessCapability;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.team.BusinessAccess;
@@ -41,6 +42,10 @@ class CategoryController {
 
     record CapabilitiesRequest(@NotNull Set<@NotNull BusinessCapability> enabled) {}
 
+    record AppearanceView(BrandAccent accent) {}
+
+    record AppearanceRequest(@NotNull BrandAccent accent) {}
+
     @GetMapping("/business-categories")
     ResponseEntity<List<CategoryView>> categories() {
         var views = categories.categories().stream()
@@ -61,5 +66,19 @@ class CategoryController {
             @PathVariable UUID businessId,
             @Valid @RequestBody CapabilitiesRequest request) {
         categories.changeCapabilities(access.require(person, businessId, Permission.BUSINESS_CONFIGURE), request.enabled());
+    }
+
+    @GetMapping("/businesses/{businessId}/appearance")
+    AppearanceView appearance(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        return new AppearanceView(categories.accent(access.enter(person, businessId)));
+    }
+
+    @PutMapping("/businesses/{businessId}/appearance")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeAppearance(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @Valid @RequestBody AppearanceRequest request) {
+        categories.changeAccent(access.require(person, businessId, Permission.BUSINESS_CONFIGURE), request.accent());
     }
 }
