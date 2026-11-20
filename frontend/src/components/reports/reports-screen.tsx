@@ -1,15 +1,15 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, TrendingDown, TrendingUp } from "lucide-react";
+import { Download, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { ColumnChart, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
 import { sentence } from "@/domain/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, Loading, MoneyMix, Page, PageHeader, Section, Toolbar, Unavailable } from "@/components/ui/page";
-import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
+import { BranchPicker, Loading, MoneyMix, Page, PageHeader, PeriodPicker, Section, Toolbar, Unavailable } from "@/components/ui/page";
+import { periodRange, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
-import { addDays } from "@/domain/layaways";
+
 import { formatMoney } from "@/domain/money";
 import { busiestHours, changeText, hourLabel, hourWindow, previousName } from "@/domain/reports";
 import {
@@ -27,12 +27,6 @@ import {
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 
-const PERIODS: { value: CommissionPeriod; label: string }[] = [
-  { value: "DAY", label: "Día" },
-  { value: "WEEK", label: "Semana" },
-  { value: "FORTNIGHT", label: "Quincena" },
-  { value: "MONTH", label: "Mes" },
-];
 const weekday = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
@@ -146,39 +140,7 @@ function Reports({ businessId }: { businessId: string }) {
       </PageHeader>
 
       <Toolbar className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Período" className="flex rounded-lg bg-well p-0.5">
-          {PERIODS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={period === option.value}
-              onClick={() => {
-                setPeriod(option.value);
-                setAnchor(today);
-              }}
-              className={`h-8 rounded-md px-3 text-sm transition-colors ${period === option.value ? "bg-shelf-raised font-medium text-ink shadow-lift" : "text-ink-soft hover:text-ink"}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex h-9 items-stretch overflow-hidden rounded-lg border border-rule bg-shelf-raised">
-          <button type="button" aria-label="Período anterior" onClick={() => setAnchor(previousPeriod(range.from))} className="grid w-9 place-items-center text-ink-mid hover:bg-well hover:text-ink">
-            <ChevronLeft className="size-4" aria-hidden />
-          </button>
-          <span className="flex min-w-32 items-center justify-center border-x border-rule px-3 font-mono text-[13px] tabular">
-            {range.label === "Hoy" && !isCurrent ? formatDate(range.from) : range.label}
-          </span>
-          <button
-            type="button"
-            aria-label="Período siguiente"
-            disabled={isCurrent}
-            onClick={() => setAnchor(addDays(range.to, 1))}
-            className="grid w-9 place-items-center text-ink-mid hover:bg-well hover:text-ink disabled:pointer-events-none disabled:opacity-35"
-          >
-            <ChevronRight className="size-4" aria-hidden />
-          </button>
-        </div>
+        <PeriodPicker period={period} anchor={anchor} today={today} onPeriod={setPeriod} onAnchor={setAnchor} />
         {exports && (
           <a
             href={api.reportFileUrl(businessId, branchId, "sales", range.from, range.to)}

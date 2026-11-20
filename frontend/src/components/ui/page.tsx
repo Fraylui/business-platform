@@ -2,7 +2,9 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { PERIOD_OPTIONS, periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
 import { methodLabel } from "@/domain/counter";
+import { formatDate } from "@/domain/inventory";
 import { addDays } from "@/domain/layaways";
 import { formatMoney } from "@/domain/money";
 import { mixShares } from "@/domain/money-mix";
@@ -95,6 +97,52 @@ export function Unavailable({ title, detail }: { title: string; detail: string }
         <p className="mt-1.5 text-ink-mid">{detail}</p>
       </div>
     </Page>
+  );
+}
+
+/**
+ * Which stretch of time a screen shows: day, week, fortnight or month, and which one, stepping back and forward but never
+ * into the future. Reports and commissions read time the same way.
+ */
+export function PeriodPicker({ period, anchor, today, onPeriod, onAnchor }: { period: CommissionPeriod; anchor: string; today: string; onPeriod: (period: CommissionPeriod) => void; onAnchor: (day: string) => void }) {
+  const range = periodRange(period, anchor);
+  const isCurrent = range.from <= today && today <= range.to;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Período" className="flex rounded-lg bg-well p-0.5">
+        {PERIOD_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={period === option.value}
+            onClick={() => {
+              onPeriod(option.value);
+              onAnchor(today);
+            }}
+            className={`h-8 rounded-md px-3 text-sm transition-colors ${period === option.value ? "bg-shelf-raised font-medium text-ink shadow-lift" : "text-ink-soft hover:text-ink"}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex h-9 items-stretch overflow-hidden rounded-lg border border-rule bg-shelf-raised">
+        <button type="button" aria-label="Período anterior" onClick={() => onAnchor(previousPeriod(range.from))} className="grid w-9 place-items-center text-ink-mid hover:bg-well hover:text-ink">
+          <ChevronLeft className="size-4" aria-hidden />
+        </button>
+        <span className="flex min-w-32 items-center justify-center border-x border-rule px-3 font-mono text-[13px] tabular">
+          {range.label === "Hoy" && !isCurrent ? formatDate(range.from) : range.label}
+        </span>
+        <button
+          type="button"
+          aria-label="Período siguiente"
+          disabled={isCurrent}
+          onClick={() => onAnchor(addDays(range.to, 1))}
+          className="grid w-9 place-items-center text-ink-mid hover:bg-well hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+        >
+          <ChevronRight className="size-4" aria-hidden />
+        </button>
+      </div>
+    </div>
   );
 }
 

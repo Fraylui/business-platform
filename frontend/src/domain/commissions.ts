@@ -56,3 +56,11 @@ export function parsePercent(text: string): number | null {
   const value = Number(clean);
   return value > 0 && value <= 100 ? value : null;
 }
+
+/** The stretches of time a screen can show, in the order people think of them. */
+export const PERIOD_OPTIONS: { value: CommissionPeriod; label: string }[] = [
+  { value: "DAY", label: "Día" },
+  { value: "WEEK", label: "Semana" },
+  { value: "FORTNIGHT", label: "Quincena" },
+  { value: "MONTH", label: "Mes" },
+];

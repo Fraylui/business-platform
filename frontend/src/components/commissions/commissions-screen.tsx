@@ -1,15 +1,15 @@
 "use client";
 
-import { Empty, Loading, Page, Unavailable } from "@/components/ui/page";
-import { ChevronLeft, ChevronRight, Settings2 } from "lucide-react";
+import { Empty, Loading, Page, PageHeader, PeriodPicker, Toolbar, Unavailable } from "@/components/ui/page";
+import { Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
-import { addDays } from "@/domain/layaways";
-import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
-import { formatDate, todayInPeru } from "@/domain/inventory";
+
+import { PERIOD_OPTIONS, periodRange, type CommissionPeriod } from "@/domain/commissions";
+import { todayInPeru } from "@/domain/inventory";
 import { formatMoney, parseMoney } from "@/domain/money";
 import {
   api,
@@ -25,12 +25,6 @@ import {
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 
-const PERIODS: { value: CommissionPeriod; label: string }[] = [
-  { value: "DAY", label: "Día" },
-  { value: "WEEK", label: "Semana" },
-  { value: "FORTNIGHT", label: "Quincena" },
-  { value: "MONTH", label: "Mes" },
-];
 const dayAndTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 
 export function CommissionsScreen() {
@@ -124,59 +118,24 @@ function Commissions({ businessId }: { businessId: string }) {
   const shown = summary?.key === key ? summary.data : null;
   const mine = shown?.people.find((person) => person.personId === place.me);
   const today = todayInPeru();
-  const isCurrent = range.from <= today && today <= range.to;
 
   return (
     <Page>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Comisiones</h1>
-        </div>
+      <PageHeader area="Personas" title="Comisiones" lead="Lo que gana cada persona por lo que atendió o vendió, y lo que falta pagarle.">
         {can("COMMISSION_MANAGE") && place.settings && (
-          <button type="button" onClick={() => setAdjusting(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-rule-strong px-3 font-semibold">
+          <button type="button" onClick={() => setAdjusting(true)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium transition-colors hover:border-rule-strong">
             <Settings2 className="size-4" aria-hidden />
             Cómo se calculan
           </button>
         )}
-      </div>
+      </PageHeader>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-rule py-2">
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Período anterior" onClick={() => setAnchor(previousPeriod(range.from))} className="grid size-11 place-items-center rounded-lg hover:bg-shelf">
-            <ChevronLeft className="size-5" aria-hidden />
-          </button>
-          <span className="min-w-36 text-center font-semibold">{range.label === "Hoy" && !isCurrent ? formatDate(range.from) : range.label}</span>
-          <button
-            type="button"
-            aria-label="Período siguiente"
-            disabled={isCurrent}
-            onClick={() => setAnchor(addDays(range.to, 1))}
-            className="grid size-11 place-items-center rounded-lg hover:bg-shelf disabled:opacity-30"
-          >
-            <ChevronRight className="size-5" aria-hidden />
-          </button>
-        </div>
-        <div role="group" aria-label="Período" className="flex gap-1">
-          {PERIODS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={period === option.value}
-              onClick={() => {
-                setPeriod(option.value);
-                setAnchor(today);
-              }}
-              className={`h-10 rounded-lg px-3 text-sm font-semibold ${period === option.value ? "bg-ink text-counter" : "text-ink-mid hover:bg-shelf"}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Toolbar>
+        <PeriodPicker period={period} anchor={anchor} today={today} onPeriod={setPeriod} onAnchor={setAnchor} />
+      </Toolbar>
 
       {notice && (
-        <p role="status" className="mt-3 rounded-lg bg-stamp-wash px-3 py-2 font-semibold text-paper-stamp">
+        <p role="status" className="mt-3 rounded-lg bg-stamp-wash px-3 py-2 font-semibold text-stamp">
           {notice}
         </p>
       )}
@@ -497,7 +456,7 @@ function SettingsForm({ businessId, settings, onSaved }: { businessId: string; s
       />
       <Chips
         legend="Las revisas y pagas cada"
-        options={PERIODS.map((option) => ({ value: option.value, label: option.label }))}
+        options={PERIOD_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
         value={draft.period}
         onChange={(period) => setDraft({ ...draft, period })}
       />
