@@ -101,6 +101,29 @@ The rules every screen follows. The tokens live in `frontend/src/styles/tokens.c
 - Every control has hover, focus-visible, active and disabled states.
 - Every list has loading, empty and error states. Empty states tell people what to do next, in plain Spanish.
 
+## Shared pieces (use them; never copy their markup)
+
+Pass of 2026-11-20: every screen is built from these, in `components/ui/page.tsx` and `components/ui/settings.tsx`.
+
+| Piece | Use |
+|---|---|
+| `Page` | The frame of every screen: one width (max 72rem) and one left edge everywhere. `measure="reading"` keeps forms and settings to a shorter measure on that same edge |
+| `PageHeader` | The area in mono capitals, the title, one line of lead, and the screen's actions on the right |
+| `Toolbar` | Filters and period controls that stay in view while scrolling, inside the page edges; never stretched with negative margins |
+| `Section` | A titled part of a screen: title, one line of why, an optional action |
+| `Empty` | A list with nothing yet: a dashed shelf label aligned with the list, with the next action. Never a giant centered title |
+| `Unavailable` | A screen this role cannot use, or a function that is off: why, and where it is turned on |
+| `Loading` | Waiting drawn as the shape of what comes (screen, list or block). Never a lone spinner |
+| `Notice` | The short confirmation that floats above the bottom for a moment |
+| `AlertList` | What needs attention, each row leading to where it is solved; "Todo en orden" in the paid green when empty |
+| `SettingsBlock`, `SaveStatus`, `Switch` | A setting (why on the left, controls on the right), the saving line, and the on/off control in ink |
+
+**Rules learned in the pass:**
+- Comparisons never celebrate missing data: with nothing before, they say "Sin ventas … para comparar" in neutral.
+- A column where every row says the same thing is hidden.
+- A start list shows what is done in one line and only the next step open.
+- Code is never copied between screens: if a second screen needs it, it becomes a shared piece first.
+
 ## Patterns already built
 
 - **Choice grid** (Ajustes > color and theme): buttons with `role="radio"`, a 48 px height and a 12 px radius. The selected one gets `border-ink` and `bg-shelf`; the others `border-rule`.
