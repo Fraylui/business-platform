@@ -5,8 +5,8 @@ Fecha: 2026-11-20. Pedido del dueño del proyecto: el servicio será para muchos
 ## Cómo está hecho hoy
 
 - **Una base de datos por negocio,** con sus propias credenciales cifradas. Es la decisión de arquitectura aprobada: aísla los datos, permite mover o restaurar a un cliente sin tocar a los demás y cumple mejor la Ley 29733.
-- **Un grupo de conexiones por negocio,** de hasta 2 conexiones, que suelta las que no usa a los 2 minutos.
-- **Al actualizar,** las migraciones se aplican negocio por negocio, uno tras otro, y una falla no frena a los demás.
+- **Un grupo de conexiones por negocio,** de hasta 2 conexiones, que suelta las que no usa a los 2 minutos. Desde el 2026-11-20, un negocio que lleva 15 minutos sin uso cierra su grupo entero (conexiones y hilo de mantenimiento) y lo reabre al siguiente pedido. Nunca se cierra un grupo con una conexión en uso.
+- **Al actualizar,** las migraciones se aplican en paralelo, de a 4 negocios a la vez (`platform.tenancy.migration-threads`), y una falla no frena a los demás.
 
 ## Lo que pasa con miles de negocios
 
@@ -26,5 +26,5 @@ Fecha: 2026-11-20. Pedido del dueño del proyecto: el servicio será para muchos
 
 ## Cuándo
 
-- **Los puntos 1 y 3** son cambios de código chicos; van apenas cierre el Loop 12.
+- **Los puntos 1 y 3** quedaron hechos el 2026-11-20. Falta migrar "al abrir" un negocio atrasado; va con la puesta en producción.
 - **Los puntos 2, 4 y 5 y la prueba de carga** van en el loop de puesta en producción, antes del piloto.

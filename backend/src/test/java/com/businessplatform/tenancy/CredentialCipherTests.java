@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CredentialCipherTests {
 
     private final CredentialCipher cipher = new CredentialCipher(
-            new TenancyProperties("jdbc:postgresql://localhost/", "admin", "", Base64.getEncoder().encodeToString(new byte[32]), 3, 50));
+            new TenancyProperties("jdbc:postgresql://localhost/", "admin", "", Base64.getEncoder().encodeToString(new byte[32]), 3, 50, java.time.Duration.ofMinutes(15), 4));
 
     @Test
     void recoversTheOriginalSecret() {
@@ -40,7 +40,7 @@ class CredentialCipherTests {
 
     @Test
     void rejectsAKeyOfTheWrongSize() {
-        var properties = new TenancyProperties("url", "admin", "", Base64.getEncoder().encodeToString(new byte[16]), 3, 50);
+        var properties = new TenancyProperties("url", "admin", "", Base64.getEncoder().encodeToString(new byte[16]), 3, 50, java.time.Duration.ofMinutes(15), 4);
 
         assertThatThrownBy(() -> new CredentialCipher(properties)).isInstanceOf(IllegalStateException.class);
     }

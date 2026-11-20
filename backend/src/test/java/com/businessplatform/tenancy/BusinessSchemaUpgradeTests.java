@@ -3,6 +3,7 @@ package com.businessplatform.tenancy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.businessplatform.PlatformIntegrationTest;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -28,5 +29,19 @@ class BusinessSchemaUpgradeTests extends PlatformIntegrationTest {
 
         assertThat(tenancy.migrateActiveBusinesses()).isPositive();
         assertThat(tenancy.migrateActiveBusinesses()).isPositive();
+    }
+
+    @Test
+    void anIdleBusinessReleasesItsConnectionsAndReopensWhenUsedAgain() throws Exception {
+        var owner = registerBusiness();
+        tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
+        var before = tenancy.openPoolCount();
+
+        assertThat(tenancy.closePoolsUnusedSince(Instant.now().minusSeconds(3600))).isZero();
+        assertThat(tenancy.closePoolsUnusedSince(Instant.now().plusSeconds(1))).isPositive();
+        assertThat(tenancy.openPoolCount()).isLessThan(before);
+
+        var reopened = tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
+        assertThat(reopened).isEqualTo(1);
     }
 }
