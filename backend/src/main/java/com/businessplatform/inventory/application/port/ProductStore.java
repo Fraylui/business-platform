@@ -9,6 +9,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductQuery;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.VariantDraft;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +22,12 @@ public interface ProductStore {
     record BranchView(boolean all, Set<UUID> branchIds) {}
 
     <T> T inTransaction(UUID businessId, Supplier<T> work);
+
+    /** Which of these search texts already belong to an active product. */
+    Set<String> activeSearchTexts(UUID businessId, Collection<String> searchTexts);
+
+    /** Which of these barcodes already belong to any product. */
+    Set<String> takenBarcodes(UUID businessId, Collection<String> barcodes);
 
     UUID insert(UUID businessId, ProductDraft draft);
 

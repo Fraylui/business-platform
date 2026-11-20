@@ -4,6 +4,7 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.inventory.application.ProductAlternativeUseCases;
+import com.businessplatform.inventory.application.ProductImportUseCases;
 import com.businessplatform.inventory.application.ProductUseCases;
 import com.businessplatform.inventory.application.StockUseCases;
 import com.businessplatform.inventory.application.port.ProductAlternativeStore.ChosenAlternative;
@@ -25,6 +26,7 @@ import com.businessplatform.inventory.domain.InventoryModels.StockResult;
 import com.businessplatform.inventory.domain.InventoryModels.StockUnit;
 import com.businessplatform.inventory.domain.InventoryModels.Tracking;
 import com.businessplatform.inventory.domain.InventoryModels.VariantDraft;
+import com.businessplatform.inventory.domain.ProductImport;
 import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.Permission;
 import jakarta.validation.Valid;
@@ -63,14 +65,44 @@ class InventoryController {
     private final StockUseCases stock;
     private final ProductAlternativeUseCases alternatives;
     private final IdempotencyGuard idempotency;
+    private final ProductImportUseCases imports;
 
     InventoryController(
-            BusinessAccess access, ProductUseCases products, StockUseCases stock, ProductAlternativeUseCases alternatives, IdempotencyGuard idempotency) {
+            BusinessAccess access,
+            ProductUseCases products,
+            StockUseCases stock,
+            ProductAlternativeUseCases alternatives,
+            IdempotencyGuard idempotency,
+            ProductImportUseCases imports) {
+        this.imports = imports;
         this.access = access;
         this.products = products;
         this.stock = stock;
         this.alternatives = alternatives;
         this.idempotency = idempotency;
+    }
+
+    /** The sheet a business filled in Excel and saved as CSV, as text. */
+    record ImportPreviewRequest(@NotNull @Size(max = ProductImport.MAX_CHARACTERS) String content) {}
+
+    record ImportRequest(@NotNull UUID branchId, @NotNull @Size(max = ProductImport.MAX_CHARACTERS) String content) {}
+
+    @PostMapping("/product-imports/preview")
+    ProductImportUseCases.ImportPreview previewImport(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody ImportPreviewRequest request) {
+        return imports.preview(access.require(person, businessId, Permission.PRODUCT_MANAGE), request.content());
+    }
+
+    @PostMapping("/product-imports")
+    @ResponseStatus(HttpStatus.CREATED)
+    ProductImportUseCases.ImportResult importProducts(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @RequestHeader(name = IDEMPOTENCY_HEADER, required = false) String key,
+            @Valid @RequestBody ImportRequest request) {
+        var context = access.require(person, businessId, Permission.PRODUCT_MANAGE);
+        return idempotency.run(businessId, person.personId(), requireKey(key), "inventory.import-products", request, ProductImportUseCases.ImportResult.class,
+                () -> imports.importProducts(context, request.branchId(), request.content()));
     }
 
     record AlternativesRequest(@NotNull @Size(max = 20) List<@NotNull UUID> productIds) {}

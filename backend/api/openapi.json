@@ -2579,6 +2579,87 @@
         "tags" : [ "layaway-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/product-imports" : {
+      "post" : {
+        "operationId" : "importProducts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/product-imports/preview" : {
+      "post" : {
+        "operationId" : "previewImport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/product-lines" : {
       "get" : {
         "operationId" : "lines",
@@ -5837,6 +5918,105 @@
           }
         },
         "required" : [ "permission", "scope" ]
+      },
+      "ImportPreview" : {
+        "type" : "object",
+        "properties" : {
+          "duplicateCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "errorCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRow"
+            }
+          }
+        },
+        "required" : [ "duplicateCount", "errorCount", "newCount", "rows" ]
+      },
+      "ImportPreviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "maxLength" : 1000000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "content" ]
+      },
+      "ImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "content" : {
+            "type" : "string",
+            "maxLength" : 1000000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "branchId", "content" ]
+      },
+      "ImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "created", "skipped" ]
+      },
+      "ImportRow" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openingStock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "DUPLICATE", "ERROR" ]
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          }
+        },
+        "required" : [ "brand", "line", "message", "name", "openingStock", "priceCents", "status", "unit" ]
       },
       "InventorySettingsRequest" : {
         "type" : "object",

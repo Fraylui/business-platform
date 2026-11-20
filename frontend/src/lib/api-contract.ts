@@ -996,6 +996,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/product-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/product-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/product-lines": {
         parameters: {
             query?: never;
@@ -2146,6 +2178,44 @@ export interface components {
             permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
+        };
+        ImportPreview: {
+            /** Format: int32 */
+            duplicateCount: number;
+            /** Format: int32 */
+            errorCount: number;
+            /** Format: int32 */
+            newCount: number;
+            rows: components["schemas"]["ImportRow"][];
+        };
+        ImportPreviewRequest: {
+            content: string;
+        };
+        ImportRequest: {
+            /** Format: uuid */
+            branchId: string;
+            content: string;
+        };
+        ImportResult: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            skipped: number;
+        };
+        ImportRow: {
+            brand: string;
+            /** Format: int32 */
+            line: number;
+            message: string;
+            name: string;
+            /** Format: int64 */
+            openingStock: number;
+            /** Format: int64 */
+            priceCents: number;
+            /** @enum {string} */
+            status: "NEW" | "DUPLICATE" | "ERROR";
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
         };
         InventorySettingsRequest: {
             /** Format: int32 */
@@ -5171,6 +5241,60 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    importProducts: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    previewImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportPreview"];
                 };
             };
         };

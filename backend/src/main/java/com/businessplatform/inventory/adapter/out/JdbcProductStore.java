@@ -30,9 +30,11 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
@@ -59,6 +61,24 @@ class JdbcProductStore implements ProductStore {
     @Override
     public <T> T inTransaction(UUID businessId, Supplier<T> work) {
         return tenancy.open(businessId).transaction().execute(status -> work.get());
+    }
+
+    @Override
+    public Set<String> activeSearchTexts(UUID businessId, Collection<String> searchTexts) {
+        if (searchTexts.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc(businessId).queryForList(
+                "SELECT search_text FROM product WHERE status = 'ACTIVE' AND search_text = ANY (?)", String.class, (Object) searchTexts.toArray(String[]::new)));
+    }
+
+    @Override
+    public Set<String> takenBarcodes(UUID businessId, Collection<String> barcodes) {
+        if (barcodes.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc(businessId).queryForList(
+                "SELECT code FROM product_barcode WHERE code = ANY (?)", String.class, (Object) barcodes.toArray(String[]::new)));
     }
 
     @Override
