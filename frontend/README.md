@@ -14,6 +14,7 @@ Run them inside this folder.
 | `pnpm contract:generate` | Regenerate the API types from `backend/api/openapi.json` |
 | `pnpm start` | Serve the production build on port 4173 |
 | `pnpm test:journeys` | Run full journeys in Chrome (needs `pnpm start`, the backend and `BACKEND_LOG`) |
+| `node e2e/speed.mjs` | Measure how fast the main screens appear on a modest phone (4x slower processor, slow 4G); the goal is 2.5 s |
 
 The backend must be running on port 8080. Set `PLATFORM_URL` to use another address.
 
