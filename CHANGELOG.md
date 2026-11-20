@@ -6,6 +6,39 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-11-20
+
+Loop 10 (reportes y avisos) y el rediseño completo de la interfaz.
+
+### Agregado
+
+- Reportes: ventas, ganancia, ticket promedio y devoluciones por día, semana, quincena o mes, comparados con el período anterior; ventas por día y por hora, lo más vendido, quién vendió y lo que no se mueve; descarga en Excel.
+- Avisos: poco stock, por vencer, fiado atrasado, pagos por confirmar, deudas con proveedores, separados vencidos, órdenes atrasadas y límite del Nuevo RUS, cada uno con su enlace para resolverlo.
+- Notificaciones en el celular sin costo y resumen del día a la hora que elija el negocio.
+- Pantalla Avisos: lo que pide atención, activar avisos en este celular, silenciar avisos por persona y reglas del negocio.
+- Inicio por rol: quien ve los números entra a un resumen del día; quien solo vende entra al mostrador.
+- Color del negocio, elegido en Ajustes entre colores probados para leerse bien de día y de noche.
+- Buscador de pantallas y acciones con Ctrl + K y una campana con los avisos.
+
+### Cambiado
+
+- Nueva interfaz en todas las pantallas: menú lateral agrupado con el ticket del día, barra inferior en el celular, tema claro, oscuro y alto contraste, y letra IBM Plex.
+- Gráficos propios e interactivos, que se recorren con el teclado y muestran sus datos en una tabla.
+- Tablas ordenables; el orden y el filtro de Productos y Clientes se hacen en el servidor, sin esconder a nadie detrás de la primera página.
+- Ingreso y registro con la marca de la plataforma, que sale de la configuración, y la barra de pasos del registro.
+
+### Corregido
+
+- Al cambiar de negocio, el menú ya no muestra datos del negocio anterior.
+- En "Lo que se acaba primero" los servicios ya no aparecen antes que los productos.
+- El cierre de caja muestra siempre lo contado y la hora real del cierre.
+- El menú ya no falla para quien no puede ver dinero.
+
+### Seguridad
+
+- La búsqueda de clientes vuelve a exigir permiso para vender, fiar o ver reportes, con una prueba que lo vigila.
+- Al salir, la pantalla de ingreso vuelve al color de la plataforma.
+
 ## [0.9.0] - 2026-11-19
 
 Loop 9: servicios, comisiones y órdenes de trabajo.

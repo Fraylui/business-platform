@@ -4,8 +4,8 @@ Actualizado el 2026-11-20.
 
 ## Dónde quedó el trabajo
 
-- **Rama de trabajo:** ninguna abierta. El Loop 9 se unió a `main`.
-- **Versión estable:** `main` está en `v0.9.0`.
+- **Rama de trabajo:** ninguna abierta. El Loop 10 y el rediseño se unieron a `main` el 2026-11-20.
+- **Versión estable:** `main` está en `v0.10.0`.
 - **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` Loop 7 (compras y proveedores) como `v0.7.0` Loop 8 (devoluciones y separados) como `v0.8.0` y Loop 9 (servicios, comisiones y órdenes de trabajo) como `v0.9.0`, todos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 
@@ -45,7 +45,7 @@ Actualizado el 2026-11-20.
      - revisión de seguridad del rediseño, sin hallazgos nuevos.
    - Pendiente menor: el contrato OpenAPI no marca los campos que pueden venir vacíos (por ejemplo, `DaySales.summary` para quien no ve dinero).
    - Pendiente para después: que cada negocio ordene los bloques del inicio.
-   - El Loop 10 sigue en pausa (faltan la pantalla de avisos y el cierre).
+   - Loop 10 cerrado con la pantalla de avisos; todo unido a `main` como `v0.10.0`.
    - Cuenta de prueba local: celular 987654321, contraseña "mi negocio de prueba". Se recrea con `LOOK_PHONE=987654321 LOOK_PASSWORD="mi negocio de prueba" node frontend/e2e/look.mjs demo -`.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
 
