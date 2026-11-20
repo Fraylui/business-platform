@@ -70,7 +70,7 @@ try {
   await api(page, "POST", `${business}/stock-movements`, { productId: rice.id, branchId: branch, action: "OPENING", quantity: 50000 });
 
   await page.goto(`${BASE}/clientes`);
-  await page.getByText("Aún no hay clientes").waitFor();
+  await page.getByText("Tu cuaderno de clientes está vacío").waitFor();
   check("the bar fits on a small phone", (await overflow(page)) <= 0);
   check("the business name stays readable", (await page.locator(".app-topbar p, .app-sidebar p").first().innerText()).length > 4);
 

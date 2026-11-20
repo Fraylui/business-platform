@@ -6,7 +6,7 @@ import { AccessBar } from "@/components/access/session-gate";
 import { ColumnChart, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
 import { sentence } from "@/domain/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, MoneyMix, Page, PageHeader, Section, Toolbar } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Page, PageHeader, Section, Toolbar, Unavailable } from "@/components/ui/page";
 import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { addDays } from "@/domain/layaways";
@@ -126,12 +126,7 @@ function Reports({ businessId }: { businessId: string }) {
   if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   if (!allowed) {
     return (
-      <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
-        <div>
-          <p className="font-display text-2xl font-semibold tracking-tight">Sin acceso a reportes</p>
-          <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu rol no puede ver reportes. Pídeselo al dueño del negocio.</p>
-        </div>
-      </main>
+      <Unavailable title="Sin acceso a reportes" detail="Tu rol no puede ver reportes. Pídeselo al dueño del negocio." />
     );
   }
   const today = todayInPeru();

@@ -1,6 +1,6 @@
 "use client";
 
-import { Page } from "@/components/ui/page";
+import { Page, Unavailable } from "@/components/ui/page";
 import { LoaderCircle, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -106,12 +106,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   if (!place.enabled) {
     return (
-      <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
-        <div>
-          <p className="font-display text-2xl font-semibold tracking-tight">Sin órdenes de trabajo</p>
-          <p className="mx-auto mt-2 max-w-sm text-ink-mid">Se activan en Productos, en las funciones del negocio.</p>
-        </div>
-      </main>
+      <Unavailable title="Sin órdenes de trabajo" detail="Se activan en Productos, en las funciones del negocio." />
     );
   }
   const shown = rows?.key === key ? rows.list : null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Page } from "@/components/ui/page";
+import { Page, Unavailable } from "@/components/ui/page";
 import { ChevronLeft, ChevronRight, LoaderCircle, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -111,12 +111,7 @@ function Commissions({ businessId }: { businessId: string }) {
   if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   if (!place.enabled) {
     return (
-      <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
-        <div>
-          <p className="font-display text-2xl font-semibold tracking-tight">Sin comisiones</p>
-          <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu negocio no usa comisiones. Se activan en Productos, en las funciones del negocio.</p>
-        </div>
-      </main>
+      <Unavailable title="Sin comisiones" detail="Tu negocio no usa comisiones. Se activan en Productos, en las funciones del negocio." />
     );
   }
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;

@@ -4,7 +4,7 @@ import { LoaderCircle, PackagePlus, Pencil, Search, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
-import { Page, PageHeader } from "@/components/ui/page";
+import { Empty, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { PlainHeader } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
@@ -86,12 +86,7 @@ function Purchases({ businessId }: { businessId: string }) {
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!can("PURCHASE_VIEW") && !can("PURCHASE_REGISTER")) {
     return (
-      <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
-        <div>
-          <p className="font-display text-2xl font-semibold tracking-tight">Sin acceso a compras</p>
-          <p className="mx-auto mt-2 max-w-sm text-ink-mid">Tu rol no puede ver ni registrar compras.</p>
-        </div>
-      </main>
+      <Unavailable title="Sin acceso a compras" detail="Tu rol no puede ver ni registrar compras." />
     );
   }
   const refresh = (message?: string) => {
@@ -222,10 +217,7 @@ function PurchaseList({ businessId, branchId, onOpen }: { businessId: string; br
   if (!items) return <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   if (items.length === 0) {
     return (
-      <div className="mx-auto mt-10 max-w-sm text-center">
-        <p className="font-display text-3xl font-semibold">Aún no hay compras</p>
-        <p className="mt-1 text-ink-mid">Registra lo que te trae cada proveedor y el stock sube solo.</p>
-      </div>
+      <Empty title="Aún no registras compras" detail="Registra lo que te trae cada proveedor: el stock sube solo y sabrás cuánto le debes." />
     );
   }
   return <PurchaseRows items={items} onOpen={onOpen} />;

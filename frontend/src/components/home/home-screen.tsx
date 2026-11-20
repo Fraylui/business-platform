@@ -3,11 +3,11 @@
 import { LoaderCircle, ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { RankList, Sparkline } from "@/components/charts/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, MoneyMix, Page, PageHeader, Section } from "@/components/ui/page";
+import { BranchPicker, Empty, MoneyMix, Page, PageHeader, Section } from "@/components/ui/page";
 import { greeting, hourInPeru, runningTotals, seesOverview } from "@/domain/home";
 import { todayInPeru } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
@@ -171,7 +171,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
                   rows={shown.products.slice(0, 5).map((product) => ({ key: product.productId, label: product.name, tick: product.name, value: product.amountCents }))}
                 />
               ) : (
-                <Quiet>Cuando cobres la primera venta, aquí verás qué se lleva la gente.</Quiet>
+                <Empty title="Aún sin ventas hoy" detail="Cuando cobres la primera, aquí verás qué se lleva la gente." />
               )}
             </Section>
           </div>
@@ -179,10 +179,6 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
       )}
     </Page>
   );
-}
-
-function Quiet({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-rule px-4 py-5 text-sm text-ink-soft">{children}</p>;
 }
 
 /** The day in one figure: what came in, against yesterday, with the shape of the hours so far. */

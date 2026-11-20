@@ -58,7 +58,7 @@ try {
   await api(page, "POST", `${business}/stock-movements`, { productId: milk.id, branchId: branch, action: "OPENING", quantity: 12000, totalCostCents: 4800 });
 
   await page.goto(`${BASE}/compras`);
-  await page.getByText("Aún no hay compras").waitFor();
+  await page.getByText("Aún no registras compras").waitFor();
   check("an empty purchases screen explains what to do", true);
   const sheet = page.getByRole("dialog", { name: "Nueva compra" });
   await page.getByRole("button", { name: "Nueva compra" }).click();

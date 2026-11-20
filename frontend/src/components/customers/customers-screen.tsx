@@ -1,6 +1,6 @@
 "use client";
 
-import { Page, Toolbar } from "@/components/ui/page";
+import { Empty, Page, Toolbar } from "@/components/ui/page";
 import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -163,10 +163,10 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
       {failure && <FormProblem message={failure} />}
       {!shown && !failure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
       {shown && shown.length === 0 && (
-        <div className="mx-auto mt-10 max-w-sm text-center">
-          <p className="font-display text-3xl font-semibold">{search || onlyOwing ? "Sin resultados" : "Aún no hay clientes"}</p>
-          <p className="mt-1 text-ink-mid">{search || onlyOwing ? "Prueba con otro nombre o número." : "Anótalos al fiarles desde el mostrador o con Nuevo."}</p>
-        </div>
+        <Empty
+          title={search || onlyOwing ? "Nadie con ese dato" : "Tu cuaderno de clientes está vacío"}
+          detail={search || onlyOwing ? "Prueba con otro nombre, celular o documento." : "Se anotan solos cuando fías desde el mostrador, o con Nuevo."}
+        />
       )}
       {shown && shown.length > 0 && <CustomerList customers={shown} sort={sort} onSort={setSort} onOpen={setViewingId} />}
       {shown && shown.length >= CUSTOMER_LIST_LIMIT && (

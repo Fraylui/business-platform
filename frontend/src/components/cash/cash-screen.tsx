@@ -3,7 +3,7 @@
 import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, MoneyMix, Page, PageHeader } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
@@ -80,11 +80,11 @@ function CashWorkspace({ businessId }: { businessId: string }) {
     };
   }, [businessId]);
 
-  if (failure) return <Centered title="No se pudo abrir la caja" detail={failure} />;
+  if (failure) return <Unavailable title="No se pudo abrir la caja" detail={failure} />;
   if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!branchId || !(can("CASH_OPERATE") || can("CASH_VIEW") || can("SALES_SELL"))) {
-    return <Centered title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;
+    return <Unavailable title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;
   }
   return (
     <Page>
@@ -265,17 +265,6 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
         )}
       </Sheet>
     </>
-  );
-}
-
-function Centered({ title, detail }: { title: string; detail: string }) {
-  return (
-    <main className="grid min-h-[60dvh] place-items-center px-4 text-center">
-      <div>
-        <p className="font-display text-2xl font-semibold tracking-tight">{title}</p>
-        <p className="mx-auto mt-2 max-w-sm text-ink-mid">{detail}</p>
-      </div>
-    </main>
   );
 }
 

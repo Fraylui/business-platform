@@ -114,7 +114,7 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
         {pending.map((step, index) => (
           <li
             key={step.title}
-            className={`grid gap-x-6 gap-y-2 py-3.5 pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${index === 0 ? "border-l-2 border-sign" : "border-l-2 border-transparent"}`}
+            className={`grid gap-x-6 gap-y-2 py-3.5 pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${index === 0 ? "shadow-[inset_2px_0_0_var(--sign)]" : ""}`}
           >
             <div className="min-w-0">
               <p className="text-sm font-medium">{step.title}</p>

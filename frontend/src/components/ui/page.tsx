@@ -41,6 +41,32 @@ export function Section({ title, note, action, children, className = "" }: { tit
   );
 }
 
+/**
+ * A list with nothing in it yet: an empty shelf label, aligned like the list it stands for, that says what to do next.
+ * It never shouts with a giant centered title.
+ */
+export function Empty({ title, detail, children }: { title: string; detail: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="mt-6 rounded-xl border border-dashed border-rule-strong px-5 py-5">
+      <p className="font-display text-base font-semibold">{title}</p>
+      <p className="mt-1 max-w-prose text-sm text-ink-mid">{detail}</p>
+      {children && <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+/** A whole screen this person cannot use yet: why, and where it is turned on. */
+export function Unavailable({ title, detail }: { title: string; detail: string }) {
+  return (
+    <Page>
+      <div className="max-w-md border-l-2 border-rule-strong py-1 pl-5">
+        <p className="font-display text-xl font-semibold">{title}</p>
+        <p className="mt-1.5 text-ink-mid">{detail}</p>
+      </div>
+    </Page>
+  );
+}
+
 /** Where you are and what this screen is for. The small line above says which part of the business it belongs to. */
 export function PageHeader({ area, title, lead, children }: { area: string; title: string; lead?: ReactNode; children?: ReactNode }) {
   return (

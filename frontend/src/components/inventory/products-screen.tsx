@@ -1,6 +1,6 @@
 "use client";
 
-import { Page, PageHeader, Toolbar } from "@/components/ui/page";
+import { Empty, Page, PageHeader, Toolbar } from "@/components/ui/page";
 import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
@@ -284,18 +284,27 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
       {!shown && !listFailure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
 
       {nothingYet && (
-        <div className="mx-auto mt-10 max-w-sm text-center">
-          <p className="font-display text-2xl font-semibold tracking-tight">Tu estante está vacío</p>
-          <p className="mt-1 text-ink-mid">Agrega lo que más vendes. Con unos pocos productos ya puedes empezar.</p>
+        <Empty title="Tu estante está vacío" detail="Agrega lo que más vendes; con unos pocos productos ya puedes empezar.">
           {can("PRODUCT_MANAGE") && (
-            <p className="mt-3 text-sm text-ink-mid">
-              ¿Ya los tienes en Excel?{" "}
-              <button type="button" onClick={() => setImporting(true)} className="font-semibold text-ink underline underline-offset-4">
-                Cárgalos todos de una vez
+            <>
+              <button
+                type="button"
+                onClick={() => setImporting(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-3 text-sm font-semibold text-counter transition-colors hover:bg-ink/90"
+              >
+                <FileSpreadsheet className="size-4" aria-hidden />
+                Cargar desde Excel
               </button>
-            </p>
+              <button
+                type="button"
+                onClick={() => setForm({ product: null })}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule px-3 text-sm font-medium transition-colors hover:border-rule-strong"
+              >
+                Agregar uno por uno
+              </button>
+            </>
           )}
-        </div>
+        </Empty>
       )}
 
       {shown && shown.items.length === 0 && !nothingYet && <p className="mt-8 text-center text-ink-mid">No encontramos productos con ese filtro.</p>}
