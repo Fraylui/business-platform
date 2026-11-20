@@ -69,6 +69,20 @@ class CustomerApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void onlyWhoSellsLendsOrReadsReportsSeesTheCustomers() throws Exception {
+        var owner = registerBusiness();
+        var created = mvc.perform(signed(post("/api/v1/businesses/{id}/roles", owner.businessId()), owner.session())
+                        .content("{\"name\":\"Inventario\",\"permissions\":[{\"permission\":\"PRODUCT_MANAGE\",\"scope\":\"ALL\"}],\"limits\":{}}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var stocker = workerWithRole(owner, JsonPath.<String>read(created, "$.id"));
+
+        mvc.perform(get("/api/v1/businesses/{id}/customers", owner.businessId()).param("owing", "true").param("sort", "DEBT_HIGH").cookie(stocker))
+                .andExpect(status().isForbidden());
+        search(stocker, owner, "").andExpect(status().isForbidden());
+    }
+
+    @Test
     void aDocumentBelongsToOneCustomer() throws Exception {
         var owner = registerBusiness();
         create(owner.session(), owner, "{\"name\":{\"firstNames\":\"Juan\"},\"documentType\":\"DNI\",\"documentNumber\":\"45678912\"}").andExpect(status().isCreated());
@@ -131,7 +145,10 @@ class CustomerApiTests extends PlatformIntegrationTest {
     private Cookie worker(Owner owner, String template) throws Exception {
         var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
                 .andReturn().getResponse().getContentAsString();
-        var roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst();
+        return workerWithRole(owner, JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst());
+    }
+
+    private Cookie workerWithRole(Owner owner, String roleId) throws Exception {
         var phone = nextPhone();
         var body = """
                 {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",

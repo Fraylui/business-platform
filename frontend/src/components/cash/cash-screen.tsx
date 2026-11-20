@@ -298,19 +298,21 @@ interface TapeLine {
   label: string;
   cents: number;
   sign?: "+" | "−";
+  /** Printed even when it is zero, because the zero is the news (nothing counted). */
+  always?: boolean;
 }
 
 /**
  * The drawer's reckoning printed like the closing ticket of a register: where the cash came from and where it went,
  * down to what should be there. Lines with nothing are left out so the ticket stays short.
  */
-function CashTape({ title, lines, totalLabel, totalCents, children }: { title: string; lines: TapeLine[]; totalLabel: string; totalCents: number; children?: ReactNode }) {
-  const shown = lines.filter((line, index) => index === 0 || line.cents !== 0);
+function CashTape({ title, at, lines, totalLabel, totalCents, children }: { title: string; at?: string; lines: TapeLine[]; totalLabel: string; totalCents: number; children?: ReactNode }) {
+  const shown = lines.filter((line, index) => index === 0 || line.always || line.cents !== 0);
   return (
     <div className="torn-paper paper-shadow w-full px-5 pt-5 pb-6 font-mono text-[13px]">
       <p className="flex justify-between text-[10.5px] tracking-[0.1em] text-paper-ink-soft uppercase">
         <span>{title}</span>
-        <span>{timeOf.format(new Date())}</span>
+        <span>{at ? dayAndTime.format(new Date(at)) : timeOf.format(new Date())}</span>
       </p>
       <dl className="mt-3 space-y-1.5">
         {shown.map((line) => (
@@ -490,11 +492,12 @@ function ClosedRegister({ status, canOperate, last, onOpen }: { status: CashStat
     last && last.differenceCents != null ? (
       <CashTape
         title="Cierre de caja"
+        at={last.closedAt}
         totalLabel={differenceText(last.differenceCents).text}
         totalCents={Math.abs(last.differenceCents)}
         lines={[
           { label: "Debía haber", cents: last.expectedCents ?? 0 },
-          { label: "Contaste", cents: last.countedCents ?? 0 },
+          { label: "Contaste", cents: last.countedCents ?? 0, always: true },
         ]}
       >
         <p className={`mt-3 text-center font-sans text-sm font-semibold ${last.differenceCents === 0 ? "text-paper-stamp" : "text-danger"}`}>

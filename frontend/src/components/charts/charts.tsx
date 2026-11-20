@@ -69,6 +69,18 @@ export function DataTable({ caption, rows, format = formatMoney }: { caption: st
   );
 }
 
+/** One tab stop per chart: the arrows, Home and End walk its points, so the keyboard never has to cross every bar. */
+function arrowKeys(last: number, setActive: (update: (index: number | null) => number | null) => void) {
+  return (event: KeyboardEvent) => {
+    if (event.key === "ArrowRight") setActive((index) => Math.min(last, (index ?? -1) + 1));
+    else if (event.key === "ArrowLeft") setActive((index) => Math.max(0, (index ?? last + 1) - 1));
+    else if (event.key === "Home") setActive(() => 0);
+    else if (event.key === "End") setActive(() => last);
+    else return;
+    event.preventDefault();
+  };
+}
+
 const HEIGHT = 220;
 const PAD = { top: 12, right: 12, bottom: 28, left: 64 };
 
@@ -92,14 +104,7 @@ export function TrendChart({ title, points, format = formatMoney, axis = compact
   const last = points.length - 1;
   const shown = active ?? null;
 
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === "ArrowRight") setActive((index) => Math.min(last, (index ?? -1) + 1));
-    else if (event.key === "ArrowLeft") setActive((index) => Math.max(0, (index ?? last + 1) - 1));
-    else if (event.key === "Home") setActive(0);
-    else if (event.key === "End") setActive(last);
-    else return;
-    event.preventDefault();
-  };
+  const onKey = arrowKeys(last, setActive);
 
   return (
     <figure className="min-w-0">
@@ -180,7 +185,16 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
     <figure className="min-w-0">
       <div ref={box} className="relative" onPointerLeave={() => setActive(null)}>
         {width > 0 && (
-          <svg width={width} height={height} role="img" aria-label={title} className="block">
+          <svg
+            width={width}
+            height={height}
+            role="img"
+            aria-label={`${title}. Usa las flechas para recorrer las columnas.`}
+            tabIndex={0}
+            onKeyDown={arrowKeys(points.length - 1, setActive)}
+            onBlur={() => setActive(null)}
+            className="block rounded-md outline-offset-4"
+          >
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={left} x2={width} y1={yOf(tick)} y2={yOf(tick)} stroke={tick === 0 ? "var(--rule)" : "var(--rule-soft)"} strokeWidth={1} />
@@ -214,13 +228,8 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
                     width={slot}
                     height={height - bottom}
                     fill="transparent"
-                    tabIndex={0}
-                    role="img"
-                    aria-label={`${point.label}: ${format(point.value)}`}
+                    aria-hidden
                     onPointerEnter={() => setActive(index)}
-                    onFocus={() => setActive(index)}
-                    onBlur={() => setActive(null)}
-                    className="outline-none focus-visible:fill-well"
                   />
                 </g>
               );

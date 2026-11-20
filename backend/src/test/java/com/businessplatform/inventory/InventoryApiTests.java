@@ -378,12 +378,20 @@ class InventoryApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.items[*].name", contains("Arroz", "Bolsa")))
                 .andExpect(jsonPath("$.nextCursor").doesNotExist());
 
-        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "STOCK_LOW").cookie(owner.session()))
-                .andExpect(jsonPath("$.items[*].name", contains("Detergente", "Bolsa", "Cerveza", "Arroz")));
+        create(owner, product("Afinado", "UNIT", "NONE", "").replace("\"PRODUCT\"", "\"SERVICE\"").replace(":150}", ":2000}"));
+
+        var lowFirst = mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId())
+                        .param("sort", "STOCK_LOW").param("limit", "4").cookie(owner.session()))
+                .andExpect(jsonPath("$.items[*].name", contains("Detergente", "Bolsa", "Cerveza", "Arroz")))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId())
+                        .param("sort", "STOCK_LOW").param("cursor", JsonPath.<String>read(lowFirst, "$.nextCursor")).cookie(owner.session()))
+                .andExpect(jsonPath("$.items[*].name", contains("Afinado")));
         mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "PRICE_LOW").cookie(owner.session()))
                 .andExpect(jsonPath("$.items[0].name").value("Bolsa"));
         mvc.perform(get("/api/v1/businesses/{id}/products", owner.businessId()).param("sort", "STOCK_HIGH").cookie(owner.session()))
-                .andExpect(jsonPath("$.items[0].name").value("Arroz"));
+                .andExpect(jsonPath("$.items[0].name").value("Arroz"))
+                .andExpect(jsonPath("$.items[4].name").value("Afinado"));
     }
 
     @Test

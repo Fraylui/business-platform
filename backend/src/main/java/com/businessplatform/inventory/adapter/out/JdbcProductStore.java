@@ -377,13 +377,18 @@ class JdbcProductStore implements ProductStore {
     /** How each order reads the list and where the next page starts. Ids break ties so pages never repeat or skip. */
     private record SortOrder(String key, String direction, boolean numeric) {
 
+        /** Services have no stock, so the stock orders place them after every product instead of first. */
+        private static final String STOCK_KEY = "CASE WHEN p.kind = 'SERVICE' THEN %d ELSE coalesce(s.quantity, 0) END";
+        private static final long SERVICE_LAST_RISING = Long.MAX_VALUE;
+        private static final long SERVICE_LAST_FALLING = -Long.MAX_VALUE;
+
         static SortOrder of(ProductSort sort) {
             return switch (sort) {
                 case NAME -> new SortOrder("p.search_text", "ASC", false);
                 case PRICE_HIGH -> new SortOrder("pr.price_cents", "DESC", true);
                 case PRICE_LOW -> new SortOrder("pr.price_cents", "ASC", true);
-                case STOCK_LOW -> new SortOrder("coalesce(s.quantity, 0)", "ASC", true);
-                case STOCK_HIGH -> new SortOrder("coalesce(s.quantity, 0)", "DESC", true);
+                case STOCK_LOW -> new SortOrder(STOCK_KEY.formatted(SERVICE_LAST_RISING), "ASC", true);
+                case STOCK_HIGH -> new SortOrder(STOCK_KEY.formatted(SERVICE_LAST_FALLING), "DESC", true);
             };
         }
 
@@ -394,9 +399,13 @@ class JdbcProductStore implements ProductStore {
         String keyOf(SearchRow row) {
             return switch (key) {
                 case "pr.price_cents" -> Long.toString(row.summary().priceCents());
-                case "coalesce(s.quantity, 0)" -> Long.toString(row.summary().stock());
-                default -> row.searchText();
+                default -> numeric ? Long.toString(stockKey(row.summary())) : row.searchText();
             };
+        }
+
+        private long stockKey(ProductSummary summary) {
+            if (summary.kind() != ProductKind.SERVICE) return summary.stock();
+            return "ASC".equals(direction) ? SERVICE_LAST_RISING : SERVICE_LAST_FALLING;
         }
     }
 

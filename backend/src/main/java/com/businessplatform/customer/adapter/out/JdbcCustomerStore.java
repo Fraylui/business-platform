@@ -134,13 +134,17 @@ class JdbcCustomerStore implements CustomerStore {
         values.add(limit);
         var where = words.isEmpty() ? "TRUE" : String.join(" AND ", Collections.nCopies(words.size(), "c.search_text LIKE ? ESCAPE '\\'"));
         var byName = "lower(coalesce(c.trade_name, c.first_names, c.legal_name)), lower(coalesce(c.paternal_surname, '')), c.id";
+        // Filtering or ordering by debt needs every balance; the plain search computes it only for the rows it returns.
+        var sql = owing || largestDebtFirst
+                ? """
+                  SELECT * FROM (SELECT c.*, %s FROM customer c WHERE %s) c
+                  WHERE %s
+                  ORDER BY %s
+                  LIMIT ?
+                  """.formatted(BALANCE, where, owing ? "c.balance_cents > 0" : "TRUE", largestDebtFirst ? "c.balance_cents DESC, " + byName : byName)
+                : "SELECT c.*, %s FROM customer c WHERE %s ORDER BY %s LIMIT ?".formatted(BALANCE, where, byName);
         return jdbc(businessId).query(
-                """
-                SELECT * FROM (SELECT c.*, %s FROM customer c WHERE %s) c
-                WHERE %s
-                ORDER BY %s
-                LIMIT ?
-                """.formatted(BALANCE, where, owing ? "c.balance_cents > 0" : "TRUE", largestDebtFirst ? "c.balance_cents DESC, " + byName : byName),
+                sql,
                 (row, index) -> {
                     var name = nameOf(row);
                     return new CustomerSummary(

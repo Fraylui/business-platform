@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  House,
   BookUser,
   ChartColumn,
   ChevronsUpDown,
@@ -36,6 +37,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { api } from "@/lib/api";
+import { seesOverview } from "@/domain/home";
 import { formatMoney } from "@/domain/money";
 import { useActiveBusiness } from "@/state/active-business";
 import { CommandPalette, type Command } from "./command-palette";
@@ -53,16 +55,45 @@ interface Section {
   items: Destination[];
 }
 
+interface Modules {
+  commissions: boolean;
+  workOrders: boolean;
+  configure: boolean;
+  overview: boolean;
+}
+
+const NO_MODULES: Modules = { commissions: false, workOrders: false, configure: false, overview: false };
+
+interface Alert {
+  kind: string;
+  title: string;
+  detail: string;
+  link: string;
+  count: number;
+}
+
+interface DayFigure {
+  totalCents: number;
+  count: number;
+  onlyMine: boolean;
+}
+
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor(
-  commissions: boolean,
-  workOrders: boolean,
-  configure: boolean,
-): Section[] {
+function sectionsFor({ commissions, workOrders, configure, overview }: Modules): Section[] {
   return [
     {
       title: "Operación",
       items: [
+        ...(overview
+          ? [
+              {
+                href: "/inicio",
+                label: "Inicio",
+                icon: House,
+                keywords: "resumen hoy dia panel avisos",
+              },
+            ]
+          : []),
         {
           href: "/",
           label: "Vender",
@@ -198,28 +229,12 @@ export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { business, businesses, select } = useActiveBusiness();
-  const [modules, setModules] = useState({
-    commissions: false,
-    workOrders: false,
-    configure: false,
-  });
-  const [alerts, setAlerts] = useState<
-    {
-      kind: string;
-      title: string;
-      detail: string;
-      link: string;
-      count: number;
-    }[]
-  >([]);
+  // Everything the frame loads carries the business it belongs to, so a switch never shows the previous one's data.
+  const [frame, setFrame] = useState<{ businessId: string; modules: Modules; branchId: string | null } | null>(null);
+  const [pulse, setPulse] = useState<{ key: string; alerts: Alert[]; today: DayFigure | null } | null>(null);
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
-  const [today, setToday] = useState<{
-    totalCents: number;
-    count: number;
-    onlyMine: boolean;
-  } | null>(null);
   // The frame mounts only after the session loads in the browser, so the saved choice is readable here.
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
   const wide = useWideScreen();
@@ -227,57 +242,72 @@ export function AccessBar() {
   useEffect(() => {
     if (!business) return;
     let active = true;
-    api.capabilities(business.id).then(
-      (capabilities) =>
-        active &&
-        setModules((current) => ({
-          ...current,
-          commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"),
-          workOrders: capabilities.enabled.includes("WORK_ORDERS"),
-        })),
-      () => undefined,
+    Promise.all([
+      api.capabilities(business.id).catch(() => ({ enabled: [] as string[] })),
+      api.access(business.id),
+      api.branches(business.id),
+    ]).then(
+      ([capabilities, access, branches]) => {
+        if (!active) return;
+        const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
+        setFrame({
+          businessId: business.id,
+          modules: {
+            commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"),
+            workOrders: capabilities.enabled.includes("WORK_ORDERS"),
+            configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions,
+            overview: seesOverview(access),
+          },
+          branchId: (allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null,
+        });
+      },
+      () => active && setFrame({ businessId: business.id, modules: NO_MODULES, branchId: null }),
     );
-    Promise.all([api.access(business.id), api.branches(business.id)])
-      .then(([access, branches]) => {
-        if (active)
-          setModules((current) => ({
-            ...current,
-            configure:
-              access.owner || "BUSINESS_CONFIGURE" in access.permissions,
-          }));
-        const allowed = branches.filter(
-          (branch) =>
-            access.allBranches || access.branchIds.includes(branch.id),
-        );
-        const main = allowed.find((branch) => branch.main) ?? allowed[0];
-        if (!main) return null;
-        api.daySales(business.id, main.id).then(
-          (day) =>
-            active &&
-            setToday({
-              totalCents: day.summary.totalCents,
-              count: day.summary.count,
-              onlyMine: day.onlyMine,
-            }),
-          () => active && setToday(null),
-        );
-        return api.alerts(business.id, main.id);
-      })
-      .then(
-        (list) => active && list && setAlerts(list.alerts),
-        () => undefined,
-      );
     return () => {
       active = false;
     };
-  }, [business, pathname]);
+  }, [business]);
+
+  // The day's figure and the alerts follow the person around, refreshed at most every 30 seconds.
+  const place = frame && business && frame.businessId === business.id ? frame : null;
+  const pulseKey = place?.branchId ? `${place.businessId}|${place.branchId}` : null;
+  const lastPulse = useRef<{ key: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!place?.branchId || !pulseKey) return;
+    const last = lastPulse.current;
+    if (last && last.key === pulseKey && Date.now() - last.at < 30_000) return;
+    let active = true;
+    const { businessId, branchId } = place;
+    Promise.all([
+      api.daySales(businessId, branchId).then(
+        (day) => ({ totalCents: day.summary.totalCents, count: day.summary.count, onlyMine: day.onlyMine }),
+        () => null,
+      ),
+      api.alerts(businessId, branchId).then(
+        (list) => list.alerts,
+        () => [] as Alert[],
+      ),
+    ]).then(([today, alerts]) => {
+      if (!active) return;
+      lastPulse.current = { key: pulseKey, at: Date.now() };
+      setPulse({ key: pulseKey, alerts, today });
+    });
+    return () => {
+      active = false;
+    };
+  }, [place, pulseKey, pathname]);
+
+  const modules = place?.modules ?? NO_MODULES;
+  const shown = pulse && pulse.key === pulseKey ? pulse : null;
+  const alerts = useMemo(() => shown?.alerts ?? [], [shown]);
+  const today = shown?.today ?? null;
 
   useEffect(() => {
     if (!business) return;
     let active = true;
     api.appearance(business.id).then(
       (appearance) => active && applyAccent(appearance.accent),
-      () => undefined,
+      () => active && applyAccent("PLATFORM"),
     );
     return () => {
       active = false;
@@ -306,7 +336,7 @@ export function AccessBar() {
 
   const sections = useMemo(
     () =>
-      sectionsFor(modules.commissions, modules.workOrders, modules.configure),
+      sectionsFor(modules),
     [modules],
   );
   const isCurrent = (href: string) =>
@@ -323,6 +353,8 @@ export function AccessBar() {
 
   const signOut = useCallback(async () => {
     await api.logout().catch(() => undefined);
+    // The next person at a shared counter starts in the platform's own color, not this business's.
+    applyAccent("PLATFORM");
     router.replace("/ingresar");
   }, [router]);
 

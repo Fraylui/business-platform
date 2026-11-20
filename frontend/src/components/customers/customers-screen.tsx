@@ -26,6 +26,9 @@ import { CustomerForm } from "./customer-form";
 
 const dayAndTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });
 
+/** The server returns at most this many customers per search (CustomerUseCases.SEARCH_LIMIT). */
+const CUSTOMER_LIST_LIMIT = 100;
+
 export function CustomersScreen() {
   const { business } = useActiveBusiness();
   return (
@@ -165,6 +168,11 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
         </div>
       )}
       {shown && shown.length > 0 && <CustomerList customers={shown} sort={sort} onSort={setSort} onOpen={setViewingId} />}
+      {shown && shown.length >= CUSTOMER_LIST_LIMIT && (
+        <p className="mt-4 text-center text-sm text-ink-soft">
+          Se muestran los primeros {CUSTOMER_LIST_LIMIT}. Escribe un nombre, celular o documento para encontrar a los demás.
+        </p>
+      )}
 
       {notice && (
         <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">

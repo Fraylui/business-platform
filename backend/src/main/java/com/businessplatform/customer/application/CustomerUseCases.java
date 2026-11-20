@@ -29,6 +29,7 @@ public class CustomerUseCases {
     }
 
     public List<CustomerSummary> search(AccessContext context, String text, boolean owing, boolean largestDebtFirst) {
+        requireAny(context, Permission.SALES_SELL, Permission.CREDIT_AUTHORIZE, Permission.REPORT_VIEW);
         return store.search(context.businessId(), text == null ? "" : text, owing, largestDebtFirst, SEARCH_LIMIT);
     }
 
