@@ -2,8 +2,6 @@ import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// The signed-in frame: the side menu on a computer, the top bar on a phone.
-const signedIn = (target) => target.getByRole("button", { name: /^Avisos/ }).first();
 // On a phone everything else waits under "Más"; on a computer it is already in the side menu.
 async function openMenu(target) {
   const more = target.getByRole("button", { name: "Más" });
