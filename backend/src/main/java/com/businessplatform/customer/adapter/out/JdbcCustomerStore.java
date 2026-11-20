@@ -127,19 +127,20 @@ class JdbcCustomerStore implements CustomerStore {
     }
 
     @Override
-    public List<CustomerSummary> search(UUID businessId, String text, int limit) {
+    public List<CustomerSummary> search(UUID businessId, String text, boolean owing, boolean largestDebtFirst, int limit) {
         var words = Arrays.stream(plain(text).split(" ")).filter(word -> !word.isEmpty()).toList();
         var values = new ArrayList<Object>();
         words.forEach(word -> values.add("%" + escape(word) + "%"));
         values.add(limit);
         var where = words.isEmpty() ? "TRUE" : String.join(" AND ", Collections.nCopies(words.size(), "c.search_text LIKE ? ESCAPE '\\'"));
+        var byName = "lower(coalesce(c.trade_name, c.first_names, c.legal_name)), lower(coalesce(c.paternal_surname, '')), c.id";
         return jdbc(businessId).query(
                 """
-                SELECT c.*, %s FROM customer c
+                SELECT * FROM (SELECT c.*, %s FROM customer c WHERE %s) c
                 WHERE %s
-                ORDER BY lower(coalesce(c.trade_name, c.first_names, c.legal_name)), lower(coalesce(c.paternal_surname, '')), c.id
+                ORDER BY %s
                 LIMIT ?
-                """.formatted(BALANCE, where),
+                """.formatted(BALANCE, where, owing ? "c.balance_cents > 0" : "TRUE", largestDebtFirst ? "c.balance_cents DESC, " + byName : byName),
                 (row, index) -> {
                     var name = nameOf(row);
                     return new CustomerSummary(

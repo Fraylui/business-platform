@@ -2023,6 +2023,23 @@
             "maxLength" : 80,
             "minLength" : 0
           }
+        }, {
+          "in" : "query",
+          "name" : "owing",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "NAME",
+            "enum" : [ "NAME", "DEBT_HIGH" ]
+          }
         } ],
         "responses" : {
           "200" : {

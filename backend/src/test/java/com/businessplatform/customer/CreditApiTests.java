@@ -3,6 +3,7 @@ package com.businessplatform.customer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -57,6 +58,23 @@ class CreditApiTests extends PlatformIntegrationTest {
         daySales(owner)
                 .andExpect(jsonPath("$.summary.totalCents").value(2_000))
                 .andExpect(jsonPath("$.summary.creditCents").value(1_700));
+    }
+
+    @Test
+    void theOwnerSeesWhoOwesMostFirstEvenBeyondTheFirstPage() throws Exception {
+        var owner = registerBusiness();
+        var rice = item(owner, "Arroz", 3_000);
+        var ana = named(owner, "Ana");
+        var beto = named(owner, "Beto");
+        named(owner, "Carla");
+        sell(owner.session(), owner, CASH, credit(ana, 500), rice.line(1000)).andExpect(status().isCreated());
+        sell(owner.session(), owner, CASH, credit(beto, 2_000), rice.line(1000)).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/businesses/{id}/customers", owner.businessId()).param("owing", "true").param("sort", "DEBT_HIGH").cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].displayName", contains("Beto Quispe", "Ana Quispe")));
+        mvc.perform(get("/api/v1/businesses/{id}/customers", owner.businessId()).cookie(owner.session()))
+                .andExpect(jsonPath("$[*].displayName", contains("Ana Quispe", "Beto Quispe", "Carla Quispe")));
     }
 
     @Test
@@ -282,6 +300,15 @@ class CreditApiTests extends PlatformIntegrationTest {
 
     private ResultActions daySales(Owner owner) throws Exception {
         return mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sales", owner.businessId(), branch(owner)).cookie(owner.session()));
+    }
+
+    private String named(Owner owner, String firstNames) throws Exception {
+        var created = mvc.perform(signed(post("/api/v1/businesses/{id}/customers", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"name\":{\"firstNames\":\"%s\",\"paternalSurname\":\"Quispe\"}}".formatted(firstNames)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(created, "$.id");
     }
 
     private String customer(Owner owner, Long limit) throws Exception {

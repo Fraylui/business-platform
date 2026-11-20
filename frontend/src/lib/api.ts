@@ -307,8 +307,11 @@ export const api = {
     request<Layaway>("POST", `${business(businessId)}/layaways/${layawayId}/cancellation`, input, { "Idempotency-Key": idempotencyKey }),
   saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
   reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
-  customers: (businessId: string, search: string) =>
-    request<CustomerSummary[]>("GET", `${business(businessId)}/customers?search=${encodeURIComponent(search)}`),
+  customers: (businessId: string, search: string, options: { owing?: boolean; sort?: "NAME" | "DEBT_HIGH" } = {}) =>
+    request<CustomerSummary[]>(
+      "GET",
+      `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
+    ),
   customer: (businessId: string, customerId: string) => request<CustomerDetail>("GET", `${business(businessId)}/customers/${customerId}`),
   createCustomer: (businessId: string, input: CustomerInput, idempotencyKey: string) =>
     request<{ id: string }>("POST", `${business(businessId)}/customers`, input, { "Idempotency-Key": idempotencyKey }),

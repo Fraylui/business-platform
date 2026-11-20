@@ -4794,6 +4794,8 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string;
+                owing?: boolean;
+                sort?: "NAME" | "DEBT_HIGH";
             };
             header?: never;
             path: {

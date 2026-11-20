@@ -3,6 +3,8 @@
 import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
+import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
+import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -44,6 +46,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   const [onlyOwing, setOnlyOwing] = useState(false);
+  const [sort, setSort] = useState<CustomerSort>("NAME");
   const [list, setList] = useState<{ key: string; items: CustomerSummary[] } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -69,10 +72,10 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
     };
   }, [businessId]);
 
-  const key = `${search}|${revision}`;
+  const key = `${search}|${onlyOwing}|${sort}|${revision}`;
   useEffect(() => {
     let active = true;
-    api.customers(businessId, search).then(
+    api.customers(businessId, search, { owing: onlyOwing, sort }).then(
       (items) => {
         if (active) setList({ key, items });
       },
@@ -83,7 +86,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
     return () => {
       active = false;
     };
-  }, [businessId, search, key]);
+  }, [businessId, search, onlyOwing, sort, key]);
 
   useEffect(() => {
     if (!notice) return;
@@ -92,7 +95,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
   }, [notice]);
 
   const can = (permission: Permission) => Boolean(place && (place.access.owner || permission in place.access.permissions));
-  const shown = list?.key === key ? list.items.filter((item) => !onlyOwing || item.balanceCents > 0) : null;
+  const shown = list?.key === key ? list.items : null;
   const owed = shown?.reduce((sum, item) => sum + item.balanceCents, 0) ?? 0;
 
   return (
@@ -114,17 +117,17 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
           <button
             type="button"
             onClick={() => setForm({ customer: null })}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
           >
-            <UserPlus className="size-5" aria-hidden />
+            <UserPlus className="size-4" aria-hidden />
             Nuevo
           </button>
         )}
       </div>
 
-      <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-counter/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
-        <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+      <div className="sticky top-14 z-10 -mx-4 mt-5 space-y-2.5 border-b border-rule bg-counter/95 px-4 py-3 backdrop-blur-sm lg:top-0 sm:-mx-10 sm:px-10">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" aria-hidden />
           <input
             type="search"
             value={typed}
@@ -135,18 +138,22 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
               timer.current = window.setTimeout(() => setSearch(value), 220);
             }}
             aria-label="Buscar por nombre, apellido, celular o documento"
-            placeholder="Buscar cliente"
-            className="h-12 w-full rounded-xl border border-rule-strong bg-shelf-raised pr-3 pl-10 text-base outline-none focus:border-ink"
+            placeholder="Buscar por nombre, celular o documento"
+            className="h-10 w-full rounded-lg border border-rule bg-shelf-raised pr-3 pl-9 text-[15px] outline-none placeholder:text-ink-faint focus:border-ink-soft"
           />
         </div>
-        <button
-          type="button"
-          aria-pressed={onlyOwing}
-          onClick={() => setOnlyOwing((value) => !value)}
-          className={`h-12 rounded-xl border px-4 font-semibold ${onlyOwing ? "border-ink bg-ink text-counter" : "border-rule-strong"}`}
-        >
-          Solo los que deben
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <FilterChips
+            label="Filtrar clientes"
+            value={onlyOwing ? "OWING" : "ALL"}
+            onChange={(value) => setOnlyOwing(value === "OWING")}
+            chips={[
+              { value: "ALL", label: "Todos" },
+              { value: "OWING", label: "Solo los que deben" },
+            ]}
+          />
+          <SortMenu options={CUSTOMER_SORTS} value={sort} onChange={setSort} />
+        </div>
       </div>
 
       {failure && <FormProblem message={failure} />}
@@ -157,33 +164,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
           <p className="mt-1 text-ink-mid">{search || onlyOwing ? "Prueba con otro nombre o número." : "Anótalos al fiarles desde el mostrador o con Nuevo."}</p>
         </div>
       )}
-      {shown && shown.length > 0 && (
-        <ul className="mt-1 divide-y divide-rule">
-          {shown.map((customer) => (
-            <li key={customer.id}>
-              <button
-                type="button"
-                onClick={() => setViewingId(customer.id)}
-                className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 text-left transition-colors hover:bg-shelf sm:px-2"
-              >
-                <span className="min-w-0">
-                  <span className="block font-semibold break-words">{customer.displayName}</span>
-                  <span className="block truncate text-sm text-ink-soft">
-                    {[customer.phone, customer.documentNumber ? `${customer.documentType} ${customer.documentNumber}` : null].filter(Boolean).join(" · ") ||
-                      "Sin datos de contacto"}
-                  </span>
-                </span>
-                <span className="text-right">
-                  <span className={`block font-display text-3xl leading-none font-semibold tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-soft"}`}>
-                    {formatMoney(customer.balanceCents)}
-                  </span>
-                  {customer.creditLimitCents != null && <span className="text-xs text-ink-soft">Límite {formatMoney(customer.creditLimitCents)}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {shown && shown.length > 0 && <CustomerList customers={shown} sort={sort} onSort={setSort} onOpen={setViewingId} />}
 
       {notice && (
         <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
@@ -434,5 +415,70 @@ function PaymentForm({ businessId, customerId, branchId, balanceCents, onCancel,
         Cancelar
       </button>
     </form>
+  );
+}
+
+type CustomerSort = "NAME" | "DEBT_HIGH";
+
+const CUSTOMER_SORTS: { value: CustomerSort; label: string }[] = [
+  { value: "NAME", label: "Nombre, de la A a la Z" },
+  { value: "DEBT_HIGH", label: "Quien debe más primero" },
+];
+
+function contactOf(customer: CustomerSummary): string {
+  return [customer.phone, customer.documentNumber ? `${customer.documentType} ${customer.documentNumber}` : null].filter(Boolean).join(" · ");
+}
+
+/** Customers as a table on a computer (name, contact, limit, debt) and as a compact list on a phone. */
+function CustomerList({ customers, sort, onSort, onOpen }: { customers: CustomerSummary[]; sort: CustomerSort; onSort: (sort: CustomerSort) => void; onOpen: (id: string) => void }) {
+  const wide = useMedia(TABLE_WIDTH);
+  if (!wide) {
+    return (
+      <ul className="divide-y divide-rule-soft">
+        {customers.map((customer) => (
+          <li key={customer.id}>
+            <button type="button" onClick={() => onOpen(customer.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-left">
+              <span className="min-w-0">
+                <span className="block font-medium break-words">{customer.displayName}</span>
+                <span className="block truncate text-[13px] text-ink-soft">{contactOf(customer) || "Sin datos de contacto"}</span>
+              </span>
+              <span className="text-right">
+                <span className={`block font-mono text-[15px] font-semibold tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-faint"}`}>
+                  {formatMoney(customer.balanceCents)}
+                </span>
+                {customer.creditLimitCents != null && <span className="text-xs text-ink-soft">Límite {formatMoney(customer.creditLimitCents)}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <table className="w-full text-sm">
+      <caption className="sr-only">Clientes</caption>
+      <thead className="border-b border-rule">
+        <tr>
+          <SortHeader label="Cliente" active={sort === "NAME"} direction="ascending" onSort={() => onSort("NAME")} />
+          <PlainHeader>Contacto</PlainHeader>
+          <PlainHeader align="right">Límite</PlainHeader>
+          <SortHeader label="Debe" align="right" active={sort === "DEBT_HIGH"} direction="descending" onSort={() => onSort(sort === "DEBT_HIGH" ? "NAME" : "DEBT_HIGH")} />
+        </tr>
+      </thead>
+      <tbody>
+        {customers.map((customer) => (
+          <tr key={customer.id} onClick={() => onOpen(customer.id)} className="cursor-pointer border-b border-rule-soft transition-colors hover:bg-shelf">
+            <td className="max-w-0 px-3 py-2.5">
+              <button type="button" onClick={(event) => (event.stopPropagation(), onOpen(customer.id))} className="block w-full truncate text-left font-medium outline-offset-2">
+                {customer.displayName}
+              </button>
+            </td>
+            <td className="px-3 py-2.5 text-ink-soft">{contactOf(customer) || "—"}</td>
+            <td className="px-3 py-2.5 text-right font-mono text-ink-mid tabular">{customer.creditLimitCents != null ? formatMoney(customer.creditLimitCents) : "—"}</td>
+            <td className={`px-3 py-2.5 text-right font-mono font-semibold tabular ${customer.balanceCents > 0 ? "text-danger" : "text-ink-faint"}`}>{formatMoney(customer.balanceCents)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

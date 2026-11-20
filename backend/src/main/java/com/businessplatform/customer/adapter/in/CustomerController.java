@@ -42,6 +42,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/businesses/{businessId}")
 class CustomerController {
 
+    /** How the list of customers is ordered. */
+    enum CustomerOrder {
+        NAME,
+        DEBT_HIGH
+    }
+
     private final BusinessAccess access;
     private final CustomerUseCases customers;
     private final CreditUseCases credit;
@@ -89,8 +95,12 @@ class CustomerController {
 
     @GetMapping("/customers")
     List<CustomerSummary> search(
-            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @RequestParam(required = false) @Size(max = 80) String search) {
-        return customers.search(access.enter(person, businessId), search);
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @RequestParam(required = false) @Size(max = 80) String search,
+            @RequestParam(defaultValue = "false") boolean owing,
+            @RequestParam(defaultValue = "NAME") CustomerOrder sort) {
+        return customers.search(access.enter(person, businessId), search, owing, sort == CustomerOrder.DEBT_HIGH);
     }
 
     @PostMapping("/customers")

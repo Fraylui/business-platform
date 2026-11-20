@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CustomerUseCases {
 
-    private static final int SEARCH_LIMIT = 30;
+    private static final int SEARCH_LIMIT = 100;
 
     private final CustomerStore store;
 
@@ -28,9 +28,8 @@ public class CustomerUseCases {
         this.store = store;
     }
 
-    public List<CustomerSummary> search(AccessContext context, String text) {
-        requireAny(context, Permission.SALES_SELL, Permission.CREDIT_AUTHORIZE, Permission.REPORT_VIEW);
-        return store.search(context.businessId(), text == null ? "" : text, SEARCH_LIMIT);
+    public List<CustomerSummary> search(AccessContext context, String text, boolean owing, boolean largestDebtFirst) {
+        return store.search(context.businessId(), text == null ? "" : text, owing, largestDebtFirst, SEARCH_LIMIT);
     }
 
     public CustomerDetail detail(AccessContext context, UUID customerId) {
