@@ -2,6 +2,15 @@ import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// The signed-in frame: the side menu on a computer, the top bar on a phone.
+const signedIn = (target) => target.getByRole("button", { name: /^Avisos/ }).first();
+// On a phone everything else waits under "Más"; on a computer it is already in the side menu.
+async function openMenu(target) {
+  const more = target.getByRole("button", { name: "Más" });
+  if (await more.isVisible()) await more.click();
+}
+
+
 const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const shots = fileURLToPath(new URL("./screenshots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
@@ -81,14 +90,14 @@ try {
   await page.screenshot({ path: shots + "43-register-3.png", fullPage: true });
   check("register no overflow", (await overflow(page)) <= 0);
   await page.getByRole("button", { name: "Crear mi negocio" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor({ timeout: 30000 });
-  check("registration opens the business", (await page.getByRole("navigation", { name: "Cuenta" }).innerText()).includes("Bodega Santa Rosa"));
+  await signedIn(page).waitFor({ timeout: 30000 });
+  check("registration opens the business", (await page.locator("body").innerText()).includes("Bodega Santa Rosa"));
   await page.screenshot({ path: shots + "44-after-register.png" });
 
   await page.getByText("Tu mostrador está vacío").waitFor();
   check("a new business lands on its own counter", await page.getByRole("link", { name: "Registrar productos" }).isVisible());
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("link", { name: "Equipo" }).click();
   await page.getByRole("heading", { name: "Tu equipo" }).waitFor();
   await page.getByRole("button", { name: "Agregar" }).waitFor();
@@ -133,7 +142,7 @@ try {
   await wait(page, 700);
   check("custom role can be deleted", (await page.getByRole("button", { name: /Vendedor de campo/ }).count()) === 0);
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
   check("logout returns to login", true);
@@ -150,19 +159,19 @@ try {
   await page.getByLabel("Clave temporal").fill(temporary);
   await page.getByLabel("Nueva contraseña").fill(workerPassword);
   await page.getByRole("button", { name: "Guardar" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor();
+  await signedIn(page).waitFor();
   await page.goto(`${BASE}/equipo`);
   await page.getByText("Solo quien gestiona el equipo puede ver esta sección.").waitFor();
   check("cashier cannot open team management", true);
   await page.screenshot({ path: shots + "51-team-denied.png" });
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
 
   await page.getByLabel("Celular").fill(ownerPhone);
   await page.getByLabel("Contraseña", { exact: true }).fill(ownerPassword);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor();
+  await signedIn(page).waitFor();
   await page.goto(`${BASE}/equipo`);
   await page.getByRole("button", { name: /Luis Alberto Tineo/ }).click();
   await wait(page);

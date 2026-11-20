@@ -58,7 +58,7 @@ try {
   const presentationId = (await api(page, "GET", `${business}/products/${rice.id}`)).presentations[0].id;
   await api(page, "POST", `${business}/stock-movements`, { productId: rice.id, branchId: branch, action: "OPENING", quantity: 10000, totalCostCents: 6000 });
   const sell = (quantity, method) =>
-    api(page, "POST", `${business}/sales`, { branchId: branch, payment: { method }, lines: [{ productId: rice.id, presentationId, quantity, seenPriceCents: 1000 }] });
+    api(page, "POST", `${business}/sales`, { branchId: branch, payment: { method, walletConfirmed: true }, lines: [{ productId: rice.id, presentationId, quantity, seenPriceCents: 1000 }] });
   const first = await sell(3000, "CASH");
   await sell(1000, "YAPE");
 

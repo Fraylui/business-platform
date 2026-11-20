@@ -170,10 +170,13 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const nothingYet = shown?.items.length === 0 && !search && attention === "ALL";
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight whitespace-nowrap sm:text-[2rem]">Tu estante</h1>
+          <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Catálogo</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold whitespace-nowrap sm:text-[2rem]">Tu estante</h1>
+        </div>
           {summary?.stockValueCents != null && summary.stockValueCents > 0 && (
             <p className="mt-1 text-ink-mid">
               Mercadería a costo: <strong className="tabular">{formatMoney(summary.stockValueCents)}</strong>
@@ -192,7 +195,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         )}
       </div>
 
-      <div role="group" aria-label="Filtrar productos" className="mt-4 grid grid-cols-3 border-y-2 border-ink">
+      <div role="group" aria-label="Filtrar productos" className="mt-4 grid grid-cols-3 border-y border-rule">
         {filters.map((filter) => (
           <button
             key={filter.value}

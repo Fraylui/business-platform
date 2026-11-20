@@ -126,9 +126,12 @@ function Commissions({ businessId }: { businessId: string }) {
   const isCurrent = range.from <= today && today <= range.to;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Comisiones</h1>
+        <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Comisiones</h1>
+        </div>
         {can("COMMISSION_MANAGE") && place.settings && (
           <button type="button" onClick={() => setAdjusting(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-rule-strong px-3 font-semibold">
             <Settings2 className="size-4" aria-hidden />
@@ -137,7 +140,7 @@ function Commissions({ businessId }: { businessId: string }) {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y-2 border-ink py-2">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-rule py-2">
         <div className="flex items-center gap-1">
           <button type="button" aria-label="Período anterior" onClick={() => setAnchor(previousPeriod(range.from))} className="grid size-11 place-items-center rounded-lg hover:bg-shelf">
             <ChevronLeft className="size-5" aria-hidden />

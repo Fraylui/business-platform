@@ -128,9 +128,12 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Órdenes</h1>
+        <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Operación</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Órdenes</h1>
+        </div>
         <div className="flex flex-wrap items-end gap-2">
           {place.branches.length > 1 && (
             <label className="text-sm font-semibold">
@@ -177,7 +180,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
       ) : (
         <>
           <section aria-label="Órdenes abiertas" className="mt-4">
-            <p className="border-y-2 border-ink py-3 font-semibold">
+            <p className="border-y border-rule py-3 font-semibold">
               {open.length === 1 ? "1 orden abierta" : `${open.length} órdenes abiertas`}
               {ready > 0 && <span className="text-paper-stamp"> · {ready === 1 ? "1 lista para entregar" : `${ready} listas para entregar`}</span>}
             </p>
@@ -185,7 +188,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
           </section>
           {closed.length > 0 && (
             <section aria-label="Órdenes cerradas" className="mt-8">
-              <h2 className="font-display text-base font-semibold text-ink-mid">Entregadas y canceladas</h2>
+              <h2 className="font-display text-[15px] font-semibold text-ink">Entregadas y canceladas</h2>
               <List rows={closed} today={today} onOpen={(id) => void show(id)} />
             </section>
           )}

@@ -241,7 +241,7 @@ try {
   await desktop.page.goto(`${BASE}/ventas`);
   const summary = desktop.page.getByRole("region", { name: "Resumen del día" });
   await summary.getByText("S/ 661.50").waitFor();
-  check("the day shows what was sold", await summary.getByText("4", { exact: true }).isVisible());
+  check("the day shows what was sold", await summary.getByText("4 ventas", { exact: true }).isVisible());
   check("sales of up to S/ 5 are added for the daily receipt", await summary.getByText("S/ 5.50 · 2").isVisible());
   check("profit leaves misc items out", await summary.getByText("Sin contar S/ 7.00 de productos varios").isVisible());
   await desktop.page.getByRole("button", { name: /CI-00000003/ }).click();

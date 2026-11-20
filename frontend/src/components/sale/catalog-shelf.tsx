@@ -272,7 +272,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </div>
         ) : frequent ? (
           <>
-            <h2 className="font-display text-base font-semibold text-ink-mid">Lo que más sale</h2>
+            <h2 className="font-display text-[15px] font-semibold text-ink">Lo que más sale</h2>
             <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
               {items.map((item) => (
                 <FrequentTag key={item.id} item={item} count={countInSale(item.id)} allowWithoutStock={allowWithoutStock} onPick={() => onPick(item)} />
@@ -280,7 +280,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             </ul>
             {otherItems.length > 0 && (
               <>
-                <h2 className="mt-6 font-display text-base font-semibold text-ink-mid">Todos tus productos</h2>
+                <h2 className="mt-6 font-display text-[15px] font-semibold text-ink">Todos tus productos</h2>
                 <ul className="mt-1 divide-y divide-rule-soft">
                   {otherItems.map((item) => (
                     <ProductRow
@@ -298,7 +298,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </>
         ) : (
           <>
-            <h2 className="font-display text-base font-semibold text-ink-mid">
+            <h2 className="font-display text-[15px] font-semibold text-ink">
               {filtered ? `${items.length} ${items.length === 1 ? "resultado" : "resultados"}` : "Tus productos"}
             </h2>
             <ul className="mt-1 divide-y divide-rule-soft">

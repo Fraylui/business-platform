@@ -86,9 +86,12 @@ function CashWorkspace({ businessId }: { businessId: string }) {
     return <Centered title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;
   }
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Caja</h1>
+        <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Operación</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Caja</h1>
+        </div>
         {place.branches.length > 1 && (
           <label className="text-sm font-semibold">
             Sucursal
@@ -180,7 +183,7 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
 
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y-2 border-ink py-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-y border-rule py-2">
         <p className="font-semibold">
           <span className="text-ink-soft">Modo: </span>
           {modeLabel(status.mode)}
@@ -312,7 +315,7 @@ function ActionButton({ icon, label, onClick, strong = false }: { icon: ReactNod
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 py-1.5 ${strong ? "border-t-2 border-ink pt-2.5 font-bold" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-3 py-1.5 ${strong ? "border-t border-rule pt-2.5 font-bold" : ""}`}>
       <dt className={strong ? "" : "text-ink-mid"}>{label}</dt>
       <dd className="font-mono tabular">{value}</dd>
     </div>
@@ -324,7 +327,7 @@ function SalesByMethod({ totals }: { totals: { method: CashDay["salesByMethod"][
   const total = rows.reduce((sum, row) => sum + row.amountCents, 0);
   return (
     <section aria-label="Ventas por medio de pago" className="mt-5">
-      <h2 className="font-display text-base font-semibold text-ink-mid">Ventas por medio de pago</h2>
+      <h2 className="font-display text-[15px] font-semibold text-ink">Ventas por medio de pago</h2>
       <dl className="mt-1">
         {rows.map((row) => (
           <Row key={row.method} label={methodLabel(row.method)} value={formatMoney(row.amountCents)} />
@@ -686,7 +689,7 @@ function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onRe
 
   return (
     <section aria-label="Pagos por confirmar" className="mt-8">
-      <h2 className="font-display text-base font-semibold text-ink-mid">Pagos por confirmar</h2>
+      <h2 className="font-display text-[15px] font-semibold text-ink">Pagos por confirmar</h2>
       <p className="text-sm text-ink-soft">Revisa en el celular que recibe el dinero si cada pago llegó. Si un abono no llegó, la deuda del cliente vuelve a subir.</p>
       <ul className="mt-2 divide-y divide-rule">
         {wallets.map((wallet) => (

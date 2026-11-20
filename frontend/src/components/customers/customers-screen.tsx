@@ -96,10 +96,13 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
   const owed = shown?.reduce((sum, item) => sum + item.balanceCents, 0) ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Clientes</h1>
+          <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Clientes</h1>
+        </div>
           {owed > 0 && (
             <p className="mt-1 text-ink-mid">
               Te deben <strong className="tabular">{formatMoney(owed)}</strong>

@@ -2,6 +2,15 @@ import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// The signed-in frame: the side menu on a computer, the top bar on a phone.
+const signedIn = (target) => target.getByRole("button", { name: /^Avisos/ }).first();
+// On a phone everything else waits under "Más"; on a computer it is already in the side menu.
+async function openMenu(target) {
+  const more = target.getByRole("button", { name: "Más" });
+  if (await more.isVisible()) await more.click();
+}
+
+
 const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const shots = fileURLToPath(new URL("./screenshots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
@@ -65,7 +74,7 @@ try {
   await page.goto(`${BASE}/clientes`);
   await page.getByText("Aún no hay clientes").waitFor();
   check("the bar fits on a small phone", (await overflow(page)) <= 0);
-  check("the business name stays readable", (await page.locator("nav p").first().innerText()).length > 4);
+  check("the business name stays readable", (await page.locator(".app-topbar p, .app-sidebar p").first().innerText()).length > 4);
 
   await page.getByRole("button", { name: "Nuevo" }).click();
   await dialog(page).getByLabel("Nombres").fill("Juana");
@@ -139,7 +148,7 @@ try {
   const back = (await api(page, "GET", `${business}/customers?search=juana`))[0].balanceCents;
   check("a payment that never arrived puts the debt back", back === 1500, String(back));
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   check("the menu keeps the other routes", await page.getByRole("link", { name: "Equipo" }).isVisible());
   await page.keyboard.press("Escape");
   check("the menu closes with Escape", (await page.getByRole("link", { name: "Equipo" }).count()) === 0);

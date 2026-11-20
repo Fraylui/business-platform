@@ -6,11 +6,11 @@ import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { ReturnPanel } from "@/components/sale/return-panel";
 import { Sheet } from "@/components/sheet";
-import { salesRows } from "@/domain/cash";
 import { methodLabel } from "@/domain/counter";
 import { formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type Branch, type DaySales, type MyAccess, type Permission, type Sale, type SaleShortage } from "@/lib/api";
+import { BranchPicker, DayStepper, dayName, MoneyMix, PageHeader } from "@/components/ui/page";
 import { useActiveBusiness } from "@/state/active-business";
 import { PrintableTicket, SaleTicket } from "./sale-done";
 
@@ -113,111 +113,88 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   const summary = shown?.summary;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Ventas</h1>
-        <div className="flex flex-wrap gap-2">
-          {place && place.branches.length > 1 && (
-            <label className="text-sm font-semibold">
-              Sucursal
-              <select
-                value={branchId ?? ""}
-                onChange={(event) => setBranchId(event.target.value)}
-                className="mt-1 block h-11 rounded-lg border border-rule-strong bg-shelf-raised px-3 font-normal"
-              >
-                {place.branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="text-sm font-semibold">
-            Día
-            <input
-              type="date"
-              value={day}
-              max={todayInPeru()}
-              onChange={(event) => event.target.value && setDay(event.target.value)}
-              className="mt-1 block h-11 rounded-lg border border-rule-strong bg-shelf-raised px-3 font-normal"
-            />
-          </label>
-        </div>
-      </div>
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+      <PageHeader area="Operación" title="Ventas" lead={`Lo que se vendió ${dayName(day, todayInPeru())}${shown?.onlyMine ? ", solo tus ventas" : ""}.`}>
+        {place && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
+        <DayStepper day={day} today={todayInPeru()} onChange={setDay} />
+      </PageHeader>
 
       {!shown ? (
         <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
       ) : (
         <>
-          {shown.onlyMine && <p className="mt-3 text-sm text-ink-soft">Ves solo las ventas que tú hiciste.</p>}
           {summary && (
-            <>
-          <section aria-label="Resumen del día" className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-y-2 border-ink py-3 sm:grid-cols-4">
-            <Figure label="Vendido" value={formatMoney(summary.totalCents)} big />
-            <Figure label="Ventas" value={String(summary.count)} big />
-            {summary.returnsCents > 0 && <Figure label="Devoluciones" value={`− ${formatMoney(summary.returnsCents)}`} hint="Anulaciones y devoluciones de estas ventas" />}
-            <Figure label="Ventas de hasta S/ 5" value={`${formatMoney(summary.smallSalesCents)} · ${summary.smallSalesCount}`} hint="Para la boleta diaria del Nuevo RUS" />
-            {summary.grossProfitCents != null && (
-              <Figure
-                label="Ganancia estimada"
-                value={formatMoney(summary.grossProfitCents)}
-                hint={summary.miscCents > 0 ? `Sin contar ${formatMoney(summary.miscCents)} de productos varios` : undefined}
-              />
-            )}
-          </section>
-
-          <section aria-label="Por medio de pago" className="mt-3">
-            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {salesRows(summary.byMethod)
-                .filter((row) => row.amountCents > 0)
-                .map((row) => (
-                  <div key={row.method} className="flex gap-1.5">
-                    <dt className="text-ink-mid">{methodLabel(row.method)}:</dt>
-                    <dd className="font-mono font-semibold tabular">{formatMoney(row.amountCents)}</dd>
-                  </div>
-                ))}
-            </dl>
-          </section>
-            </>
+            <section aria-label="Resumen del día" className="mt-8 grid gap-8 border-y border-rule py-7 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-12">
+              <div className="min-w-0">
+                <p className="text-sm text-ink-soft">Vendido</p>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <span className="font-display text-[2.75rem] leading-none font-semibold tabular sm:text-[3.25rem]">{formatMoney(summary.totalCents)}</span>
+                  <span className="font-mono text-sm text-ink-soft tabular">
+                    {summary.count} {summary.count === 1 ? "venta" : "ventas"}
+                  </span>
+                </p>
+                <div className="mt-6 max-w-xl">
+                  <MoneyMix totals={summary.byMethod} />
+                </div>
+              </div>
+              <dl className="divide-y divide-rule-soft self-start text-sm md:border-l md:border-rule md:pl-8">
+                {summary.grossProfitCents != null && (
+                  <Ledger
+                    label="Ganancia estimada"
+                    value={formatMoney(summary.grossProfitCents)}
+                    hint={summary.miscCents > 0 ? `Sin contar ${formatMoney(summary.miscCents)} de productos varios` : undefined}
+                    tone="text-stamp"
+                  />
+                )}
+                <Ledger label="Ventas de hasta S/ 5" value={`${formatMoney(summary.smallSalesCents)} · ${summary.smallSalesCount}`} hint="Para la boleta diaria del Nuevo RUS" />
+                {summary.returnsCents > 0 && <Ledger label="Devoluciones" value={`− ${formatMoney(summary.returnsCents)}`} hint="Anulaciones y devoluciones" tone="text-danger" />}
+              </dl>
+            </section>
           )}
 
           <FormProblem message={problem} />
           {notice && (
-            <p role="status" className="mt-3 rounded-lg bg-stamp-wash px-3 py-2 font-semibold text-paper-stamp">
+            <p role="status" className="mt-4 rounded-lg bg-stamp-wash px-3 py-2 font-medium text-stamp">
               {notice}
             </p>
           )}
 
-          <section aria-label="Lista de ventas" className="mt-5">
+          <section aria-label="Lista de ventas" className="mt-6">
             {shown.sales.length === 0 ? (
-              <p className="py-10 text-center text-ink-mid">No hay ventas el {dayOf.format(new Date(`${day}T12:00:00-05:00`))}.</p>
+              <div className="py-16 text-center">
+                <p className="font-medium">No hubo ventas {dayName(day, todayInPeru())}.</p>
+                <p className="mt-1 text-sm text-ink-soft">Elige otro día con las flechas, o vende desde el mostrador.</p>
+              </div>
             ) : (
-              <ul className="divide-y divide-rule">
+              <ul>
                 {shown.sales.map((sale) => (
-                  <li key={sale.id}>
+                  <li key={sale.id} className="border-b border-rule-soft last:border-b-0">
                     <button
                       type="button"
                       onClick={() => void open(sale.id)}
-                      className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 text-left transition-colors hover:bg-shelf sm:px-2"
+                      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 text-left transition-colors hover:bg-shelf sm:-mx-3 sm:grid-cols-[5.5rem_minmax(0,1fr)_9rem_6.5rem] sm:px-3"
                     >
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">
+                      <span className="hidden font-mono text-[13px] whitespace-nowrap text-ink-soft tabular sm:col-start-1 sm:row-start-1 sm:block">
+                        {timeOf.format(new Date(sale.soldAt))}
+                      </span>
+                      <span className="col-start-1 row-span-2 row-start-1 min-w-0 sm:col-start-2 sm:row-span-1">
+                        <span className={`block truncate font-medium ${sale.voided ? "text-ink-soft line-through" : ""}`}>
                           {sale.firstProductName}
                           {sale.lineCount > 1 && <span className="font-normal text-ink-soft"> y {sale.lineCount - 1} más</span>}
                         </span>
-                        <span className="block text-sm text-ink-soft">
-                          {timeOf.format(new Date(sale.soldAt))} · {sale.code}
+                        <span className="block truncate text-[13px] text-ink-soft">
+                          <span className="sm:hidden">{timeOf.format(new Date(sale.soldAt))} · </span>
+                          <span className="font-mono">{sale.code}</span>
                           {sale.soldByName ? ` · ${sale.soldByName}` : ""}
                         </span>
                       </span>
-                      <span className="text-right">
-                        <span className={`block font-display text-2xl leading-none font-semibold tabular ${sale.voided ? "text-ink-soft line-through" : ""}`}>{formatMoney(sale.totalCents)}</span>
-                        <span className={`text-sm ${sale.walletConfirmed ? "text-ink-soft" : "font-semibold text-warn"}`}>
-                          {opening === sale.id ? "Abriendo" : methodLabel(sale.method)}
-                          {!sale.walletConfirmed && " · por confirmar"}
-                          {sale.voided ? <span className="font-semibold text-danger"> · anulada</span> : sale.returnedCents > 0 ? <span className="font-semibold text-warn"> · devolución {formatMoney(sale.returnedCents)}</span> : null}
-                        </span>
+                      <span
+                        className={`col-start-2 row-start-1 text-right font-mono text-[15px] font-semibold tabular sm:col-start-4 ${sale.voided ? "text-ink-soft line-through" : ""}`}
+                      >
+                        {formatMoney(sale.totalCents)}
+                      </span>
+                      <span className="col-start-2 row-start-2 text-right text-[13px] sm:col-start-3 sm:row-start-1 sm:text-left sm:text-sm">
+                        <SaleState sale={sale} opening={opening === sale.id} />
                       </span>
                     </button>
                   </li>
@@ -228,7 +205,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
 
           {shortages.length > 0 && (
             <section aria-label="Por regularizar" className="mt-8">
-              <h2 className="font-display text-base font-semibold text-ink-mid">Por regularizar</h2>
+              <h2 className="font-display text-[15px] font-semibold text-ink">Por regularizar</h2>
               <p className="text-sm text-ink-soft">Se vendió más de lo registrado. Revisa el stock real y luego márcalo como revisado.</p>
               <ul className="mt-2 divide-y divide-rule">
                 {shortages.map((shortage) => (
@@ -283,12 +260,31 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   );
 }
 
-function Figure({ label, value, hint, big = false }: { label: string; value: string; hint?: string; big?: boolean }) {
+function Ledger({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: string }) {
   return (
-    <div className="min-w-0">
-      <p className="text-sm font-semibold text-ink-mid">{label}</p>
-      <p className={`font-display leading-none font-semibold tabular ${big ? "text-4xl" : "text-2xl"}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-ink-soft">{hint}</p>}
+    <div className="py-3 first:pt-0 last:pb-0">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className={`mt-0.5 font-mono text-lg font-semibold tabular ${tone}`}>{value}</dd>
+      {hint && <dd className="text-xs text-ink-faint">{hint}</dd>}
     </div>
+  );
+}
+
+/** How the sale was paid, and whatever still needs attention about it. */
+function SaleState({ sale, opening }: { sale: DaySales["sales"][number]; opening: boolean }) {
+  if (opening) return <span className="text-ink-soft">Abriendo…</span>;
+  if (sale.voided)
+    return (
+      <span className="text-ink-soft">
+        {methodLabel(sale.method)}
+        <span className="font-medium text-danger"> · anulada</span>
+      </span>
+    );
+  return (
+    <span className={sale.walletConfirmed ? "text-ink-soft" : "font-medium text-warn"}>
+      {methodLabel(sale.method)}
+      {!sale.walletConfirmed && " · por confirmar"}
+      {sale.returnedCents > 0 && <span className="font-medium text-warn"> · devolución {formatMoney(sale.returnedCents)}</span>}
+    </span>
   );
 }

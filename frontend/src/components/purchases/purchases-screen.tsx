@@ -97,9 +97,12 @@ function Purchases({ businessId }: { businessId: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[2rem]">Compras</h1>
+        <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Catálogo</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Compras</h1>
+        </div>
         {can("PURCHASE_REGISTER") && place.branchId && (
           <button
             type="button"
@@ -112,7 +115,7 @@ function Purchases({ businessId }: { businessId: string }) {
         )}
       </div>
 
-      <div role="tablist" aria-label="Secciones de compras" className="mt-4 grid grid-cols-3 border-y-2 border-ink">
+      <div role="tablist" aria-label="Secciones de compras" className="mt-4 grid grid-cols-3 border-y border-rule">
         {(
           [
             ["purchases", "Compras"],

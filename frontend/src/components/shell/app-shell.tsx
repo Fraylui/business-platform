@@ -27,7 +27,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/domain/money";
 import { useActiveBusiness } from "@/state/active-business";
@@ -47,44 +54,141 @@ interface Section {
 }
 
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor(commissions: boolean, workOrders: boolean, configure: boolean): Section[] {
+function sectionsFor(
+  commissions: boolean,
+  workOrders: boolean,
+  configure: boolean,
+): Section[] {
   return [
     {
       title: "Operación",
       items: [
-        { href: "/", label: "Vender", icon: ShoppingBasket, keywords: "mostrador cobrar caja venta nueva" },
-        { href: "/ventas", label: "Ventas", icon: ReceiptText, keywords: "dia devoluciones anular tickets" },
-        { href: "/caja", label: "Caja", icon: Wallet, keywords: "efectivo abrir cerrar gastos" },
-        { href: "/separados", label: "Separados", icon: PackageCheck, keywords: "reservas abonos" },
-        ...(workOrders ? [{ href: "/ordenes", label: "Órdenes de trabajo", icon: Wrench, keywords: "taller reparacion presupuesto" }] : []),
+        {
+          href: "/",
+          label: "Vender",
+          icon: ShoppingBasket,
+          keywords: "mostrador cobrar caja venta nueva",
+        },
+        {
+          href: "/ventas",
+          label: "Ventas",
+          icon: ReceiptText,
+          keywords: "dia devoluciones anular tickets",
+        },
+        {
+          href: "/caja",
+          label: "Caja",
+          icon: Wallet,
+          keywords: "efectivo abrir cerrar gastos",
+        },
+        {
+          href: "/separados",
+          label: "Separados",
+          icon: PackageCheck,
+          keywords: "reservas abonos",
+        },
+        ...(workOrders
+          ? [
+              {
+                href: "/ordenes",
+                label: "Órdenes de trabajo",
+                icon: Wrench,
+                keywords: "taller reparacion presupuesto",
+              },
+            ]
+          : []),
       ],
     },
     {
       title: "Catálogo",
       items: [
-        { href: "/productos", label: "Productos", icon: Package, keywords: "inventario stock precios lotes" },
-        { href: "/compras", label: "Compras", icon: ClipboardList, keywords: "proveedores deudas facturas" },
+        {
+          href: "/productos",
+          label: "Productos",
+          icon: Package,
+          keywords: "inventario stock precios lotes",
+        },
+        {
+          href: "/compras",
+          label: "Compras",
+          icon: ClipboardList,
+          keywords: "proveedores deudas facturas",
+        },
       ],
     },
     {
       title: "Personas",
       items: [
-        { href: "/clientes", label: "Clientes", icon: BookUser, keywords: "fiado deudas cobrar" },
-        { href: "/equipo", label: "Equipo", icon: Users, keywords: "trabajadores roles permisos" },
-        ...(commissions ? [{ href: "/comisiones", label: "Comisiones", icon: HandCoins, keywords: "pagos personal" }] : []),
+        {
+          href: "/clientes",
+          label: "Clientes",
+          icon: BookUser,
+          keywords: "fiado deudas cobrar",
+        },
+        {
+          href: "/equipo",
+          label: "Equipo",
+          icon: Users,
+          keywords: "trabajadores roles permisos",
+        },
+        ...(commissions
+          ? [
+              {
+                href: "/comisiones",
+                label: "Comisiones",
+                icon: HandCoins,
+                keywords: "pagos personal",
+              },
+            ]
+          : []),
       ],
     },
     {
       title: "Análisis",
-      items: [{ href: "/reportes", label: "Reportes", icon: ChartColumn, keywords: "ganancia mas vendido excel" }],
+      items: [
+        {
+          href: "/reportes",
+          label: "Reportes",
+          icon: ChartColumn,
+          keywords: "ganancia mas vendido excel",
+        },
+      ],
     },
     ...(configure
-      ? [{ title: "Negocio", items: [{ href: "/ajustes", label: "Ajustes", icon: Settings2, keywords: "color marca apariencia configurar" }] }]
+      ? [
+          {
+            title: "Negocio",
+            items: [
+              {
+                href: "/ajustes",
+                label: "Ajustes",
+                icon: Settings2,
+                keywords: "color marca apariencia configurar",
+              },
+            ],
+          },
+        ]
       : []),
   ];
 }
 
 const MOBILE_TABS = ["/", "/ventas", "/caja", "/productos"];
+
+const WIDE = "(min-width: 64rem)";
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True on a computer-sized screen; the frame changes shape at the same width as the layout. */
+function useWideScreen(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
 
 /**
  * The frame of every screen: a calm side menu on a computer and a bottom bar on a phone, with search (Ctrl + K), alerts,
@@ -94,14 +198,31 @@ export function AccessBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { business, businesses, select } = useActiveBusiness();
-  const [modules, setModules] = useState({ commissions: false, workOrders: false, configure: false });
-  const [alerts, setAlerts] = useState<{ kind: string; title: string; detail: string; link: string; count: number }[]>([]);
+  const [modules, setModules] = useState({
+    commissions: false,
+    workOrders: false,
+    configure: false,
+  });
+  const [alerts, setAlerts] = useState<
+    {
+      kind: string;
+      title: string;
+      detail: string;
+      link: string;
+      count: number;
+    }[]
+  >([]);
   const [palette, setPalette] = useState(false);
   const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
-  const [today, setToday] = useState<{ totalCents: number; count: number; onlyMine: boolean } | null>(null);
+  const [today, setToday] = useState<{
+    totalCents: number;
+    count: number;
+    onlyMine: boolean;
+  } | null>(null);
   // The frame mounts only after the session loads in the browser, so the saved choice is readable here.
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+  const wide = useWideScreen();
 
   useEffect(() => {
     if (!business) return;
@@ -109,22 +230,43 @@ export function AccessBar() {
     api.capabilities(business.id).then(
       (capabilities) =>
         active &&
-        setModules((current) => ({ ...current, commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"), workOrders: capabilities.enabled.includes("WORK_ORDERS") })),
+        setModules((current) => ({
+          ...current,
+          commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"),
+          workOrders: capabilities.enabled.includes("WORK_ORDERS"),
+        })),
       () => undefined,
     );
     Promise.all([api.access(business.id), api.branches(business.id)])
       .then(([access, branches]) => {
-        if (active) setModules((current) => ({ ...current, configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions }));
-        const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
+        if (active)
+          setModules((current) => ({
+            ...current,
+            configure:
+              access.owner || "BUSINESS_CONFIGURE" in access.permissions,
+          }));
+        const allowed = branches.filter(
+          (branch) =>
+            access.allBranches || access.branchIds.includes(branch.id),
+        );
         const main = allowed.find((branch) => branch.main) ?? allowed[0];
         if (!main) return null;
         api.daySales(business.id, main.id).then(
-          (day) => active && setToday({ totalCents: day.summary.totalCents, count: day.summary.count, onlyMine: day.onlyMine }),
+          (day) =>
+            active &&
+            setToday({
+              totalCents: day.summary.totalCents,
+              count: day.summary.count,
+              onlyMine: day.onlyMine,
+            }),
           () => active && setToday(null),
         );
         return api.alerts(business.id, main.id);
       })
-      .then((list) => active && list && setAlerts(list.alerts), () => undefined);
+      .then(
+        (list) => active && list && setAlerts(list.alerts),
+        () => undefined,
+      );
     return () => {
       active = false;
     };
@@ -133,11 +275,23 @@ export function AccessBar() {
   useEffect(() => {
     if (!business) return;
     let active = true;
-    api.appearance(business.id).then((appearance) => active && applyAccent(appearance.accent), () => undefined);
+    api.appearance(business.id).then(
+      (appearance) => active && applyAccent(appearance.accent),
+      () => undefined,
+    );
     return () => {
       active = false;
     };
   }, [business]);
+
+  useEffect(() => {
+    if (!more) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMore(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [more]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -150,8 +304,13 @@ export function AccessBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const sections = useMemo(() => sectionsFor(modules.commissions, modules.workOrders, modules.configure), [modules]);
-  const isCurrent = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const sections = useMemo(
+    () =>
+      sectionsFor(modules.commissions, modules.workOrders, modules.configure),
+    [modules],
+  );
+  const isCurrent = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
   // Alerts point at screens; the menu shows how many things wait on each one.
   const waiting = useMemo(() => {
     const counts = new Map<string, number>();
@@ -175,115 +334,224 @@ export function AccessBar() {
   const commands: Command[] = useMemo(
     () => [
       ...sections.flatMap((section) =>
-        section.items.map((item) => ({ id: item.href, label: `Ir a ${item.label}`, group: section.title, keywords: item.keywords, icon: item.icon, run: () => router.push(item.href) })),
+        section.items.map((item) => ({
+          id: item.href,
+          label: `Ir a ${item.label}`,
+          group: section.title,
+          keywords: item.keywords,
+          icon: item.icon,
+          run: () => router.push(item.href),
+        })),
       ),
-      { id: "account", label: "Mi cuenta", group: "Cuenta", keywords: "clave contraseña correo seguridad", icon: CircleUser, run: () => router.push("/cuenta") },
-      { id: "theme-light", label: "Usar tema claro", group: "Apariencia", keywords: "luz blanco", icon: Sun, run: () => chooseTheme("light") },
-      { id: "theme-dark", label: "Usar tema oscuro", group: "Apariencia", keywords: "noche negro", icon: Moon, run: () => chooseTheme("dark") },
-      { id: "theme-system", label: "Tema como el dispositivo", group: "Apariencia", keywords: "automatico sistema", icon: Monitor, run: () => chooseTheme("system") },
-      { id: "sign-out", label: "Salir", group: "Cuenta", keywords: "cerrar sesion", icon: LogOut, run: () => void signOut() },
+      {
+        id: "account",
+        label: "Mi cuenta",
+        group: "Cuenta",
+        keywords: "clave contraseña correo seguridad",
+        icon: CircleUser,
+        run: () => router.push("/cuenta"),
+      },
+      {
+        id: "theme-light",
+        label: "Usar tema claro",
+        group: "Apariencia",
+        keywords: "luz blanco",
+        icon: Sun,
+        run: () => chooseTheme("light"),
+      },
+      {
+        id: "theme-dark",
+        label: "Usar tema oscuro",
+        group: "Apariencia",
+        keywords: "noche negro",
+        icon: Moon,
+        run: () => chooseTheme("dark"),
+      },
+      {
+        id: "theme-system",
+        label: "Tema como el dispositivo",
+        group: "Apariencia",
+        keywords: "automatico sistema",
+        icon: Monitor,
+        run: () => chooseTheme("system"),
+      },
+      {
+        id: "sign-out",
+        label: "Salir",
+        group: "Cuenta",
+        keywords: "cerrar sesion",
+        icon: LogOut,
+        run: () => void signOut(),
+      },
     ],
     [sections, router, signOut],
   );
 
   return (
     <>
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-30 hidden w-62 flex-col border-r border-rule bg-counter lg:flex" aria-label="Menú">
-        <div className="flex items-center gap-1 px-3 pt-3">
-          <BusinessSwitcher name={business?.tradeName ?? "Mi negocio"} businesses={businesses} current={business?.id} onSelect={select} />
-          <AlertsButton alerts={alerts} open={bell} onToggle={() => setBell((open) => !open)} onClose={() => setBell(false)} align="left" />
-        </div>
-        {today && <DayTape {...today} active={isCurrent("/ventas")} />}
-        <button
-          type="button"
-          onClick={() => setPalette(true)}
-          className="mx-3 mt-4 flex h-9 items-center gap-2 rounded-md bg-well px-2.5 text-sm text-ink-soft transition-colors hover:text-ink"
+      {wide && (
+        <aside
+          className="app-sidebar fixed inset-y-0 left-0 z-30 flex w-62 flex-col border-r border-rule bg-counter"
+          aria-label="Menú"
         >
-          <Search className="size-4" aria-hidden />
-          <span className="flex-1 text-left">Ir a…</span>
-          <kbd className="font-mono text-[11px] text-ink-faint">Ctrl K</kbd>
-        </button>
-        <nav aria-label="Principal" className="no-scrollbar mt-1 flex-1 overflow-y-auto pb-4">
-          {sections.map((section) => (
-            <div key={section.title} className="mt-4">
-              <p className="px-5 pb-1 font-mono text-[10.5px] font-medium tracking-[0.12em] text-ink-faint uppercase">{section.title}</p>
-              <ul>
-                {section.items.map((item) => {
-                  const active = isCurrent(item.href);
-                  const Icon = item.icon;
-                  const pending = waiting.get(item.href) ?? 0;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={`relative flex h-9 items-center gap-3 pr-4 pl-5 text-[14px] transition-colors ${
-                          active
-                            ? "bg-well font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sign"
-                            : "text-ink-mid hover:bg-well/60 hover:text-ink"
-                        }`}
-                      >
-                        <Icon className={`size-[17px] shrink-0 ${active ? "text-ink" : "text-ink-soft"}`} strokeWidth={1.75} aria-hidden />
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {pending > 0 && (
-                          <span className="font-mono text-xs font-medium text-warn tabular" aria-label={`${pending} por atender`}>
-                            {pending}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
-        <div className="flex items-center gap-1 border-t border-rule px-3 py-2.5">
-          <Link
-            href="/cuenta"
-            aria-current={isCurrent("/cuenta") ? "page" : undefined}
-            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-[13px] whitespace-nowrap text-ink-mid transition-colors hover:bg-well hover:text-ink"
-          >
-            <CircleUser className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-            <span className="truncate">Mi cuenta</span>
-          </Link>
-          <ThemeSwitch value={theme} onChange={chooseTheme} />
+          <div className="flex items-center gap-1 px-3 pt-3">
+            <BusinessSwitcher
+              name={business?.tradeName ?? "Mi negocio"}
+              businesses={businesses}
+              current={business?.id}
+              onSelect={select}
+            />
+            <AlertsButton
+              alerts={alerts}
+              open={bell}
+              onToggle={() => setBell((open) => !open)}
+              onClose={() => setBell(false)}
+              align="left"
+            />
+          </div>
+          {today && <DayTape {...today} active={isCurrent("/ventas")} />}
           <button
             type="button"
-            aria-label="Salir"
-            title="Salir"
-            onClick={() => void signOut()}
-            className="grid size-9 place-items-center rounded-md text-ink-soft transition-colors hover:bg-well hover:text-ink"
+            onClick={() => setPalette(true)}
+            className="mx-3 mt-4 flex h-9 items-center gap-2 rounded-md bg-well px-2.5 text-sm text-ink-soft transition-colors hover:text-ink"
           >
-            <LogOut className="size-4" strokeWidth={1.75} aria-hidden />
+            <Search className="size-4" aria-hidden />
+            <span className="flex-1 text-left">Ir a…</span>
+            <kbd className="font-mono text-[11px] text-ink-faint">Ctrl K</kbd>
           </button>
-        </div>
-      </aside>
+          <nav
+            aria-label="Principal"
+            className="no-scrollbar mt-1 flex-1 overflow-y-auto pb-4"
+          >
+            {sections.map((section) => (
+              <div key={section.title} className="mt-4">
+                <p className="px-5 pb-1 font-mono text-[10.5px] font-medium tracking-[0.12em] text-ink-faint uppercase">
+                  {section.title}
+                </p>
+                <ul>
+                  {section.items.map((item) => {
+                    const active = isCurrent(item.href);
+                    const Icon = item.icon;
+                    const pending = waiting.get(item.href) ?? 0;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                          className={`relative flex h-9 items-center gap-3 pr-4 pl-5 text-[14px] transition-colors ${
+                            active
+                              ? "bg-well font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sign"
+                              : "text-ink-mid hover:bg-well/60 hover:text-ink"
+                          }`}
+                        >
+                          <Icon
+                            className={`size-[17px] shrink-0 ${active ? "text-ink" : "text-ink-soft"}`}
+                            strokeWidth={1.75}
+                            aria-hidden
+                          />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {pending > 0 && (
+                            <span
+                              className="font-mono text-xs font-medium text-warn tabular"
+                              aria-label={`${pending} por atender`}
+                            >
+                              {pending}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1 border-t border-rule px-3 py-2.5">
+            <Link
+              href="/cuenta"
+              aria-label="Mi cuenta"
+              aria-current={isCurrent("/cuenta") ? "page" : undefined}
+              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-[13px] whitespace-nowrap text-ink-mid transition-colors hover:bg-well hover:text-ink"
+            >
+              <CircleUser
+                className="size-4 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              <span className="truncate" aria-hidden>
+                Cuenta
+              </span>
+            </Link>
+            <ThemeSwitch value={theme} onChange={chooseTheme} />
+            <button
+              type="button"
+              aria-label="Salir"
+              title="Salir"
+              onClick={() => void signOut()}
+              className="grid size-9 place-items-center rounded-md text-ink-soft transition-colors hover:bg-well hover:text-ink"
+            >
+              <LogOut className="size-4" strokeWidth={1.75} aria-hidden />
+            </button>
+          </div>
+        </aside>
+      )}
 
-      <header className="app-topbar sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rule bg-counter/90 px-4 backdrop-blur lg:hidden">
-        <BusinessSwitcher name={business?.tradeName ?? "Mi negocio"} businesses={businesses} current={business?.id} onSelect={select} />
-        <button type="button" aria-label="Buscar" onClick={() => setPalette(true)} className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-mid hover:bg-well">
-          <Search className="size-5" aria-hidden />
-        </button>
-        <AlertsButton alerts={alerts} open={bell} onToggle={() => setBell((open) => !open)} onClose={() => setBell(false)} align="right" />
-        {pathname === "/" && (
-          <button type="button" aria-label="Más" onClick={() => setMore(true)} className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-mid hover:bg-well">
-            <LayoutGrid className="size-5" aria-hidden />
+      {!wide && (
+        <header className="app-topbar sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rule bg-counter/90 px-4 backdrop-blur">
+          <BusinessSwitcher
+            name={business?.tradeName ?? "Mi negocio"}
+            businesses={businesses}
+            current={business?.id}
+            onSelect={select}
+          />
+          <button
+            type="button"
+            aria-label="Ir a…"
+            onClick={() => setPalette(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-mid hover:bg-well"
+          >
+            <Search className="size-5" aria-hidden />
           </button>
-        )}
-      </header>
+          <AlertsButton
+            alerts={alerts}
+            open={bell}
+            onToggle={() => setBell((open) => !open)}
+            onClose={() => setBell(false)}
+            align="right"
+          />
+          {pathname === "/" && (
+            <button
+              type="button"
+              aria-label="Más"
+              onClick={() => setMore(true)}
+              className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-mid hover:bg-well"
+            >
+              <LayoutGrid className="size-5" aria-hidden />
+            </button>
+          )}
+        </header>
+      )}
 
-      {pathname !== "/" && (
-        <nav aria-label="Accesos rápidos" className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-counter/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      {!wide && pathname !== "/" && (
+        <nav
+          aria-label="Accesos rápidos"
+          className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-counter/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        >
           <ul className="grid grid-cols-5">
             {MOBILE_TABS.map((href) => {
-              const item = sections.flatMap((section) => section.items).find((entry) => entry.href === href);
+              const item = sections
+                .flatMap((section) => section.items)
+                .find((entry) => entry.href === href);
               if (!item) return null;
               const Icon = item.icon;
               const active = isCurrent(href);
               return (
                 <li key={href}>
-                  <Link href={href} aria-current={active ? "page" : undefined} className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-sign" : "text-ink-soft"}`}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-sign" : "text-ink-soft"}`}
+                  >
                     <Icon className="size-5" aria-hidden />
                     {item.label}
                   </Link>
@@ -291,7 +559,11 @@ export function AccessBar() {
               );
             })}
             <li>
-              <button type="button" onClick={() => setMore(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-soft">
+              <button
+                type="button"
+                onClick={() => setMore(true)}
+                className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-soft"
+              >
                 <LayoutGrid className="size-5" aria-hidden />
                 Más
               </button>
@@ -301,18 +573,35 @@ export function AccessBar() {
       )}
 
       {more && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Todo el menú">
-          <button type="button" aria-label="Cerrar menú" className="absolute inset-0 bg-scrim" onClick={() => setMore(false)} />
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Todo el menú"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            className="absolute inset-0 bg-scrim"
+            onClick={() => setMore(false)}
+          />
           <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-shelf-raised p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-float">
             <div className="mb-2 flex items-center justify-between">
               <p className="font-semibold">Todo</p>
-              <button type="button" aria-label="Cerrar" onClick={() => setMore(false)} className="grid size-10 place-items-center rounded-lg hover:bg-well">
+              <button
+                type="button"
+                aria-label="Cerrar"
+                onClick={() => setMore(false)}
+                className="grid size-10 place-items-center rounded-lg hover:bg-well"
+              >
                 <X className="size-5" aria-hidden />
               </button>
             </div>
             {sections.map((section) => (
               <div key={section.title} className="mt-3">
-                <p className="pb-1 text-xs font-medium text-ink-faint">{section.title}</p>
+                <p className="pb-1 text-xs font-medium text-ink-faint">
+                  {section.title}
+                </p>
                 <div className="grid grid-cols-3 gap-2">
                   {section.items.map((item) => {
                     const Icon = item.icon;
@@ -335,11 +624,19 @@ export function AccessBar() {
             <div className="mt-4 border-t border-rule pt-3">
               <ThemeSwitch value={theme} onChange={chooseTheme} />
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Link href="/cuenta" onClick={() => setMore(false)} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-rule font-medium">
+                <Link
+                  href="/cuenta"
+                  onClick={() => setMore(false)}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-rule font-medium"
+                >
                   <CircleUser className="size-4" aria-hidden />
                   Mi cuenta
                 </Link>
-                <button type="button" onClick={() => void signOut()} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-rule font-medium">
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-rule font-medium"
+                >
                   <LogOut className="size-4" aria-hidden />
                   Salir
                 </button>
@@ -349,15 +646,34 @@ export function AccessBar() {
         </div>
       )}
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} commands={commands} />
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        commands={commands}
+      />
     </>
   );
 }
 
-const dayLabel = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Lima" });
+const dayLabel = new Intl.DateTimeFormat("es-PE", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "America/Lima",
+});
 
 /** The day so far, printed like the strip that comes out of the register. Opens the day's sales. */
-function DayTape({ totalCents, count, onlyMine, active }: { totalCents: number; count: number; onlyMine: boolean; active: boolean }) {
+function DayTape({
+  totalCents,
+  count,
+  onlyMine,
+  active,
+}: {
+  totalCents: number;
+  count: number;
+  onlyMine: boolean;
+  active: boolean;
+}) {
   const sales = `${count} ${count === 1 ? "venta" : "ventas"}`;
   return (
     <Link
@@ -370,7 +686,9 @@ function DayTape({ totalCents, count, onlyMine, active }: { totalCents: number; 
         <span>{onlyMine ? "Tus ventas" : "Hoy"}</span>
         <span>{dayLabel.format(new Date()).replaceAll(".", "")}</span>
       </span>
-      <span className="mt-2 block text-[22px] leading-none font-semibold tracking-tight tabular">{formatMoney(totalCents)}</span>
+      <span className="mt-2 block text-[22px] leading-none font-semibold tracking-tight tabular">
+        {formatMoney(totalCents)}
+      </span>
       <span className="dashed-rule mt-3 block" aria-hidden />
       <span className="mt-2 flex items-center justify-between text-[11px] text-paper-ink-soft">
         <span className="tabular">{sales}</span>
@@ -380,7 +698,12 @@ function DayTape({ totalCents, count, onlyMine, active }: { totalCents: number; 
   );
 }
 
-function BusinessSwitcher(props: { name: string; businesses: { id: string; tradeName: string }[]; current?: string; onSelect: (id: string) => void }) {
+function BusinessSwitcher(props: {
+  name: string;
+  businesses: { id: string; tradeName: string }[];
+  current?: string;
+  onSelect: (id: string) => void;
+}) {
   const { name, businesses, current, onSelect } = props;
   const initials = name
     .split(/\s+/)
@@ -390,7 +713,10 @@ function BusinessSwitcher(props: { name: string; businesses: { id: string; trade
     .toUpperCase();
   return (
     <div className="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 hover:bg-well">
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[5px] bg-ink font-mono text-[11px] font-semibold text-counter">
+      <span
+        aria-hidden
+        className="grid size-7 shrink-0 place-items-center rounded-[5px] bg-ink font-mono text-[11px] font-semibold text-counter"
+      >
         {initials}
       </span>
       {businesses.length < 2 ? (
@@ -409,7 +735,10 @@ function BusinessSwitcher(props: { name: string; businesses: { id: string; trade
               </option>
             ))}
           </select>
-          <ChevronsUpDown className="pointer-events-none absolute right-1.5 size-4 text-ink-faint" aria-hidden />
+          <ChevronsUpDown
+            className="pointer-events-none absolute right-1.5 size-4 text-ink-faint"
+            aria-hidden
+          />
         </>
       )}
     </div>
@@ -417,7 +746,13 @@ function BusinessSwitcher(props: { name: string; businesses: { id: string; trade
 }
 
 function AlertsButton(props: {
-  alerts: { kind: string; title: string; detail: string; link: string; count: number }[];
+  alerts: {
+    kind: string;
+    title: string;
+    detail: string;
+    link: string;
+    count: number;
+  }[];
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -428,7 +763,12 @@ function AlertsButton(props: {
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) onClose();
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !box.current?.contains(event.target as Node)
+      )
+        onClose();
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -448,21 +788,39 @@ function AlertsButton(props: {
       >
         <Bell className="size-[18px]" aria-hidden />
         {alerts.length > 0 && (
-          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-sign px-1 text-[10px] leading-4 font-semibold text-on-sign tabular">{alerts.length}</span>
+          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-sign px-1 text-[10px] leading-4 font-semibold text-on-sign tabular">
+            {alerts.length}
+          </span>
         )}
       </button>
       {open && (
-        <div className={`absolute top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl bg-shelf-raised shadow-float ${align === "left" ? "left-0" : "right-0"}`}>
-          <p className="border-b border-rule px-4 py-3 text-sm font-semibold">Avisos</p>
+        <div
+          className={`absolute top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl bg-shelf-raised shadow-float ${align === "left" ? "left-0" : "right-0"}`}
+        >
+          <p className="border-b border-rule px-4 py-3 text-sm font-semibold">
+            Avisos
+          </p>
           {alerts.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-ink-soft">Todo en orden. No hay nada pendiente.</p>
+            <p className="px-4 py-6 text-center text-sm text-ink-soft">
+              Todo en orden. No hay nada pendiente.
+            </p>
           ) : (
             <ul className="max-h-96 divide-y divide-rule overflow-y-auto">
               {alerts.map((alert) => (
                 <li key={alert.kind}>
-                  <Link href={alert.link} onClick={onClose} className="block px-4 py-3 hover:bg-shelf">
-                    <span className="block text-sm font-medium">{alert.title}</span>
-                    {alert.detail && <span className="mt-0.5 block truncate text-xs text-ink-soft">{alert.detail}</span>}
+                  <Link
+                    href={alert.link}
+                    onClick={onClose}
+                    className="block px-4 py-3 hover:bg-shelf"
+                  >
+                    <span className="block text-sm font-medium">
+                      {alert.title}
+                    </span>
+                    {alert.detail && (
+                      <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                        {alert.detail}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -474,14 +832,24 @@ function AlertsButton(props: {
   );
 }
 
-function ThemeSwitch({ value, onChange }: { value: ThemeChoice; onChange: (choice: ThemeChoice) => void }) {
+function ThemeSwitch({
+  value,
+  onChange,
+}: {
+  value: ThemeChoice;
+  onChange: (choice: ThemeChoice) => void;
+}) {
   const options: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
     { value: "light", label: "Claro", icon: Sun },
     { value: "dark", label: "Oscuro", icon: Moon },
     { value: "system", label: "Automático", icon: Monitor },
   ];
   return (
-    <div role="radiogroup" aria-label="Tema" className="flex shrink-0 items-center">
+    <div
+      role="radiogroup"
+      aria-label="Tema"
+      className="flex shrink-0 items-center"
+    >
       {options.map((option) => {
         const Icon = option.icon;
         const selected = value === option.value;

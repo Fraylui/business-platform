@@ -28,7 +28,7 @@ export function ItemChooser({ item, presentationId, takenSerials, onClose, onCon
 function Question({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="mt-4">
-      <legend className="font-display text-base font-semibold text-ink-mid">{title}</legend>
+      <legend className="font-display text-[15px] font-semibold text-ink">{title}</legend>
       <div className="mt-1.5 flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );

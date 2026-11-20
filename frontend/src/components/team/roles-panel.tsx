@@ -138,7 +138,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
 
       {permissionGroups.map((group) => (
         <fieldset key={group.title}>
-          <legend className="font-display text-lg font-semibold text-ink-mid">{group.title}</legend>
+          <legend className="font-display text-[15px] font-semibold text-ink">{group.title}</legend>
           <div className="divide-y divide-rule-soft">
             {group.permissions.map((permission) => {
               const scope = grants[permission.key];
@@ -179,7 +179,7 @@ function RoleForm({ businessId, role, onSaved }: { businessId: string; role: Rol
       ))}
 
       <fieldset>
-        <legend className="font-display text-lg font-semibold text-ink-mid">Límites sin autorización</legend>
+        <legend className="font-display text-[15px] font-semibold text-ink">Límites sin autorización</legend>
         <p className="text-sm text-ink-soft">Si lo dejas vacío, necesitará la aprobación de alguien más.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {limitFields.map((field) => (

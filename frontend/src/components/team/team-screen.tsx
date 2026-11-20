@@ -57,8 +57,11 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
   }, [businessId, show, fail]);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <h1 className="font-display text-6xl leading-none font-semibold">Tu equipo</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+      <div>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
+          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Tu equipo</h1>
+        </div>
 
       {denied && <p className="mt-4 rounded-xl bg-warn-wash p-4 font-semibold">Solo quien gestiona el equipo puede ver esta sección.</p>}
       {error && (

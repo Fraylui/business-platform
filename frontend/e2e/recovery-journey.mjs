@@ -3,6 +3,15 @@ import { readFileSync } from "node:fs";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+// The signed-in frame: the side menu on a computer, the top bar on a phone.
+const signedIn = (target) => target.getByRole("button", { name: /^Avisos/ }).first();
+// On a phone everything else waits under "Más"; on a computer it is already in the side menu.
+async function openMenu(target) {
+  const more = target.getByRole("button", { name: "Más" });
+  if (await more.isVisible()) await more.click();
+}
+
+
 const BASE = "http://localhost:4173";
 const shots = fileURLToPath(new URL("./screenshots/", import.meta.url));
 mkdirSync(shots, { recursive: true });
@@ -53,10 +62,10 @@ try {
   await page.getByLabel("Contraseña", { exact: true }).fill(firstPassword);
   await page.getByLabel("Correo (opcional)").fill(email);
   await page.getByRole("button", { name: "Crear mi negocio" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor({ timeout: 30000 });
+  await signedIn(page).waitFor({ timeout: 30000 });
   check("registration accepts an optional email", true);
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("link", { name: "Mi cuenta" }).click();
   await page.getByRole("heading", { name: "Mi cuenta" }).waitFor();
   check("email stays unconfirmed until the link is opened", await page.getByText("Sin confirmar").isVisible());
@@ -72,7 +81,7 @@ try {
   await page.getByText(email).waitFor();
   check("confirmed email appears in the account", true);
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("link", { name: "Equipo" }).click();
   await page.getByRole("button", { name: "Agregar" }).click();
   await wait();
@@ -101,7 +110,7 @@ try {
   await page.keyboard.press("Escape");
   await wait();
 
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
   await page.getByLabel("Celular").fill(workerPhone);
@@ -149,10 +158,10 @@ try {
   await page.getByLabel("Celular").fill(ownerPhone);
   await page.getByLabel("Contraseña", { exact: true }).fill(secondPassword);
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor();
+  await signedIn(page).waitFor();
   check("the new password opens the account", true);
   await page.screenshot({ path: shots + "65-signed-in-bar.png" });
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("link", { name: "Mi cuenta" }).click();
   await page.getByRole("heading", { name: "Mi cuenta" }).waitFor();
   const nextEmail = `nuevo-${suffix}@ejemplo.test`;

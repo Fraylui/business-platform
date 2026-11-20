@@ -1,6 +1,15 @@
 import { chromium } from "playwright-core";
 import { createHmac } from "node:crypto";
 
+// The signed-in frame: the side menu on a computer, the top bar on a phone.
+const signedIn = (target) => target.getByRole("button", { name: /^Avisos/ }).first();
+// On a phone everything else waits under "Más"; on a computer it is already in the side menu.
+async function openMenu(target) {
+  const more = target.getByRole("button", { name: "Más" });
+  if (await more.isVisible()) await more.click();
+}
+
+
 const BASE = process.env.JOURNEY_URL ?? "http://localhost:4173";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
@@ -50,7 +59,7 @@ const signIn = async () => {
   await page.getByLabel("Código de 6 dígitos").waitFor();
 };
 const signOut = async () => {
-  await page.getByRole("button", { name: "Más" }).click();
+  await openMenu(page);
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL("**/ingresar");
 };
@@ -108,7 +117,7 @@ try {
   check("the password alone is not enough", page.url().includes("/ingresar"));
   await page.getByLabel("Código de 6 dígitos").fill(totp(key));
   await page.getByRole("button", { name: "Verificar" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor({ timeout: 30000 });
+  await signedIn(page).waitFor({ timeout: 30000 });
   check("the code from the application opens the session", true);
 
   await signOut();
@@ -116,7 +125,7 @@ try {
   await page.getByRole("button", { name: "Perdí mi teléfono" }).click();
   await page.getByLabel("Código de recuperación").fill(recoveryCodes[0]);
   await page.getByRole("button", { name: "Verificar" }).click();
-  await page.getByRole("navigation", { name: "Cuenta" }).waitFor({ timeout: 30000 });
+  await signedIn(page).waitFor({ timeout: 30000 });
   check("a recovery code opens the session", true);
 
   await page.goto(`${BASE}/cuenta`);
