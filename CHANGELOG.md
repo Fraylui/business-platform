@@ -6,6 +6,24 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-11-20
+
+Loop 11: venta sin internet.
+
+### Agregado
+
+- El mostrador sigue vendiendo si se va el internet o se cae el servidor: guarda el catálogo en el equipo, busca en él y cobra con un ticket provisional que se imprime y comparte.
+- Las ventas guardadas suben solas al volver la conexión, con su hora real, una sola vez y a nombre de quien las hizo.
+- Una franja en el mostrador dice si no hay internet, cuántas ventas esperan y cuáles no se pudieron subir.
+- Ajuste en Caja: "Seguir vendiendo si se va el internet" (activado por defecto).
+- Ventas marca las que llegaron sin internet y las cobradas a un precio anterior.
+- El sistema abre sin conexión: guarda sus pantallas en el equipo, nunca las respuestas del servidor.
+
+### Seguridad
+
+- Una venta sin internet solo conserva un precio que el producto tuvo de verdad en los días previos; no se aceptan fechas futuras ni ventas con más de 7 días.
+- Sin internet no se fía y Yape o Plin quedan por confirmar.
+
 ## [0.10.0] - 2026-11-20
 
 Loop 10 (reportes y avisos) y el rediseño completo de la interfaz.
