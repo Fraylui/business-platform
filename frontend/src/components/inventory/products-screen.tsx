@@ -400,7 +400,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         {importing && (
           <ProductImport
             businessId={businessId}
-            branchId={stockBranches[0]?.id ?? null}
+            branchId={(stockBranches.find((branch) => branch.main) ?? stockBranches[0])?.id ?? null}
             onDone={(created) => {
               setImporting(false);
               refresh(created === 1 ? "1 producto importado" : `${created} productos importados`);

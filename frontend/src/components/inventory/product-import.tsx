@@ -32,7 +32,8 @@ export function ProductImport({ businessId, branchId, onDone }: { businessId: st
     link.href = url;
     link.download = "plantilla-productos.csv";
     link.click();
-    URL.revokeObjectURL(url);
+    // Some browsers cancel a download whose address is released in the same moment.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const choose = async (file: File | undefined) => {
@@ -46,7 +47,7 @@ export function ProductImport({ businessId, branchId, onDone }: { businessId: st
       const text = decodeSheet(await file.arrayBuffer());
       setFileName(file.name);
       setContent(text);
-      setPreview(await api.previewProductImport(businessId, text));
+      setPreview(await api.previewProductImport(businessId, branchId, text));
     } catch (reason) {
       setProblem(reason instanceof Error && !("code" in reason) ? reason.message : errorMessage(reason));
     } finally {
@@ -79,7 +80,7 @@ export function ProductImport({ businessId, branchId, onDone }: { businessId: st
             Descargar plantilla
           </button>
         </Step>
-        <Step number={2} title="Llénala y guárdala como CSV" detail="En Excel: Archivo › Guardar como › CSV UTF-8. Hasta 2 000 productos por archivo.">
+        <Step number={2} title="Llénala y guárdala como CSV" detail="Da formato de Texto a la columna Código de barras antes de escribir, para que Excel no lo cambie. Luego: Archivo › Guardar como › CSV UTF-8. Hasta 2 000 productos por archivo.">
           <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-ink px-3 text-sm font-semibold text-counter has-[:disabled]:opacity-60">
             {busy && !preview ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
             {fileName ? "Elegir otro archivo" : "Elegir archivo"}

@@ -23,7 +23,7 @@ public class SetupUseCases {
 
     public SetupView change(AccessContext context, SetupChange change) {
         var businessId = context.businessId();
-        store.saveChoices(businessId, context.personId(), change.applyTo(store.choices(businessId)));
+        store.change(businessId, context.personId(), change);
         return view(context);
     }
 }

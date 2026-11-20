@@ -6008,6 +6008,10 @@
       "ImportPreviewRequest" : {
         "type" : "object",
         "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "content" : {
             "type" : "string",
             "maxLength" : 1000000,

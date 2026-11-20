@@ -23,6 +23,9 @@ public final class ProductImport {
     private static final long ONE = 1_000;
 
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+    /** "1,250" or "1.000": one separator followed by exactly three digits, with a whole part other than zero. */
+    private static final Pattern AMBIGUOUS = Pattern.compile("^[1-9]\\d{0,2}[.,]\\d{3}$");
+    private static final Pattern SCIENTIFIC = Pattern.compile("^\\d+([.,]\\d+)?[eE]\\+?\\d+$");
     private static final Pattern NUMBER = Pattern.compile("^\\d+([.,]\\d+)?$");
 
     /** One product as written in the sheet. Quantities are in thousandths of the unit, money in cents. */
@@ -56,28 +59,30 @@ public final class ProductImport {
             return new Parsed(List.of(), List.of(new Problem(0, "El archivo es muy grande. Divídelo en partes de hasta 2 000 productos.")));
         }
         var text = content.startsWith("﻿") ? content.substring(1) : content;
-        var lines = text.split("\\r?\\n", -1);
-        var separator = separatorOf(lines[0]);
-        var header = split(lines[0], separator);
+        var records = records(text);
+        var separator = separatorOf(records.getFirst().text());
+        var header = split(records.getFirst().text(), separator);
         var columns = columnsOf(header);
         if (!columns.containsKey("nombre") || !columns.containsKey("precio")) {
             return new Parsed(List.of(), List.of(new Problem(1, "La primera fila debe tener los títulos de la plantilla, al menos Nombre y Precio.")));
         }
         var rows = new ArrayList<Row>();
         var problems = new ArrayList<Problem>();
-        for (var index = 1; index < lines.length; index += 1) {
-            if (lines[index].isBlank()) {
+        for (var record : records.subList(1, records.size())) {
+            if (record.text().isBlank()) {
                 continue;
             }
             if (rows.size() + problems.size() >= MAX_ROWS) {
-                problems.add(new Problem(index + 1, "Hay más de 2 000 productos. Divide el archivo en partes."));
+                problems.add(new Problem(record.line(), "Hay más de 2 000 productos. Divide el archivo en partes."));
                 break;
             }
-            var cells = split(lines[index], separator);
+            var cells = split(record.text(), separator);
             try {
-                rows.add(row(index + 1, cells, columns));
+                rows.add(row(record.line(), cells, columns));
             } catch (IllegalArgumentException problem) {
-                problems.add(new Problem(index + 1, problem.getMessage()));
+                problems.add(new Problem(record.line(), problem.getMessage()));
+            } catch (ArithmeticException tooLarge) {
+                problems.add(new Problem(record.line(), "Revisa esta fila: hay un número demasiado grande."));
             }
         }
         if (rows.isEmpty() && problems.isEmpty()) {
@@ -99,10 +104,27 @@ public final class ProductImport {
         var stock = quantity(cell(cells, columns, "stock inicial"), unit, "el stock inicial");
         var minimum = quantity(cell(cells, columns, "stock minimo"), unit, "el stock mínimo");
         var cost = money(cell(cells, columns, "costo unitario"), "el costo");
-        var barcode = cell(cells, columns, "codigo de barras");
+        var barcode = barcodeOf(cell(cells, columns, "codigo de barras"));
         return new Row(
                 line, name, blankToNull(cell(cells, columns, "marca")), blankToNull(cell(cells, columns, "linea")), unit, price,
                 blankToNull(barcode), stock, cost, minimum);
+    }
+
+    /**
+     * Excel turns a long code into a number like 7,75127E+12 and loses leading zeros. A code written as ="0123" keeps it as
+     * text, so that form is unwrapped; a number in scientific notation is reported, never guessed.
+     */
+    static String barcodeOf(String value) {
+        var text = value.strip();
+        if (text.startsWith("=")) {
+            // ="0123" as Excel writes text, or =0123 once the cell quotes were read.
+            text = text.substring(1).replace("\"", "").strip();
+        }
+        if (SCIENTIFIC.matcher(text).matches()) {
+            throw new IllegalArgumentException(
+                    "Excel convirtió el código de barras en número (%s). Da formato de Texto a esa columna y vuelve a escribirlo.".formatted(text));
+        }
+        return text;
     }
 
     private static StockUnit unitOf(String value) {
@@ -121,10 +143,10 @@ public final class ProductImport {
         if (number == null) {
             return null;
         }
-        if (number.scale() > 2) {
+        if (number.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("Revisa %s: usa hasta dos decimales.".formatted(what));
         }
-        return number.movePointRight(2).longValueExact();
+        return number.movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
     }
 
     /** Whole units for what is counted; up to three decimals for what is weighed or measured. */
@@ -136,7 +158,7 @@ public final class ProductImport {
         if (unit == StockUnit.UNIT && number.stripTrailingZeros().scale() > 0) {
             throw new IllegalArgumentException("Revisa %s: lo que se cuenta por unidad va sin decimales.".formatted(what));
         }
-        if (number.scale() > 3) {
+        if (number.stripTrailingZeros().scale() > 3) {
             throw new IllegalArgumentException("Revisa %s: usa hasta tres decimales.".formatted(what));
         }
         return number.multiply(BigDecimal.valueOf(ONE)).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
@@ -153,12 +175,48 @@ public final class ProductImport {
             // Both marks: the last one is the decimal mark and the other separates thousands.
             clean = lastDot > lastComma ? clean.replace(",", "") : clean.replace(".", "").replace(',', '.');
         } else {
+            if (AMBIGUOUS.matcher(clean).matches()) {
+                throw new IllegalArgumentException(
+                        "Revisa %s: «%s» puede ser miles o decimales. Escríbelo sin separador de miles (1250) o con decimales (1250,00).".formatted(what, value));
+            }
             clean = clean.replace(',', '.');
         }
         if (!NUMBER.matcher(clean).matches()) {
             throw new IllegalArgumentException("Revisa %s: «%s» no es un número.".formatted(what, value));
         }
         return new BigDecimal(clean);
+    }
+
+    /** One line of the sheet as Excel meant it, with the physical line where it starts. */
+    record Record(int line, String text) {}
+
+    /** Splits the text into rows, keeping a line break that sits inside quotes as part of its cell. */
+    static List<Record> records(String text) {
+        var records = new ArrayList<Record>();
+        var current = new StringBuilder();
+        var quoted = false;
+        var line = 1;
+        var start = 1;
+        for (var index = 0; index < text.length(); index += 1) {
+            var character = text.charAt(index);
+            if (character == '"') {
+                quoted = !quoted;
+            }
+            if (character == '\n' && !quoted) {
+                var row = current.toString();
+                records.add(new Record(start, row.endsWith("\r") ? row.substring(0, row.length() - 1) : row));
+                current.setLength(0);
+                line += 1;
+                start = line;
+                continue;
+            }
+            if (character == '\n') {
+                line += 1;
+            }
+            current.append(character);
+        }
+        records.add(new Record(start, current.toString()));
+        return records;
     }
 
     private static char separatorOf(String header) {

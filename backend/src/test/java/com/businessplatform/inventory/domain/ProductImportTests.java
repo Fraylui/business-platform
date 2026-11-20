@@ -60,6 +60,38 @@ class ProductImportTests {
     }
 
     @Test
+    void neverGuessesWhatExcelMightHaveChanged() {
+        var parsed = ProductImport.parse("""
+                Nombre;Precio;Unidad;Stock inicial;Código de barras
+                Agua;1,250;und;;
+                Gaseosa;2;und;1.000;
+                Leche;4;und;;7,75127E+12
+                Atún;6;und;;="0123456789"
+                Fideos;99999999999999999999;und;;
+                Arroz;4;kg;2,5000;
+                Azúcar;0,500;kg;0,250;
+                """);
+
+        assertThat(parsed.problems()).extracting(ProductImport.Problem::line).containsExactly(2, 3, 4, 6);
+        assertThat(parsed.problems().get(0).message()).contains("miles o decimales");
+        assertThat(parsed.problems().get(2).message()).contains("Excel convirtió");
+        assertThat(parsed.problems().get(3).message()).contains("demasiado grande");
+        assertThat(parsed.rows()).extracting(ProductImport.Row::name).containsExactly("Atún", "Arroz", "Azúcar");
+        assertThat(parsed.rows().getFirst().barcode()).isEqualTo("0123456789");
+        assertThat(parsed.rows().get(1).openingStock()).isEqualTo(2_500);
+        assertThat(parsed.rows().get(2).priceCents()).isEqualTo(50);
+    }
+
+    @Test
+    void aCellWithALineBreakStaysInOneRow() {
+        var parsed = ProductImport.parse("Nombre;Precio\r\n\"Leche\nGloria\";4,50\r\nPan;0,30\r\n");
+
+        assertThat(parsed.problems()).isEmpty();
+        assertThat(parsed.rows()).extracting(ProductImport.Row::name).containsExactly("Leche\nGloria", "Pan");
+        assertThat(parsed.rows()).extracting(ProductImport.Row::line).containsExactly(2, 4);
+    }
+
+    @Test
     void needsTheTitlesAndSomethingBelowThem() {
         assertThat(ProductImport.parse("").problems()).hasSize(1);
         assertThat(ProductImport.parse("Producto;Valor\nLeche;4").problems().getFirst().message()).contains("Nombre y Precio");

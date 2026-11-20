@@ -105,6 +105,24 @@ class ProductImportApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void whoCannotRecordStockSeesItBeforeImporting() throws Exception {
+        var owner = registerBusiness();
+        var created = mvc.perform(signed(post("/api/v1/businesses/{id}/roles", owner.businessId()), owner.session())
+                        .content("{\"name\":\"Catálogo\",\"permissions\":[{\"permission\":\"PRODUCT_MANAGE\",\"scope\":\"ALL\"}],\"limits\":{}}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var cataloguer = workerWithRole(owner, JsonPath.<String>read(created, "$.id"));
+
+        mvc.perform(signed(post("/api/v1/businesses/{id}/product-imports/preview", owner.businessId()), cataloguer)
+                        .content(JSON.writeValueAsString(Map.of("branchId", branch(owner), "content", SHEET))))
+                .andExpect(jsonPath("$.errorCount").value(2))
+                .andExpect(jsonPath("$.rows[0].message").value("Tu rol no puede registrar stock: deja vacío el Stock inicial de esta fila."));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/product-imports/preview", owner.businessId()), cataloguer)
+                        .content(JSON.writeValueAsString(Map.of("branchId", branch(owner), "content", "Nombre;Precio\nPan;0,30"))))
+                .andExpect(jsonPath("$.errorCount").value(0));
+    }
+
     private ResultActions preview(Owner owner, Cookie session, String sheet) throws Exception {
         return mvc.perform(signed(post("/api/v1/businesses/{id}/product-imports/preview", owner.businessId()), session)
                 .content(JSON.writeValueAsString(Map.of("content", sheet))));
@@ -125,7 +143,10 @@ class ProductImportApiTests extends PlatformIntegrationTest {
     private Cookie worker(Owner owner, String template) throws Exception {
         var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
                 .andReturn().getResponse().getContentAsString();
-        var roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst();
+        return workerWithRole(owner, JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='%s')].id".formatted(template)).getFirst());
+    }
+
+    private Cookie workerWithRole(Owner owner, String roleId) throws Exception {
         var phone = nextPhone();
         var body = """
                 {"firstNames":"Luis Alberto","paternalSurname":"Tineo","maternalSurname":"Cárdenas",

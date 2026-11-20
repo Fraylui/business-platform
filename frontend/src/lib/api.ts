@@ -213,8 +213,8 @@ export const api = {
   capabilities: (businessId: string) => request<{ enabled: BusinessCapability[] }>("GET", `${business(businessId)}/capabilities`),
   changeCapabilities: (businessId: string, enabled: BusinessCapability[]) =>
     request<void>("PUT", `${business(businessId)}/capabilities`, { enabled }),
-  previewProductImport: (businessId: string, content: string) =>
-    request<Schemas["ImportPreview"]>("POST", `${business(businessId)}/product-imports/preview`, { content }),
+  previewProductImport: (businessId: string, branchId: string | null, content: string) =>
+    request<Schemas["ImportPreview"]>("POST", `${business(businessId)}/product-imports/preview`, { branchId: branchId ?? undefined, content }),
   importProducts: (businessId: string, branchId: string, content: string, idempotencyKey: string) =>
     request<Schemas["ImportResult"]>("POST", `${business(businessId)}/product-imports`, { branchId, content }, { "Idempotency-Key": idempotencyKey }),
   inventorySummary: (businessId: string) => request<InventorySummary>("GET", `${business(businessId)}/inventory/summary`),

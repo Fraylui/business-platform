@@ -8,7 +8,7 @@ export const IMPORT_COLUMNS = ["Nombre", "Marca", "Línea", "Unidad", "Precio", 
 export function importTemplate(): string {
   const rows = [
     IMPORT_COLUMNS,
-    ["Leche Gloria azul 400 g", "Gloria", "Lácteos", "und", "4,50", "7751271000123", "24", "3,20", "6"],
+    ["Leche Gloria azul 400 g", "Gloria", "Lácteos", "und", "4,50", '="7751271000123"', "24", "3,20", "6"],
     ["Arroz extra", "Costeño", "Abarrotes", "kg", "4,20", "", "50", "3,10", "10"],
   ];
   return "﻿" + rows.map((row) => row.join(";")).join("\r\n") + "\r\n";

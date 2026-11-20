@@ -2205,6 +2205,8 @@ export interface components {
             rows: components["schemas"]["ImportRow"][];
         };
         ImportPreviewRequest: {
+            /** Format: uuid */
+            branchId?: string;
             content: string;
         };
         ImportRequest: {

@@ -83,14 +83,14 @@ class InventoryController {
     }
 
     /** The sheet a business filled in Excel and saved as CSV, as text. */
-    record ImportPreviewRequest(@NotNull @Size(max = ProductImport.MAX_CHARACTERS) String content) {}
+    record ImportPreviewRequest(UUID branchId, @NotNull @Size(max = ProductImport.MAX_CHARACTERS) String content) {}
 
     record ImportRequest(@NotNull UUID branchId, @NotNull @Size(max = ProductImport.MAX_CHARACTERS) String content) {}
 
     @PostMapping("/product-imports/preview")
     ProductImportUseCases.ImportPreview previewImport(
             @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody ImportPreviewRequest request) {
-        return imports.preview(access.require(person, businessId, Permission.PRODUCT_MANAGE), request.content());
+        return imports.preview(access.require(person, businessId, Permission.PRODUCT_MANAGE), request.branchId(), request.content());
     }
 
     @PostMapping("/product-imports")

@@ -14,6 +14,7 @@ import com.businessplatform.inventory.domain.ProductImport;
 import com.businessplatform.inventory.domain.ProductImport.Row;
 import com.businessplatform.inventory.domain.ProductRules;
 import com.businessplatform.team.AccessContext;
+import com.businessplatform.team.Permission;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -55,14 +56,19 @@ public class ProductImportUseCases {
         this.stock = stock;
     }
 
-    public ImportPreview preview(AccessContext context, String content) {
-        return check(context.businessId(), content).preview();
+    /** {@code branchId} is where the opening stock would go; without it, stock is not checked against the role. */
+    public ImportPreview preview(AccessContext context, UUID branchId, String content) {
+        return check(context.businessId(), content, branchId == null || canStock(context, branchId)).preview();
+    }
+
+    private static boolean canStock(AccessContext context, UUID branchId) {
+        return context.allows(Permission.STOCK_ADJUST, branchId, context.personId());
     }
 
     public ImportResult importProducts(AccessContext context, UUID branchId, String content) {
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
-            var checked = check(businessId, content);
+            var checked = check(businessId, content, canStock(context, branchId));
             if (checked.preview().errorCount() > 0) {
                 throw new DomainException(Kind.UNPROCESSABLE, "IMPORT_HAS_ERRORS", "Corrige las filas con error antes de importar.");
             }
@@ -73,15 +79,20 @@ public class ProductImportUseCases {
                 var productId = products.create(context, draftOf(row));
                 if (row.openingStock() > 0) {
                     var cost = row.unitCostCents() == null ? null : Math.round((double) row.unitCostCents() * row.openingStock() / ONE);
-                    stock.record(context, new StockRequest(
-                            productId, null, branchId, StockAction.OPENING, row.openingStock(), cost, null, null, null, "Importado desde Excel"));
+                    try {
+                        stock.record(context, new StockRequest(
+                                productId, null, branchId, StockAction.OPENING, row.openingStock(), cost, null, null, null, "Importado desde Excel"));
+                    } catch (DomainException problem) {
+                        // Say which row stopped the import, so the owner knows what to fix in the sheet.
+                        throw new DomainException(problem.kind(), problem.code(), "Fila %d (%s): %s".formatted(row.line(), row.name(), problem.getMessage()));
+                    }
                 }
             }
             return new ImportResult(checked.toCreate().size(), checked.preview().duplicateCount());
         });
     }
 
-    private Checked check(UUID businessId, String content) {
+    private Checked check(UUID businessId, String content, boolean stockAllowed) {
         var parsed = ProductImport.parse(content);
         var rows = new ArrayList<ImportRow>();
         var toCreate = new ArrayList<Row>();
@@ -102,6 +113,9 @@ public class ProductImportUseCases {
             } catch (DomainException problem) {
                 error = problem.getMessage();
             }
+            if (error == null && row.openingStock() > 0 && !stockAllowed) {
+                error = "Tu rol no puede registrar stock: deja vacío el Stock inicial de esta fila.";
+            }
             String duplicate = null;
             if (error == null) {
                 if (namesInFile.containsKey(text)) {
@@ -114,9 +128,11 @@ public class ProductImportUseCases {
                     error = "El código de barras %s ya es de otro producto.".formatted(row.barcode());
                 }
             }
-            namesInFile.putIfAbsent(text, row.line());
-            if (row.barcode() != null) {
-                codesInFile.putIfAbsent(row.barcode(), row.line());
+            if (error == null) {
+                namesInFile.putIfAbsent(text, row.line());
+                if (row.barcode() != null) {
+                    codesInFile.putIfAbsent(row.barcode(), row.line());
+                }
             }
             var status = error != null ? RowStatus.ERROR : duplicate != null ? RowStatus.DUPLICATE : RowStatus.NEW;
             rows.add(new ImportRow(row.line(), row.name(), row.brand(), row.unit(), row.priceCents(), row.openingStock(), status, error != null ? error : duplicate));
