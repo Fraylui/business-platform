@@ -84,6 +84,24 @@ Precios mensuales propuestos con IGV, configurables desde el panel interno. El r
 
 Una función pedida por un cliente solo se construye si sirve a muchos negocios. Si solo le sirve a él, se cotiza aparte o no se hace.
 
+## Al alcance de su plata y de su modelo de negocio
+
+Pedido del dueño del proyecto (2026-11-20): cada negocio paga según su plata y según cómo trabaja, y el plan acompaña lo que le pase al negocio. Los montos se fijan al lanzar el piloto; aquí va solo la estructura.
+
+| Situación del negocio | Cómo lo acompañamos | Referente |
+|---|---|---|
+| **Recién empieza** (vende por Instagram o WhatsApp, poca venta) | Plan de entrada **gratis o casi gratis**: vender, stock, un usuario y reportes del día. Gana cuando crece y enciende extras | Loyverse da el núcleo gratis y cobra extras por tienda ([precios](https://loyverse.com/pricing)); Square cobra por el procesamiento de pagos ([Square](https://squareup.com/us/en/townsquare/free-pos-software)) |
+| **Negocio mixto** (boutique que también vende perfumes y accesorios) | Su plan más **rubros adicionales** sueltos, sin cambiar de plan | Ya está en esta estrategia |
+| **Necesita una sola cosa más** (catálogo, citas, facturación) | **Módulos sueltos** que se encienden y apagan cuando quiera, con prorrateo | Complementos de Loyverse y Shopify |
+| **Temporada baja** (campaña escolar terminada, mes flojo) | **Pausa**: hasta un tope de meses sin cobro; sus datos se guardan y puede verlos y exportarlos | Pausa de suscripción ([PayPro](https://payproglobal.com/es/respuestas/que-es-la-funcion-de-pausa-de-suscripcion-de-saas/)) |
+| **Crece** (otra sucursal, más personal) | Sube de plan o agrega capacidad el mismo día, con prorrateo | Ya está en esta estrategia |
+| **Se achica** | Baja de plan sin penalidad; nunca pierde sus datos | Confianza |
+| **Paga como pueda** | Mensual por Yape o Plin, o anual con descuento | Ya está en esta estrategia |
+
+**El sistema recomienda con honestidad:** si un negocio paga algo que no usa (por ejemplo, cajas por turno sin abrir ninguna), se lo dice y le ofrece bajar. Cuesta un poco de ingreso, pero gana confianza, y reduce el riesgo de cancelación, que en SaaS para pymes ronda el 5 % a 7 % mensual ([Freemius](https://freemius.com/blog/es/?p=18926)).
+
+**Riesgo a decidir antes del piloto:** cada negocio tiene su propia base de datos, así que un plan gratis cuesta servidor. Se puede limitar a un número de productos o ventas, archivar las cuentas inactivas y exigir pasar a un plan pagado al llegar a cierto volumen.
+
 ## Números por cliente
 
 Supuestos mensuales: S/ 4 de servidor, S/ 2 de administración, y soporte de S/ 10, S/ 15 y S/ 25 según el plan.
