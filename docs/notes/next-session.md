@@ -37,7 +37,9 @@ Actualizado el 2026-11-19.
      - Ventas;
      - Reportes con gráficos interactivos;
      - tablas ordenables en Productos y Clientes (orden y filtro en el servidor).
-   - Falta: Caja, mostrador, Compras, Separados, Órdenes, Comisiones, Equipo, Cuenta, ingreso y registro, e inicio por rol.
+   - Hecho también: Caja, mostrador, Compras, Separados, Órdenes, Comisiones, Equipo y Cuenta.
+   - Al volver: correr `quality.cmd` (quedó sin terminar) y la revisión de código.
+   - Falta: ingreso y registro, e inicio por rol.
    - El Loop 10 sigue en pausa (faltan la pantalla de avisos y el cierre).
    - Cuenta de prueba local: celular 987654321, contraseña "mi negocio de prueba". Se recrea con `LOOK_PHONE=987654321 LOOK_PASSWORD="mi negocio de prueba" node frontend/e2e/look.mjs demo -`.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
