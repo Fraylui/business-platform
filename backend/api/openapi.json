@@ -404,7 +404,7 @@
     },
     "/api/v1/businesses/{businessId}/alerts" : {
       "get" : {
-        "operationId" : "current",
+        "operationId" : "current_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1553,6 +1553,41 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/stock-counts/open" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items" : {
       "get" : {
         "operationId" : "unregisteredItems",
@@ -2486,7 +2521,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}/cancellation" : {
       "post" : {
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4074,6 +4109,193 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/stock-counts" : {
+      "post" : {
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCount"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "countId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/cancellation" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "countId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/confirmation" : {
+      "post" : {
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "countId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountConfirmed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/lines" : {
+      "put" : {
+        "operationId" : "count",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "countId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CountedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/stock-movements" : {
       "post" : {
         "operationId" : "recordMovement",
@@ -5558,6 +5780,106 @@
         },
         "required" : [ "canManage", "from", "people", "recordPayments", "to" ]
       },
+      "CountConfirmed" : {
+        "type" : "object",
+        "properties" : {
+          "adjusted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "movements" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "adjusted", "id", "movements" ]
+      },
+      "CountLine" : {
+        "type" : "object",
+        "properties" : {
+          "counted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "countedBy" : {
+            "type" : "string"
+          },
+          "difference" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "differenceValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "counted", "countedAt", "countedBy", "difference", "differenceValueCents", "expected", "name", "productId", "unit", "variantId" ]
+      },
+      "CountPending" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "name", "productId", "unit", "variantId" ]
+      },
+      "CountedRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "productId" ]
+      },
       "CreatedCustomer" : {
         "type" : "object",
         "properties" : {
@@ -6745,6 +7067,21 @@
             "minLength" : 0
           }
         }
+      },
+      "NewCountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "branchId" ]
       },
       "NewLayawayRequest" : {
         "type" : "object",
@@ -9105,6 +9442,61 @@
           }
         },
         "required" : [ "assignments", "firstNames", "maternalSurname", "paternalSurname", "personId", "phone", "status" ]
+      },
+      "StockCount" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "foundValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountLine"
+            }
+          },
+          "mayConfirm" : {
+            "type" : "boolean"
+          },
+          "missingValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pending" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountPending"
+            }
+          },
+          "pendingTotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startedBy" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CONFIRMED", "CANCELLED" ]
+          }
+        },
+        "required" : [ "branchId", "foundValueCents", "id", "lines", "mayConfirm", "missingValueCents", "name", "pending", "pendingTotal", "startedAt", "startedBy", "status" ]
       },
       "StockMovementRequest" : {
         "type" : "object",

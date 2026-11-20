@@ -46,6 +46,18 @@ public class StockUseCases implements PurchaseStock {
         return store.inTransaction(businessId, () -> apply(businessId, UUID.randomUUID(), request, context.personId()));
     }
 
+    /**
+     * Applies what a guided count found, inside the caller's transaction: the difference seen when the item was counted is
+     * added to the stock there is now, so sales made meanwhile are not taken for losses.
+     */
+    public int applyCounted(UUID businessId, UUID operationId, UUID branchId, UUID actorId, UUID productId, UUID variantId, long difference) {
+        var locationId = store.defaultLocation(businessId, branchId).orElseThrow(DomainException::notFound);
+        var balance = store.lockBalance(businessId, productId, variantId, locationId, null);
+        var target = Math.max(0, balance.quantity() + difference);
+        var request = new StockRequest(productId, variantId, branchId, StockAction.COUNT, target, null, null, null, List.of(), "Toma de inventario");
+        return apply(businessId, operationId, request, actorId).movements();
+    }
+
     private StockResult apply(UUID businessId, UUID operationId, StockRequest request, UUID actorId) {
         var product = store.lockProduct(businessId, request.productId()).orElseThrow(DomainException::notFound);
         requireStockable(product);
