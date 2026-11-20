@@ -1,6 +1,6 @@
 "use client";
 
-import { Empty, Page, Toolbar } from "@/components/ui/page";
+import { Empty, Notice, Page, Toolbar } from "@/components/ui/page";
 import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -175,11 +175,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
         </p>
       )}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
 
       <Sheet open={viewingId !== null && !form} title="Cliente" onClose={() => setViewingId(null)}>
         {viewingId && place && (

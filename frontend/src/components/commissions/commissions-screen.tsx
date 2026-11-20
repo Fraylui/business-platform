@@ -1,6 +1,6 @@
 "use client";
 
-import { Page, Unavailable } from "@/components/ui/page";
+import { Empty, Page, Unavailable } from "@/components/ui/page";
 import { ChevronLeft, ChevronRight, LoaderCircle, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -226,10 +226,7 @@ function Everyone({ summary, onOpen }: { summary: CommissionSummary; onOpen: (pe
   const owed = summary.people.reduce((sum, person) => sum + person.owedCents, 0);
   if (summary.people.length === 0) {
     return (
-      <div className="py-12 text-center">
-        <p className="font-semibold">Aún no hay comisiones en este período</p>
-        <p className="mx-auto mt-1 max-w-sm text-ink-mid">Pon la comisión en la ficha de cada servicio o producto. Se calcula sola en cada venta.</p>
-      </div>
+      <Empty title="Aún no hay comisiones en este período" detail="Pon la comisión en la ficha de cada servicio o producto. Se calcula sola en cada venta." />
     );
   }
   return (
@@ -305,7 +302,7 @@ function Mine({ businessId, personId, from, to, earned, owed }: { businessId: st
 
 function Entries({ detail }: { detail: CommissionDetail }) {
   if (detail.entries.length === 0 && detail.payments.length === 0) {
-    return <p className="py-8 text-center text-ink-mid">Nada en este período.</p>;
+    return <Empty title="Nada en este período" detail="Prueba con otro período o con otra persona." />;
   }
   return (
     <div className="mt-4 space-y-4">

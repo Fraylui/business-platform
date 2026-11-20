@@ -4,7 +4,7 @@ import { LoaderCircle, PackagePlus, Pencil, Search, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
-import { Empty, Page, PageHeader, Unavailable } from "@/components/ui/page";
+import { Empty, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { PlainHeader } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
@@ -156,11 +156,7 @@ function Purchases({ businessId }: { businessId: string }) {
         </label>
       )}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
 
       <Sheet open={registering} title="Nueva compra" onClose={() => setRegistering(false)}>
         {registering && place.branchId && (

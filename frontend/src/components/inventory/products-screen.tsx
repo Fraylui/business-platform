@@ -1,6 +1,6 @@
 "use client";
 
-import { Empty, Page, PageHeader, Toolbar } from "@/components/ui/page";
+import { Empty, Notice, Page, PageHeader, Toolbar } from "@/components/ui/page";
 import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
@@ -307,7 +307,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         </Empty>
       )}
 
-      {shown && shown.items.length === 0 && !nothingYet && <p className="mt-8 text-center text-ink-mid">No encontramos productos con ese filtro.</p>}
+      {shown && shown.items.length === 0 && !nothingYet && <Empty title="Nada con ese filtro" detail="Prueba con otro nombre o código, o quita el filtro." />}
 
       {shown && shown.items.length > 0 && (
         <ProductList products={shown.items} sort={sort} onSort={setSort} onOpen={setViewingId} showValue={can("COST_VIEW")} />
@@ -319,11 +319,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         </button>
       )}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
 
       <Sheet open={viewingId !== null && !form && !moving} title="Producto" onClose={() => setViewingId(null)}>
         {viewingId && workshop && (

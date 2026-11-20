@@ -55,6 +55,16 @@ export function Empty({ title, detail, children }: { title: string; detail: Reac
   );
 }
 
+/** A short confirmation that floats above the bottom of the screen for a moment, read aloud by screen readers. */
+export function Notice({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
+      {message}
+    </p>
+  );
+}
+
 /** A whole screen this person cannot use yet: why, and where it is turned on. */
 export function Unavailable({ title, detail }: { title: string; detail: string }) {
   return (

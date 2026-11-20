@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, Page, PageHeader } from "@/components/ui/page";
+import { BranchPicker, Empty, Page, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -109,16 +109,18 @@ function Layaways({ businessId }: { businessId: string }) {
       {!shown ? (
         <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
       ) : shown.length === 0 ? (
-        <div className="py-12 text-center">
-          <p className="font-semibold">Aún no hay separados</p>
-          <p className="mx-auto mt-1 max-w-sm text-ink-mid">
-            Para separar, agrega los productos en{" "}
-            <Link href="/" className="font-semibold underline underline-offset-4">
-              Vender
-            </Link>{" "}
-            y elige “Separar” en lugar de cobrar.
-          </p>
-        </div>
+        <Empty
+          title="Aún no hay separados"
+          detail={
+            <>
+              Para separar, agrega los productos en{" "}
+              <Link href="/" className="font-semibold text-ink underline underline-offset-4">
+                Vender
+              </Link>{" "}
+              y elige “Separar” en lugar de cobrar.
+            </>
+          }
+        />
       ) : (
         <>
           <section aria-label="Separados abiertos" className="mt-4">

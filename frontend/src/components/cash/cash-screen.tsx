@@ -3,7 +3,7 @@
 import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, MoneyMix, Page, PageHeader, Unavailable } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
@@ -194,11 +194,7 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
 
       {canView && <WalletReviews wallets={wallets} onReviewed={() => reload("Pago revisado")} />}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-xl bg-ink px-4 py-3 text-center font-semibold text-counter shadow-float">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
 
       <Sheet open={action !== null} title={action ? ACTIONS[action].title : ""} onClose={() => setAction(null)}>
         {action && (
