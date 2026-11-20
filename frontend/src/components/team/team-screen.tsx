@@ -1,5 +1,6 @@
 "use client";
 
+import { Page } from "@/components/ui/page";
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -57,7 +58,7 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
   }, [businessId, show, fail]);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <div>
           <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
           <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Tu equipo</h1>
@@ -106,6 +107,6 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
           )}
         </>
       )}
-    </main>
+    </Page>
   );
 }

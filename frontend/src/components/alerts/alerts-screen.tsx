@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowRight, BellOff, BellRing, Check, CircleCheck, LoaderCircle } from "lucide-react";
-import Link from "next/link";
+import { BellOff, BellRing, Check, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, PageHeader } from "@/components/ui/page";
+import { BranchPicker, Page, PageHeader } from "@/components/ui/page";
 import { ALERT_KINDS, hourText, keyBytes, type AlertKind } from "@/domain/alerts";
 import { api, errorMessage, type AlertSettings, type AlertView, type Branch, type MyAccess } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
+import { AlertList } from "./alert-list";
 
 export function AlertsScreen() {
   const { business } = useActiveBusiness();
@@ -64,7 +64,7 @@ function Alerts({ businessId }: { businessId: string }) {
   const shown = list && list.key === branchId ? list : null;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page measure="reading">
       <PageHeader area="Análisis" title="Avisos" lead="Lo que necesita tu atención, cómo te llega y cuándo.">
         {place.branches.length > 1 && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
       </PageHeader>
@@ -73,26 +73,8 @@ function Alerts({ businessId }: { businessId: string }) {
       <Block title="Ahora" note="Cada aviso lleva a la pantalla donde se resuelve.">
         {!shown ? (
           <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />
-        ) : shown.alerts.length === 0 ? (
-          <p className="flex items-center gap-2.5 rounded-xl bg-stamp-wash px-4 py-3.5 text-sm font-medium text-stamp">
-            <CircleCheck className="size-4.5 shrink-0" aria-hidden />
-            Todo en orden por ahora.
-          </p>
         ) : (
-          <ul className="divide-y divide-rule-soft overflow-hidden rounded-xl border border-rule bg-shelf-raised">
-            {shown.alerts.map((alert) => (
-              <li key={alert.kind}>
-                <Link href={alert.link} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-shelf">
-                  <span className="grid h-7 min-w-7 place-items-center rounded-full bg-warn-wash px-1.5 font-mono text-xs font-semibold text-warn tabular">{alert.count}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{alert.title}</span>
-                    {alert.detail && <span className="block truncate text-[13px] text-ink-soft">{alert.detail}</span>}
-                  </span>
-                  <ArrowRight className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <AlertList alerts={shown.alerts} />
         )}
       </Block>
 
@@ -120,7 +102,7 @@ function Alerts({ businessId }: { businessId: string }) {
           />
         </Block>
       )}
-    </main>
+    </Page>
   );
 }
 

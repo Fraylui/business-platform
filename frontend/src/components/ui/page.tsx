@@ -8,6 +8,39 @@ import { formatMoney } from "@/domain/money";
 import { mixShares } from "@/domain/money-mix";
 import type { PaymentMethod } from "@/lib/api";
 
+/**
+ * The frame of every screen: the same width and the same left edge everywhere, so moving between screens never makes the
+ * content jump. A form or a settings page keeps a shorter reading measure, still aligned to the same edge.
+ */
+export function Page({ measure = "full", children }: { measure?: "full" | "reading"; children: ReactNode }) {
+  return (
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
+      {measure === "reading" ? <div className="max-w-3xl">{children}</div> : children}
+    </main>
+  );
+}
+
+/** The controls that shape a list or a report. It stays in view while scrolling and never reaches past the page edges. */
+export function Toolbar({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <div className={`sticky top-14 z-20 mt-6 border-y border-rule bg-counter/92 py-2.5 backdrop-blur lg:top-0 ${className}`}>{children}</div>;
+}
+
+/** A titled part of a screen: one short title, an optional line that says why it matters, and an optional action. */
+export function Section({ title, note, action, children, className = "" }: { title: string; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className={`min-w-0 ${className}`}>
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-[15px] font-semibold">{title}</h2>
+          {note && <p className="mt-0.5 text-[13px] text-ink-soft">{note}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /** Where you are and what this screen is for. The small line above says which part of the business it belongs to. */
 export function PageHeader({ area, title, lead, children }: { area: string; title: string; lead?: ReactNode; children?: ReactNode }) {
   return (
@@ -24,6 +57,15 @@ export function PageHeader({ area, title, lead, children }: { area: string; titl
 
 const longDay = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
+const shortDay = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** "Hoy", "Ayer" or "vie 14 nov": short enough for a toolbar. */
+export function shortDayName(day: string, today: string): string {
+  if (day === today) return "Hoy";
+  if (day === addDays(today, -1)) return "Ayer";
+  return shortDay.format(new Date(`${day}T12:00:00Z`)).replace(/\./g, "");
+}
+
 export function dayName(day: string, today: string): string {
   if (day === today) return "hoy";
   if (day === addDays(today, -1)) return "ayer";
@@ -38,14 +80,15 @@ export function DayStepper({ day, today, onChange }: { day: string; today: strin
       <button type="button" aria-label="Día anterior" onClick={() => onChange(addDays(day, -1))} className={step}>
         <ChevronLeft className="size-4" aria-hidden />
       </button>
-      <label className="relative flex items-center border-x border-rule px-3 text-sm font-medium">
-        <span className="sr-only">Día</span>
+      <label className="relative flex min-w-32 cursor-pointer items-center justify-center border-x border-rule px-3 text-sm font-medium focus-within:bg-well hover:bg-well">
+        <span aria-hidden className="first-letter:uppercase">{shortDayName(day, today)}</span>
         <input
           type="date"
+          aria-label="Elegir día"
           value={day}
           max={today}
           onChange={(event) => event.target.value && onChange(event.target.value)}
-          className="bg-transparent font-mono text-[13px] tabular outline-none [color-scheme:inherit]"
+          className="absolute inset-0 cursor-pointer opacity-0 [color-scheme:inherit]"
         />
       </label>
       <button type="button" aria-label="Día siguiente" disabled={day >= today} onClick={() => onChange(addDays(day, 1))} className={step}>

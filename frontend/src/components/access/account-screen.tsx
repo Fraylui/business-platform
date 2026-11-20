@@ -1,5 +1,6 @@
 "use client";
 
+import { Page } from "@/components/ui/page";
 import { useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
@@ -43,7 +44,7 @@ export function AccountScreen({ me }: { me: Me }) {
   return (
     <div className="min-h-dvh">
       <AccessBar />
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-10 sm:py-10">
+      <Page measure="reading">
         <div>
           <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Cuenta</p>
           <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Mi cuenta</h1>
@@ -96,7 +97,7 @@ export function AccountScreen({ me }: { me: Me }) {
         </div>
 
         <TwoStepPanel initiallyEnabled={me.twoStepEnabled} />
-      </main>
+      </Page>
     </div>
   );
 }

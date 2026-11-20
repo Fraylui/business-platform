@@ -1,5 +1,6 @@
 "use client";
 
+import { Page } from "@/components/ui/page";
 import { Check, LoaderCircle, Monitor, Moon, Sun } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
@@ -79,7 +80,7 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
   };
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-10 sm:py-12">
+    <Page measure="reading">
       <header className="border-b border-rule pb-6">
         <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Negocio</p>
         <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Ajustes</h1>
@@ -198,6 +199,6 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </section>
-    </main>
+    </Page>
   );
 }

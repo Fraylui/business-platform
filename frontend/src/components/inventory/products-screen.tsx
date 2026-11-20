@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, Toolbar } from "@/components/ui/page";
 import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
@@ -188,7 +189,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const nothingYet = shown?.items.length === 0 && !search && attention === "ALL";
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <div>
@@ -230,7 +231,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         </button>
       )}
 
-      <div className="sticky top-14 z-10 -mx-4 mt-5 space-y-2.5 border-b border-rule bg-counter/95 px-4 py-3 backdrop-blur-sm lg:top-0 sm:-mx-10 sm:px-10">
+      <Toolbar className="space-y-2.5">
         <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" aria-hidden />
@@ -271,7 +272,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           <FilterChips label="Filtrar productos" chips={filters} value={attention} onChange={setAttention} />
           <SortMenu options={SORTS} value={sort} onChange={setSort} />
         </div>
-      </div>
+      </Toolbar>
 
       {listFailure && (
         <div role="alert" className="mt-3 rounded-xl bg-danger/10 p-4">
@@ -422,7 +423,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

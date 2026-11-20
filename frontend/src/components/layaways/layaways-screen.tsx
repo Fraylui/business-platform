@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, PageHeader } from "@/components/ui/page";
+import { BranchPicker, Page, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -95,7 +95,7 @@ function Layaways({ businessId }: { businessId: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Operación" title="Separados" lead="Lo que tus clientes apartan y van pagando por partes.">
         {place && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
       </PageHeader>
@@ -160,7 +160,7 @@ function Layaways({ businessId }: { businessId: string }) {
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

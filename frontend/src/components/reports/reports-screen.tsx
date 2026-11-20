@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, TrendingDown, TrendingUp } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { ColumnChart, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
 import { sentence } from "@/domain/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, MoneyMix, PageHeader } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Page, PageHeader, Section, Toolbar } from "@/components/ui/page";
 import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { addDays } from "@/domain/layaways";
@@ -140,12 +140,12 @@ function Reports({ businessId }: { businessId: string }) {
   const exports = can("DATA_EXPORT") && branchId;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Análisis" title="Reportes" lead={`Cómo le fue al negocio ${range.label === "Hoy" && !isCurrent ? `el ${formatDate(range.from)}` : periodPhrase(period, isCurrent)}.`}>
         <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />
       </PageHeader>
 
-      <div className="sticky top-14 z-20 -mx-4 mt-6 flex flex-wrap items-center gap-2 border-y border-rule bg-counter/90 px-4 py-2.5 backdrop-blur lg:top-0 sm:-mx-10 sm:px-10">
+      <Toolbar className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Período" className="flex rounded-lg bg-well p-0.5">
           {PERIODS.map((option) => (
             <button
@@ -189,7 +189,7 @@ function Reports({ businessId }: { businessId: string }) {
             Descargar ventas en Excel
           </a>
         )}
-      </div>
+      </Toolbar>
 
       {!shown ? (
         <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
@@ -211,25 +211,13 @@ function Reports({ businessId }: { businessId: string }) {
           </div>
         </div>
       )}
-    </main>
+    </Page>
   );
 }
 
 function periodPhrase(period: CommissionPeriod, current: boolean): string {
   if (current) return { DAY: "hoy", WEEK: "esta semana", FORTNIGHT: "esta quincena", MONTH: "este mes" }[period];
   return { DAY: "ese día", WEEK: "esa semana", FORTNIGHT: "esa quincena", MONTH: "ese mes" }[period];
-}
-
-function SectionTitle({ title, note, children }: { title: string; note?: string; children?: ReactNode }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-      <div>
-        <h2 className="font-display text-[15px] font-semibold">{title}</h2>
-        {note && <p className="mt-0.5 text-[13px] text-ink-soft">{note}</p>}
-      </div>
-      {children}
-    </div>
-  );
 }
 
 function Change({ current, previous, period }: { current: number; previous: number; period: CommissionPeriod }) {
@@ -288,10 +276,9 @@ function Figure({ label, value, tone = "" }: { label: string; value: string; ton
 function Methods({ summary }: { summary: ReportSummary }) {
   if (summary.byMethod.length === 0) return null;
   return (
-    <section aria-label="Por medio de pago">
-      <SectionTitle title="Por medio de pago" note="Cuánto entró en efectivo y cuánto al celular o al banco." />
+    <Section title="Por medio de pago" note="Cuánto entró en efectivo y cuánto al celular o al banco.">
       <MoneyMix totals={summary.byMethod.map((item) => ({ method: item.method as PaymentMethod, amountCents: item.amountCents }))} />
-    </section>
+    </Section>
   );
 }
 
@@ -304,10 +291,9 @@ function Days({ timeline }: { timeline: ReportTimeline }) {
   }));
   const best = timeline.days.reduce((top, item) => (item.totalCents > (top?.totalCents ?? 0) ? item : top), timeline.days[0]);
   return (
-    <section aria-label="Por día" className="min-w-0">
-      <SectionTitle title="Por día" note={best && best.totalCents > 0 ? `El mejor día fue el ${longDay.format(new Date(`${best.day}T12:00:00Z`))}.` : "Aún no hay ventas en este período."} />
+    <Section title="Por día" note={best && best.totalCents > 0 ? `El mejor día fue el ${longDay.format(new Date(`${best.day}T12:00:00Z`))}.` : "Aún no hay ventas en este período."}>
       {points.length <= 16 ? <ColumnChart title="Ventas por día" points={points.map((point) => ({ ...point, highlight: best?.day === point.key && point.value > 0 }))} height={240} /> : <TrendChart title="Ventas por día" points={points} />}
-    </section>
+    </Section>
   );
 }
 
@@ -321,25 +307,28 @@ function Hours({ timeline, compact = false }: { timeline: ReportTimeline; compac
     highlight: peak.includes(item.hour),
   }));
   return (
-    <section aria-label="Por hora" className="min-w-0">
-      <SectionTitle title="Por hora" note={peak.length > 0 ? sentence(`Se vende más a las ${peak.map(hourLabel).join(", ")}`) : undefined} />
+    <Section title="Por hora" note={peak.length > 0 ? sentence(`Se vende más a las ${peak.map(hourLabel).join(", ")}`) : undefined}>
       <ColumnChart title={compact ? "Ventas por hora del período" : "Ventas por hora"} points={points} />
-    </section>
+    </Section>
   );
 }
 
 function TopProducts({ products, download }: { products: ReportProduct[]; download: string | null }) {
   const top = products.slice(0, 10);
   return (
-    <section aria-label="Lo más vendido">
-      <SectionTitle title="Lo más vendido" note="Los diez productos que más dinero trajeron.">
-        {download && products.length > 0 && (
+    <Section
+      title="Lo más vendido"
+      note="Los diez productos que más dinero trajeron."
+      action={
+        download &&
+        products.length > 0 && (
           <a href={download} download className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-soft hover:bg-well hover:text-ink">
             <Download className="size-3.5" aria-hidden />
             Excel
           </a>
-        )}
-      </SectionTitle>
+        )
+      }
+    >
       {top.length === 0 ? (
         <p className="py-4 text-ink-soft">Sin ventas en este período.</p>
       ) : (
@@ -355,28 +344,26 @@ function TopProducts({ products, download }: { products: ReportProduct[]; downlo
           }))}
         />
       )}
-    </section>
+    </Section>
   );
 }
 
 function People({ people }: { people: ReportPerson[] }) {
   return (
-    <section aria-label="Por persona">
-      <SectionTitle title="Por persona" note="Quién vendió cuánto en el período." />
+    <Section title="Por persona" note="Quién vendió cuánto en el período.">
       <RankList
         title="Por persona"
         detail
         rows={people.map((person) => ({ key: person.personId, tick: person.name, label: person.name, value: person.totalCents, detail: person.count === 1 ? "1 venta" : `${person.count} ventas` }))}
       />
-    </section>
+    </Section>
   );
 }
 
 function Idle({ products }: { products: ReportIdleProduct[] }) {
   const parked = products.reduce((sum, item) => sum + (item.valueCents ?? 0), 0);
   return (
-    <section aria-label="Lo que no se mueve">
-      <SectionTitle title="Lo que no se mueve" note={`Con stock y sin ventas en 30 días.${parked > 0 ? ` Tienes ${formatMoney(parked)} parados.` : ""}`} />
+    <Section title="Lo que no se mueve" note={`Con stock y sin ventas en 30 días.${parked > 0 ? ` Tienes ${formatMoney(parked)} parados.` : ""}`}>
       {products.length === 0 ? (
         <p className="py-4 text-ink-soft">Todo lo que tienes se está vendiendo.</p>
       ) : (
@@ -394,6 +381,6 @@ function Idle({ products }: { products: ReportIdleProduct[] }) {
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Page } from "@/components/ui/page";
 import { LoaderCircle, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -128,7 +129,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Operación</p>
@@ -228,7 +229,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

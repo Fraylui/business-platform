@@ -3,7 +3,7 @@
 import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, MoneyMix, PageHeader } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Page, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
@@ -87,7 +87,7 @@ function CashWorkspace({ businessId }: { businessId: string }) {
     return <Centered title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;
   }
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Operación" title="Caja" lead="El dinero del cajón: lo que debe haber, de dónde vino y a dónde fue.">
         <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />
       </PageHeader>
@@ -99,7 +99,7 @@ function CashWorkspace({ businessId }: { businessId: string }) {
         canView={can("CASH_VIEW")}
         canConfigure={can("BUSINESS_CONFIGURE")}
       />
-    </main>
+    </Page>
   );
 }
 

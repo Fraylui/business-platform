@@ -90,7 +90,9 @@ try {
     { name: "phone-light", viewport: { width: 390, height: 844 }, colorScheme: "light", isMobile: true, hasTouch: true },
     { name: "phone-dark", viewport: { width: 390, height: 844 }, colorScheme: "dark", isMobile: true, hasTouch: true },
   ];
-  for (const look of looks) {
+  // LOOK_ONLY=laptop-light,phone-dark keeps only those variants.
+  const only = process.env.LOOK_ONLY?.split(",").map((name) => name.trim());
+  for (const look of looks.filter((item) => !only || only.includes(item.name))) {
     const context = await browser.newContext({ viewport: look.viewport, colorScheme: look.colorScheme, isMobile: look.isMobile, hasTouch: look.hasTouch });
     const page = await context.newPage();
     await page.goto(`${BASE}/ingresar`);

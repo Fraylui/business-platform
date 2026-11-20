@@ -1,5 +1,6 @@
 "use client";
 
+import { Page } from "@/components/ui/page";
 import { ChevronLeft, ChevronRight, LoaderCircle, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -126,7 +127,7 @@ function Commissions({ businessId }: { businessId: string }) {
   const isCurrent = range.from <= today && today <= range.to;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Personas</p>
@@ -221,7 +222,7 @@ function Commissions({ businessId }: { businessId: string }) {
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

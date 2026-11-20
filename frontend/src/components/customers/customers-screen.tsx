@@ -1,5 +1,6 @@
 "use client";
 
+import { Page, Toolbar } from "@/components/ui/page";
 import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -102,7 +103,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
   const owed = shown?.reduce((sum, item) => sum + item.balanceCents, 0) ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <div>
@@ -128,7 +129,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
         )}
       </div>
 
-      <div className="sticky top-14 z-10 -mx-4 mt-5 space-y-2.5 border-b border-rule bg-counter/95 px-4 py-3 backdrop-blur-sm lg:top-0 sm:-mx-10 sm:px-10">
+      <Toolbar className="space-y-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" aria-hidden />
           <input
@@ -157,7 +158,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
           />
           <SortMenu options={CUSTOMER_SORTS} value={sort} onChange={setSort} />
         </div>
-      </div>
+      </Toolbar>
 
       {failure && <FormProblem message={failure} />}
       {!shown && !failure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
@@ -215,7 +216,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

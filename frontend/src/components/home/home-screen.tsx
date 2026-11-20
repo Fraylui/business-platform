@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowRight, CircleCheck, LoaderCircle, ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
+import { LoaderCircle, ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { RankList, Sparkline } from "@/components/charts/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, MoneyMix, PageHeader } from "@/components/ui/page";
+import { BranchPicker, MoneyMix, Page, PageHeader, Section } from "@/components/ui/page";
 import { greeting, hourInPeru, runningTotals, seesOverview } from "@/domain/home";
 import { todayInPeru } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
@@ -26,6 +26,7 @@ import {
   type ReportTimeline,
   type SetupView,
 } from "@/lib/api";
+import { AlertList } from "@/components/alerts/alert-list";
 import { useActiveBusiness } from "@/state/active-business";
 import { SetupList } from "./setup-list";
 
@@ -132,7 +133,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
   const firstName = me.person.firstNames.split(" ")[0];
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Inicio" title={`${greeting(hour)}, ${firstName}`} lead={`Así va ${tradeName} este ${longToday.format(new Date())}.`}>
         {place.branches.length > 1 && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
         <Link
@@ -176,22 +177,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
           </div>
         </div>
       )}
-    </main>
-  );
-}
-
-function Section({ title, note, action, children }: { title: string; note?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[15px] font-semibold">{title}</h2>
-          {note && <p className="mt-0.5 text-[13px] text-ink-soft">{note}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
+    </Page>
   );
 }
 
@@ -247,29 +233,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 function Attention({ alerts }: { alerts: Alert[] }) {
   return (
     <Section title="Pide tu atención" note={alerts.length > 0 ? "Toca uno para resolverlo." : undefined}>
-      {alerts.length === 0 ? (
-        <p className="flex items-center gap-2.5 rounded-xl bg-stamp-wash px-4 py-3.5 text-sm font-medium text-stamp">
-          <CircleCheck className="size-4.5 shrink-0" aria-hidden />
-          Todo en orden por ahora.
-        </p>
-      ) : (
-        <ul className="divide-y divide-rule-soft overflow-hidden rounded-xl border border-rule bg-shelf-raised">
-          {alerts.map((alert) => (
-            <li key={alert.kind}>
-              <Link href={alert.link} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-shelf">
-                <span className="grid h-7 min-w-7 place-items-center rounded-full bg-warn-wash px-1.5 font-mono text-xs font-semibold text-warn tabular">
-                  {alert.count}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{alert.title}</span>
-                  {alert.detail && <span className="block truncate text-[13px] text-ink-soft">{alert.detail}</span>}
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AlertList alerts={alerts} />
     </Section>
   );
 }

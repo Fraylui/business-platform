@@ -4,7 +4,7 @@ import { LoaderCircle, PackagePlus, Pencil, Search, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
-import { PageHeader } from "@/components/ui/page";
+import { Page, PageHeader } from "@/components/ui/page";
 import { PlainHeader } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
@@ -100,7 +100,7 @@ function Purchases({ businessId }: { businessId: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Catálogo" title="Compras" lead="Lo que te traen los proveedores, lo que les debes y a quién.">
         {can("PURCHASE_REGISTER") && place.branchId && (
           <button
@@ -198,7 +198,7 @@ function Purchases({ businessId }: { businessId: string }) {
           />
         )}
       </Sheet>
-    </main>
+    </Page>
   );
 }
 

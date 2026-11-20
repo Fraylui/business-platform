@@ -10,7 +10,7 @@ import { methodLabel } from "@/domain/counter";
 import { formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type Branch, type DaySales, type MyAccess, type Permission, type Sale, type SaleShortage } from "@/lib/api";
-import { BranchPicker, DayStepper, dayName, MoneyMix, PageHeader } from "@/components/ui/page";
+import { BranchPicker, dayName, DayStepper, MoneyMix, Page, PageHeader } from "@/components/ui/page";
 import { useActiveBusiness } from "@/state/active-business";
 import { PrintableTicket, SaleTicket } from "./sale-done";
 
@@ -113,7 +113,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   const summary = shown?.summary;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
+    <Page>
       <PageHeader area="Operación" title="Ventas" lead={`Lo que se vendió ${dayName(day, todayInPeru())}${shown?.onlyMine ? ", solo tus ventas" : ""}.`}>
         {place && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
         <DayStepper day={day} today={todayInPeru()} onChange={setDay} />
@@ -258,7 +258,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
         )}
       </Sheet>
       {opened && <PrintableTicket sale={opened} tradeName={tradeName} />}
-    </main>
+    </Page>
   );
 }
 
