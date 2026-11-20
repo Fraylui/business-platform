@@ -45,3 +45,15 @@ La investigación está en `docs/notes/design-research.md`.
 - Terminar el Loop 10 con la campana y los avisos ya en el armazón nuevo.
 - Mapa de necesidades de MYPES, negocios de servicios y emprendimientos, con investigación, para planear los módulos que faltan.
 - Panel interno del dueño de la plataforma (Loop 13), con el diseño nuevo.
+
+## Avance (2026-11-19)
+
+Dirección elegida por el equipo (el dueño delegó: "tú elígelo"): **Precisión**. Refero y Mobbin se descartaron por ser de pago; la investigación de `docs/notes/design-research.md` basta.
+
+Hecho en la rama `redesign`:
+
+- **Sistema de diseño (entrega 2, base):** colores en OKLCH generados desde `--accent-h`, `--accent-c` y `--neutral-h` (`frontend/src/styles/tokens.css`); temas claro, oscuro (`data-theme` o el del dispositivo) y alto contraste (`data-contrast="high"`); tipografía Geist y Geist Mono; títulos sin mayúsculas forzadas y con cifras tabulares.
+- **Armazón (entrega 3):** `frontend/src/components/shell/` con menú lateral agrupado (Operación, Catálogo, Personas, Análisis), barra inferior en celular con "Más", paleta Ctrl + K que busca sin tildes, campana de avisos conectada al módulo de alertas, selector de negocio y selector de tema que se recuerda sin parpadeo.
+- Capturas de revisión con `node frontend/e2e/look.mjs <prefijo> <rutas…>` (en Git Bash, con `MSYS_NO_PATHCONV=1`).
+
+Pendiente: el acento por negocio desde la configuración, el inicio por rol (entrega 4) y rehacer cada grupo de pantallas (entrega 5): mostrador, ventas, productos, caja, clientes, compras, reportes, equipo y acceso.
