@@ -38,3 +38,32 @@ Hecha el 2026-11-19 para el rediseño. No se copia ninguna interfaz: se toma qu�
 - Muchos usuarios trabajan con celulares Android de gama baja y conexión inestable: el diseño premium debe ser liviano, sin librerías pesadas ni animaciones costosas.
 - Las tiendas tienen mucha luz y poco tiempo: alto contraste, botones grandes donde se cobra y letra legible.
 - El dueño y el trabajador no son la misma persona: el inicio cambia según el rol.
+
+## Investigación de gráficos y tablas (2026-11-19)
+
+Qué hacen hoy los referentes y qué adoptamos:
+
+- **Cloudflare (2026):**
+  - Las vistas de análisis de un dominio comparten un solo rango de tiempo y un solo conjunto de filtros.
+  - En febrero de 2026 restilizó sus gráficos de monitoreo, con mejor contraste y barras apiladas.
+  - Sus gráficos y tablas se exportan como imagen.
+  - Fuentes: [paneles personalizados](https://developers.cloudflare.com/changelog/post/2026-04-22-custom-dashboards-ga/), [mejoras de análisis](https://developers.cloudflare.com/changelog/post/2026-02-09-analytics-enhancements), [observabilidad](https://developers.cloudflare.com/changelog/2026-02-06-observability-ui-refresh).
+- **Stripe:**
+  - Sus gráficos permiten elegir el rango y compararlo con otro período.
+  - Sus tablas son compactas, con filtros por las preguntas reales del negocio (fecha, estado, monto) y búsqueda en todas partes.
+  - Fuentes: [gráficos del inicio](https://support.stripe.com/questions/dashboard-home-page-charts-for-business-insights), [patrones de gráficos](https://docs.stripe.com/stripe-apps/patterns/chart-layout).
+- **Tendencia 2026:** más densidad y menos decoración, gráficos interactivos, tablas accesibles y vistas según el rol. Fuente: [anatomía de paneles SaaS 2026](https://www.saasframe.io/blog/the-anatomy-of-high-performance-saas-dashboard-design-2026-trends-patterns).
+
+Aplicado en Reportes:
+
+- **Filtros:** una barra fija con el período y el rango que gobierna toda la pantalla.
+- **Cifras principales:** comparación con el período anterior y una minilínea de tendencia.
+- **Por día:**
+  - Columnas para una semana.
+  - Curva suave (monótona, sin inventar picos) para quincena y mes, con guía vertical al pasar el cursor y recorrido con flechas del teclado.
+- **Por hora:** columnas, con las horas fuertes en el color del negocio.
+- **Medios de pago:** barra segmentada con colores validados para daltonismo (`dataviz/validate_palette.js`, en claro y oscuro).
+- **Rankings:** barras finas con el monto al final.
+- **"Ver los datos":** cada gráfico también puede verse como tabla.
+
+Siguiente: tablas de módulos ordenables y filtrables (Productos, Clientes, Compras), con filas compactas y escaneables.

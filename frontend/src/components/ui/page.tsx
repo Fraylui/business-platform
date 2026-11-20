@@ -75,12 +75,13 @@ export function BranchPicker({ branches, value, onChange }: { branches: { id: st
   );
 }
 
+/** Payment methods keep one color each, in the validated series order, so a method looks the same on every screen. */
 const METHOD_TONE: Record<PaymentMethod, string> = {
-  CASH: "var(--stamp)",
-  YAPE: "oklch(0.55 0.17 305)",
-  PLIN: "oklch(0.62 0.12 210)",
-  TRANSFER: "var(--ink-soft)",
-  CARD: "var(--notebook)",
+  CASH: "var(--series-1)",
+  YAPE: "var(--series-2)",
+  PLIN: "var(--series-3)",
+  TRANSFER: "var(--series-4)",
+  CARD: "var(--series-5)",
 };
 
 /** How the money came in: one bar split by payment method, so cash in the drawer and money in the phone read at a glance. */
@@ -89,7 +90,7 @@ export function MoneyMix({ totals }: { totals: { method: PaymentMethod; amountCe
   if (shares.length === 0) return null;
   return (
     <figure aria-label="Cómo entró el dinero">
-      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
         {shares.map((share) => (
           <span key={share.method} style={{ flexGrow: share.percent, background: METHOD_TONE[share.method] }} className="min-w-1" />
         ))}

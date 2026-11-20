@@ -1,5 +1,5 @@
 // Takes screenshots of the main screens in light and dark, on a laptop and a phone, to review the design.
-// Usage: node e2e/look.mjs [prefix] [routes...]
+// Usage: node e2e/look.mjs [prefix] [routes...]; "node e2e/look.mjs demo -" only creates the business (LOOK_PHONE, LOOK_PASSWORD).
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,8 +10,8 @@ mkdirSync(shots, { recursive: true });
 const [prefix = "look", ...wanted] = process.argv.slice(2);
 const routes = wanted.length > 0 ? wanted : ["/", "/inicio", "/ventas", "/productos", "/caja", "/reportes", "/clientes"];
 const suffix = String(Date.now()).slice(-7);
-const phone = `97${suffix}`;
-const password = "una revision de diseño";
+const phone = process.env.LOOK_PHONE ?? `97${suffix}`;
+const password = process.env.LOOK_PASSWORD ?? "una revision de diseño";
 
 async function api(page, method, path, body) {
   return page.evaluate(
@@ -80,6 +80,10 @@ try {
   }
   await seed.close();
 
+  if (routes[0] === "-") {
+    console.log(`demo ready: ${phone}`);
+    process.exit(0);
+  }
   const looks = [
     { name: "laptop-light", viewport: { width: 1440, height: 900 }, colorScheme: "light" },
     { name: "laptop-dark", viewport: { width: 1440, height: 900 }, colorScheme: "dark" },
