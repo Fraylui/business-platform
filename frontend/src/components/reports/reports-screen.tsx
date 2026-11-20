@@ -123,7 +123,12 @@ function Reports({ businessId }: { businessId: string }) {
   }, [businessId, branchId, allowed]);
 
   if (failure && !loaded) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   if (!allowed) {
     return (
       <Unavailable title="Sin acceso a reportes" detail="Tu rol no puede ver reportes. Pídeselo al dueño del negocio." />
@@ -244,9 +249,11 @@ function Headline({ summary, period, days }: { summary: ReportSummary; period: C
         <div className="col-span-2 bg-counter p-5">
           <p className="text-sm text-ink-soft">Ganancia estimada</p>
           <p className="mt-2 font-display text-[2.75rem] leading-none font-semibold sm:text-[3.25rem]">{formatMoney(summary.grossProfitCents)}</p>
-          <div className="mt-3">
-            <Change current={summary.grossProfitCents} previous={summary.previous.grossProfitCents ?? 0} period={period} />
-          </div>
+          {summary.previous.grossProfitCents != null && (
+            <div className="mt-3">
+              <Change current={summary.grossProfitCents} previous={summary.previous.grossProfitCents} period={period} />
+            </div>
+          )}
         </div>
       ) : (
         <div className="hidden bg-counter lg:col-span-2 lg:block" />

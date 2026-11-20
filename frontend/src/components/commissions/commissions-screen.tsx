@@ -108,7 +108,12 @@ function Commissions({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   if (!place.enabled) {
     return (
       <Unavailable title="Sin comisiones" detail="Tu negocio no usa comisiones. Se activan en Productos, en las funciones del negocio." />

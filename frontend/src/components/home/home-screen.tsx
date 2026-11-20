@@ -126,7 +126,12 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
   }, [businessId, branchId, today, key, seesCash, refreshed]);
 
   if (failure && !day) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
 
   const hour = hourInPeru(new Date());
   const shown = day?.key === key ? day : null;
@@ -171,7 +176,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
                   rows={shown.products.slice(0, 5).map((product) => ({ key: product.productId, label: product.name, tick: product.name, value: product.amountCents }))}
                 />
               ) : (
-                <Empty title="Aún sin ventas hoy" detail="Cuando cobres la primera, aquí verás qué se lleva la gente." />
+                <Empty className="" title="Aún sin ventas hoy" detail="Cuando cobres la primera, aquí verás qué se lleva la gente." />
               )}
             </Section>
           </div>

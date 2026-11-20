@@ -82,7 +82,12 @@ function Purchases({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!can("PURCHASE_VIEW") && !can("PURCHASE_REGISTER")) {
     return (

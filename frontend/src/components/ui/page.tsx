@@ -29,7 +29,7 @@ export function Toolbar({ className = "", children }: { className?: string; chil
 export function Section({ title, note, action, children, className = "" }: { title: string; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section aria-label={title} className={`min-w-0 ${className}`}>
-      <div className="mb-4 flex items-end justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-[15px] font-semibold">{title}</h2>
           {note && <p className="mt-0.5 text-[13px] text-ink-soft">{note}</p>}
@@ -45,9 +45,9 @@ export function Section({ title, note, action, children, className = "" }: { tit
  * A list with nothing in it yet: an empty shelf label, aligned like the list it stands for, that says what to do next.
  * It never shouts with a giant centered title.
  */
-export function Empty({ title, detail, children }: { title: string; detail: ReactNode; children?: ReactNode }) {
+export function Empty({ title, detail, children, className = "mt-6" }: { title: string; detail: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className="mt-6 rounded-xl border border-dashed border-rule-strong px-5 py-5">
+    <div className={`rounded-xl border border-dashed border-rule-strong px-5 py-5 ${className}`}>
       <p className="font-display text-base font-semibold">{title}</p>
       <p className="mt-1 max-w-prose text-sm text-ink-mid">{detail}</p>
       {children && <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>}
@@ -145,6 +145,7 @@ export function DayStepper({ day, today, onChange }: { day: string; today: strin
           value={day}
           max={today}
           onChange={(event) => event.target.value && onChange(event.target.value)}
+          onClick={(event) => event.currentTarget.showPicker?.()}
           className="absolute inset-0 cursor-pointer opacity-0 [color-scheme:inherit]"
         />
       </label>

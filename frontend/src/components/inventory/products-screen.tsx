@@ -494,7 +494,7 @@ function ProductList({
   const price = sort === "PRICE_HIGH" || sort === "PRICE_LOW";
   const stock = sort === "STOCK_LOW" || sort === "STOCK_HIGH";
   // A column where every row says the same thing is noise: it only appears when products are sold in different ways.
-  const presentations = new Set(products.map((product) => product.presentationName)).size > 1;
+  const presentations = products.some((product) => product.presentationName !== "Unidad");
   return (
     <table className="w-full text-sm">
       <caption className="sr-only">Productos del estante</caption>

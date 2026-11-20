@@ -77,7 +77,12 @@ function Layaways({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure && !rows) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   const shown = rows?.key === key ? rows.list : null;
   const today = todayInPeru();

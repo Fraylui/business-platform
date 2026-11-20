@@ -103,7 +103,12 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   }, [notice]);
 
   if (failure && !rows) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   if (!place.enabled) {
     return (
       <Unavailable title="Sin órdenes de trabajo" detail="Se activan en Productos, en las funciones del negocio." />

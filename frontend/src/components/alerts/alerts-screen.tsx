@@ -59,7 +59,12 @@ function Alerts({ businessId }: { businessId: string }) {
   }, [businessId, branchId, reload]);
 
   if (failure && !place) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place || !settings) return <Loading />;
+  if (!place || !settings)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
 
   const configure = place.access.owner || "BUSINESS_CONFIGURE" in place.access.permissions;
   const shown = list && list.key === branchId ? list : null;

@@ -81,7 +81,12 @@ function CashWorkspace({ businessId }: { businessId: string }) {
   }, [businessId]);
 
   if (failure) return <Unavailable title="No se pudo abrir la caja" detail={failure} />;
-  if (!place) return <Loading />;
+  if (!place)
+    return (
+      <Page>
+        <Loading />
+      </Page>
+    );
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!branchId || !(can("CASH_OPERATE") || can("CASH_VIEW") || can("SALES_SELL"))) {
     return <Unavailable title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;

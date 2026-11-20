@@ -246,9 +246,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             </button>
           </div>
         ) : loading && items.length === 0 ? (
-          <div className="grid place-items-center py-16">
-            <Loading shape="list" label="Cargando productos" />
-          </div>
+          <Loading shape="list" label="Cargando productos" />
         ) : items.length === 0 ? (
           <div className="border-y border-dashed border-rule-strong py-10 text-center">
             {filtered ? (

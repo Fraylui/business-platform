@@ -76,7 +76,7 @@ try {
   await headline.getByText("S/ 59.00").first().waitFor();
   check("the period shows what was sold", true);
   check("profit is shown to the owner", await headline.getByText("Ganancia estimada").isVisible());
-  check("the period is compared with the one before", await headline.getByText("Sin ventas la semana pasada para comparar").first().isVisible());
+  check("the period is compared with the one before", await headline.getByText("Sin datos de la semana pasada para comparar").first().isVisible());
   const top = page.getByRole("region", { name: "Lo más vendido" });
   check("best sellers come first", (await top.getByRole("listitem").first().textContent())?.includes("Arroz Costeño") === true);
   const idle = page.getByRole("region", { name: "Lo que no se mueve" });

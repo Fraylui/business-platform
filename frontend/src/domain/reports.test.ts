@@ -7,7 +7,7 @@ describe("reports", () => {
   it("says how a figure moved in plain words", () => {
     expect(changeText(1500, 1000, "ayer")).toEqual({ text: "50 % más que ayer", tone: "up" });
     expect(changeText(500, 1000, "ayer")).toEqual({ text: "50 % menos que ayer", tone: "down" });
-    expect(changeText(1000, 0, "ayer")).toEqual({ text: "Sin ventas ayer para comparar", tone: "same" });
+    expect(changeText(1000, 0, "ayer")).toEqual({ text: "Sin datos de ayer para comparar", tone: "same" });
     expect(changeText(0, 0, "ayer").tone).toBe("same");
   });
 
