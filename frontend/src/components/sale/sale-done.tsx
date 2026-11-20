@@ -29,6 +29,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
     <div id={printable ? "printable-receipt" : undefined} className={`torn-paper px-4 pt-6 pb-7 font-mono text-[0.8125rem] ${animated ? "printing" : ""}`}>
       <p className="text-center font-sans text-base font-semibold">{tradeName}</p>
       <p className="mt-1 text-center text-sm font-semibold">CONTROL INTERNO</p>
+      {sale.number === 0 && <p className="mt-0.5 text-center text-xs text-paper-ink-soft">Guardada sin internet · sube sola al volver la conexión</p>}
       <div className="dashed-rule my-2.5" />
       <div className="flex justify-between gap-3 text-paper-ink-soft">
         <span>{sale.code}</span>

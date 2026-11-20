@@ -876,6 +876,20 @@ function SaleSettingsForm({ businessId, onSaved }: { businessId: string; onSaved
           </span>
         </span>
       </label>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={settings.allowOfflineSale}
+          onChange={(event) => setSettings({ ...settings, allowOfflineSale: event.target.checked })}
+          className="mt-0.5 size-5 shrink-0 accent-[var(--sign)]"
+        />
+        <span>
+          <span className="block font-semibold">Seguir vendiendo si se va el internet</span>
+          <span className="block text-sm text-ink-soft">
+            Las ventas se guardan en el equipo y suben solas al volver la conexión. Sin internet no se fía y Yape o Plin quedan por confirmar.
+          </span>
+        </span>
+      </label>
       <Chips
         legend="Medio de pago que viene marcado al cobrar"
         options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))}

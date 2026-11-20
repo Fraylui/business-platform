@@ -13,6 +13,7 @@ import {
   needsChoice,
   nextPaymentMethod,
   parseDraft,
+  provisionalSale,
   refreshPrices,
   saleTotal,
   sellVerdict,
@@ -24,7 +25,10 @@ import {
   type PaymentChoice,
 } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
+import { isUnreachable, searchSnapshot } from "@/domain/offline";
 import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type Me, type Sale, type SaleCatalogPage, type SaleItem, type SaleSettings } from "@/lib/api";
+import { anySnapshotOf, enqueue, keepSalesSafe, loadSnapshot, nextRef, saveSnapshot, snapshotKey, type CounterSnapshot } from "@/lib/offline-store";
+import { useOfflineQueue } from "@/lib/offline-sync";
 import { useActiveBusiness } from "@/state/active-business";
 import { HoldForm } from "../layaways/hold-form";
 import { Sheet } from "../sheet";
@@ -33,6 +37,7 @@ import { CatalogShelf } from "./catalog-shelf";
 import { CreditPicker } from "./credit-picker";
 import { ItemChooser } from "./item-chooser";
 import { MiscItem } from "./misc-item";
+import { OfflineStrip } from "./offline-strip";
 import { OpenRegister } from "./open-register";
 import { PaymentDock } from "./payment-dock";
 import { PrintableTicket, SaleDone, SaleDoneBar } from "./sale-done";
@@ -45,6 +50,37 @@ interface Workplace {
   canDiscount: boolean;
   canSellMisc: boolean;
   canLend: boolean;
+}
+
+/** The catalog kept on the device is refreshed at most this often while the counter has a connection. */
+const SNAPSHOT_EVERY_MS = 10 * 60_000;
+
+/** Saves what the counter needs to keep selling without internet. A failure only means the next visit tries again. */
+async function keepForOffline(businessId: string, workplace: Workplace): Promise<void> {
+  const key = snapshotKey(businessId, workplace.branchId);
+  const saved = await loadSnapshot(key);
+  const fresh = saved && Date.now() - Date.parse(saved.savedAt) < SNAPSHOT_EVERY_MS;
+  const items = fresh ? saved.items : await api.saleCatalogSnapshot(businessId, workplace.branchId);
+  await saveSnapshot({
+    key,
+    savedAt: fresh ? saved.savedAt : new Date().toISOString(),
+    settings: workplace.settings,
+    productLines: workplace.productLines,
+    canDiscount: workplace.canDiscount,
+    canSellMisc: workplace.canSellMisc,
+    items,
+  });
+}
+
+function fromSnapshot(snapshot: CounterSnapshot): Workplace {
+  return {
+    branchId: snapshot.key.split("|")[1],
+    settings: snapshot.settings,
+    productLines: snapshot.productLines,
+    canDiscount: snapshot.canDiscount,
+    canSellMisc: snapshot.canSellMisc,
+    canLend: false,
+  };
 }
 
 const draftKey = (businessId: string, personId: string) => `counter-sale:${businessId}:${personId}`;
@@ -85,17 +121,27 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
           setBlocked("Tu rol no tiene permiso para vender en este negocio.");
           return;
         }
-        setWorkplace({
+        const ready: Workplace = {
           branchId: branch.id,
           settings,
           productLines,
           canDiscount: Boolean(access.permissions.DISCOUNT_APPLY),
           canSellMisc: capabilities.enabled.includes("MISC_ITEMS") && Boolean(access.permissions.SALES_MISC_ITEM),
           canLend: capabilities.enabled.includes("CUSTOMER_CREDIT") && Boolean(access.permissions.CREDIT_AUTHORIZE),
-        });
+        };
+        setWorkplace(ready);
+        if (settings.allowOfflineSale) {
+          keepSalesSafe();
+          void keepForOffline(businessId, ready).catch(() => undefined);
+        }
       })
-      .catch((failure: unknown) => {
-        if (active) setBlocked(errorMessage(failure));
+      .catch(async (failure: unknown) => {
+        if (!active) return;
+        const saved = isUnreachable(failure) ? await anySnapshotOf(businessId).catch(() => null) : null;
+        if (!active) return;
+        if (saved?.settings.allowOfflineSale) setWorkplace(fromSnapshot(saved));
+        else if (isUnreachable(failure)) setBlocked("Sin internet. Este equipo aún no guardó tus productos: conéctate una vez para poder vender sin internet.");
+        else setBlocked(errorMessage(failure));
       });
     return () => {
       active = false;
@@ -169,11 +215,21 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [pickingCustomer, setPickingCustomer] = useState(false);
   const [holding, setHolding] = useState(false);
 
+  const queue = useOfflineQueue(personId);
+  const [reachable, setReachable] = useState(true);
+  const snapshot = useRef<Promise<CounterSnapshot | null> | null>(null);
+  /** The products kept on this device, read once and only when the server cannot answer. */
+  const savedItems = useCallback(async () => {
+    snapshot.current ??= loadSnapshot(snapshotKey(businessId, branchId)).catch(() => null);
+    return (await snapshot.current)?.items ?? null;
+  }, [businessId, branchId]);
+
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
   const request = useRef(0);
   const total = saleTotal(lines);
-  const needsRegister = Boolean(cash?.sessionRequired && !cash.currentSession);
+  // Without internet the register cannot be opened; the money of those sales is settled when they arrive.
+  const needsRegister = Boolean(cash?.sessionRequired && !cash.currentSession) && reachable && queue.online;
 
   useEffect(() => {
     saleKey.current = null;
@@ -196,6 +252,16 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
 
   useEffect(loadCash, [loadCash]);
 
+  // When the connection comes back the counter asks the server again, which also clears the "Sin internet" strip.
+  useEffect(() => {
+    const back = () => {
+      setCatalogVersion((version) => version + 1);
+      loadCash();
+    };
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [loadCash]);
+
   useEffect(() => {
     const current = ++request.current;
     const timer = window.setTimeout(() => {
@@ -209,16 +275,26 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
           setPage(result);
           setOtherItems(everything?.items.filter((item) => !shown.has(item.id)) ?? []);
           setCatalogError(null);
+          setReachable(true);
         })
-        .catch((failure: unknown) => {
-          if (current === request.current) setCatalogError(errorMessage(failure));
+        .catch(async (failure: unknown) => {
+          const items = isUnreachable(failure) ? await savedItems() : null;
+          if (current !== request.current) return;
+          if (items) {
+            setReachable(false);
+            setPage({ items: searchSnapshot(items, query, { line, brand }), frequent: false });
+            setOtherItems([]);
+            setCatalogError(null);
+          } else {
+            setCatalogError(errorMessage(failure));
+          }
         })
         .finally(() => {
           if (current === request.current) setLoading(false);
         });
     }, query ? 180 : 0);
     return () => window.clearTimeout(timer);
-  }, [businessId, branchId, query, line, brand, catalogVersion]);
+  }, [businessId, branchId, query, line, brand, catalogVersion, savedItems]);
 
   const add = useCallback(
     (item: SaleItem, choice: LineChoice) => {
@@ -254,7 +330,12 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     if (!code) return;
     request.current += 1;
     try {
-      const result = await api.saleCatalog(businessId, branchId, { search: code });
+      const result = await api.saleCatalog(businessId, branchId, { search: code }).catch(async (failure: unknown) => {
+        const items = isUnreachable(failure) ? await savedItems() : null;
+        if (!items) throw failure;
+        setReachable(false);
+        return { items: searchSnapshot(items, code), frequent: false };
+      });
       const exact = result.items.find((item) => item.presentations.some((option) => option.barcode === code) || item.variants.some((option) => option.barcode === code));
       const first = exact ?? result.items.find((item) => sellVerdict(item, settings.allowSaleWithoutStock).sellable);
       if (!first) {
@@ -292,7 +373,28 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     saleKey.current ??= newIdempotencyKey();
     try {
       const owed = credit ? { customerId: credit.customerId, amountCents: split.creditCents } : null;
-      const sale = await api.sell(businessId, toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed), saleKey.current);
+      const input = toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed);
+      const sale = await api.sell(businessId, input, saleKey.current).catch(async (failure: unknown) => {
+        if (!isUnreachable(failure) || !settings.allowOfflineSale) throw failure;
+        setReachable(false);
+        if (owed) throw new ApiError(0, "CREDIT_NEEDS_CONNECTION", "Sin internet no se puede fiar. Cobra el total o espera la conexión.");
+        // The sale already happened: it waits on this device, with its own key, until the server takes it once.
+        const ref = await nextRef();
+        const soldAt = new Date().toISOString();
+        await enqueue({
+          ref,
+          businessId,
+          personId,
+          idempotencyKey: saleKey.current ?? newIdempotencyKey(),
+          input: { ...input, offline: { ref, soldAt } },
+          soldAt,
+          totalCents: total,
+          summary: lines.map((current) => current.item.name).join(", "),
+          failure: null,
+        });
+        return provisionalSale(lines, branchId, { ...payment, tenderedCents }, ref, soldAt);
+      });
+      if (!sale.offlineRef || sale.number > 0) setReachable(true);
       setLastSale(sale);
       setLines([]);
       setCredit(null);
@@ -314,7 +416,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     } finally {
       setBusy(false);
     }
-  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, startingPayment, total, typed, updatePrices]);
+  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, personId, settings.allowOfflineSale, startingPayment, total, typed, updatePrices]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -368,6 +470,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
 
   return (
     <div className="mx-auto flex w-full max-w-[100rem] flex-col">
+      <OfflineStrip queue={queue} reachable={reachable} personId={personId} />
       {needsRegister && (
         <div className="flex items-center justify-between gap-3 bg-warn-wash px-4 py-2 sm:px-6" role="status">
           <p className="font-semibold text-warn">Abre la caja para poder cobrar.</p>

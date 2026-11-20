@@ -37,6 +37,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { api } from "@/lib/api";
+import { forgetPerson } from "@/lib/remembered-person";
 import { seesOverview } from "@/domain/home";
 import { formatMoney } from "@/domain/money";
 import { useActiveBusiness } from "@/state/active-business";
@@ -363,6 +364,7 @@ export function AccessBar() {
 
   const signOut = useCallback(async () => {
     await api.logout().catch(() => undefined);
+    forgetPerson();
     // The next person at a shared counter starts in the platform's own color, not this business's.
     applyAccent("PLATFORM");
     router.replace("/ingresar");

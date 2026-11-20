@@ -315,3 +315,54 @@ export function parseDraft(stored: string | null): CounterLine[] {
     return [];
   }
 }
+
+/**
+ * The ticket of a sale kept on the device while there is no internet. It looks like any other ticket so it can be printed
+ * or shared at once; its code is the device reference, and the real number comes when the server takes it.
+ */
+export function provisionalSale(lines: CounterLine[], branchId: string, payment: PaymentChoice, ref: string, soldAt: string): Sale {
+  const totalCents = saleTotal(lines);
+  const subtotalCents = lines.reduce((sum, line) => sum + Math.round((line.listPriceCents * line.quantity) / ONE), 0);
+  const tendered = payment.method === "CASH" ? (payment.tenderedCents ?? totalCents) : null;
+  return {
+    id: ref,
+    number: 0,
+    code: ref,
+    offlineRef: ref,
+    priceChanged: false,
+    soldAt,
+    branchId,
+    soldBy: "",
+    soldByName: "",
+    subtotalCents,
+    discountCents: subtotalCents - totalCents,
+    totalCents,
+    payment: {
+      method: payment.method,
+      amountCents: totalCents,
+      tenderedCents: tendered ?? undefined,
+      changeCents: tendered === null ? 0 : Math.max(0, tendered - totalCents),
+      walletConfirmed: payment.method !== "YAPE" && payment.method !== "PLIN",
+    },
+    lines: lines.map((line) => ({
+      id: line.key,
+      productId: line.item.id,
+      productName: line.item.name,
+      variantName: line.variantName ?? "",
+      presentationName: line.presentationName,
+      quantity: line.quantity,
+      listPriceCents: line.listPriceCents,
+      unitPriceCents: line.unitPriceCents,
+      totalCents: lineTotal(line),
+      serials: line.serial ? [line.serial] : [],
+      shortageQuantity: 0,
+      unregistered: Boolean(line.misc),
+      attendedBy: line.attendedBy ?? "",
+      attendedByName: "",
+    })),
+    credit: null as unknown as Sale["credit"],
+    voided: false,
+    returnedCents: 0,
+    returns: [],
+  } as Sale;
+}

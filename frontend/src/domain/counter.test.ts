@@ -15,6 +15,7 @@ import {
   needsChoice,
   nextPaymentMethod,
   parseDraft,
+  provisionalSale,
   quantityForAmount,
   refreshPrices,
   saleTotal,
@@ -277,5 +278,16 @@ describe("texts and saved sale", () => {
     expect(parseDraft("{roto")).toEqual([]);
     expect(parseDraft(JSON.stringify([{ key: "x" }]))).toEqual([]);
     expect(parseDraft(null)).toEqual([]);
+  });
+
+  it("prints a ticket for a sale kept on the device", () => {
+    const lines = addLine(addLine([], buildLine(item())), buildLine(item(), { presentationId: "blister" }));
+    const cash = provisionalSale(lines, "branch", { method: "CASH", tenderedCents: 1000, walletConfirmed: false }, "SN-4F2A-0001", "2026-11-20T10:00:00Z");
+    expect(cash.code).toBe("SN-4F2A-0001");
+    expect(cash.totalCents).toBe(900);
+    expect(cash.payment.changeCents).toBe(100);
+    expect(cash.payment.walletConfirmed).toBe(true);
+    const yape = provisionalSale(lines, "branch", { method: "YAPE", tenderedCents: null, walletConfirmed: true }, "SN-4F2A-0002", "2026-11-20T10:00:00Z");
+    expect(yape.payment.walletConfirmed).toBe(false);
   });
 });

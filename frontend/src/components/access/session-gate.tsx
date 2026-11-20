@@ -3,7 +3,9 @@
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { isUnreachable } from "@/domain/offline";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
+import { forgetPerson, rememberedPerson, rememberPerson } from "@/lib/remembered-person";
 import { ActiveBusinessProvider } from "@/state/active-business";
 
 /** Shows its content only to a signed-in person who already replaced a temporary password. */
@@ -20,11 +22,21 @@ export function SessionGate({ children }: { children: (me: Me) => ReactNode }) {
       .then((person) => {
         if (!active) return;
         if (person.mustChangePassword) router.replace("/cambiar-clave");
-        else setMe(person);
+        else {
+          rememberPerson(person);
+          setMe(person);
+        }
       })
       .catch((failure: unknown) => {
         if (!active) return;
-        if (failure instanceof ApiError && failure.status === 401) router.replace("/ingresar");
+        if (failure instanceof ApiError && failure.status === 401) {
+          forgetPerson();
+          router.replace("/ingresar");
+          return;
+        }
+        // Without internet, whoever already signed in on this device keeps working; the server checks again on reconnect.
+        const remembered = isUnreachable(failure) ? rememberedPerson() : null;
+        if (remembered) setMe(remembered);
         else setError(errorMessage(failure));
       });
     return () => {

@@ -236,6 +236,9 @@ export const api = {
     request<MovementPage>("GET", `${business(businessId)}/products/${productId}/movements${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
   recordStock: (businessId: string, input: StockMovement, idempotencyKey: string) =>
     request<Schemas["StockResult"]>("POST", `${business(businessId)}/stock-movements`, input, { "Idempotency-Key": idempotencyKey }),
+  /** Every product the branch sells, for the counter to keep on the device. */
+  saleCatalogSnapshot: (businessId: string, branchId: string) =>
+    request<SaleItem[]>("GET", `${business(businessId)}/branches/${branchId}/sale-catalog/snapshot`),
   saleCatalog: (businessId: string, branchId: string, filter: { search?: string; line?: string; brand?: string; everything?: boolean }) => {
     const query = new URLSearchParams();
     if (filter.search) query.set("search", filter.search);
