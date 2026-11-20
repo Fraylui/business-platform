@@ -34,7 +34,7 @@ export function LoginForm() {
         setPassword("");
         setBusy(false);
       } else {
-        router.replace("/");
+        router.replace("/inicio");
       }
     } catch (failure) {
       setError(errorMessage(failure));
@@ -49,7 +49,7 @@ export function LoginForm() {
     setError(null);
     try {
       await api.completeTwoStepLogin(challengeToken, code.trim());
-      router.replace("/");
+      router.replace("/inicio");
     } catch (failure) {
       setError(errorMessage(failure));
       setCode("");

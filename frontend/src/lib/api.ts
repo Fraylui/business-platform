@@ -30,6 +30,7 @@ export type BusinessCategory = Schemas["CategoryView"];
 export type TwoStepEnrollment = Schemas["Enrollment"];
 export type BusinessCapability = Schemas["CapabilitiesRequest"]["enabled"][number];
 export type InventorySummary = Schemas["InventorySummary"];
+export type AlertView = Schemas["AlertView"];
 export type ProductSummary = Schemas["ProductSummary"];
 export type ProductPage = Schemas["ProductPage"];
 export type ProductDetail = Schemas["ProductDetail"];

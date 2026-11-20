@@ -19,7 +19,7 @@ export function ChangePasswordForm() {
     setError(null);
     try {
       await api.changePassword(current, next);
-      router.replace("/");
+      router.replace("/inicio");
     } catch (failure) {
       setError(errorMessage(failure));
       setBusy(false);
