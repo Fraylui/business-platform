@@ -55,7 +55,7 @@ export function StaffPanel({ businessId, currentPersonId, staff, roles, branches
                 </span>
                 <span className="font-mono text-sm text-ink-soft">{member.phone}</span>
               </span>
-              <span className="rounded-md bg-well px-2 py-1 text-[13px] font-medium text-ink-mid">{member.assignments[0]?.roleName}</span>
+              {member.assignments[0]?.roleName && <span className="rounded-md bg-well px-2 py-1 text-[13px] font-medium text-ink-mid">{member.assignments[0].roleName}</span>}
             </button>
           </li>
         ))}
@@ -204,7 +204,7 @@ function AddStaffForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 p-5 [&_input:not([type=radio],[type=checkbox])]:bg-paper" noValidate>
+    <form onSubmit={submit} className="space-y-4 p-5" noValidate>
       <Field label="Nombres" value={firstNames} onChange={(event) => setFirstNames(event.target.value)} maxLength={80} autoComplete="off" />
       <Field label="Apellido paterno" value={paternalSurname} onChange={(event) => setPaternalSurname(event.target.value)} maxLength={60} autoComplete="off" />
       <Field label="Apellido materno" value={maternalSurname} onChange={(event) => setMaternalSurname(event.target.value)} maxLength={60} autoComplete="off" />

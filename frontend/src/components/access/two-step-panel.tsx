@@ -177,7 +177,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
                 <li key={recoveryCode}>{recoveryCode}</li>
               ))}
             </ul>
-            <button type="button" onClick={() => void copyCodes()} className="flex h-13 w-full items-center justify-center rounded-xl border border-rule-strong font-semibold text-ink">
+            <button type="button" onClick={() => void copyCodes()} className="flex h-11 w-fit items-center justify-center rounded-xl px-5 border border-rule-strong font-semibold text-ink">
               {copied ? "Copiados" : "Copiar códigos"}
             </button>
             <button

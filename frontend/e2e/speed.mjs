@@ -24,7 +24,7 @@ try {
           new PerformanceObserver((list) => {
             for (const entry of list.getEntries()) last = entry.startTime;
           }).observe({ type: "largest-contentful-paint", buffered: true });
-          setTimeout(() => resolve(Math.round(last)), 1500);
+          setTimeout(() => resolve(Math.round(last)), 2500);
         }),
     );
 
@@ -35,7 +35,7 @@ try {
     async ({ phone, password }) => {
       await fetch("/api/v1/me");
       const csrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "");
-      await fetch("/api/v1/onboarding/businesses", {
+      const response = await fetch("/api/v1/onboarding/businesses", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrf, "Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({
@@ -43,12 +43,16 @@ try {
           ownerFirstNames: "Rosa", ownerPaternalSurname: "Quispe", ownerMaternalSurname: "Huamán", phone, password,
         }),
       });
+      if (!response.ok) throw new Error(`No se pudo crear el negocio de prueba: ${response.status}`);
     },
     { phone, password },
   );
 
   for (const [name, path] of [["Inicio", "/inicio"], ["Mostrador", "/"], ["Productos", "/productos"]]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "load" });
+    // The screen's own data must have arrived, and the page must still be the one asked for, not the sign-in.
+    await page.waitForLoadState("networkidle");
+    if (new URL(page.url()).pathname !== path) throw new Error(`${name} terminó en ${page.url()}`);
     results.push([name, await largestPaint()]);
   }
 } finally {

@@ -7,7 +7,6 @@ import { AccessBar } from "@/components/access/session-gate";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
-
 import { PERIOD_OPTIONS, periodRange, type CommissionPeriod } from "@/domain/commissions";
 import { todayInPeru } from "@/domain/inventory";
 import { formatMoney, parseMoney } from "@/domain/money";

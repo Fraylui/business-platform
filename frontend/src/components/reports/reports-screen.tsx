@@ -9,7 +9,6 @@ import { FormProblem } from "@/components/inventory/controls";
 import { BranchPicker, Loading, MoneyMix, Page, PageHeader, PeriodPicker, Section, Toolbar, Unavailable } from "@/components/ui/page";
 import { periodRange, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
-
 import { formatMoney } from "@/domain/money";
 import { busiestHours, changeText, hourLabel, hourWindow, previousName } from "@/domain/reports";
 import {

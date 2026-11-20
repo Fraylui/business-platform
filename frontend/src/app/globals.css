@@ -59,6 +59,18 @@ button:not(:disabled) {
   --field-focus-bg: var(--shelf-raised);
 }
 
+/* Every paper surface gives its fields the paper colors. */
+.torn-paper,
+.torn-top,
+.bg-paper {
+  --field-ink: var(--paper-ink);
+  --field-soft: var(--paper-ink-soft);
+  --field-rule: var(--paper-rule);
+  --field-well: var(--paper-well);
+  --field-focus: var(--paper-notebook);
+  --field-focus-bg: var(--paper);
+}
+
 /* Thermal paper torn on both edges. */
 .torn-paper {
   --field-ink: var(--paper-ink);

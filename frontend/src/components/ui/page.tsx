@@ -17,7 +17,7 @@ import type { PaymentMethod } from "@/lib/api";
 export function Page({ measure = "full", children }: { measure?: "full" | "reading"; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-10 sm:py-10">
-      {measure === "reading" ? <div className="max-w-3xl">{children}</div> : children}
+      {measure === "reading" ? <div className="max-w-4xl">{children}</div> : children}
     </main>
   );
 }
