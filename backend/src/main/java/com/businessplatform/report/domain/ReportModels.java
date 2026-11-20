@@ -47,6 +47,31 @@ public final class ReportModels {
 
     public record ReportPersonAmount(UUID personId, String name, long count, long totalCents) {}
 
+    /** Why merchandise left without being sold: lost, expired, used in the business, missing at a count, or adjusted down. */
+    public enum LossReason {
+        LOSS,
+        EXPIRED,
+        INTERNAL_USE,
+        COUNT_LOSS,
+        ADJUSTMENT_OUT
+    }
+
+    public record ReportLossReason(LossReason reason, long times, long valueCents) {}
+
+    public record ReportLossProduct(UUID productId, String name, String unit, long quantity, long valueCents) {}
+
+    public record ReportLossPerson(UUID personId, String name, long times, long valueCents) {}
+
+    /** What left the shelves without a sale, valued at what it cost, against the period before. */
+    public record ReportLosses(
+            LocalDate from,
+            LocalDate to,
+            long valueCents,
+            long previousValueCents,
+            List<ReportLossReason> reasons,
+            List<ReportLossProduct> products,
+            List<ReportLossPerson> people) {}
+
     /** One sale, for the file the accountant opens in Excel. */
     public record ReportSaleRow(Instant soldAt, String code, String sellerName, String method, long totalCents) {}
 }

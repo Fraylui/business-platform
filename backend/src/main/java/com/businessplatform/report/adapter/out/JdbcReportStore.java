@@ -2,6 +2,10 @@ package com.businessplatform.report.adapter.out;
 
 import com.businessplatform.report.application.port.ReportStore;
 import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
+import com.businessplatform.report.domain.ReportModels.LossReason;
+import com.businessplatform.report.domain.ReportModels.ReportLossPerson;
+import com.businessplatform.report.domain.ReportModels.ReportLossProduct;
+import com.businessplatform.report.domain.ReportModels.ReportLossReason;
 import com.businessplatform.report.domain.ReportModels.ReportMethodAmount;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
@@ -149,6 +153,43 @@ class JdbcReportStore implements ReportStore {
                             last == null ? null : last.toInstant());
                 },
                 branchId, branchId, Timestamp.from(since));
+    }
+
+    /** Merchandise that left without a sale, in this branch and period; quantities and values are stored as negatives. */
+    private static final String LOSSES = """
+            stock_movement m JOIN stock_location loc ON loc.id = m.location_id AND loc.branch_id = ?
+            WHERE m.type IN ('LOSS', 'EXPIRED', 'INTERNAL_USE', 'COUNT_LOSS', 'ADJUSTMENT_OUT')
+              AND m.occurred_at >= ? AND m.occurred_at < ?
+            """;
+
+    @Override
+    public List<ReportLossReason> lossReasons(UUID businessId, UUID branchId, Instant from, Instant to) {
+        return jdbc(businessId).query(
+                "SELECT m.type, count(DISTINCT m.operation_id) AS times, sum(-m.value_cents) AS value_cents FROM " + LOSSES
+                        + " GROUP BY m.type ORDER BY value_cents DESC, m.type",
+                (row, index) -> new ReportLossReason(LossReason.valueOf(row.getString("type")), row.getLong("times"), row.getLong("value_cents")),
+                branchId, Timestamp.from(from), Timestamp.from(to));
+    }
+
+    @Override
+    public List<ReportLossProduct> lossProducts(UUID businessId, UUID branchId, Instant from, Instant to, int limit) {
+        return jdbc(businessId).query(
+                "SELECT p.id, p.name, p.unit, sum(-m.quantity) AS quantity, sum(-m.value_cents) AS value_cents FROM " + LOSSES.replace(
+                                "WHERE", "JOIN product p ON p.id = m.product_id WHERE")
+                        + " GROUP BY p.id, p.name, p.unit ORDER BY value_cents DESC, p.name LIMIT ?",
+                (row, index) -> new ReportLossProduct(
+                        row.getObject("id", UUID.class), row.getString("name"), row.getString("unit"), row.getLong("quantity"), row.getLong("value_cents")),
+                branchId, Timestamp.from(from), Timestamp.from(to), limit);
+    }
+
+    @Override
+    public List<ReportLossPerson> lossPeople(UUID businessId, UUID branchId, Instant from, Instant to) {
+        return jdbc(businessId).query(
+                ("SELECT m.actor_id, %s AS person_name, count(DISTINCT m.operation_id) AS times, sum(-m.value_cents) AS value_cents FROM " + LOSSES.replace(
+                                "WHERE", "LEFT JOIN staff_member staff ON staff.person_id = m.actor_id WHERE")
+                        + " GROUP BY m.actor_id, person_name ORDER BY value_cents DESC, person_name").formatted(SELLER),
+                (row, index) -> new ReportLossPerson(row.getObject("actor_id", UUID.class), row.getString("person_name"), row.getLong("times"), row.getLong("value_cents")),
+                branchId, Timestamp.from(from), Timestamp.from(to));
     }
 
     @Override

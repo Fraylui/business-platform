@@ -7,6 +7,8 @@ import com.businessplatform.report.domain.Csv;
 import com.businessplatform.report.domain.ReportModels.ReportDayAmount;
 import com.businessplatform.report.domain.ReportModels.ReportHourAmount;
 import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
+import com.businessplatform.report.domain.ReportModels.ReportLossReason;
+import com.businessplatform.report.domain.ReportModels.ReportLosses;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportPreviousPeriod;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
@@ -107,6 +109,29 @@ public class ReportUseCases {
     public List<ReportPersonAmount> people(AccessContext context, UUID branchId, LocalDate from, LocalDate to) {
         var reach = reach(context, branchId, from, to);
         return store.people(context.businessId(), branchId, start(from), start(to.plusDays(1)), reach.soldBy());
+    }
+
+    /**
+     * What left without a sale, at cost. Only whoever sees the whole branch and its costs may know it: it names people and
+     * reveals what the merchandise cost.
+     */
+    public ReportLosses losses(AccessContext context, UUID branchId, LocalDate from, LocalDate to) {
+        var reach = reach(context, branchId, from, to);
+        if (reach.onlyMine() || !reach.withCosts()) {
+            throw DomainException.forbidden();
+        }
+        var businessId = context.businessId();
+        var days = ChronoUnit.DAYS.between(from, to) + 1;
+        var reasons = store.lossReasons(businessId, branchId, start(from), start(to.plusDays(1)));
+        var previous = store.lossReasons(businessId, branchId, start(from.minusDays(days)), start(from));
+        return new ReportLosses(
+                from,
+                to,
+                reasons.stream().mapToLong(ReportLossReason::valueCents).sum(),
+                previous.stream().mapToLong(ReportLossReason::valueCents).sum(),
+                reasons,
+                store.lossProducts(businessId, branchId, start(from), start(to.plusDays(1)), 20),
+                store.lossPeople(businessId, branchId, start(from), start(to.plusDays(1))));
     }
 
     /** Only whoever sees the whole branch learns what does not sell. */

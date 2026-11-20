@@ -1,6 +1,9 @@
 package com.businessplatform.report.application.port;
 
 import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
+import com.businessplatform.report.domain.ReportModels.ReportLossPerson;
+import com.businessplatform.report.domain.ReportModels.ReportLossProduct;
+import com.businessplatform.report.domain.ReportModels.ReportLossReason;
 import com.businessplatform.report.domain.ReportModels.ReportMethodAmount;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
@@ -31,4 +34,10 @@ public interface ReportStore {
     List<ReportIdleProduct> idleProducts(UUID businessId, UUID branchId, Instant since);
 
     List<ReportSaleRow> saleRows(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
+
+    List<ReportLossReason> lossReasons(UUID businessId, UUID branchId, Instant from, Instant to);
+
+    List<ReportLossProduct> lossProducts(UUID businessId, UUID branchId, Instant from, Instant to, int limit);
+
+    List<ReportLossPerson> lossPeople(UUID businessId, UUID branchId, Instant from, Instant to);
 }

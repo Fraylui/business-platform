@@ -999,6 +999,57 @@
         "tags" : [ "report-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/losses" : {
+      "get" : {
+        "operationId" : "losses",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportLosses"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/reports/people" : {
       "get" : {
         "operationId" : "people",
@@ -7944,6 +7995,109 @@
           }
         },
         "required" : [ "lastSoldAt", "name", "productId", "stock", "unit", "valueCents" ]
+      },
+      "ReportLossPerson" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "times" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "name", "personId", "times", "valueCents" ]
+      },
+      "ReportLossProduct" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "name", "productId", "quantity", "unit", "valueCents" ]
+      },
+      "ReportLossReason" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_LOSS", "ADJUSTMENT_OUT" ]
+          },
+          "times" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "reason", "times", "valueCents" ]
+      },
+      "ReportLosses" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLossPerson"
+            }
+          },
+          "previousValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "products" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLossProduct"
+            }
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportLossReason"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "from", "people", "previousValueCents", "products", "reasons", "to", "valueCents" ]
       },
       "ReportMethodAmount" : {
         "type" : "object",

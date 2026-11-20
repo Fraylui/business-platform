@@ -4,6 +4,7 @@ import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.report.application.ReportUseCases;
 import com.businessplatform.report.application.ReportUseCases.Download;
 import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
+import com.businessplatform.report.domain.ReportModels.ReportLosses;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
 import com.businessplatform.report.domain.ReportModels.ReportSummary;
@@ -72,6 +73,16 @@ class ReportController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return reports.people(access.enter(person, businessId), branchId, from, to);
+    }
+
+    @GetMapping("/losses")
+    ReportLosses losses(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return reports.losses(access.enter(person, businessId), branchId, from, to);
     }
 
     @GetMapping("/idle-products")

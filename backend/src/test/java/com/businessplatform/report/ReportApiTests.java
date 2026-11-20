@@ -124,6 +124,36 @@ class ReportApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void lossesShowWhatLeftWithoutASaleAtCost() throws Exception {
+        var owner = registerBusiness();
+        var rice = item(owner, "Arroz Costeño 1 kg", 450, 10_000, 3_500);
+        var milk = item(owner, "Leche Gloria", 420, 10_000, 3_000);
+        stockOut(owner, rice.id(), "LOSS", 2_000);
+        stockOut(owner, milk.id(), "EXPIRED", 1_000);
+        sell(owner, "{\"method\":\"CASH\"}", rice.line(1_000));
+
+        report(owner.session(), owner, "losses", today(), today())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valueCents").value(1_000))
+                .andExpect(jsonPath("$.previousValueCents").value(0))
+                .andExpect(jsonPath("$.reasons.length()").value(2))
+                .andExpect(jsonPath("$.reasons[0].reason").value("LOSS"))
+                .andExpect(jsonPath("$.reasons[0].valueCents").value(700))
+                .andExpect(jsonPath("$.products[0].name").value("Arroz Costeño 1 kg"))
+                .andExpect(jsonPath("$.products[0].quantity").value(2_000))
+                .andExpect(jsonPath("$.people[0].valueCents").value(1_000));
+
+        report(worker(owner, "CASHIER"), owner, "losses", today(), today()).andExpect(status().isForbidden());
+    }
+
+    private void stockOut(Owner owner, String productId, String action, long quantity) throws Exception {
+        mvc.perform(signed(post("/api/v1/businesses/{id}/stock-movements", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"productId\":\"%s\",\"branchId\":\"%s\",\"action\":\"%s\",\"quantity\":%d}".formatted(productId, branch(owner), action, quantity)))
+                .andExpect(status().isCreated());
+    }
+
     private static String today() {
         return LocalDate.now(ZoneId.of("America/Lima")).toString();
     }
