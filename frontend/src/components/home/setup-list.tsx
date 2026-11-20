@@ -56,7 +56,7 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
 
   const steps: Step[] = [
     { done: setup.products, title: "Tus productos", detail: "Agrega lo que vendes con su stock, uno por uno o todos desde Excel.", href: "/productos", action: "Agregar productos" },
-    { done: setup.firstSale, title: "Tu primera venta", detail: "Cobra una venta en el mostrador; el ticket sale al instante.", href: "/", action: "Ir a vender" },
+    { done: setup.firstSale, title: "Tu primera venta", detail: "Cobra una venta en el mostrador; el ticket sale al instante.", href: "/", action: "Cobrar mi primera venta" },
     {
       done: setup.cash,
       title: "Cómo manejas el dinero",
