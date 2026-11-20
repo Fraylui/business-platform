@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view"];
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/staff": {
         parameters: {
             query?: never;
@@ -3222,6 +3238,19 @@ export interface components {
             status: "OPEN" | "CLOSED";
             /** Format: int64 */
             supplierPaymentsCents: number;
+        };
+        SetupRequest: {
+            cashConfirmed?: boolean;
+            dismissed?: boolean;
+            worksAlone?: boolean;
+        };
+        SetupView: {
+            cash: boolean;
+            dismissed: boolean;
+            firstSale: boolean;
+            products: boolean;
+            team: boolean;
+            worksAlone: boolean;
         };
         ShortageView: {
             /** Format: date-time */
@@ -6033,6 +6062,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleDetail"];
+                };
+            };
+        };
+    };
+    view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupView"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupView"];
                 };
             };
         };

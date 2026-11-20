@@ -3795,6 +3795,68 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/setup" : {
+      "get" : {
+        "operationId" : "view",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SetupView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/staff" : {
       "get" : {
         "operationId" : "staff",
@@ -8745,6 +8807,44 @@
           }
         },
         "required" : [ "branchId", "cashInCents", "cashOutCents", "closedAt", "closedByName", "closingNote", "collectionsByMethod", "commissionPaymentsCents", "countedCents", "differenceCents", "expectedCents", "id", "mode", "openedAt", "openedBy", "openedByName", "openingCents", "refundsCents", "registerId", "registerName", "salesByMethod", "status", "supplierPaymentsCents" ]
+      },
+      "SetupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "cashConfirmed" : {
+            "type" : "boolean"
+          },
+          "dismissed" : {
+            "type" : "boolean"
+          },
+          "worksAlone" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SetupView" : {
+        "type" : "object",
+        "properties" : {
+          "cash" : {
+            "type" : "boolean"
+          },
+          "dismissed" : {
+            "type" : "boolean"
+          },
+          "firstSale" : {
+            "type" : "boolean"
+          },
+          "products" : {
+            "type" : "boolean"
+          },
+          "team" : {
+            "type" : "boolean"
+          },
+          "worksAlone" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cash", "dismissed", "firstSale", "products", "team", "worksAlone" ]
       },
       "ShortageView" : {
         "type" : "object",
