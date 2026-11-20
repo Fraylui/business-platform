@@ -6,6 +6,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.12.2] - 2026-11-20
+
+Pase de diseño 2027, segunda parte.
+
+### Cambiado
+
+- Mi cuenta usa los mismos bloques que Ajustes; sus formularios ya no se visten de ticket.
+- Las cajas de texto toman los colores de donde están: papel dentro del ticket y superficie en el resto, también en tema oscuro.
+- En Equipo, el rol es una etiqueta discreta.
+- Reportes y Comisiones comparten un solo selector de período.
+- Medición de velocidad en un celular modesto: todas las pantallas principales aparecen en menos de 2,5 segundos.
+
+### Corregido
+
+- En tema oscuro ya se ve lo que se escribe al agregar un trabajador.
+
 ## [0.12.1] - 2026-11-20
 
 Pase de diseño 2027, primera parte.

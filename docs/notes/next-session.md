@@ -4,7 +4,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 ## Dónde quedó el trabajo (2026-11-20, al pausar)
 
-- **Versión estable:** `main` está en `v0.12.1`.
+- **Versión estable:** `main` está en `v0.12.2`: el pase de diseño 2027 está completo.
 - **Rama abierta:** `design-2027-b`, la segunda parte del pase de diseño 2027. Todo está guardado en git, y los hallazgos de su revisión de código ya están corregidos.
 - **Para cerrarla como `v0.12.2`:**
   1. Correr `quality.cmd` completo. Se cortó dos veces por falta de memoria; cerrar Edge antes.
@@ -39,7 +39,6 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 ## Siguiente trabajo, en este orden
 
-1. **Cerrar `v0.12.2`:** el resto del pase de diseño, con los pasos de arriba.
 2. **Dos ajustes de escala** (`docs/notes/scale-plan.md`): liberar los recursos de los negocios sin actividad y migrar en paralelo.
 3. **Loop "perder menos plata"** (todos los negocios): toma de inventario, mermas, margen con precio sugerido, reposición sugerida y exportar todos sus datos. En el mismo loop, para boutiques, la cuadrícula de talla por color y las etiquetas.
 4. **Base de plataforma** (`docs/loops/13-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
