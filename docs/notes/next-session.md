@@ -29,7 +29,17 @@ Actualizado el 2026-11-19.
 1. **Probar el Loop 5 con personas:** 5 negocios reales de Huamanga y una ticketera real.
 2. **Probar el fiado con personas:** cuánto se fía y cuánto se pierde en las bodegas de Huamanga (no hay cifras públicas).
 3. **Probar devoluciones y separados con personas:** qué hacen hoy con el adelanto de un separado que nadie recoge (validarlo con un abogado) y cómo tratan el ticket en una devolución (validarlo con un contador).
-4. **Rediseño primero (decisión del usuario 2026-11-19):** plan en `docs/loops/R-redesign.md`, investigación en `docs/notes/design-research.md`. El Loop 10 queda en pausa en su rama `loop-10-reports-and-alerts` (listas las entregas 1, 2 y 3; faltan la pantalla de avisos y el cierre, que se harán con el armazón nuevo). Sigue la entrega 1 del rediseño: tres direcciones visuales para que el usuario elija.
+4. **Rediseño en curso en la rama `redesign` (2026-11-19):**
+   - Dirección "Precisión" con identidad de mostrador; reglas en `.interface-design/system.md`.
+   - Hecho:
+     - marco nuevo (menú con el ticket del día, Ctrl + K, avisos y tema);
+     - color por negocio en Ajustes;
+     - Ventas;
+     - Reportes con gráficos interactivos;
+     - tablas ordenables en Productos y Clientes (orden y filtro en el servidor).
+   - Falta: Caja, mostrador, Compras, Separados, Órdenes, Comisiones, Equipo, Cuenta, ingreso y registro, e inicio por rol.
+   - El Loop 10 sigue en pausa (faltan la pantalla de avisos y el cierre).
+   - Cuenta de prueba local: celular 987654321, contraseña "mi negocio de prueba". Se recrea con `LOOK_PHONE=987654321 LOOK_PASSWORD="mi negocio de prueba" node frontend/e2e/look.mjs demo -`.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
 
 ## Cuidado con la memoria de la laptop
