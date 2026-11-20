@@ -109,7 +109,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
             <p className="text-ink-soft">
               {enabled
                 ? "Al ingresar te pediremos tu contraseña y un código de tu aplicación."
-                : "Aunque alguien descubra tu contraseña, no podrá entrar sin el código de tu teléfono."}
+                : "Necesitas una aplicación de autenticación en tu celular, como Google Authenticator. Toma un minuto."}
             </p>
             {enabled ? (
               <button type="button" onClick={() => go("disable")} className={quietButton}>
