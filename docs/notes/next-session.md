@@ -1,6 +1,6 @@
 # Cómo continuar
 
-Actualizado el 2026-11-19.
+Actualizado el 2026-11-20.
 
 ## Dónde quedó el trabajo
 
@@ -38,8 +38,13 @@ Actualizado el 2026-11-19.
      - Reportes con gráficos interactivos;
      - tablas ordenables en Productos y Clientes (orden y filtro en el servidor).
    - Hecho también: Caja, mostrador, Compras, Separados, Órdenes, Comisiones, Equipo y Cuenta.
-   - Al volver: correr `quality.cmd` (quedó sin terminar) y la revisión de código.
-   - Falta: ingreso y registro, e inicio por rol.
+   - Hecho el 2026-11-20:
+     - revisión de código del rediseño con sus correcciones (la importante: la búsqueda de clientes había perdido su permiso);
+     - inicio por rol en `/inicio`;
+     - pantallas de ingreso y registro con la marca, que sale de `NEXT_PUBLIC_PLATFORM_NAME`;
+     - revisión de seguridad del rediseño, sin hallazgos nuevos.
+   - Pendiente menor: el contrato OpenAPI no marca los campos que pueden venir vacíos (por ejemplo, `DaySales.summary` para quien no ve dinero).
+   - Pendiente para después: que cada negocio ordene los bloques del inicio.
    - El Loop 10 sigue en pausa (faltan la pantalla de avisos y el cierre).
    - Cuenta de prueba local: celular 987654321, contraseña "mi negocio de prueba". Se recrea con `LOOK_PHONE=987654321 LOOK_PASSWORD="mi negocio de prueba" node frontend/e2e/look.mjs demo -`.
 5. **Pendiente opcional del Loop 8:** si el usuario lo quiere, que los abonos de separados por Yape o Plin pasen por "pagos por confirmar" como las ventas y el fiado.
