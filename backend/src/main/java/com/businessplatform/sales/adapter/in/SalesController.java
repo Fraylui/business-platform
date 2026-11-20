@@ -2,6 +2,7 @@ package com.businessplatform.sales.adapter.in;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.idempotency.IdempotencyGuard;
+import com.businessplatform.inventory.SaleCatalog;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleReturnUseCases;
 import com.businessplatform.sales.application.SaleUseCases;
@@ -159,6 +160,11 @@ class SalesController {
     @GetMapping("/sales/{saleId}")
     SaleDetail detail(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID saleId) {
         return sales.detail(access.enter(person, businessId), saleId);
+    }
+
+    @GetMapping("/branches/{branchId}/sale-catalog/snapshot")
+    List<SaleCatalog.Item> catalogSnapshot(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId) {
+        return sales.catalogSnapshot(access.enter(person, businessId), branchId);
     }
 
     @GetMapping("/branches/{branchId}/sale-catalog")

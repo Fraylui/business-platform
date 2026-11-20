@@ -148,6 +148,21 @@ class OfflineSaleApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aDeviceKeepsTheWholeCatalogOfItsBranch() throws Exception {
+        var owner = registerBusiness();
+        for (var index = 0; index < 35; index += 1) {
+            stocked(owner, "Producto %02d".formatted(index), 100 + index, 1_000);
+        }
+
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sale-catalog/snapshot", owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(35))
+                .andExpect(jsonPath("$[0].presentations[0].priceCents").value(100));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/sale-catalog/snapshot", owner.businessId(), UUID.randomUUID()).cookie(owner.session()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void aTicketReferenceMustLookLikeOne() throws Exception {
         var owner = registerBusiness();
         var rice = stocked(owner, "Arroz", 450, 10_000);

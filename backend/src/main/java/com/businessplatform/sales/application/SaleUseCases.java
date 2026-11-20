@@ -55,6 +55,7 @@ public class SaleUseCases {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
     private static final int FREQUENT_PRODUCTS = 12;
     private static final int CATALOG_PAGE = 30;
+    private static final int SNAPSHOT_LIMIT = 5_000;
     private static final int DAY_LIMIT = 500;
     /** Compared with permissions that only reach one's own records, so it never matches a real person. */
     private static final UUID SOMEONE_ELSE = new UUID(0, 0);
@@ -298,6 +299,22 @@ public class SaleUseCases {
     }
 
     public record CatalogPage(List<SaleCatalog.Item> items, boolean frequent) {}
+
+    /**
+     * Every active product of the branch, as the counter sells them, for a device to keep and keep selling without internet.
+     * It carries what blocks a sale (controlled medicines, expired lots) so the device blocks it too.
+     */
+    public List<SaleCatalog.Item> catalogSnapshot(AccessContext context, UUID branchId) {
+        if (!context.allows(Permission.SALES_SELL, branchId, context.personId())) {
+            throw DomainException.forbidden();
+        }
+        var businessId = context.businessId();
+        if (!store.branchExists(businessId, branchId)) {
+            throw DomainException.notFound();
+        }
+        var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
+        return catalog.search(businessId, new SaleCatalog.Query(branchId, null, null, null, today, SNAPSHOT_LIMIT));
+    }
 
     /**
      * Whoever sells sees the sales of their branch, so a ticket can be handed out again later. A role limited to its own
