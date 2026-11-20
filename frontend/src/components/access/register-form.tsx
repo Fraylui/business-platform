@@ -115,7 +115,7 @@ export function RegisterForm() {
         password,
         email: email.trim() || undefined,
       });
-      router.replace("/");
+      router.replace("/inicio");
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === "WEAK_PASSWORD") setErrors({ password: failure.message });
       else if (failure instanceof ApiError && failure.code === "PHONE_ALREADY_REGISTERED") setErrors({ phone: failure.message });

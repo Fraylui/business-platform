@@ -24,8 +24,10 @@ import {
   type ReportProduct,
   type ReportSummary,
   type ReportTimeline,
+  type SetupView,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
+import { SetupList } from "./setup-list";
 
 const longToday = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Lima" });
 
@@ -57,6 +59,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
   const [day, setDay] = useState<Day | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
+  const [setup, setSetup] = useState<SetupView | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +73,12 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
         }
         const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
         setPlace({ access, branches: allowed });
+        if (access.owner || "BUSINESS_CONFIGURE" in access.permissions) {
+          api.setup(businessId).then(
+            (current) => active && setSetup(current),
+            () => undefined,
+          );
+        }
         setBranchId((allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null);
       },
       (reason: unknown) => active && setFailure(errorMessage(reason)),
@@ -134,6 +143,8 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
           Ir a vender
         </Link>
       </PageHeader>
+
+      {setup && <SetupList businessId={businessId} initial={setup} />}
 
       {!branchId ? (
         <p className="mt-10 text-ink-mid">No tienes una sucursal asignada. Pídele al dueño que te asigne una.</p>

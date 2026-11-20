@@ -33,6 +33,7 @@ export type InventorySummary = Schemas["InventorySummary"];
 export type AlertView = Schemas["AlertView"];
 export type AlertSettings = Schemas["AlertSettings"];
 export type ImportPreview = Schemas["ImportPreview"];
+export type SetupView = Schemas["SetupView"];
 export type ProductSummary = Schemas["ProductSummary"];
 export type ProductPage = Schemas["ProductPage"];
 export type ProductDetail = Schemas["ProductDetail"];
@@ -204,6 +205,8 @@ export const api = {
   subscribePush: (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
     request<void>("POST", "/push/subscriptions", subscription),
   unsubscribePush: (endpoint: string) => request<void>("POST", "/push/subscription-removals", { endpoint }),
+  setup: (businessId: string) => request<Schemas["SetupView"]>("GET", `${business(businessId)}/setup`),
+  changeSetup: (businessId: string, change: Schemas["SetupRequest"]) => request<Schemas["SetupView"]>("PUT", `${business(businessId)}/setup`, change),
   appearance: (businessId: string) => request<Schemas["AppearanceView"]>("GET", `${business(businessId)}/appearance`),
   changeAppearance: (businessId: string, accent: Schemas["AppearanceView"]["accent"]) =>
     request<void>("PUT", `${business(businessId)}/appearance`, { accent }),

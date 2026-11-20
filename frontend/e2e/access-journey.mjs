@@ -94,8 +94,8 @@ try {
   check("registration opens the business", (await page.locator("body").innerText()).includes("Bodega Santa Rosa"));
   await page.screenshot({ path: shots + "44-after-register.png" });
 
-  await page.getByText("Tu mostrador está vacío").waitFor();
-  check("a new business lands on its own counter", await page.getByRole("link", { name: "Registrar productos" }).isVisible());
+  await page.getByRole("region", { name: "Para empezar" }).waitFor();
+  check("a new business lands on the steps to get started", await page.getByRole("link", { name: "Agregar productos" }).isVisible());
 
   await openMenu(page);
   await page.getByRole("link", { name: "Equipo" }).click();
