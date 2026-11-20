@@ -50,7 +50,16 @@ public interface SaleStore {
             long discountCents,
             long totalCents,
             NewPayment payment,
-            List<NewLine> lines) {}
+            List<NewLine> lines,
+            Instant soldAt,
+            String offlineRef,
+            boolean priceChanged) {
+
+        /** A sale recorded as it happens, at the counter with a connection. */
+        public NewSale(UUID id, long number, UUID branchId, UUID soldBy, long subtotalCents, long discountCents, long totalCents, NewPayment payment, List<NewLine> lines) {
+            this(id, number, branchId, soldBy, subtotalCents, discountCents, totalCents, payment, lines, null, null, false);
+        }
+    }
 
     <T> T inTransaction(UUID businessId, Supplier<T> work);
 

@@ -46,7 +46,10 @@ public final class SaleModels {
     /** The part of the total a customer owes. The rest is paid with {@link SalePayment}. */
     public record CreditRequest(UUID customerId, long amountCents) {}
 
-    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit) {}
+    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline) {}
+
+    /** A sale made on a device without internet: the reference on its ticket and when it really happened. */
+    public record OfflineOrigin(String ref, Instant soldAt) {}
 
     /** What was lent in this sale, and what the customer owed right after it. */
     public record SaleCreditView(UUID customerId, String customerName, long amountCents, long balanceAfterCents) {}
@@ -92,7 +95,9 @@ public final class SaleModels {
             SaleCreditView credit,
             boolean voided,
             long returnedCents,
-            List<ReturnView> returns) {}
+            List<ReturnView> returns,
+            String offlineRef,
+            boolean priceChanged) {}
 
     /** A void undoes a whole sale the same day; a return takes back some lines later. */
     public enum ReturnKind {
@@ -162,7 +167,7 @@ public final class SaleModels {
     public record ShortageView(
             UUID id, UUID productId, String productName, String variantName, String unit, long quantity, Instant createdAt, String saleCode) {}
 
-    public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod) {}
+    public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod, boolean allowOfflineSale) {}
 
     public record CatalogFilter(UUID branchId, String text, String lineName, String brand, boolean everything) {
 

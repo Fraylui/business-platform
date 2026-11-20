@@ -109,16 +109,18 @@ class JdbcSaleStore implements SaleStore {
     @Override
     public SaleSettings settings(UUID businessId) {
         return jdbc(businessId).queryForObject(
-                "SELECT allow_sale_without_stock, default_payment_method FROM sale_setting",
-                (row, index) -> new SaleSettings(row.getBoolean("allow_sale_without_stock"), PaymentMethod.valueOf(row.getString("default_payment_method"))));
+                "SELECT allow_sale_without_stock, default_payment_method, allow_offline_sale FROM sale_setting",
+                (row, index) -> new SaleSettings(
+                        row.getBoolean("allow_sale_without_stock"), PaymentMethod.valueOf(row.getString("default_payment_method")), row.getBoolean("allow_offline_sale")));
     }
 
     @Override
     public void changeSettings(UUID businessId, SaleSettings settings) {
         jdbc(businessId).update(
-                "UPDATE sale_setting SET allow_sale_without_stock = ?, default_payment_method = ?",
+                "UPDATE sale_setting SET allow_sale_without_stock = ?, default_payment_method = ?, allow_offline_sale = ?",
                 settings.allowSaleWithoutStock(),
-                settings.defaultPaymentMethod().name());
+                settings.defaultPaymentMethod().name(),
+                settings.allowOfflineSale());
     }
 
     @Override
@@ -176,10 +178,11 @@ class JdbcSaleStore implements SaleStore {
         var jdbc = jdbc(businessId);
         jdbc.update(
                 """
-                INSERT INTO sale (id, number, branch_id, sold_by, subtotal_cents, discount_cents, total_cents)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sale (id, number, branch_id, sold_by, sold_at, subtotal_cents, discount_cents, total_cents, offline_ref, price_changed)
+                VALUES (?, ?, ?, ?, coalesce(?::timestamptz, now()), ?, ?, ?, ?, ?)
                 """,
-                sale.id(), sale.number(), sale.branchId(), sale.soldBy(), sale.subtotalCents(), sale.discountCents(), sale.totalCents());
+                sale.id(), sale.number(), sale.branchId(), sale.soldBy(), sale.soldAt() == null ? null : Timestamp.from(sale.soldAt()),
+                sale.subtotalCents(), sale.discountCents(), sale.totalCents(), sale.offlineRef(), sale.priceChanged());
         for (var position = 0; position < sale.lines().size(); position++) {
             saveLine(jdbc, sale, position);
         }
@@ -249,6 +252,7 @@ class JdbcSaleStore implements SaleStore {
         return jdbc.query(
                         """
                         SELECT s.id, s.number, s.sold_at, s.branch_id, s.sold_by, s.subtotal_cents, s.discount_cents, s.total_cents,
+                               s.offline_ref, s.price_changed,
                                p.method, p.amount_cents, p.tendered_cents, p.change_cents, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
                                staff.first_names, staff.paternal_surname
                         FROM sale s
@@ -278,7 +282,9 @@ class JdbcSaleStore implements SaleStore {
                                 credit,
                                 returns.stream().anyMatch(item -> item.kind() == ReturnKind.VOID),
                                 returns.stream().mapToLong(ReturnView::totalCents).sum(),
-                                returns),
+                                returns,
+                                row.getString("offline_ref"),
+                                row.getBoolean("price_changed")),
                         saleId)
                 .stream()
                 .findFirst();

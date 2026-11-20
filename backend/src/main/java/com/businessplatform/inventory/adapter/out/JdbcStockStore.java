@@ -15,6 +15,8 @@ import com.businessplatform.inventory.domain.InventoryModels.StockUnit;
 import com.businessplatform.inventory.domain.InventoryModels.Tracking;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,6 +61,19 @@ class JdbcStockStore implements StockStore {
                         productId)
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public boolean hadPriceSince(UUID businessId, UUID productId, String presentationName, long priceCents, Instant since) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM product_price_change
+                    WHERE product_id = ? AND presentation_name = ? AND old_price_cents = ? AND changed_at >= ?
+                )
+                """,
+                Boolean.class,
+                productId, presentationName, priceCents, Timestamp.from(since)));
     }
 
     @Override

@@ -6457,6 +6457,9 @@
             "maxItems" : 200,
             "minItems" : 0
           },
+          "offline" : {
+            "$ref" : "#/components/schemas/OfflineRequest"
+          },
           "payment" : {
             "$ref" : "#/components/schemas/SalePaymentRequest"
           }
@@ -6487,6 +6490,20 @@
           }
         },
         "required" : [ "branchId", "customer", "item" ]
+      },
+      "OfflineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ref" : {
+            "type" : "string",
+            "pattern" : "[A-Z0-9-]{4,40}"
+          },
+          "soldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "ref", "soldAt" ]
       },
       "OpenSessionRequest" : {
         "type" : "object",
@@ -8035,8 +8052,14 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "offlineRef" : {
+            "type" : "string"
+          },
           "payment" : {
             "$ref" : "#/components/schemas/SalePaymentView"
+          },
+          "priceChanged" : {
+            "type" : "boolean"
           },
           "returnedCents" : {
             "type" : "integer",
@@ -8071,7 +8094,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "payment", "returnedCents", "returns", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents", "voided" ]
+        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "offlineRef", "payment", "priceChanged", "returnedCents", "returns", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents", "voided" ]
       },
       "SaleLineRequest" : {
         "type" : "object",
@@ -8355,6 +8378,9 @@
       "SaleSettings" : {
         "type" : "object",
         "properties" : {
+          "allowOfflineSale" : {
+            "type" : "boolean"
+          },
           "allowSaleWithoutStock" : {
             "type" : "boolean"
           },
@@ -8363,11 +8389,14 @@
             "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
           }
         },
-        "required" : [ "allowSaleWithoutStock", "defaultPaymentMethod" ]
+        "required" : [ "allowOfflineSale", "allowSaleWithoutStock", "defaultPaymentMethod" ]
       },
       "SaleSettingsRequest" : {
         "type" : "object",
         "properties" : {
+          "allowOfflineSale" : {
+            "type" : "boolean"
+          },
           "allowSaleWithoutStock" : {
             "type" : "boolean"
           },

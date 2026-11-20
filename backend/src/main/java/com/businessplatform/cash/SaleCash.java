@@ -1,5 +1,6 @@
 package com.businessplatform.cash;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** What other modules may ask of the cash module. Every call must run inside the caller's transaction. */
@@ -13,7 +14,16 @@ public interface SaleCash {
         CARD
     }
 
-    record SaleIncome(UUID saleId, UUID branchId, UUID sellerId, Method method, long amountCents) {}
+    /**
+     * Money from a sale. {@code soldOn} is set for a sale made without internet: it counts on the day it happened, and it
+     * goes to the register open now or, with none open, to the day's money without a register, to settle later.
+     */
+    record SaleIncome(UUID saleId, UUID branchId, UUID sellerId, Method method, long amountCents, LocalDate soldOn) {
+
+        public SaleIncome(UUID saleId, UUID branchId, UUID sellerId, Method method, long amountCents) {
+            this(saleId, branchId, sellerId, method, amountCents, null);
+        }
+    }
 
     /** Money received for a debt. {@code creditMovementId} is the payment in the customer's account. */
     record CollectionIncome(UUID creditMovementId, UUID branchId, UUID receiverId, Method method, long amountCents) {}

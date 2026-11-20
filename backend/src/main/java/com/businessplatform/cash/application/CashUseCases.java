@@ -45,6 +45,11 @@ public class CashUseCases implements SaleCash {
 
     @Override
     public void recordSale(UUID businessId, SaleIncome income) {
+        if (income.soldOn() != null) {
+            var sessionId = sessionIfOpen(businessId, income.branchId(), income.sellerId());
+            store.insertSaleMovement(businessId, income.soldOn(), income.saleId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.sellerId());
+            return;
+        }
         var sessionId = sessionReceiving(businessId, income.branchId(), income.sellerId());
         store.insertSaleMovement(businessId, today(), income.saleId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.sellerId());
     }
@@ -108,6 +113,12 @@ public class CashUseCases implements SaleCash {
     }
 
     /** Null in branches that only track income. Otherwise the register the person works must be open. */
+    /** A sale already made cannot wait for a register to open: with none open, its money waits to be settled. */
+    private UUID sessionIfOpen(UUID businessId, UUID branchId, UUID personId) {
+        var mode = store.lockModeForSale(businessId, branchId).orElseThrow(DomainException::notFound);
+        return mode == CashMode.INCOME_ONLY ? null : store.lockCurrentForSale(businessId, branchId, mode, personId).orElse(null);
+    }
+
     private UUID sessionReceiving(UUID businessId, UUID branchId, UUID personId) {
         var mode = store.lockModeForSale(businessId, branchId).orElseThrow(DomainException::notFound);
         if (mode == CashMode.INCOME_ONLY) {

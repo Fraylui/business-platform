@@ -2371,6 +2371,7 @@ export interface components {
             branchId: string;
             credit?: components["schemas"]["SaleCreditRequest"];
             lines: components["schemas"]["SaleLineRequest"][];
+            offline?: components["schemas"]["OfflineRequest"];
             payment: components["schemas"]["SalePaymentRequest"];
         };
         NewWorkOrderRequest: {
@@ -2381,6 +2382,11 @@ export interface components {
             problem?: string;
             /** Format: date */
             promisedOn?: string;
+        };
+        OfflineRequest: {
+            ref: string;
+            /** Format: date-time */
+            soldAt: string;
         };
         OpenSessionRequest: {
             /** Format: int64 */
@@ -2946,7 +2952,9 @@ export interface components {
             lines: components["schemas"]["SaleLineView"][];
             /** Format: int64 */
             number: number;
+            offlineRef: string;
             payment: components["schemas"]["SalePaymentView"];
+            priceChanged: boolean;
             /** Format: int64 */
             returnedCents: number;
             returns: components["schemas"]["ReturnView"][];
@@ -3067,11 +3075,13 @@ export interface components {
             walletConfirmed: boolean;
         };
         SaleSettings: {
+            allowOfflineSale: boolean;
             allowSaleWithoutStock: boolean;
             /** @enum {string} */
             defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
         };
         SaleSettingsRequest: {
+            allowOfflineSale?: boolean;
             allowSaleWithoutStock?: boolean;
             /** @enum {string} */
             defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";

@@ -22,6 +22,7 @@ import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
+import com.businessplatform.sales.domain.SaleModels.OfflineOrigin;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
@@ -35,12 +36,15 @@ import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.LimitKey;
 import com.businessplatform.team.Permission;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
@@ -79,37 +83,75 @@ public class SaleUseCases {
 
     /** The details shared by every line of one sale. */
     /** One operation taking goods: a sale, or a layaway holding them aside. */
-    record Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context, SaleStock.Purpose purpose) {}
+    record Checkout(
+            UUID businessId,
+            UUID saleId,
+            UUID branchId,
+            LocalDate today,
+            boolean allowShortage,
+            AccessContext context,
+            SaleStock.Purpose purpose,
+            OfflineOrigin offline,
+            AtomicBoolean priceChanged) {
+
+        Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context, SaleStock.Purpose purpose) {
+            this(businessId, saleId, branchId, today, allowShortage, context, purpose, null, new AtomicBoolean());
+        }
+    }
+
+    /** How far back the price a device saw may come from, to accept a sale made before a price change. */
+    private static final Duration PRICE_MEMORY = Duration.ofDays(7);
 
     public SaleDetail sell(AccessContext context, SaleRequest request) {
         if (!context.allows(Permission.SALES_SELL, request.branchId(), context.personId())) {
             throw DomainException.forbidden();
         }
         var businessId = context.businessId();
+        var offline = request.offline();
         return store.inTransaction(businessId, () -> {
             if (!store.branchExists(businessId, request.branchId())) {
                 throw DomainException.notFound();
             }
+            var settings = store.settings(businessId);
+            var soldAt = offline == null ? null : soldAtOf(offline, settings, request);
+            var day = soldAt == null ? LocalDate.now(clock.withZone(BUSINESS_ZONE)) : LocalDate.ofInstant(soldAt, BUSINESS_ZONE);
+            // The goods of a sale made without internet already left the shelf, so a shortage never stops it.
             var checkout = new Checkout(
-                    businessId, UUID.randomUUID(), request.branchId(), LocalDate.now(clock.withZone(BUSINESS_ZONE)),
-                    store.settings(businessId).allowSaleWithoutStock(), context, SaleStock.Purpose.SALE);
+                    businessId, UUID.randomUUID(), request.branchId(), day, offline != null || settings.allowSaleWithoutStock(), context, SaleStock.Purpose.SALE,
+                    offline == null ? null : new OfflineOrigin(offline.ref(), soldAt), new AtomicBoolean());
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
             var lent = request.credit() == null ? 0 : lend(checkout, request.credit(), total);
-            var payment = paymentFor(request.payment(), total - lent);
+            // Nobody could check the phone for a wallet payment made without internet: it waits to be confirmed.
+            var paid = offline == null ? request.payment() : new SalePayment(request.payment().method(), request.payment().tenderedCents(), false);
+            var payment = paymentFor(paid, total - lent);
             store.save(businessId, new NewSale(
-                    checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines));
+                    checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines,
+                    soldAt, offline == null ? null : offline.ref(), checkout.priceChanged().get()));
             recordCommissions(businessId, request.branchId(), context.personId(), lines);
             if (lent > 0) {
                 credit.charge(businessId, new Charge(checkout.saleId(), request.credit().customerId(), request.branchId(), lent, context.personId()));
             }
             if (payment.amountCents() > 0) {
                 cash.recordSale(businessId, new SaleIncome(
-                        checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), payment.amountCents()));
+                        checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), payment.amountCents(),
+                        offline == null ? null : day));
             }
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
         });
+    }
+
+    /** When a sale made without internet happened. A device ahead of time never records a sale in the future. */
+    private Instant soldAtOf(OfflineOrigin offline, SaleSettings settings, SaleRequest request) {
+        if (!settings.allowOfflineSale()) {
+            throw new DomainException(Kind.CONFLICT, "OFFLINE_SALE_OFF", "Este negocio no vende sin internet.");
+        }
+        if (request.credit() != null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "CREDIT_NEEDS_CONNECTION", "El fiado necesita internet para revisar el límite del cliente.");
+        }
+        var now = clock.instant();
+        return offline.soldAt().isAfter(now) ? now : offline.soldAt();
     }
 
     /**
@@ -447,19 +489,36 @@ public class SaleUseCases {
                 .filter(item -> item.id().equals(request.presentationId()))
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
-        if (request.seenPriceCents() != presentation.priceCents()) {
-            throw new DomainException(Kind.CONFLICT, "PRICE_CHANGED", "El precio de %s cambió. Revisa la venta antes de cobrar.".formatted(product.name()));
-        }
-        var unitPrice = priceToCharge(checkout.context(), checkout.branchId(), presentation.priceCents(), request.unitPriceCents());
+        var listPrice = listPriceFor(checkout, product, presentation.name(), presentation.priceCents(), request.seenPriceCents());
+        var unitPrice = priceToCharge(checkout.context(), checkout.branchId(), listPrice, request.unitPriceCents());
         var baseQuantity = SaleRules.baseQuantity(request.quantity(), presentation.factor(), product.wholeUnitsOnly());
         var withdrawn = product.service() ? new Withdrawn(0, 0) : stock.withdraw(checkout.businessId(), new Withdrawal(
                 checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, request.serials(), checkout.allowShortage(),
                 checkout.today(), checkout.context().personId(), checkout.purpose()));
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), request.quantity(),
-                baseQuantity, presentation.priceCents(), unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),
+                baseQuantity, listPrice, unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),
                 request.prescriptionVerified(), request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList(),
                 request.attendedBy());
+    }
+
+    /**
+     * The price the line starts from. At the counter it must be today's price. A sale made without internet keeps the price
+     * the cashier saw, if the product really had it in the days before; the sale is then marked so the owner can see it.
+     */
+    private long listPriceFor(Checkout checkout, Sellable product, String presentationName, long currentPrice, long seenPrice) {
+        if (seenPrice == currentPrice) {
+            return currentPrice;
+        }
+        var offline = checkout.offline();
+        if (offline == null) {
+            throw new DomainException(Kind.CONFLICT, "PRICE_CHANGED", "El precio de %s cambió. Revisa la venta antes de cobrar.".formatted(product.name()));
+        }
+        if (!stock.hadPriceSince(checkout.businessId(), product.id(), presentationName, seenPrice, offline.soldAt().minus(PRICE_MEMORY))) {
+            throw new DomainException(Kind.UNPROCESSABLE, "PRICE_UNKNOWN", "%s no tuvo ese precio en los últimos días.".formatted(product.name()));
+        }
+        checkout.priceChanged().set(true);
+        return seenPrice;
     }
 
     /** Nothing is withdrawn: the product does not exist yet, so its stock and cost are unknown. */

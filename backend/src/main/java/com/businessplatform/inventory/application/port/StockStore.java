@@ -8,6 +8,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
 import com.businessplatform.inventory.domain.InventoryModels.SerialKind;
 import com.businessplatform.inventory.domain.InventoryModels.Tracking;
 import com.businessplatform.inventory.application.port.ProductStore.BranchView;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +47,8 @@ public interface StockStore {
 
     /** Locks the product and returns what a sale needs to know about it. */
     Optional<SaleStock.Sellable> lockSellable(UUID businessId, UUID productId);
+
+    boolean hadPriceSince(UUID businessId, UUID productId, String presentationName, long priceCents, Instant since);
 
     /** Lots that can still be sold today, the ones that expire first at the top. */
     List<Balance> lockSellableLots(UUID businessId, UUID variantId, UUID locationId, LocalDate today);

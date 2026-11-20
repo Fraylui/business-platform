@@ -1,5 +1,6 @@
 package com.businessplatform.inventory;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -49,6 +50,9 @@ public interface SaleStock {
     Optional<Sellable> lockForSale(UUID businessId, UUID productId);
 
     Withdrawn withdraw(UUID businessId, Withdrawal withdrawal);
+
+    /** Whether a presentation was sold at this price, before a change made at or after {@code since}. */
+    boolean hadPriceSince(UUID businessId, UUID productId, String presentationName, long priceCents, Instant since);
 
     /**
      * Goods that go back on the shelf, to the same lots and serials the operation took: a sale's return or a layaway that

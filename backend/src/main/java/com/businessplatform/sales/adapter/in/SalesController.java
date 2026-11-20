@@ -10,6 +10,7 @@ import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.MiscItem;
+import com.businessplatform.sales.domain.SaleModels.OfflineOrigin;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
@@ -29,9 +30,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -111,7 +114,11 @@ class SalesController {
 
     record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
 
-    record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod) {}
+    /** {@code allowOfflineSale} left out keeps the current choice, so older screens never turn it off by accident. */
+    record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod, Boolean allowOfflineSale) {}
+
+    /** Set only by a device that sold while it had no internet. */
+    record OfflineRequest(@NotNull @Pattern(regexp = "[A-Z0-9-]{4,40}") String ref, @NotNull Instant soldAt) {}
 
     /** Without a product, the item is marked as one that will not be registered. */
     record UnregisteredResolutionRequest(UUID productId) {}
@@ -122,14 +129,16 @@ class SalesController {
             @NotNull UUID branchId,
             @NotEmpty @Size(max = 200) List<@Valid SaleLineRequest> lines,
             @NotNull @Valid SalePaymentRequest payment,
-            @Valid SaleCreditRequest credit) {
+            @Valid SaleCreditRequest credit,
+            @Valid OfflineRequest offline) {
 
         SaleRequest toSale() {
             return new SaleRequest(
                     branchId,
                     lines.stream().map(SaleLineRequest::toLine).toList(),
                     new SalePayment(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())),
-                    credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()));
+                    credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()),
+                    offline == null ? null : new OfflineOrigin(offline.ref(), offline.soldAt()));
         }
     }
 
@@ -173,9 +182,9 @@ class SalesController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeSettings(
             @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SaleSettingsRequest request) {
-        sales.changeSettings(
-                access.require(person, businessId, Permission.BUSINESS_CONFIGURE),
-                new SaleSettings(request.allowSaleWithoutStock(), request.defaultPaymentMethod()));
+        var context = access.require(person, businessId, Permission.BUSINESS_CONFIGURE);
+        var offline = request.allowOfflineSale() == null ? sales.settings(context).allowOfflineSale() : request.allowOfflineSale();
+        sales.changeSettings(context, new SaleSettings(request.allowSaleWithoutStock(), request.defaultPaymentMethod(), offline));
     }
 
     @GetMapping("/branches/{branchId}/wallet-reviews")

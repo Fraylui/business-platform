@@ -10,6 +10,7 @@ import com.businessplatform.inventory.application.port.StockStore.Balance;
 import com.businessplatform.inventory.application.port.StockStore.Movement;
 import com.businessplatform.inventory.domain.InventoryModels.MovementType;
 import com.businessplatform.inventory.domain.StockRules;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,11 @@ public class SaleStockUseCases implements SaleStock {
     @Override
     public Optional<Sellable> lockForSale(UUID businessId, UUID productId) {
         return store.lockSellable(businessId, productId);
+    }
+
+    @Override
+    public boolean hadPriceSince(UUID businessId, UUID productId, String presentationName, long priceCents, Instant since) {
+        return store.hadPriceSince(businessId, productId, presentationName, priceCents, since);
     }
 
     @Override
