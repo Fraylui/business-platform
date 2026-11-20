@@ -689,7 +689,7 @@ function CashSettings({ businessId, branchId, status, onSaved }: { businessId: s
             <div className="flex-1">
               <TextField label="Nueva caja" value={registerName} onChange={(event) => setRegisterName(event.target.value)} maxLength={40} placeholder="Ej.: Caja 2" />
             </div>
-            <button type="button" disabled={busy || !registerName.trim()} onClick={() => void addRegister()} className="mt-6 h-12 rounded-lg bg-ink px-4 font-bold text-counter disabled:opacity-40">
+            <button type="button" disabled={busy || !registerName.trim()} onClick={() => void addRegister()} className="mt-6 h-12 rounded-lg bg-ink px-4 font-semibold text-counter disabled:opacity-40">
               Crear
             </button>
           </div>
@@ -787,7 +787,7 @@ function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onRe
                 <div className="min-w-48 flex-1">
                   <TextField label="¿Qué pasó con este pago?" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} autoFocus />
                 </div>
-                <button type="submit" disabled={!note.trim() || busy !== null} className="h-12 rounded-lg bg-ink px-4 font-bold text-counter disabled:opacity-40">
+                <button type="submit" disabled={!note.trim() || busy !== null} className="h-12 rounded-lg bg-ink px-4 font-semibold text-counter disabled:opacity-40">
                   Guardar
                 </button>
               </form>
@@ -797,7 +797,7 @@ function WalletReviews({ wallets, onReviewed }: { wallets: PendingWallet[]; onRe
                   type="button"
                   disabled={busy !== null}
                   onClick={() => void review(wallet, true)}
-                  className="h-11 rounded-lg bg-ink px-4 font-bold text-counter disabled:opacity-40"
+                  className="h-11 rounded-lg bg-ink px-4 font-semibold text-counter disabled:opacity-40"
                 >
                   Llegó
                 </button>

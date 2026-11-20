@@ -97,7 +97,7 @@ function MiscItemForm({ suggestedName, onAdd }: { suggestedName: string; onAdd: 
       <button
         type="submit"
         disabled={!ready}
-        className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-ink font-bold text-counter disabled:opacity-35"
+        className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-ink font-semibold text-counter disabled:opacity-35"
       >
         Agregar{ready && priceCents !== null ? ` · ${formatMoney(priceCents * units)}` : ""}
       </button>

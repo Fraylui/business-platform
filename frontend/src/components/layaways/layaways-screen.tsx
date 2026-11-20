@@ -320,12 +320,12 @@ function LayawayCard({ businessId, layaway, today, canCancel, onChanged }: CardP
               {busy ? "Entregando" : "Entregar"}
             </button>
           ) : (
-            <button type="button" onClick={() => setMode("pay")} className="h-12 flex-1 rounded-xl bg-ink px-4 font-bold text-counter">
+            <button type="button" onClick={() => setMode("pay")} className="h-12 flex-1 rounded-xl bg-ink px-4 font-semibold text-counter">
               Registrar abono
             </button>
           )}
           {canCancel && (
-            <button type="button" onClick={() => setMode("cancel")} className="h-12 rounded-xl border border-danger px-4 font-bold text-danger">
+            <button type="button" onClick={() => setMode("cancel")} className="h-12 rounded-xl border border-danger px-4 font-semibold text-danger">
               Cancelar separado
             </button>
           )}
@@ -355,7 +355,7 @@ function PayForm({ businessId, layaway, onCancel, onDone }: FormProps) {
   return (
     <form
       aria-label="Registrar abono"
-      className="space-y-3 rounded-xl border-2 border-ink p-4"
+      className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         const cents = parseMoney(amount);

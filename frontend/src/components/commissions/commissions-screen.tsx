@@ -241,12 +241,12 @@ function Everyone({ summary, onOpen }: { summary: CommissionSummary; onOpen: (pe
       <div className="grid grid-cols-2 gap-4 pb-3">
         <div>
           <p className="text-sm text-ink-soft">Ganado en el período</p>
-          <p className="font-display text-4xl leading-none font-semibold tabular">{formatMoney(earned)}</p>
+          <p className="font-display text-[2rem] leading-none font-semibold">{formatMoney(earned)}</p>
         </div>
         {summary.recordPayments && (
           <div>
             <p className="text-sm text-ink-soft">Por pagar en total</p>
-            <p className={`font-display text-4xl leading-none font-semibold tabular ${owed > 0 ? "text-warn" : ""}`}>{formatMoney(owed)}</p>
+            <p className={`font-display text-[2rem] leading-none font-semibold ${owed > 0 ? "text-warn" : ""}`}>{formatMoney(owed)}</p>
           </div>
         )}
       </div>
@@ -299,7 +299,7 @@ function Mine({ businessId, personId, from, to, earned, owed }: { businessId: st
   return (
     <section aria-label="Mis comisiones" className="mt-4">
       <p className="text-sm text-ink-soft">Llevas ganado</p>
-      <p className="font-display text-6xl leading-none font-semibold tabular">{formatMoney(earned)}</p>
+      <p className="font-display text-[3rem] leading-none font-semibold">{formatMoney(earned)}</p>
       {owed > 0 && <p className="mt-1 font-semibold text-ink-mid">Por cobrar: {formatMoney(owed)}</p>}
       <FormProblem message={failure} />
       {detail && <Entries detail={detail} />}
@@ -391,7 +391,7 @@ function PersonCard({ businessId, personId, from, to, canPay, branches, onPaid }
         </div>
       </dl>
       {canPay && detail.owedCents > 0 && !paying && (
-        <button type="button" onClick={() => setPaying(true)} className="h-12 w-full rounded-xl bg-ink font-bold text-counter">
+        <button type="button" onClick={() => setPaying(true)} className="h-12 w-full rounded-xl bg-ink font-semibold text-counter">
           Pagar comisión
         </button>
       )}
@@ -412,7 +412,7 @@ function PayForm({ businessId, detail, branches, onCancel, onPaid }: { businessI
   return (
     <form
       aria-label="Pagar comisión"
-      className="space-y-3 rounded-xl border-2 border-ink p-4"
+      className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         const cents = parseMoney(amount);

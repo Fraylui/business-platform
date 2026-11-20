@@ -66,7 +66,7 @@ export function LoginForm() {
       footer={
         <p className="text-ink-mid">
           ¿Tu negocio aún no está aquí?{" "}
-          <Link href="/registro" className="inline-block py-3 font-bold text-ink underline underline-offset-4">
+          <Link href="/registro" className="inline-block py-3 font-semibold text-ink underline underline-offset-4">
             Regístralo
           </Link>
         </p>

@@ -33,7 +33,7 @@ export function StaffPanel({ businessId, currentPersonId, staff, roles, branches
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
         >
           <UserPlus className="size-5" aria-hidden />
           Agregar
@@ -240,7 +240,7 @@ function TemporaryPassword({ name, phone, password, onDone }: { name: string; ph
         <Copy className="size-4" aria-hidden />
         {copied ? "Copiada" : "Copiar clave"}
       </button>
-      <button type="button" onClick={onDone} className="mt-2 h-14 w-full rounded-xl bg-ink font-bold text-counter">
+      <button type="button" onClick={onDone} className="mt-2 h-14 w-full rounded-xl bg-ink font-semibold text-counter">
         Ya la entregué
       </button>
     </div>
@@ -317,7 +317,7 @@ function EditStaffForm({
           <div className="rounded-xl bg-warn-wash p-3">
             <p className="font-semibold">¿Generar una clave temporal para {member.firstNames}? Se cerrarán sus sesiones abiertas.</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void resetPassword()} className="h-11 rounded-lg bg-ink px-4 font-bold text-counter">
+              <button type="button" disabled={busy} onClick={() => void resetPassword()} className="h-11 rounded-lg bg-ink px-4 font-semibold text-counter">
                 Sí, generar
               </button>
               <button type="button" onClick={() => setConfirmingReset(false)} className="h-11 rounded-lg px-4 font-semibold">
@@ -335,7 +335,7 @@ function EditStaffForm({
         <div className="rounded-xl bg-warn-wash p-3">
           <p className="font-semibold">¿Retirar a {member.firstNames}? Perderá el acceso de inmediato. Su historial se conserva.</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void run(() => api.revokeStaff(businessId, member.personId))} className="h-11 rounded-lg bg-ink px-4 font-bold text-counter">
+            <button type="button" disabled={busy} onClick={() => void run(() => api.revokeStaff(businessId, member.personId))} className="h-11 rounded-lg bg-ink px-4 font-semibold text-counter">
               Sí, retirar
             </button>
             <button type="button" onClick={() => setConfirming(false)} className="h-11 rounded-lg px-4 font-semibold">

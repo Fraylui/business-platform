@@ -33,7 +33,7 @@ export function ConfirmEmail() {
       lead="Así podrás recuperar tu contraseña si algún día la olvidas."
       ticketLabel="CONFIRMAR CORREO"
       footer={
-        <Link href="/" className="inline-block py-3 font-bold text-ink underline underline-offset-4">
+        <Link href="/" className="inline-block py-3 font-semibold text-ink underline underline-offset-4">
           Ir a mi negocio
         </Link>
       }

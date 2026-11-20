@@ -219,12 +219,12 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           className="mt-3 flex min-h-14 w-full items-center justify-between gap-3 rounded-xl bg-warn-wash px-4 py-2 text-left"
         >
           <span>
-            <span className="block font-bold text-warn">
+            <span className="block font-semibold text-warn">
               {pendingGroups.length} {pendingGroups.length === 1 ? "producto vendido" : "productos vendidos"} sin registrar
             </span>
             <span className="block text-sm text-ink-mid">Regístralos para controlar su stock y su ganancia.</span>
           </span>
-          <span className="shrink-0 font-bold underline underline-offset-4">Revisar</span>
+          <span className="shrink-0 font-semibold underline underline-offset-4">Revisar</span>
         </button>
       )}
 
@@ -263,7 +263,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
       {listFailure && (
         <div role="alert" className="mt-3 rounded-xl bg-danger/10 p-4">
           <p className="font-semibold text-danger">{listFailure}</p>
-          <button type="button" onClick={() => refresh()} className="mt-1 h-11 font-bold underline underline-offset-4">
+          <button type="button" onClick={() => refresh()} className="mt-1 h-11 font-semibold underline underline-offset-4">
             Reintentar
           </button>
         </div>

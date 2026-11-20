@@ -240,7 +240,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           <div role="alert" className="border-y border-dashed border-rule-strong py-8 text-center">
             <p className="text-lg font-semibold">No pudimos cargar los productos</p>
             <p className="mt-1 text-ink-soft">{error}</p>
-            <button type="button" onClick={onRetry} className="mt-3 h-11 rounded-lg bg-ink px-5 font-bold text-counter">
+            <button type="button" onClick={onRetry} className="mt-3 h-11 rounded-lg bg-ink px-5 font-semibold text-counter">
               Reintentar
             </button>
           </div>
@@ -258,7 +258,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
                   <button
                     type="button"
                     onClick={() => onMisc(query)}
-                    className="mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-5 font-bold text-counter"
+                    className="mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-5 font-semibold text-counter"
                   >
                     <PackagePlus className="size-5" aria-hidden />
                     Vender “{query.trim()}” como producto varios
@@ -269,7 +269,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
               <>
                 <p className="font-display text-3xl font-semibold">Tu mostrador está vacío</p>
                 <p className="mx-auto mt-1 max-w-sm text-ink-soft">Registra lo que vendes y aparecerá aquí, listo para cobrar.</p>
-                <Link href="/productos" className="mt-4 inline-grid h-12 place-items-center rounded-xl bg-ink px-6 font-bold text-counter">
+                <Link href="/productos" className="mt-4 inline-grid h-12 place-items-center rounded-xl bg-ink px-6 font-semibold text-counter">
                   Registrar productos
                 </Link>
               </>

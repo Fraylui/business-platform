@@ -27,8 +27,8 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
   const stamp = waiting ? "Por confirmar" : credit ? (paidNow ? "Pago parcial" : "Fiado") : "Pagado";
   return (
     <div id={printable ? "printable-receipt" : undefined} className={`torn-paper px-4 pt-6 pb-7 font-mono text-[0.8125rem] ${animated ? "printing" : ""}`}>
-      <p className="text-center font-sans text-base font-bold">{tradeName}</p>
-      <p className="mt-1 text-center text-sm font-bold">CONTROL INTERNO</p>
+      <p className="text-center font-sans text-base font-semibold">{tradeName}</p>
+      <p className="mt-1 text-center text-sm font-semibold">CONTROL INTERNO</p>
       <div className="dashed-rule my-2.5" />
       <div className="flex justify-between gap-3 text-paper-ink-soft">
         <span>{sale.code}</span>
@@ -58,7 +58,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
       )}
       <div className="flex items-end justify-between">
         <span className="font-semibold">TOTAL</span>
-        <span className="font-display text-4xl leading-none font-semibold tabular">{formatMoney(sale.totalCents)}</span>
+        <span className="font-display text-[2rem] leading-none font-semibold">{formatMoney(sale.totalCents)}</span>
       </div>
       {credit && (
         <div className="mt-2 space-y-0.5">
@@ -68,7 +68,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
               <span className="tabular">{formatMoney(sale.payment.amountCents)}</span>
             </p>
           )}
-          <p className="flex justify-between font-bold">
+          <p className="flex justify-between font-semibold">
             <span>Fiado</span>
             <span className="tabular">{formatMoney(credit.amountCents)}</span>
           </p>
@@ -117,7 +117,7 @@ function Actions({ sale, tradeName }: { sale: Sale; tradeName: string }) {
 function ChangeDue({ cents }: { cents: number }) {
   return (
     <div className="flex items-baseline justify-between gap-3 rounded-xl bg-stamp-wash px-4 py-2.5 text-stamp" role="status">
-      <span className="text-lg font-bold whitespace-nowrap">Dar de vuelto</span>
+      <span className="text-lg font-semibold whitespace-nowrap">Dar de vuelto</span>
       <span className="font-display text-5xl leading-none font-semibold whitespace-nowrap tabular">{formatMoney(cents)}</span>
     </div>
   );

@@ -8,7 +8,7 @@ import { Field, FormError, PasswordField, SubmitButton } from "./fields";
 type Stage = "idle" | "password" | "scan" | "codes" | "disable";
 
 const quietButton = "mx-auto flex h-11 w-fit items-center font-semibold text-paper-ink-soft underline underline-offset-4 hover:text-paper-ink";
-const mainButton = "h-13 w-full rounded-xl bg-paper-ink font-bold text-paper transition-opacity hover:opacity-90";
+const mainButton = "h-13 w-full rounded-xl bg-paper-ink font-semibold text-paper transition-opacity hover:opacity-90";
 
 /** Scanners need dark squares on white, so these colors do not follow the theme. */
 function SetupQr({ value }: { value: string }) {
@@ -109,7 +109,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
 
         {stage === "idle" && (
           <div className="space-y-4">
-            <p className={enabled ? "font-bold text-paper-stamp" : "font-bold text-paper-ink"}>{enabled ? "Activada" : "Sin activar"}</p>
+            <p className={enabled ? "font-semibold text-paper-stamp" : "font-semibold text-paper-ink"}>{enabled ? "Activada" : "Sin activar"}</p>
             <p className="text-paper-ink-soft">
               {enabled
                 ? "Al ingresar te pediremos tu contraseña y un código de tu aplicación."
@@ -144,7 +144,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
           <form onSubmit={confirm} className="space-y-4" noValidate>
             <p className="text-paper-ink-soft">Usa una aplicación de autenticación, como Google Authenticator o Microsoft Authenticator.</p>
             <SetupQr value={enrollment.setupUri} />
-            <a href={enrollment.setupUri} className="flex h-13 items-center justify-center rounded-xl border border-paper-ink font-bold text-paper-ink sm:hidden">
+            <a href={enrollment.setupUri} className="flex h-13 items-center justify-center rounded-xl border border-paper-ink font-semibold text-paper-ink sm:hidden">
               Abrir en mi aplicación
             </a>
             <div>
@@ -174,14 +174,14 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
 
         {stage === "codes" && (
           <div className="space-y-4">
-            <p className="font-bold text-paper-ink">Guarda estos códigos ahora</p>
+            <p className="font-semibold text-paper-ink">Guarda estos códigos ahora</p>
             <p className="text-paper-ink-soft">Te servirán si pierdes tu teléfono. Cada uno funciona una sola vez y no volverán a mostrarse.</p>
             <ul aria-label="Códigos de recuperación" className="space-y-1 rounded-lg bg-paper-well/45 px-3 py-3 font-mono text-xs break-all text-paper-ink">
               {recoveryCodes.map((recoveryCode) => (
                 <li key={recoveryCode}>{recoveryCode}</li>
               ))}
             </ul>
-            <button type="button" onClick={() => void copyCodes()} className="flex h-13 w-full items-center justify-center rounded-xl border border-paper-ink font-bold text-paper-ink">
+            <button type="button" onClick={() => void copyCodes()} className="flex h-13 w-full items-center justify-center rounded-xl border border-paper-ink font-semibold text-paper-ink">
               {copied ? "Copiados" : "Copiar códigos"}
             </button>
             <button

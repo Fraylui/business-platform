@@ -56,7 +56,7 @@ export function PaymentDock(props: PaymentDockProps) {
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0">
               <span className="block text-sm font-semibold">Fiado a</span>
-              <span className="block font-bold break-words">{credit.customerName}</span>
+              <span className="block font-semibold break-words">{credit.customerName}</span>
               {credit.balanceCents > 0 && <span className="block text-sm">Ya debe {formatMoney(credit.balanceCents)}</span>}
             </p>
             <button type="button" onClick={() => onCredit?.(null)} aria-label="Quitar fiado" className="grid size-11 shrink-0 place-items-center rounded-lg">
@@ -79,7 +79,7 @@ export function PaymentDock(props: PaymentDockProps) {
             placeholder="0.00"
             className="mt-1 h-12 w-full rounded-lg border border-rule bg-shelf-raised px-3 font-mono text-ink outline-none focus:border-notebook"
           />
-          <p className="mt-2 flex items-baseline justify-between font-bold">
+          <p className="mt-2 flex items-baseline justify-between font-semibold">
             <span>Queda fiado</span>
             <span className="font-display text-3xl leading-none font-semibold tabular">{formatMoney(split.creditCents)}</span>
           </p>
@@ -98,7 +98,7 @@ export function PaymentDock(props: PaymentDockProps) {
               role="radio"
               aria-checked={selected}
               onClick={() => onPayment({ method: option.id, tenderedCents: null, walletConfirmed: false })}
-              className={`h-12 min-w-0 rounded-lg border px-1 text-[0.8125rem] font-bold transition-colors ${
+              className={`h-12 min-w-0 rounded-lg border px-1 text-[0.8125rem] font-semibold transition-colors ${
                 MAIN_METHODS.includes(option.id) ? "" : "col-span-2"
               } ${selected ? "border-ink bg-ink text-counter" : "border-rule bg-shelf-raised text-ink-mid shadow-lift hover:border-rule-strong"}`}
             >
@@ -110,7 +110,7 @@ export function PaymentDock(props: PaymentDockProps) {
           <button
             type="button"
             onClick={() => setOthersOpen(true)}
-            className="h-12 rounded-lg border border-rule bg-shelf-raised text-[0.8125rem] font-bold text-ink-mid shadow-lift transition-colors hover:border-rule-strong"
+            className="h-12 rounded-lg border border-rule bg-shelf-raised text-[0.8125rem] font-semibold text-ink-mid shadow-lift transition-colors hover:border-rule-strong"
           >
             Otro
           </button>
@@ -124,7 +124,7 @@ export function PaymentDock(props: PaymentDockProps) {
             <button
               type="button"
               onClick={onStartCredit}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-notebook font-bold text-notebook"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-notebook font-semibold text-notebook"
             >
               <BookUser className="size-5" aria-hidden />
               Fiar
@@ -134,7 +134,7 @@ export function PaymentDock(props: PaymentDockProps) {
             <button
               type="button"
               onClick={onHold}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-paper-ink-soft font-bold text-paper-ink"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-paper-ink-soft font-semibold text-paper-ink"
             >
               <PackageCheck className="size-5" aria-hidden />
               Separar
@@ -150,7 +150,7 @@ export function PaymentDock(props: PaymentDockProps) {
               type="button"
               aria-pressed={!typed && payment.tenderedCents === null}
               onClick={() => setTendered(null)}
-              className={`h-12 rounded-lg border text-sm font-bold transition-colors ${
+              className={`h-12 rounded-lg border text-sm font-semibold transition-colors ${
                 !typed && payment.tenderedCents === null ? "border-stamp bg-stamp-wash text-stamp" : "border-rule bg-shelf-raised shadow-lift"
               }`}
             >
@@ -185,7 +185,7 @@ export function PaymentDock(props: PaymentDockProps) {
           <p className="mt-1 flex items-baseline justify-between empty:hidden" aria-live="polite">
             {change > 0 && (
               <>
-                <span className="font-bold text-stamp">Vuelto</span>
+                <span className="font-semibold text-stamp">Vuelto</span>
                 <span className="font-display text-3xl leading-none font-semibold text-stamp tabular">{formatMoney(change)}</span>
               </>
             )}

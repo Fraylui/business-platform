@@ -115,11 +115,11 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
                 setBlocked(null);
                 setAttempt(attempt + 1);
               }}
-              className="h-12 rounded-xl bg-ink px-6 font-bold text-counter"
+              className="h-12 rounded-xl bg-ink px-6 font-semibold text-counter"
             >
               Reintentar
             </button>
-            <Link href="/productos" className="grid h-12 place-items-center rounded-xl border border-rule px-6 font-bold">
+            <Link href="/productos" className="grid h-12 place-items-center rounded-xl border border-rule px-6 font-semibold">
               Ver productos
             </Link>
           </div>
@@ -371,7 +371,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       {needsRegister && (
         <div className="flex items-center justify-between gap-3 bg-warn-wash px-4 py-2 sm:px-6" role="status">
           <p className="font-semibold text-warn">Abre la caja para poder cobrar.</p>
-          <button type="button" onClick={() => setOpeningRegister(true)} className="h-11 shrink-0 rounded-lg bg-ink px-4 font-bold text-counter">
+          <button type="button" onClick={() => setOpeningRegister(true)} className="h-11 shrink-0 rounded-lg bg-ink px-4 font-semibold text-counter">
             Abrir caja
           </button>
         </div>

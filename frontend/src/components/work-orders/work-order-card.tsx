@@ -78,13 +78,13 @@ export function WorkOrderCard({ businessId, branchId, order, tradeName, people, 
       </header>
 
       {order.status === "CANCELLED" ? (
-        <p className="rounded-xl bg-danger/10 px-4 py-3 font-bold text-danger">Orden cancelada</p>
+        <p className="rounded-xl bg-danger/10 px-4 py-3 font-semibold text-danger">Orden cancelada</p>
       ) : (
         <ol aria-label="Avance de la orden" className="grid grid-cols-5 gap-1">
           {STEPS.map((step, index) => (
             <li key={step.status} className="min-w-0 text-center">
               <span className={`block h-1.5 rounded-full ${index <= current ? "bg-stamp" : "bg-well"}`} />
-              <span className={`mt-1 block truncate text-xs ${index === current ? "font-bold text-ink" : "text-ink-soft"}`}>{step.label}</span>
+              <span className={`mt-1 block truncate text-xs ${index === current ? "font-semibold text-ink" : "text-ink-soft"}`}>{step.label}</span>
             </li>
           ))}
         </ol>
@@ -370,7 +370,7 @@ function QuotePicker({ businessId, branchId, orderId, people, me, onCancel, onAd
   if (chosen) {
     const presentation = chosen.presentations.find((option) => option.id === presentationId);
     return (
-      <div role="group" aria-label="Agregar al presupuesto" className="space-y-3 rounded-xl border-2 border-ink p-4">
+      <div role="group" aria-label="Agregar al presupuesto" className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4">
         <p className="font-semibold">{chosen.name}</p>
         {chosen.presentations.length > 1 && (
           <Chips
@@ -407,13 +407,13 @@ function QuotePicker({ businessId, branchId, orderId, people, me, onCancel, onAd
             </select>
           </label>
         )}
-        <p className="flex justify-between font-bold">
+        <p className="flex justify-between font-semibold">
           <span>Total</span>
           <span className="tabular">{formatMoney((presentation?.priceCents ?? 0) * units)}</span>
         </p>
         <FormProblem message={problem} />
         <div className="flex gap-2">
-          <button type="button" disabled={busy} onClick={() => void add()} className="h-12 flex-1 rounded-xl bg-ink font-bold text-counter disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => void add()} className="h-12 flex-1 rounded-xl bg-ink font-semibold text-counter disabled:opacity-60">
             {busy ? "Agregando" : "Agregar al presupuesto"}
           </button>
           <button type="button" onClick={() => setChosen(null)} className="h-12 px-3 font-semibold underline underline-offset-4">
@@ -425,7 +425,7 @@ function QuotePicker({ businessId, branchId, orderId, people, me, onCancel, onAd
   }
 
   return (
-    <div role="group" aria-label="Agregar al presupuesto" className="space-y-3 rounded-xl border-2 border-ink p-4">
+    <div role="group" aria-label="Agregar al presupuesto" className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4">
       <label className="relative block">
         <span className="sr-only">Buscar trabajo o repuesto</span>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -470,7 +470,7 @@ function DecisionForm({ businessId, order, onCancel, onSaved }: { businessId: st
   return (
     <form
       aria-label="Respuesta del cliente"
-      className="space-y-3 rounded-xl border-2 border-ink p-4"
+      className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         if (selected.length === 0) return setProblem("Marca al menos un trabajo.");
@@ -542,7 +542,7 @@ function ChargeForm({ businessId, orderId, totalCents, onCancel, onCharged }: { 
   return (
     <form
       aria-label="Cobrar y entregar"
-      className="space-y-3 rounded-xl border-2 border-ink p-4"
+      className="space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         if (method === "CASH" && tendered.trim() && (tenderedCents === null || tenderedCents < totalCents)) return setProblem("El monto recibido no alcanza.");
@@ -570,7 +570,7 @@ function ChargeForm({ businessId, orderId, totalCents, onCancel, onCharged }: { 
       </p>
       <Chips legend="¿Cómo paga?" options={PAYMENT_METHODS.map((option) => ({ value: option.id, label: option.label }))} value={method} onChange={setMethod} />
       {method === "CASH" && <TextField label="Recibido (opcional)" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} placeholder={(totalCents / 100).toFixed(2)} />}
-      {change !== null && change > 0 && <p className="rounded-lg bg-shelf px-3 py-2 font-bold">Vuelto: {formatMoney(change)}</p>}
+      {change !== null && change > 0 && <p className="rounded-lg bg-shelf px-3 py-2 font-semibold">Vuelto: {formatMoney(change)}</p>}
       <FormProblem message={problem} />
       <PrimaryButton busy={busy} busyLabel="Cobrando">
         <span className="inline-flex items-center gap-2">
@@ -626,7 +626,7 @@ function PrintableOrder({ order, tradeName }: { order: WorkOrder; tradeName: str
   return (
     <div className="hidden print:block">
       <div id="printable-receipt" className="bg-white p-3 font-mono text-[11px] leading-snug text-black">
-        <p className="text-center text-sm font-bold">{tradeName}</p>
+        <p className="text-center text-sm font-semibold">{tradeName}</p>
         <p className="text-center">ORDEN DE TRABAJO {order.code}</p>
         <p className="text-center">{dayAndTime.format(new Date(order.receivedAt))}</p>
         <p className="mt-2">Cliente: {order.customerName}</p>
@@ -639,7 +639,7 @@ function PrintableOrder({ order, tradeName }: { order: WorkOrder; tradeName: str
         {order.item.accessories && <p>Dejó: {order.item.accessories}</p>}
         <p>Pide: {order.problem}</p>
         {order.promisedOn && <p>Entrega: {formatDate(order.promisedOn)}</p>}
-        <p className="mt-2 border-t border-dashed border-black pt-1 font-bold">PRESUPUESTO</p>
+        <p className="mt-2 border-t border-dashed border-black pt-1 font-semibold">PRESUPUESTO</p>
         {order.items.map((item) => (
           <p key={item.id} className="flex justify-between gap-2">
             <span>
@@ -648,7 +648,7 @@ function PrintableOrder({ order, tradeName }: { order: WorkOrder; tradeName: str
             <span>{formatMoney(item.totalCents)}</span>
           </p>
         ))}
-        <p className="mt-1 flex justify-between font-bold">
+        <p className="mt-1 flex justify-between font-semibold">
           <span>Total presupuestado</span>
           <span>{formatMoney(order.quotedCents)}</span>
         </p>

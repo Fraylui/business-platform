@@ -102,10 +102,10 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
   return (
     <div className="space-y-5 p-5">
       <header>
-        <h3 className="text-xl leading-tight font-bold break-words">{product.name}</h3>
+        <h3 className="text-xl leading-tight font-semibold break-words">{product.name}</h3>
         <p className="text-sm text-ink-soft">{[isService ? "Servicio" : null, product.brand, product.lineName].filter(Boolean).join(" · ")}</p>
         {!isService && (
-          <p className={`mt-2 font-display text-6xl leading-none font-semibold tabular ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
+          <p className={`mt-2 font-display text-[3rem] leading-none font-semibold ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
             {formatStock(product.stock, product.unit)}
           </p>
         )}
@@ -115,7 +115,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
 
       <div className="grid grid-cols-2 gap-2">
         {canMoveStock && !isService && !archived && (
-          <button type="button" onClick={() => onMove(product)} className="col-span-2 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-sign font-bold text-on-sign hover:bg-sign-pressed">
+          <button type="button" onClick={() => onMove(product)} className="col-span-2 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-sign font-semibold text-on-sign hover:bg-sign-pressed">
             <ArrowLeftRight className="size-5" aria-hidden />
             Registrar entrada o salida
           </button>
@@ -128,7 +128,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
         )}
         {canManage &&
           (confirming ? (
-            <button type="button" onClick={() => void changeStatus()} className="inline-flex h-12 items-center justify-center rounded-xl bg-danger/10 font-bold text-danger">
+            <button type="button" onClick={() => void changeStatus()} className="inline-flex h-12 items-center justify-center rounded-xl bg-danger/10 font-semibold text-danger">
               Sí, archivar
             </button>
           ) : (

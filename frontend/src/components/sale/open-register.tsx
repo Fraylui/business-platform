@@ -68,7 +68,7 @@ export function OpenRegister({ open, businessId, branchId, onClose, onOpened }: 
         <button
           type="submit"
           disabled={cents === null || busy}
-          className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-ink font-bold text-counter disabled:opacity-35"
+          className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-ink font-semibold text-counter disabled:opacity-35"
         >
           {busy && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
           Abrir caja

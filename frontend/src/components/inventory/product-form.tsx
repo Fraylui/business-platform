@@ -383,7 +383,7 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
 
       {showOpening && (
         <section aria-label="Stock inicial" className="space-y-3 border-t border-rule pt-4">
-          <p className="font-bold">¿Cuánto tienes ahora?</p>
+          <p className="font-semibold">¿Cuánto tienes ahora?</p>
           {serial ? (
             <div>
               <label htmlFor="opening-serials" className="block text-sm font-semibold">

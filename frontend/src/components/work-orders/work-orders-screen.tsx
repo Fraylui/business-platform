@@ -155,7 +155,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
             <button
               type="button"
               onClick={() => setReceiving(true)}
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
             >
               <Wrench className="size-5" aria-hidden />
               Recibir

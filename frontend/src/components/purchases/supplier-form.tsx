@@ -130,7 +130,7 @@ export function SupplierForm({ businessId, supplier, startName, embedded = false
           type="button"
           disabled={busy}
           onClick={() => void submit()}
-          className="h-14 w-full rounded-xl bg-ink font-bold text-counter disabled:opacity-60"
+          className="h-14 w-full rounded-xl bg-ink font-semibold text-counter disabled:opacity-60"
         >
           {busy ? "Guardando" : label}
         </button>

@@ -503,7 +503,7 @@ function PurchaseCard({ businessId, purchaseId, branchId, canPay, canTakeFromReg
           </li>
         ))}
       </ul>
-      <section aria-label="Saldo de la compra" className="rounded-xl border-2 border-ink p-4">
+      <section aria-label="Saldo de la compra" className="rounded-xl border border-rule bg-shelf-raised shadow-lift p-4">
         <p className="flex items-baseline justify-between">
           <span className="font-semibold">Total</span>
           <span className="font-display text-3xl font-semibold tabular">{formatMoney(purchase.totalCents)}</span>
@@ -527,7 +527,7 @@ function PurchaseCard({ businessId, purchaseId, branchId, canPay, canTakeFromReg
         </ul>
       )}
       {purchase.owedCents > 0 && canPay && !paying && (
-        <button type="button" onClick={() => setPaying(true)} className="h-12 rounded-xl bg-ink px-4 font-bold text-counter">
+        <button type="button" onClick={() => setPaying(true)} className="h-12 rounded-xl bg-ink px-4 font-semibold text-counter">
           Registrar pago
         </button>
       )}

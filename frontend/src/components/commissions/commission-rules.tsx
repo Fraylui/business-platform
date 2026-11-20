@@ -169,7 +169,7 @@ function RuleEditor({ businessId, productId, personId, rule, people, onCancel, o
   };
 
   return (
-    <div role="group" aria-label="Cambiar comisión" className="mt-2 space-y-3 rounded-xl border-2 border-ink p-3">
+    <div role="group" aria-label="Cambiar comisión" className="mt-2 space-y-3 rounded-xl border border-rule bg-shelf-raised shadow-lift p-3">
       {choosing && (
         <label className="block text-sm font-semibold">
           Persona
@@ -207,7 +207,7 @@ function RuleEditor({ businessId, productId, personId, rule, people, onCancel, o
       )}
       <FormProblem message={problem} />
       <div className="flex gap-2">
-        <button type="button" disabled={busy} onClick={() => void save()} className="h-12 flex-1 rounded-xl bg-ink font-bold text-counter disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={() => void save()} className="h-12 flex-1 rounded-xl bg-ink font-semibold text-counter disabled:opacity-60">
           {busy ? "Guardando" : "Guardar comisión"}
         </button>
         <button type="button" onClick={onCancel} className="h-12 px-3 font-semibold underline underline-offset-4">

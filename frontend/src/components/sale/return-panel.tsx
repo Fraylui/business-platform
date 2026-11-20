@@ -30,7 +30,7 @@ export function ReturnPanel({ businessId, sale, today, canUndo, onDone }: Return
 
   return (
     <div className="space-y-3">
-      {sale.voided && <p className="rounded-xl bg-danger/10 px-4 py-3 font-bold text-danger">Venta anulada</p>}
+      {sale.voided && <p className="rounded-xl bg-danger/10 px-4 py-3 font-semibold text-danger">Venta anulada</p>}
       {(sale.returns ?? []).length > 0 && (
         <section aria-label="Devoluciones de esta venta" className="space-y-2">
           <h3 className="font-semibold">{sale.voided ? "Anulación" : "Devoluciones"}</h3>
@@ -61,7 +61,7 @@ export function ReturnPanel({ businessId, sale, today, canUndo, onDone }: Return
       )}
 
       {done && (
-        <Link href="/" className="inline-flex h-12 items-center rounded-xl bg-ink px-4 font-bold text-counter">
+        <Link href="/" className="inline-flex h-12 items-center rounded-xl bg-ink px-4 font-semibold text-counter">
           Vender el cambio
         </Link>
       )}
@@ -69,7 +69,7 @@ export function ReturnPanel({ businessId, sale, today, canUndo, onDone }: Return
       {canUndo && !sale.voided && mode === "idle" && !done && (
         <div className="flex flex-wrap gap-2">
           {canVoid(sale, today) && (
-            <button type="button" onClick={() => setMode("void")} className="h-12 rounded-xl border border-danger px-4 font-bold text-danger">
+            <button type="button" onClick={() => setMode("void")} className="h-12 rounded-xl border border-danger px-4 font-semibold text-danger">
               Anular venta
             </button>
           )}
@@ -177,7 +177,7 @@ function ReturnForm(props: { businessId: string; sale: Sale; left: Map<string, n
   return (
     <form
       aria-label="Devolver productos"
-      className="space-y-4 rounded-xl border-2 border-ink p-4"
+      className="space-y-4 rounded-xl border border-rule bg-shelf-raised shadow-lift p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         const lines = Object.entries(choices)
@@ -289,7 +289,7 @@ function ReturnForm(props: { businessId: string; sale: Sale; left: Map<string, n
       <TextField label="Motivo" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={200} placeholder="Ej.: talla equivocada" />
       {preview.totalCents > 0 && (
         <div className="rounded-lg bg-shelf p-3">
-          <p className="flex justify-between font-bold">
+          <p className="flex justify-between font-semibold">
             <span>Se devuelve</span>
             <span className="tabular">{formatMoney(preview.totalCents)}</span>
           </p>

@@ -48,7 +48,7 @@ export function ResetPasswordForm() {
       lead="Elige una frase fácil de recordar y difícil de adivinar."
       ticketLabel="CREAR CONTRASEÑA"
       footer={
-        <Link href={done ? "/ingresar" : "/recuperar"} className="inline-block py-3 font-bold text-ink underline underline-offset-4">
+        <Link href={done ? "/ingresar" : "/recuperar"} className="inline-block py-3 font-semibold text-ink underline underline-offset-4">
           {done ? "Ir a ingresar" : "Pedir otro enlace"}
         </Link>
       }

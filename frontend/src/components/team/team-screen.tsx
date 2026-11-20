@@ -67,7 +67,7 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
       {error && (
         <div className="mt-4 rounded-xl bg-danger/10 p-4">
           <p className="font-semibold text-danger">{error}</p>
-          <button type="button" onClick={() => void load()} className="mt-2 h-11 font-bold underline underline-offset-4">
+          <button type="button" onClick={() => void load()} className="mt-2 h-11 font-semibold underline underline-offset-4">
             Reintentar
           </button>
         </div>

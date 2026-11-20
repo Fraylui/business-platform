@@ -26,7 +26,7 @@ export function RolesPanel({ businessId, roles, onChanged }: RolesPanelProps) {
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-rule-strong px-4 font-bold transition-colors hover:bg-shelf"
+          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-rule-strong px-4 font-semibold transition-colors hover:bg-shelf"
         >
           <Plus className="size-5" aria-hidden />
           Crear rol

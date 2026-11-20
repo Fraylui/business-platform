@@ -55,7 +55,7 @@ export function InventorySettings({ businessId, capabilities, expiryAlertDays, o
   return (
     <form onSubmit={submit} className="space-y-5 p-5" noValidate>
       <fieldset>
-        <legend className="font-bold">Usa solo lo que tu negocio necesita</legend>
+        <legend className="font-semibold">Usa solo lo que tu negocio necesita</legend>
         <div className="mt-2 divide-y divide-rule-soft border-y border-rule-soft">
           {CAPABILITIES.map((capability) => (
             <label key={capability.value} className="flex min-h-15 cursor-pointer items-center gap-3 py-2">

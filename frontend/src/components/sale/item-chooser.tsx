@@ -167,7 +167,7 @@ function ChooserBody({ item, presentationId, takenSerials, onConfirm }: Omit<Ite
       <button
         type="submit"
         disabled={!ready}
-        className="mt-5 flex h-15 w-full items-center justify-between gap-3 rounded-xl bg-ink px-5 font-bold text-counter transition-opacity disabled:opacity-35"
+        className="mt-5 flex h-15 w-full items-center justify-between gap-3 rounded-xl bg-ink px-5 font-semibold text-counter transition-opacity disabled:opacity-35"
       >
         <span>Agregar a la venta</span>
         <span className="font-display text-3xl font-semibold whitespace-nowrap tabular">{formatMoney(total)}</span>

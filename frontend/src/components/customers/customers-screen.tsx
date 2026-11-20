@@ -260,16 +260,16 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
         </p>
       </div>
 
-      <section aria-label="Saldo" className="rounded-xl border-2 border-ink p-4">
+      <section aria-label="Saldo" className="rounded-xl border border-rule bg-shelf-raised shadow-lift p-4">
         <p className="text-sm font-semibold text-ink-soft">{owes ? "Debe" : "No debe nada"}</p>
-        <p className={`font-display text-6xl leading-none font-semibold tabular ${owes ? "text-danger" : ""}`}>{formatMoney(statement.balanceCents)}</p>
+        <p className={`font-display text-[3rem] leading-none font-semibold ${owes ? "text-danger" : ""}`}>{formatMoney(statement.balanceCents)}</p>
         {since && <p className="mt-1 font-semibold text-warn">{since}</p>}
         {customer.creditLimitCents != null && <p className="mt-1 text-sm text-ink-soft">Límite de fiado: {formatMoney(customer.creditLimitCents)}</p>}
       </section>
 
       <div className="flex flex-wrap gap-2">
         {owes && canReceive && branchId && (
-          <button type="button" onClick={() => setPaying(true)} className="h-12 rounded-xl bg-ink px-4 font-bold text-counter">
+          <button type="button" onClick={() => setPaying(true)} className="h-12 rounded-xl bg-ink px-4 font-semibold text-counter">
             Registrar abono
           </button>
         )}

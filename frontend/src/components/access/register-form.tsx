@@ -138,7 +138,7 @@ export function RegisterForm() {
       footer={
         <p className="text-ink-mid">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/ingresar" className="inline-block py-3 font-bold text-ink underline underline-offset-4">
+          <Link href="/ingresar" className="inline-block py-3 font-semibold text-ink underline underline-offset-4">
             Ingresa
           </Link>
         </p>
@@ -202,7 +202,7 @@ export function RegisterForm() {
                     setCategoriesFailed(false);
                     setCategoriesAttempt((attempt) => attempt + 1);
                   }}
-                  className="inline-block py-2 font-bold underline underline-offset-4"
+                  className="inline-block py-2 font-semibold underline underline-offset-4"
                 >
                   Intentar otra vez
                 </button>
@@ -222,7 +222,7 @@ export function RegisterForm() {
                         type="button"
                         aria-expanded={open}
                         onClick={() => toggleGroup(group)}
-                        className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-bold"
+                        className="flex min-h-12 w-full items-center justify-between gap-3 text-left font-semibold"
                       >
                         {group}
                         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-paper-ink-soft">

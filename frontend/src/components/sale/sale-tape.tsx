@@ -42,7 +42,7 @@ function PriceEditor({ line, onPrice, onDone }: { line: CounterLine; onPrice: (c
         autoComplete="off"
         className="h-11 w-24 rounded-lg border border-paper-rule bg-transparent px-2 font-mono outline-none focus:border-paper-notebook"
       />
-      <button type="submit" disabled={!valid} className="h-11 rounded-lg bg-paper-ink px-3 text-sm font-bold text-paper disabled:opacity-35">
+      <button type="submit" disabled={!valid} className="h-11 rounded-lg bg-paper-ink px-3 text-sm font-semibold text-paper disabled:opacity-35">
         Aplicar
       </button>
       <button type="button" onClick={onDone} className="h-11 px-2 text-sm font-medium text-paper-ink-soft underline underline-offset-4">

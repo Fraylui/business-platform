@@ -44,7 +44,7 @@ export function SessionGate({ children }: { children: (me: Me) => ReactNode }) {
               setError(null);
               setAttempt(attempt + 1);
             }}
-            className="mt-4 h-12 rounded-xl bg-ink px-6 font-bold text-counter"
+            className="mt-4 h-12 rounded-xl bg-ink px-6 font-semibold text-counter"
           >
             Reintentar
           </button>

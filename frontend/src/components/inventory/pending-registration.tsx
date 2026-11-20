@@ -39,7 +39,7 @@ export function PendingRegistration({ groups, onRegister, onDismiss }: PendingRe
                 {group.sellers.length > 0 && ` · ${group.sellers.join(", ")}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => onRegister(group)} className="h-11 rounded-lg bg-ink px-4 font-bold text-counter">
+                <button type="button" onClick={() => onRegister(group)} className="h-11 rounded-lg bg-ink px-4 font-semibold text-counter">
                   Registrar
                 </button>
                 <button

@@ -38,7 +38,7 @@ export function RecoverForm() {
       lead="Te enviamos un enlace al correo que confirmaste en tu cuenta."
       ticketLabel="RECUPERAR CONTRASEÑA"
       footer={
-        <Link href="/ingresar" className="inline-block py-3 font-bold text-ink underline underline-offset-4">
+        <Link href="/ingresar" className="inline-block py-3 font-semibold text-ink underline underline-offset-4">
           Volver a ingresar
         </Link>
       }
