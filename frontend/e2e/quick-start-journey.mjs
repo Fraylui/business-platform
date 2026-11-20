@@ -53,10 +53,10 @@ try {
 
   await page.goto(`${BASE}/inicio`);
   const steps = page.getByRole("region", { name: "Para empezar" });
-  await steps.getByText("0 de 5 listos").waitFor();
+  await steps.getByText("0/5").waitFor();
   check("a new business sees what is left to set up", true);
   await steps.getByRole("button", { name: "Trabajo solo" }).click();
-  await steps.getByText("1 de 5 listos").waitFor();
+  await steps.getByText("1/5").waitFor();
   check("saying I work alone completes the team step", true);
   await page.screenshot({ path: shots + "190-setup.png", fullPage: true });
 
@@ -83,7 +83,7 @@ try {
   check("a sheet of products is imported at once", await page.getByText("Arroz extra").first().isVisible());
 
   await page.goto(`${BASE}/inicio`);
-  await page.getByRole("region", { name: "Para empezar" }).getByText("2 de 5 listos").waitFor();
+  await page.getByRole("region", { name: "Para empezar" }).getByText("2/5").waitFor();
   check("importing with stock completes the products step", true);
   await page.getByRole("button", { name: "Ocultar la lista para empezar" }).click();
   await page.getByRole("region", { name: "Para empezar" }).waitFor({ state: "detached" });

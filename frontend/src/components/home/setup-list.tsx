@@ -82,60 +82,59 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
     },
     { done: alerts, title: "Avisos en este celular", detail: "Te avisa si algo se acaba o alguien te debe, aunque el sistema esté cerrado.", href: "/avisos", action: "Activar avisos" },
   ];
-  const done = steps.filter((step) => step.done).length;
-  if (setup.dismissed || done === steps.length) return null;
-  const next = steps.findIndex((step) => !step.done);
+  const finished = steps.filter((step) => step.done);
+  const pending = steps.filter((step) => !step.done);
+  if (setup.dismissed || pending.length === 0) return null;
 
   return (
-    <section aria-label="Para empezar" className="mt-8 rounded-2xl border border-rule bg-shelf-raised p-5 shadow-lift sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-base font-semibold">Para empezar</h2>
-          <p className="mt-0.5 text-sm text-ink-soft">
-            {done} de {steps.length} listos. Cada paso se marca solo cuando lo haces.
-          </p>
-        </div>
+    <section aria-label="Para empezar" className="mt-8 border-y border-rule">
+      <header className="flex items-center justify-between gap-4 py-3">
+        <h2 className="flex items-baseline gap-3 font-display text-[15px] font-semibold">
+          Para dejar listo tu negocio
+          <span className="font-mono text-xs font-medium text-ink-soft tabular">
+            {finished.length}/{steps.length}
+          </span>
+        </h2>
         <button
           type="button"
           onClick={() => void change({ dismissed: true })}
           aria-label="Ocultar la lista para empezar"
-          className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-soft hover:bg-well hover:text-ink"
+          className="grid size-8 shrink-0 place-items-center rounded-md text-ink-faint transition-colors hover:bg-well hover:text-ink"
         >
           <X className="size-4" aria-hidden />
         </button>
-      </div>
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-well" aria-hidden>
-        <div className="h-full rounded-full bg-stamp transition-[width] duration-300" style={{ width: `${(done / steps.length) * 100}%` }} />
-      </div>
-      <ol className="mt-4 divide-y divide-rule-soft">
-        {steps.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3 py-3">
-            <span
-              className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold ${
-                step.done ? "bg-stamp text-white" : index === next ? "bg-ink text-counter" : "bg-well text-ink-soft"
-              }`}
-            >
-              {step.done ? <Check className="size-3.5" strokeWidth={3} aria-label="Listo" /> : index + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className={`text-sm font-medium ${step.done ? "text-ink-soft line-through decoration-ink-faint" : ""}`}>{step.title}</p>
-              {!step.done && <p className="mt-0.5 text-[13px] text-ink-soft">{step.detail}</p>}
-              {!step.done && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <Link
-                    href={step.href}
-                    className={`inline-flex items-center gap-1.5 text-sm font-semibold ${index === next ? "text-ink" : "text-ink-mid"} underline-offset-4 hover:underline`}
-                  >
-                    {step.action}
-                    <ArrowRight className="size-3.5" aria-hidden />
-                  </Link>
-                  {step.shortcut}
-                </div>
-              )}
+      </header>
+      {finished.length > 0 && (
+        <p className="flex items-center gap-2 pb-3 text-[13px] text-ink-soft">
+          <Check className="size-3.5 shrink-0 text-stamp" strokeWidth={3} aria-hidden />
+          Listo: {finished.map((step) => step.title.toLowerCase()).join(", ")}.
+        </p>
+      )}
+      <ul className="divide-y divide-rule-soft border-t border-rule-soft">
+        {pending.map((step, index) => (
+          <li
+            key={step.title}
+            className={`grid gap-x-6 gap-y-2 py-3.5 pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${index === 0 ? "border-l-2 border-sign" : "border-l-2 border-transparent"}`}
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{step.title}</p>
+              <p className="mt-0.5 text-[13px] text-ink-soft">{step.detail}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {step.shortcut}
+              <Link
+                href={step.href}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                  index === 0 ? "bg-ink text-counter hover:bg-ink/90" : "border border-rule hover:border-rule-strong"
+                }`}
+              >
+                {step.action}
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
             </div>
           </li>
         ))}
-      </ol>
+      </ul>
       <FormProblem message={problem} />
     </section>
   );

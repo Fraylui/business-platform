@@ -1,6 +1,6 @@
 "use client";
 
-import { Page, Toolbar } from "@/components/ui/page";
+import { Page, PageHeader, Toolbar } from "@/components/ui/page";
 import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
@@ -190,30 +190,28 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
 
   return (
     <Page>
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Catálogo</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold whitespace-nowrap sm:text-[2rem]">Tu estante</h1>
-        </div>
-          {summary?.stockValueCents != null && summary.stockValueCents > 0 && (
-            <p className="mt-1 text-ink-mid">
-              Mercadería a costo: <strong className="tabular">{formatMoney(summary.stockValueCents)}</strong>
-            </p>
-          )}
-        </div>
+      <PageHeader
+        area="Catálogo"
+        title="Tu estante"
+        lead={
+          summary?.stockValueCents != null && summary.stockValueCents > 0 ? (
+            <>
+              Mercadería a costo: <strong className="font-semibold text-ink tabular">{formatMoney(summary.stockValueCents)}</strong>
+            </>
+          ) : undefined
+        }
+      >
         {can("BUSINESS_CONFIGURE") && (
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            aria-label="Funciones de productos"
-            className="grid size-12 shrink-0 place-items-center rounded-xl border border-rule-strong hover:border-ink"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium transition-colors hover:border-rule-strong"
           >
-            <SlidersHorizontal className="size-5" aria-hidden />
+            <SlidersHorizontal className="size-4" aria-hidden />
+            Funciones
           </button>
         )}
-      </div>
-
+      </PageHeader>
 
       {pendingGroups.length > 0 && (
         <button
@@ -490,13 +488,15 @@ function ProductList({
   }
   const price = sort === "PRICE_HIGH" || sort === "PRICE_LOW";
   const stock = sort === "STOCK_LOW" || sort === "STOCK_HIGH";
+  // A column where every row says the same thing is noise: it only appears when products are sold in different ways.
+  const presentations = new Set(products.map((product) => product.presentationName)).size > 1;
   return (
     <table className="w-full text-sm">
       <caption className="sr-only">Productos del estante</caption>
       <thead className="border-b border-rule">
         <tr>
           <SortHeader label="Producto" active={sort === "NAME"} direction="ascending" onSort={() => onSort("NAME")} />
-          <PlainHeader>Presentación</PlainHeader>
+          {presentations && <PlainHeader>Se vende por</PlainHeader>}
           <SortHeader label="Precio" align="right" active={price} direction={sort === "PRICE_LOW" ? "ascending" : "descending"} onSort={() => onSort(sort === "PRICE_HIGH" ? "PRICE_LOW" : "PRICE_HIGH")} />
           <SortHeader label="Stock" align="right" active={stock} direction={sort === "STOCK_HIGH" ? "descending" : "ascending"} onSort={() => onSort(sort === "STOCK_LOW" ? "STOCK_HIGH" : "STOCK_LOW")} />
           {showValue && <PlainHeader align="right">A costo</PlainHeader>}
@@ -512,7 +512,7 @@ function ProductList({
               </button>
               {(product.brand || product.lineName) && <span className="block truncate text-[13px] text-ink-soft">{[product.brand, product.lineName].filter(Boolean).join(" · ")}</span>}
             </td>
-            <td className="px-3 py-2.5 text-ink-mid">{product.presentationName}</td>
+            {presentations && <td className="px-3 py-2.5 text-ink-mid">{product.presentationName}</td>}
             <td className="px-3 py-2.5 text-right font-mono font-semibold tabular">{formatMoney(product.priceCents)}</td>
             <td className="px-3 py-2.5 text-right tabular">
               <StockText product={product} />

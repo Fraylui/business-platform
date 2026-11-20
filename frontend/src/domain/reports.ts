@@ -1,7 +1,8 @@
 /** How a figure moved against the period before, in words the owner reads at a glance. */
 export function changeText(current: number, previous: number, periodName: string): { text: string; tone: "up" | "down" | "same" } {
   if (previous === 0 && current === 0) return { text: `Igual que ${periodName}`, tone: "same" };
-  if (previous === 0) return { text: `${periodName} no hubo`, tone: "up" };
+  // Nothing to compare with is not a rise: it is said plainly, without a green arrow.
+  if (previous === 0) return { text: `Sin ventas ${periodName} para comparar`, tone: "same" };
   const change = Math.round(((current - previous) * 100) / Math.abs(previous));
   if (change === 0) return { text: `Igual que ${periodName}`, tone: "same" };
   return change > 0 ? { text: `${change} % más que ${periodName}`, tone: "up" } : { text: `${-change} % menos que ${periodName}`, tone: "down" };

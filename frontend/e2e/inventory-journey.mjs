@@ -144,7 +144,7 @@ try {
   check("a retry does not duplicate the product", (await page.getByRole("button", { name: /Celular Galaxy A15/ }).count()) === 1);
   await page.getByLabel("Buscar por nombre, marca o código de barras").fill("");
 
-  await page.getByRole("button", { name: "Funciones de productos" }).click();
+  await page.getByRole("button", { name: "Funciones", exact: true }).click();
   await dialog(page).getByLabel(/Tallas y colores/).check();
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
   await page.getByText("Funciones guardadas").waitFor();
