@@ -41,7 +41,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 2. **Dos ajustes de escala** (`docs/notes/scale-plan.md`): liberar los recursos de los negocios sin actividad y migrar en paralelo.
 3. **Loop "perder menos plata"** (todos los negocios): toma de inventario, mermas, margen con precio sugerido, reposición sugerida y exportar todos sus datos. En el mismo loop, para boutiques, la cuadrícula de talla por color y las etiquetas.
-4. **Base de plataforma** (`docs/loops/13-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
+4. **Base de plataforma** (`docs/loops/14-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
 5. Facturación electrónica SUNAT (extra pagado).
 6. Citas y agenda.
 7. Mayoristas.
