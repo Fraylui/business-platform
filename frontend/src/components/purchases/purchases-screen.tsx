@@ -3,6 +3,9 @@
 import { LoaderCircle, PackagePlus, Pencil, Search, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
+import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
+import { PageHeader } from "@/components/ui/page";
+import { PlainHeader } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -98,24 +101,20 @@ function Purchases({ businessId }: { businessId: string }) {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Catálogo</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Compras</h1>
-        </div>
+      <PageHeader area="Catálogo" title="Compras" lead="Lo que te traen los proveedores, lo que les debes y a quién.">
         {can("PURCHASE_REGISTER") && place.branchId && (
           <button
             type="button"
             onClick={() => setRegistering(true)}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-sign px-4 font-bold text-on-sign transition-colors hover:bg-sign-pressed"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
           >
-            <PackagePlus className="size-5" aria-hidden />
+            <PackagePlus className="size-4" aria-hidden />
             Nueva compra
           </button>
         )}
-      </div>
+      </PageHeader>
 
-      <div role="tablist" aria-label="Secciones de compras" className="mt-4 grid grid-cols-3 border-y border-rule">
+      <div role="tablist" aria-label="Secciones de compras" className="mt-6 inline-flex rounded-lg bg-well p-0.5">
         {(
           [
             ["purchases", "Compras"],
@@ -129,10 +128,9 @@ function Purchases({ businessId }: { businessId: string }) {
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={`relative min-h-12 px-2 font-semibold not-first:border-l not-first:border-rule ${tab === value ? "bg-shelf-raised" : "text-ink-mid"}`}
+            className={`h-9 rounded-md px-4 text-sm transition-colors ${tab === value ? "bg-shelf-raised font-medium text-ink shadow-lift" : "text-ink-soft hover:text-ink"}`}
           >
             {label}
-            {tab === value && <span className="absolute inset-x-0 -bottom-0.5 h-1 bg-sign" aria-hidden />}
           </button>
         ))}
       </div>
@@ -230,26 +228,66 @@ function PurchaseList({ businessId, branchId, onOpen }: { businessId: string; br
       </div>
     );
   }
-  return (
-    <ul className="mt-1 divide-y divide-rule">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button type="button" onClick={() => onOpen(item.id)} className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 text-left hover:bg-shelf sm:px-2">
-            <span className="min-w-0">
-              <span className="block font-semibold break-words">{item.supplierName ?? "Sin proveedor"}</span>
-              <span className="block text-sm text-ink-soft">
-                {formatDate(item.purchasedOn)} · {item.code}
-                {item.withoutDocument ? " · sin comprobante" : ""}
+  return <PurchaseRows items={items} onOpen={onOpen} />;
+}
+
+/** Each purchase with its supplier, date, total and what is still owed. */
+function PurchaseRows({ items, onOpen }: { items: PurchaseSummary[]; onOpen: (id: string) => void }) {
+  const wide = useMedia(TABLE_WIDTH);
+  if (!wide) {
+    return (
+      <ul className="mt-3 divide-y divide-rule-soft">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button type="button" onClick={() => onOpen(item.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-left">
+              <span className="min-w-0">
+                <span className="block font-medium break-words">{item.supplierName ?? "Sin proveedor"}</span>
+                <span className="block text-[13px] text-ink-soft">
+                  {formatDate(item.purchasedOn)} · <span className="font-mono">{item.code}</span>
+                  {item.withoutDocument ? " · sin comprobante" : ""}
+                </span>
               </span>
-            </span>
-            <span className="text-right">
-              <span className="block font-display text-2xl leading-none font-semibold tabular">{formatMoney(item.totalCents)}</span>
-              {item.owedCents > 0 && <span className="text-sm font-semibold text-warn">Debes {formatMoney(item.owedCents)}</span>}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+              <span className="text-right">
+                <span className="block font-mono text-[15px] font-semibold tabular">{formatMoney(item.totalCents)}</span>
+                {item.owedCents > 0 && <span className="text-[13px] font-medium text-warn">Debes {formatMoney(item.owedCents)}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <table className="mt-4 w-full text-sm">
+      <caption className="sr-only">Compras de la sucursal</caption>
+      <thead className="border-b border-rule">
+        <tr>
+          <PlainHeader>Fecha</PlainHeader>
+          <PlainHeader>Proveedor</PlainHeader>
+          <PlainHeader>Código</PlainHeader>
+          <PlainHeader align="right">Total</PlainHeader>
+          <PlainHeader align="right">Por pagar</PlainHeader>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item) => (
+          <tr key={item.id} onClick={() => onOpen(item.id)} className="cursor-pointer border-b border-rule-soft transition-colors hover:bg-shelf">
+            <td className="px-3 py-2.5 font-mono text-[13px] whitespace-nowrap text-ink-soft tabular">{formatDate(item.purchasedOn)}</td>
+            <td className="max-w-0 px-3 py-2.5">
+              <button type="button" onClick={(event) => (event.stopPropagation(), onOpen(item.id))} className="block w-full truncate text-left font-medium outline-offset-2">
+                {item.supplierName ?? "Sin proveedor"}
+              </button>
+              {item.withoutDocument && <span className="block text-[13px] text-ink-soft">Sin comprobante</span>}
+            </td>
+            <td className="px-3 py-2.5 font-mono text-[13px] text-ink-soft">{item.code}</td>
+            <td className="px-3 py-2.5 text-right font-mono font-semibold tabular">{formatMoney(item.totalCents)}</td>
+            <td className={`px-3 py-2.5 text-right font-mono tabular ${item.owedCents > 0 ? "font-semibold text-warn" : "text-ink-faint"}`}>
+              {item.owedCents > 0 ? formatMoney(item.owedCents) : "Pagada"}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -273,22 +311,38 @@ function Payables({ businessId, onOpen }: { businessId: string; onOpen: (id: str
   if (!items) return <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
   const total = items.reduce((sum, item) => sum + item.owedCents, 0);
   if (items.length === 0) return <p className="mt-10 text-center text-ink-mid">No le debes nada a ningún proveedor.</p>;
+  const overdue = items.filter((item) => item.overdue).reduce((sum, item) => sum + item.owedCents, 0);
   return (
     <>
-      <p className="mt-4 text-ink-mid">
-        Debes en total <strong className="tabular">{formatMoney(total)}</strong>
-      </p>
-      <ul className="mt-1 divide-y divide-rule">
+      <div className="mt-6 flex flex-wrap items-end gap-x-10 gap-y-3 border-b border-rule pb-6">
+        <div>
+          <p className="text-sm text-ink-soft">Debes en total</p>
+          <p className="mt-1 font-display text-[2.5rem] leading-none font-semibold">{formatMoney(total)}</p>
+        </div>
+        {overdue > 0 && (
+          <p className="text-sm text-ink-soft">
+            Vencido <span className="ml-1 font-mono font-semibold text-danger tabular">{formatMoney(overdue)}</span>
+          </p>
+        )}
+      </div>
+      <ul className="mt-1 divide-y divide-rule-soft">
         {items.map((item) => (
           <li key={item.purchaseId}>
-            <button type="button" onClick={() => onOpen(item.purchaseId)} className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 text-left hover:bg-shelf sm:px-2">
+            <button type="button" onClick={() => onOpen(item.purchaseId)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-left transition-colors hover:bg-shelf sm:-mx-3 sm:px-3">
               <span className="min-w-0">
-                <span className="block font-semibold break-words">{item.supplierName ?? "Sin proveedor"}</span>
-                <span className={`block text-sm font-semibold ${item.overdue ? "text-danger" : item.daysToDue <= 3 ? "text-warn" : "text-ink-soft"}`}>
-                  {item.dueOn ? dueLabel(item.daysToDue, item.overdue) : "Sin vencimiento"} · {item.code}
+                <span className="block font-medium break-words">{item.supplierName ?? "Sin proveedor"}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
+                  <span
+                    className={`inline-flex h-5 items-center rounded-full px-2 text-xs font-medium ${
+                      item.overdue ? "bg-danger/10 text-danger" : item.dueOn && item.daysToDue <= 3 ? "bg-warn-wash text-warn" : "bg-well text-ink-mid"
+                    }`}
+                  >
+                    {item.dueOn ? dueLabel(item.daysToDue, item.overdue) : "Sin vencimiento"}
+                  </span>
+                  <span className="font-mono">{item.code}</span>
                 </span>
               </span>
-              <span className="font-display text-2xl leading-none font-semibold tabular">{formatMoney(item.owedCents)}</span>
+              <span className="font-mono text-[15px] font-semibold tabular">{formatMoney(item.owedCents)}</span>
             </button>
           </li>
         ))}

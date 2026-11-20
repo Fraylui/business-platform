@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
+import { BranchPicker, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -95,31 +96,12 @@ function Layaways({ businessId }: { businessId: string }) {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-10 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Operación</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Separados</h1>
-        </div>
-        {place.branches.length > 1 && (
-          <label className="text-sm font-semibold">
-            Sucursal
-            <select
-              value={branchId ?? ""}
-              onChange={(event) => setBranchId(event.target.value)}
-              className="mt-1 block h-11 rounded-lg border border-rule-strong bg-shelf-raised px-3 font-normal"
-            >
-              {place.branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
+      <PageHeader area="Operación" title="Separados" lead="Lo que tus clientes apartan y van pagando por partes.">
+        {place && <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />}
+      </PageHeader>
 
       {notice && (
-        <p role="status" className="mt-3 rounded-lg bg-stamp-wash px-3 py-2 font-semibold text-paper-stamp">
+        <p role="status" className="mt-4 rounded-lg bg-stamp-wash px-3 py-2 text-sm font-medium text-stamp">
           {notice}
         </p>
       )}
@@ -140,12 +122,12 @@ function Layaways({ businessId }: { businessId: string }) {
       ) : (
         <>
           <section aria-label="Separados abiertos" className="mt-4">
-            <div className="flex items-baseline justify-between gap-3 border-y border-rule py-3">
-              <span className="font-semibold">{open.length === 1 ? "1 separado abierto" : `${open.length} separados abiertos`}</span>
-              <span className="text-right">
-                <span className="block text-sm text-ink-soft">Por cobrar</span>
-                <span className="font-display text-3xl font-semibold tabular">{formatMoney(owed)}</span>
-              </span>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 border-y border-rule py-6">
+              <div>
+                <p className="text-sm text-ink-soft">Por cobrar</p>
+                <p className="mt-1 font-display text-[2.5rem] leading-none font-semibold">{formatMoney(owed)}</p>
+              </div>
+              <span className="font-mono text-sm text-ink-soft">{open.length === 1 ? "1 separado abierto" : `${open.length} separados abiertos`}</span>
             </div>
             {open.length === 0 ? (
               <p className="py-6 text-center text-ink-mid">No hay separados por entregar.</p>
@@ -184,32 +166,47 @@ function Layaways({ businessId }: { businessId: string }) {
 
 function List({ rows, today, onOpen }: { rows: LayawayRow[]; today: string; onOpen: (id: string) => void }) {
   return (
-    <ul className="divide-y divide-rule">
-      {rows.map((row) => (
-        <li key={row.id}>
-          <button
-            type="button"
-            onClick={() => onOpen(row.id)}
-            className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 text-left transition-colors hover:bg-shelf sm:px-2"
-          >
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{row.customerName}</span>
-              <span className="block truncate text-sm text-ink-soft">
-                {row.code} · {row.firstProductName}
-                {row.lineCount > 1 ? ` y ${row.lineCount - 1} más` : ""}
+    <ul className="divide-y divide-rule-soft">
+      {rows.map((row) => {
+        const open = row.status === "OPEN";
+        const share = row.totalCents > 0 ? Math.round((row.paidCents / row.totalCents) * 100) : 0;
+        const state = open ? (row.totalCents === row.paidCents ? "Pagado, por entregar" : layawayDue(today, row.dueOn)) : STATUS_LABELS[row.status];
+        return (
+          <li key={row.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(row.id)}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-3.5 text-left transition-colors hover:bg-shelf sm:-mx-3 sm:px-3"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{row.customerName}</span>
+                <span className="block truncate text-[13px] text-ink-soft">
+                  <span className="font-mono">{row.code}</span> · {row.firstProductName}
+                  {row.lineCount > 1 ? ` y ${row.lineCount - 1} más` : ""}
+                </span>
+                {open && (
+                  <span className="mt-2 flex max-w-sm items-center gap-2.5" aria-label={`Pagó ${share} %`}>
+                    <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-stamp-wash">
+                      <span className="block h-full rounded-full bg-stamp transition-[width] duration-500" style={{ width: `${share}%` }} />
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-soft tabular">{share} %</span>
+                  </span>
+                )}
               </span>
-            </span>
-            <span className="text-right">
-              <span className="block font-display text-2xl leading-none font-semibold tabular">
-                {row.status === "OPEN" ? formatMoney(row.totalCents - row.paidCents) : formatMoney(row.totalCents)}
+              <span className="text-right">
+                <span className="block font-mono text-[15px] font-semibold tabular">{open ? formatMoney(row.totalCents - row.paidCents) : formatMoney(row.totalCents)}</span>
+                <span
+                  className={`mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-medium ${
+                    row.overdue ? "bg-danger/10 text-danger" : open && row.totalCents === row.paidCents ? "bg-stamp-wash text-stamp" : "bg-well text-ink-mid"
+                  }`}
+                >
+                  {state}
+                </span>
               </span>
-              <span className={`text-sm ${row.overdue ? "font-semibold text-danger" : "text-ink-soft"}`}>
-                {row.status === "OPEN" ? (row.totalCents === row.paidCents ? "Pagado, por entregar" : layawayDue(today, row.dueOn)) : STATUS_LABELS[row.status]}
-              </span>
-            </span>
-          </button>
-        </li>
-      ))}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
