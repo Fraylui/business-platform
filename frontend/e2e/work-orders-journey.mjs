@@ -123,6 +123,8 @@ try {
   await small.getByLabel("Celular").fill(`95${suffix}`);
   await small.getByLabel("Contraseña", { exact: true }).fill("solo lo que el cliente aprueba");
   await small.getByRole("button", { name: "Ingresar", exact: true }).click();
+  // The owner starts on the day's overview and goes to the counter from there.
+  await small.getByRole("link", { name: "Ir a vender" }).click();
   await small.getByLabel(/^Buscar/).waitFor();
   await small.getByRole("button", { name: "Más" }).click();
   await small.getByRole("link", { name: "Órdenes de trabajo" }).click();

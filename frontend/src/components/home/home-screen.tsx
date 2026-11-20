@@ -140,9 +140,18 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
       ) : !shown ? (
         <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
       ) : (
+        // On a phone what needs attention comes right after the day's figure; on a computer it sits beside it.
         <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-10">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <Today summary={shown.summary} timeline={shown.timeline} hour={hour} />
+          </div>
+          <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="space-y-10">
+              <Attention alerts={shown.alerts} />
+              {shown.cash && <Drawer cash={shown.cash} />}
+            </div>
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
             <Section title="Lo que más sale hoy" note={shown.products.length > 0 ? "Por lo vendido en soles." : undefined}>
               {shown.products.length > 0 ? (
                 <RankList
@@ -153,10 +162,6 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
                 <Quiet>Cuando cobres la primera venta, aquí verás qué se lleva la gente.</Quiet>
               )}
             </Section>
-          </div>
-          <div className="min-w-0 space-y-10">
-            <Attention alerts={shown.alerts} />
-            {shown.cash && <Drawer cash={shown.cash} />}
           </div>
         </div>
       )}
@@ -195,7 +200,7 @@ function Today({ summary, timeline, hour }: { summary: ReportSummary; timeline: 
         <p className="text-sm text-ink-soft">Vendido hoy</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <p className="font-display text-[2.75rem] leading-none font-semibold tabular sm:text-[3.5rem]">{formatMoney(summary.totalCents)}</p>
-          {summary.count > 0 && <Sparkline values={shape} label="Cómo se acumularon las ventas de hoy" />}
+          {timeline.hours.filter((item) => item.totalCents > 0).length >= 2 && <Sparkline values={shape} label="Cómo se acumularon las ventas de hoy" />}
         </div>
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className={`inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium ${tone}`}>
@@ -207,9 +212,9 @@ function Today({ summary, timeline, hour }: { summary: ReportSummary; timeline: 
       </div>
       <dl className="grid grid-cols-3 border-t border-rule-soft">
         <Figure label="Ventas" value={String(summary.count)} />
-        <Figure label="Ticket promedio" value={formatMoney(summary.averageCents)} />
+        <Figure label="Promedio" value={formatMoney(summary.averageCents)} />
         {summary.grossProfitCents != null ? (
-          <Figure label="Ganancia estimada" value={formatMoney(summary.grossProfitCents)} />
+          <Figure label="Ganancia" value={formatMoney(summary.grossProfitCents)} />
         ) : (
           <Figure label="Neto" value={formatMoney(summary.netCents)} />
         )}
@@ -220,9 +225,9 @@ function Today({ summary, timeline, hour }: { summary: ReportSummary; timeline: 
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-l border-rule-soft px-5 py-4 first:border-l-0 sm:px-6">
-      <dt className="text-[13px] text-ink-soft">{label}</dt>
-      <dd className="mt-1 font-mono text-lg font-semibold tabular sm:text-xl">{value}</dd>
+    <div className="min-w-0 border-l border-rule-soft px-3.5 py-4 first:border-l-0 sm:px-6">
+      <dt className="truncate text-[13px] text-ink-soft">{label}</dt>
+      <dd className="mt-1 font-mono text-[15px] font-semibold whitespace-nowrap tabular sm:text-xl">{value}</dd>
     </div>
   );
 }
@@ -274,6 +279,7 @@ function Drawer({ cash }: { cash: CashDay }) {
       <p className="mt-1 font-display text-3xl font-semibold tabular">{formatMoney(cash.expectedCashCents ?? 0)}</p>
       {totals.length > 0 && (
         <div className="mt-5">
+          <p className="mb-2 text-[13px] text-ink-soft">Cobrado hoy, por medio de pago</p>
           <MoneyMix totals={totals} />
         </div>
       )}

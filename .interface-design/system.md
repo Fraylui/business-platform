@@ -14,7 +14,7 @@ The rules every screen follows. The tokens live in `frontend/src/styles/tokens.c
 - **Colors of that world:** white thermal paper, near-black ink, the bank green of a paid stamp, the ballpoint blue of the notebook, the amber of a warning sticker and the red of an urgent sign.
 - **Signature:** **the receipt tape.**
   - The sale in progress is a strip of thermal paper with a torn edge and amounts in mono type, and it keeps its paper colors in every theme.
-  - It appears in the counter tape, the finished sale, the printable ticket, the paid stamp, and the cash count.
+  - It appears in the counter tape, the finished sale, the printable ticket, the paid stamp, the cash count, the day's ticket in the menu, and the ticket that holds the sign-in and sign-up forms.
   - Nothing else in the app uses paper.
 
 ## Rejected defaults
@@ -57,8 +57,8 @@ The rules every screen follows. The tokens live in `frontend/src/styles/tokens.c
 
 ## Type
 
-- **Geist** for everything. Headings are semibold with tight tracking (`-0.022em`); they never use forced uppercase.
-- **Geist Mono** only on the receipt tape and for codes.
+- **IBM Plex Sans** for everything (Geist was dropped because it read as generic). Headings are semibold with tight tracking (`-0.022em`); they never use forced uppercase.
+- **IBM Plex Mono** only on the receipt tape, figures in tables and codes.
 - Figures are always tabular. Money is the largest thing on the screen where money is the point.
 - **Scale:**
   - Page title: 28 to 32 px
@@ -105,3 +105,7 @@ The rules every screen follows. The tokens live in `frontend/src/styles/tokens.c
 
 - **Choice grid** (Ajustes > color and theme): buttons with `role="radio"`, a 48 px height and a 12 px radius. The selected one gets `border-ink` and `bg-shelf`; the others `border-rule`.
 - **Settings card:** `rounded-2xl border border-rule bg-shelf-raised p-5 sm:p-6 shadow-lift`. It has a 16 px semibold title, one line of help in `--ink-soft`, and saves itself, with "Guardado" as feedback.
+
+- **Start by role** (`/inicio`): whoever reads the numbers (owner or `REPORT_VIEW`) lands here after signing in; whoever only sells is sent to the counter. It has a greeting by the hour, a "Ir a vender" main action, and the day as one raised card: the hero figure, the change against yesterday and a strip of three figures. "Pide tu atención" lists the alerts as rows with their count, linking to the fix, or says "Todo en orden" in the paid green. "En la caja" shows what should be in the drawer and today's payment mix, and "Lo que más sale hoy" shows the top five. On a phone, attention comes right after the day.
+- **Access frame:** the platform mark (and the name from `NEXT_PUBLIC_PLATFORM_NAME`, never from the code) at the top, the sign and the lead, and the form on a paper ticket. Multi-step forms show a row of segments above the ticket. On a phone the content starts at the top; on a computer it is centered.
+- **Submit button on forms:** 52 px tall, 18 px semibold, in the business accent. The 28 px label is kept for "Cobrar" only.

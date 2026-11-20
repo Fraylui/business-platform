@@ -157,7 +157,9 @@ try {
   await desktop.page.getByLabel("Celular").fill(`96${suffix}`);
   await desktop.page.getByLabel("Contraseña", { exact: true }).fill("cada venta queda registrada");
   await desktop.page.getByRole("button", { name: "Ingresar", exact: true }).click();
-  await desktop.page.getByRole("heading", { name: "Lo que más sale" }).waitFor();
+  // The owner starts on the day's overview and goes to the counter from there.
+  await desktop.page.getByRole("link", { name: "Ir a vender" }).click();
+  await desktop.page.getByRole("heading", { name: "Lo que más sale", exact: true }).waitFor();
   check("what sells most appears before typing", true);
   check("every product can still be browsed", await desktop.page.getByRole("heading", { name: "Todos tus productos" }).isVisible());
   await desktop.page.screenshot({ path: shots + "83-counter-desktop.png" });

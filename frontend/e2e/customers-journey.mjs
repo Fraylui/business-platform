@@ -161,6 +161,8 @@ try {
   await counter.getByLabel("Celular").fill(`95${suffix}`);
   await counter.getByLabel("Contraseña", { exact: true }).fill("cada sol fiado se cobra");
   await counter.getByRole("button", { name: "Ingresar", exact: true }).click();
+  // The owner starts on the day's overview and goes to the counter from there.
+  await counter.getByRole("link", { name: "Ir a vender" }).click();
   await counter.getByLabel(/^Buscar/).fill("arroz");
   await counter.getByRole("button", { name: /Agregar Arroz/ }).click();
   await counter.getByRole("button", { name: "Fiar", exact: true }).click();

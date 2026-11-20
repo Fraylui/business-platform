@@ -33,7 +33,7 @@ async function open(width, height, options = {}) {
     if (conflictExpected && /status of 409/.test(m.text())) return;
     problems.push(m.text());
   });
-  page.on("pageerror", (e) => problems.push(`PAGEERROR ${e.message}`));
+  page.on("pageerror", (e) => problems.push(`PAGEERROR ${page.url()} ${e.message}`));
   return { context, page };
 }
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

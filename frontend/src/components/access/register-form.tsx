@@ -135,6 +135,7 @@ export function RegisterForm() {
       sign="Registra tu negocio"
       lead="Tres pasos y tu mostrador queda listo. Lo demás lo completas cuando quieras."
       ticketLabel={`PASO ${step + 1} DE ${STEPS.length} · ${STEPS[step].toUpperCase()}`}
+      progress={{ step, total: STEPS.length }}
       footer={
         <p className="text-ink-mid">
           ¿Ya tienes cuenta?{" "}

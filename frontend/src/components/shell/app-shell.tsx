@@ -280,7 +280,11 @@ export function AccessBar() {
     const { businessId, branchId } = place;
     Promise.all([
       api.daySales(businessId, branchId).then(
-        (day) => ({ totalCents: day.summary.totalCents, count: day.summary.count, onlyMine: day.onlyMine }),
+        // Whoever cannot see money gets no summary; the frame then shows no day figure.
+        (day) => {
+          const summary = day.summary as typeof day.summary | null;
+          return summary ? { totalCents: summary.totalCents, count: summary.count, onlyMine: day.onlyMine } : null;
+        },
         () => null,
       ),
       api.alerts(businessId, branchId).then(

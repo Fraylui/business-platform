@@ -108,6 +108,8 @@ try {
   await small.getByLabel("Celular").fill(`93${suffix}`);
   await small.getByLabel("Contraseña", { exact: true }).fill("lo vendido se puede devolver");
   await small.getByRole("button", { name: "Ingresar", exact: true }).click();
+  // The owner starts on the day's overview and goes to the counter from there.
+  await small.getByRole("link", { name: "Ir a vender" }).click();
   await small.getByLabel(/^Buscar/).waitFor();
   await small.goto(`${BASE}/ventas`);
   await small.getByRole("button", { name: new RegExp(first.code) }).click();

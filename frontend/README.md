@@ -17,6 +17,8 @@ Run them inside this folder.
 
 The backend must be running on port 8080. Set `PLATFORM_URL` to use another address.
 
+Set `NEXT_PUBLIC_PLATFORM_NAME` at build time to show the commercial name beside the mark on the sign-in screens. The name never lives in the code.
+
 ## Structure
 
 | Path | Content |
