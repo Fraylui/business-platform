@@ -72,3 +72,27 @@ El usuario no respondió todavía sobre el modo de contingencia. Se construye as
 
 - En iPhone los datos guardados pueden borrarse si no se abre el sistema por días: por eso se sube apenas vuelve la conexión y se avisa lo pendiente.
 - Probar con una conexión real inestable en Huamanga.
+
+## Estado al 2026-11-20
+
+Hecho, en la rama `loop-11-offline-sale`:
+
+- **Servidor:** la venta acepta su origen sin internet (referencia del ticket y hora real). Se registra una sola vez, por su clave o por su referencia. No se acepta una fecha futura ni una venta con más de 7 días.
+- **Precio:** se acepta el que vio el cajero solo si el producto lo tuvo de verdad, dentro de una ventana limitada por la hora del servidor. La venta queda marcada "precio anterior".
+- **Stock:** la venta entra aunque falte; la mercadería ya salió.
+- **Pagos:** Yape y Plin quedan por confirmar; el fiado necesita internet.
+- **Caja:** el dinero de otro día, o sin caja abierta, queda por regularizar.
+- **Catálogo:** hay una ruta que entrega el catálogo completo de la sucursal (hasta 5 000 productos) para guardarlo en el equipo.
+- **Mostrador:** guarda el catálogo por persona y busca en él sin conexión. Cobra con un ticket provisional (`SN-XXXXXXXX-0001`) que se imprime y comparte, y sube solo al volver la conexión, únicamente con la sesión de quien vendió. La franja arriba dice el estado; "Ver" lista lo guardado y lo rechazado.
+- **Service worker:** guarda las pantallas y los archivos del sitio (no las respuestas de la API), así que el mostrador abre sin conexión.
+- **Ajuste en Caja:** "Seguir vendiendo si se va el internet", activado por defecto.
+- **Ventas:** marca las ventas que llegaron sin internet y las de precio anterior.
+- **Pruebas:** 13 del servidor y un recorrido que corta la red de verdad (8 comprobaciones).
+
+Revisión de código hecha y corregida. En la revisión de seguridad quedó un riesgo aceptado: un cajero puede declarar "sin internet" para vender a un precio de la semana pasada o sin caja abierta. No se puede impedir del todo, porque el servidor no puede comprobar la conexión del equipo; queda acotado a 7 días y siempre visible para el dueño en Ventas.
+
+Pendiente menor:
+
+- El stock que muestra el mostrador sin internet no descuenta lo vendido hasta que vuelve la conexión.
+- Un catálogo de más de 5 000 productos se guarda incompleto sin avisar.
+- Las ventas rechazadas quedan en el equipo con su motivo; falta un botón para quitarlas cuando el dueño ya las registró a mano.
