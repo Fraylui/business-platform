@@ -1,10 +1,9 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, Empty, Page, PageHeader } from "@/components/ui/page";
+import { BranchPicker, Empty, Loading, Page, PageHeader } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { methodLabel, PAYMENT_METHODS } from "@/domain/counter";
@@ -78,7 +77,7 @@ function Layaways({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure && !rows) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   const shown = rows?.key === key ? rows.list : null;
   const today = todayInPeru();
@@ -107,7 +106,7 @@ function Layaways({ businessId }: { businessId: string }) {
       )}
 
       {!shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : shown.length === 0 ? (
         <Empty
           title="Aún no hay separados"

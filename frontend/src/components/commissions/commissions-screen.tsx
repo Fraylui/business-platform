@@ -1,7 +1,7 @@
 "use client";
 
-import { Empty, Page, Unavailable } from "@/components/ui/page";
-import { ChevronLeft, ChevronRight, LoaderCircle, Settings2 } from "lucide-react";
+import { Empty, Loading, Page, Unavailable } from "@/components/ui/page";
+import { ChevronLeft, ChevronRight, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
@@ -108,7 +108,7 @@ function Commissions({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   if (!place.enabled) {
     return (
       <Unavailable title="Sin comisiones" detail="Tu negocio no usa comisiones. Se activan en Productos, en las funciones del negocio." />
@@ -177,7 +177,7 @@ function Commissions({ businessId }: { businessId: string }) {
       )}
 
       {!shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : seesEveryone ? (
         <Everyone summary={shown} onOpen={setOpened} />
       ) : (
@@ -365,7 +365,7 @@ function PersonCard({ businessId, personId, from, to, canPay, branches, onPaid }
   const { detail, failure } = useDetail(businessId, personId, from, to);
   const [paying, setPaying] = useState(false);
   if (failure) return <div className="p-4"><FormProblem message={failure} /></div>;
-  if (!detail) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!detail) return <div className="p-6"><Loading shape="block" /></div>;
   return (
     <div className="space-y-4 p-4">
       <p className="font-display text-3xl leading-tight font-semibold">{detail.name}</p>

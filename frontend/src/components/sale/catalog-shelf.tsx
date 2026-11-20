@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText, LoaderCircle, PackagePlus, Search, ShieldCheck, Wrench, X } from "lucide-react";
+import { Loading } from "@/components/ui/page";
+import { FileText, PackagePlus, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { availabilityLabel, sellVerdict } from "@/domain/counter";
@@ -246,7 +247,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </div>
         ) : loading && items.length === 0 ? (
           <div className="grid place-items-center py-16">
-            <LoaderCircle className="size-7 animate-spin text-ink-soft" aria-label="Cargando productos" />
+            <Loading shape="list" label="Cargando productos" />
           </div>
         ) : items.length === 0 ? (
           <div className="border-y border-dashed border-rule-strong py-10 text-center">

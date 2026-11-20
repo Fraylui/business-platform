@@ -55,6 +55,27 @@ export function Empty({ title, detail, children }: { title: string; detail: Reac
   );
 }
 
+/**
+ * Waiting, drawn as the shape of what is coming: a figure and rows for a screen, rows for a list, a few lines for a
+ * small block. It never leaves a lone spinner in an empty page, and it stays still for whoever asked for less motion.
+ */
+export function Loading({ shape = "page", label = "Cargando" }: { shape?: "page" | "list" | "block"; label?: string }) {
+  const bar = "rounded-md bg-well motion-safe:animate-pulse";
+  return (
+    <div role="status" aria-label={label} className={shape === "page" ? "mt-10 space-y-8" : shape === "list" ? "mt-6 space-y-3" : "space-y-2.5 py-2"}>
+      {shape === "page" && (
+        <div className="space-y-3">
+          <div className={`${bar} h-4 w-28`} />
+          <div className={`${bar} h-12 w-56`} />
+        </div>
+      )}
+      {Array.from({ length: shape === "block" ? 3 : 5 }, (_, index) => (
+        <div key={index} className={`${bar} ${shape === "block" ? "h-3.5" : "h-11"}`} style={{ width: `${[100, 92, 96, 88, 94][index]}%` }} />
+      ))}
+    </div>
+  );
+}
+
 /** A short confirmation that floats above the bottom of the screen for a moment, read aloud by screen readers. */
 export function Notice({ message }: { message: string | null }) {
   if (!message) return null;

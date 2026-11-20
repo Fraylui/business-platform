@@ -1,7 +1,7 @@
 "use client";
 
-import { Page } from "@/components/ui/page";
-import { LoaderCircle } from "lucide-react";
+import { Loading, Page } from "@/components/ui/page";
+
 import { useCallback, useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { api, ApiError, errorMessage, type Branch, type Me, type Role, type StaffMember } from "@/lib/api";
@@ -73,7 +73,7 @@ function TeamWorkspace({ businessId, currentPersonId }: { businessId?: string; c
           </button>
         </div>
       )}
-      {!data && !denied && !error && <LoaderCircle className="mt-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
+      {!data && !denied && !error && <Loading shape="list" />}
 
       {data && businessId && (
         <>

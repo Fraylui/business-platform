@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
@@ -10,7 +9,7 @@ import { methodLabel } from "@/domain/counter";
 import { formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type Branch, type DaySales, type MyAccess, type Permission, type Sale, type SaleShortage } from "@/lib/api";
-import { BranchPicker, dayName, DayStepper, MoneyMix, Page, PageHeader } from "@/components/ui/page";
+import { BranchPicker, dayName, DayStepper, Loading, MoneyMix, Page, PageHeader } from "@/components/ui/page";
 import { useActiveBusiness } from "@/state/active-business";
 import { PrintableTicket, SaleTicket } from "./sale-done";
 
@@ -120,7 +119,7 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
       </PageHeader>
 
       {!shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : (
         <>
           {summary && (

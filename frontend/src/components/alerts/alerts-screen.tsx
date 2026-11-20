@@ -4,7 +4,7 @@ import { BellOff, BellRing, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, Page, PageHeader } from "@/components/ui/page";
+import { BranchPicker, Loading, Page, PageHeader } from "@/components/ui/page";
 import { ALERT_KINDS, hourText, keyBytes, type AlertKind } from "@/domain/alerts";
 import { api, errorMessage, type AlertSettings, type AlertView, type Branch, type MyAccess } from "@/lib/api";
 import { SaveStatus, SettingsBlock, Switch } from "@/components/ui/settings";
@@ -59,7 +59,7 @@ function Alerts({ businessId }: { businessId: string }) {
   }, [businessId, branchId, reload]);
 
   if (failure && !place) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place || !settings) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place || !settings) return <Loading />;
 
   const configure = place.access.owner || "BUSINESS_CONFIGURE" in place.access.permissions;
   const shown = list && list.key === branchId ? list : null;
@@ -73,7 +73,7 @@ function Alerts({ businessId }: { businessId: string }) {
 
       <SettingsBlock title="Ahora" note="Cada aviso lleva a la pantalla donde se resuelve.">
         {!shown ? (
-          <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />
+          <Loading shape="block" />
         ) : (
           <AlertList alerts={shown.alerts} />
         )}
@@ -110,7 +110,7 @@ function Alerts({ businessId }: { businessId: string }) {
 function Mutes({ businessId, muted, onChanged }: { businessId: string; muted: AlertKind[] | null; onChanged: () => void }) {
   const [busy, setBusy] = useState<AlertKind | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  if (!muted) return <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!muted) return <Loading shape="block" />;
   const change = async (kind: AlertKind, receive: boolean) => {
     setBusy(kind);
     setProblem(null);
@@ -345,7 +345,7 @@ function PushSwitch() {
     }
   };
 
-  if (state === "checking") return <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (state === "checking") return <Loading shape="block" />;
   if (state === "needs-install") {
     return <Note>En iPhone, primero toca Compartir y luego «Agregar a inicio». Abre el sistema desde ese ícono y vuelve aquí.</Note>;
   }

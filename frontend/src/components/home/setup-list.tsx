@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, errorMessage, type SetupView } from "@/lib/api";
@@ -42,6 +42,7 @@ function useDeviceAlerts(): boolean {
 export function SetupList({ businessId, initial }: { businessId: string; initial: SetupView }) {
   const [setup, setSetup] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const alerts = useDeviceAlerts();
 
   const change = async (request: Parameters<typeof api.changeSetup>[1]) => {
@@ -85,6 +86,9 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
   const finished = steps.filter((step) => step.done);
   const pending = steps.filter((step) => !step.done);
   if (setup.dismissed || pending.length === 0) return null;
+  // Only the next step is open; the rest wait in one line, so the day's figures stay in view on a phone.
+  const shown = expanded ? pending : pending.slice(0, 1);
+  const waiting = expanded ? [] : pending.slice(1);
 
   return (
     <section aria-label="Para empezar" className="mt-8 border-y border-rule">
@@ -111,7 +115,7 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
         </p>
       )}
       <ul className="divide-y divide-rule-soft border-t border-rule-soft">
-        {pending.map((step, index) => (
+        {shown.map((step, index) => (
           <li
             key={step.title}
             className={`grid gap-x-6 gap-y-2 py-3.5 pl-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ${index === 0 ? "shadow-[inset_2px_0_0_var(--sign)]" : ""}`}
@@ -135,6 +139,17 @@ export function SetupList({ businessId, initial }: { businessId: string; initial
           </li>
         ))}
       </ul>
+      {waiting.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="flex w-full items-center gap-2 border-t border-rule-soft py-3 pl-4 text-left text-[13px] text-ink-soft transition-colors hover:text-ink"
+        >
+          <span className="font-medium text-ink-mid">Después:</span>
+          <span className="min-w-0 truncate">{waiting.map((step) => step.title).join(" · ")}</span>
+          <ChevronDown className="ml-auto size-4 shrink-0" aria-hidden />
+        </button>
+      )}
       <FormProblem message={problem} />
     </section>
   );

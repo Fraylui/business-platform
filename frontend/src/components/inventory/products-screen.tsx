@@ -1,7 +1,7 @@
 "use client";
 
-import { Empty, Notice, Page, PageHeader, Toolbar } from "@/components/ui/page";
-import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import { Empty, Loading, Notice, Page, PageHeader, Toolbar } from "@/components/ui/page";
+import { FileSpreadsheet, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -281,7 +281,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         </div>
       )}
 
-      {!shown && !listFailure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
+      {!shown && !listFailure && <Loading shape="list" />}
 
       {nothingYet && (
         <Empty title="Tu estante está vacío" detail="Agrega lo que más vendes; con unos pocos productos ya puedes empezar.">

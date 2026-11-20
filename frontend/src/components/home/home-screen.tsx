@@ -1,13 +1,13 @@
 "use client";
 
-import { LoaderCircle, ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
+import { ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { RankList, Sparkline } from "@/components/charts/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, Empty, MoneyMix, Page, PageHeader, Section } from "@/components/ui/page";
+import { BranchPicker, Empty, Loading, MoneyMix, Page, PageHeader, Section } from "@/components/ui/page";
 import { greeting, hourInPeru, runningTotals, seesOverview } from "@/domain/home";
 import { todayInPeru } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
@@ -126,7 +126,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
   }, [businessId, branchId, today, key, seesCash, refreshed]);
 
   if (failure && !day) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
 
   const hour = hourInPeru(new Date());
   const shown = day?.key === key ? day : null;
@@ -150,7 +150,7 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
       {!branchId ? (
         <p className="mt-10 text-ink-mid">No tienes una sucursal asignada. Pídele al dueño que te asigne una.</p>
       ) : !shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : (
         // On a phone what needs attention comes right after the day's figure; on a computer it sits beside it.
         <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

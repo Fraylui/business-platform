@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, LoaderCircle, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { ColumnChart, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
 import { sentence } from "@/domain/charts";
 import { FormProblem } from "@/components/inventory/controls";
-import { BranchPicker, MoneyMix, Page, PageHeader, Section, Toolbar, Unavailable } from "@/components/ui/page";
+import { BranchPicker, Loading, MoneyMix, Page, PageHeader, Section, Toolbar, Unavailable } from "@/components/ui/page";
 import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { addDays } from "@/domain/layaways";
@@ -123,7 +123,7 @@ function Reports({ businessId }: { businessId: string }) {
   }, [businessId, branchId, allowed]);
 
   if (failure && !loaded) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   if (!allowed) {
     return (
       <Unavailable title="Sin acceso a reportes" detail="Tu rol no puede ver reportes. Pídeselo al dueño del negocio." />
@@ -187,7 +187,7 @@ function Reports({ businessId }: { businessId: string }) {
       </Toolbar>
 
       {!shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : (
         <div className="mt-8 space-y-12">
           {shown.summary.onlyMine && <p className="text-sm text-ink-soft">Ves solo tus propias ventas.</p>}

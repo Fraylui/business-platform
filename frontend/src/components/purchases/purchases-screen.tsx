@@ -1,10 +1,10 @@
 "use client";
 
-import { LoaderCircle, PackagePlus, Pencil, Search, Truck } from "lucide-react";
+import { PackagePlus, Pencil, Search, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
-import { Empty, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
+import { Empty, Loading, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { PlainHeader } from "@/components/ui/table";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
@@ -82,7 +82,7 @@ function Purchases({ businessId }: { businessId: string }) {
   }, [notice]);
 
   if (failure) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!can("PURCHASE_VIEW") && !can("PURCHASE_REGISTER")) {
     return (
@@ -210,7 +210,7 @@ function PurchaseList({ businessId, branchId, onOpen }: { businessId: string; br
     };
   }, [businessId, branchId]);
 
-  if (!items) return <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!items) return <Loading shape="list" />;
   if (items.length === 0) {
     return (
       <Empty title="Aún no registras compras" detail="Registra lo que te trae cada proveedor: el stock sube solo y sabrás cuánto le debes." />
@@ -296,7 +296,7 @@ function Payables({ businessId, onOpen }: { businessId: string; onOpen: (id: str
     };
   }, [businessId]);
 
-  if (!items) return <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!items) return <Loading shape="list" />;
   const total = items.reduce((sum, item) => sum + item.owedCents, 0);
   if (items.length === 0) return <p className="mt-10 text-center text-ink-mid">No le debes nada a ningún proveedor.</p>;
   const overdue = items.filter((item) => item.overdue).reduce((sum, item) => sum + item.owedCents, 0);
@@ -385,7 +385,7 @@ function Suppliers({ businessId, canEdit, onSaved }: { businessId: string; canEd
         )}
       </div>
       {!items ? (
-        <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading shape="list" />
       ) : items.length === 0 ? (
         <p className="mt-10 text-center text-ink-mid">{text ? "Sin resultados." : "Aún no hay proveedores."}</p>
       ) : (
@@ -463,7 +463,7 @@ function PurchaseCard({ businessId, purchaseId, branchId, canPay, canTakeFromReg
   }, [businessId, purchaseId]);
 
   if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
-  if (!purchase) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!purchase) return <div className="p-6"><Loading shape="block" /></div>;
 
   const document = purchase.documentType
     ? `${DOCUMENT_LABELS[purchase.documentType]} ${[purchase.documentSeries, purchase.documentNumber].filter(Boolean).join("-")}`

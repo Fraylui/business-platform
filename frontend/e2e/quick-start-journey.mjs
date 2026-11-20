@@ -55,6 +55,7 @@ try {
   const steps = page.getByRole("region", { name: "Para empezar" });
   await steps.getByText("0/5").waitFor();
   check("a new business sees what is left to set up", true);
+  await steps.getByRole("button", { name: /^Después:/ }).click();
   await steps.getByRole("button", { name: "Trabajo solo" }).click();
   await steps.getByText("1/5").waitFor();
   check("saying I work alone completes the team step", true);

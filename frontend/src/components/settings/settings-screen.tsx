@@ -1,8 +1,8 @@
 "use client";
 
 import { SaveStatus, SettingsBlock } from "@/components/ui/settings";
-import { Page, PageHeader } from "@/components/ui/page";
-import { Check, LoaderCircle, Monitor, Moon, Sun } from "lucide-react";
+import { Loading, Page, PageHeader } from "@/components/ui/page";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -96,7 +96,7 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
         }
       >
           {accent === null && !problem ? (
-            <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />
+            <Loading shape="block" />
           ) : (
             <div role="radiogroup" aria-label="Color del negocio" className="flex flex-wrap gap-x-2 gap-y-2.5">
               {ACCENT_ORDER.map((code) => {

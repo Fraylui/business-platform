@@ -1,9 +1,9 @@
 "use client";
 
-import { Banknote, LoaderCircle, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
+import { Banknote, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { BranchPicker, MoneyMix, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
+import { BranchPicker, Loading, MoneyMix, Notice, Page, PageHeader, Unavailable } from "@/components/ui/page";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
 import { Sheet } from "@/components/sheet";
 import { CASH_MODES, differenceText, modeLabel, salesRows, type CashMode } from "@/domain/cash";
@@ -81,7 +81,7 @@ function CashWorkspace({ businessId }: { businessId: string }) {
   }, [businessId]);
 
   if (failure) return <Unavailable title="No se pudo abrir la caja" detail={failure} />;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   const can = (permission: Permission) => place.access.owner || permission in place.access.permissions;
   if (!branchId || !(can("CASH_OPERATE") || can("CASH_VIEW") || can("SALES_SELL"))) {
     return <Unavailable title="Sin acceso a la caja" detail="Tu rol no puede ver ni manejar el dinero de este negocio." />;
@@ -159,7 +159,7 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
   }, [notice]);
 
   if (failure) return <div className="mt-6"><FormProblem message={failure} /></div>;
-  if (!status) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!status) return <Loading />;
 
   const session = status.currentSession;
 
@@ -828,7 +828,7 @@ function SaleSettingsForm({ businessId, onSaved }: { businessId: string; onSaved
     };
   }, [businessId]);
 
-  if (!settings) return problem ? <div className="px-5 py-4"><FormProblem message={problem} /></div> : <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!settings) return problem ? <div className="px-5 py-4"><FormProblem message={problem} /></div> : <div className="p-6"><Loading shape="block" /></div>;
 
   return (
     <form

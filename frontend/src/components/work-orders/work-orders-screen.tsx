@@ -1,7 +1,7 @@
 "use client";
 
-import { Page, Unavailable } from "@/components/ui/page";
-import { LoaderCircle, Wrench } from "lucide-react";
+import { Loading, Page, Unavailable } from "@/components/ui/page";
+import { Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
@@ -103,7 +103,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
   }, [notice]);
 
   if (failure && !rows) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
-  if (!place) return <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!place) return <Loading />;
   if (!place.enabled) {
     return (
       <Unavailable title="Sin órdenes de trabajo" detail="Se activan en Productos, en las funciones del negocio." />
@@ -167,7 +167,7 @@ function WorkOrders({ businessId, tradeName }: { businessId: string; tradeName: 
       )}
 
       {!shown ? (
-        <LoaderCircle className="mx-auto mt-16 size-7 animate-spin text-ink-soft" aria-label="Cargando" />
+        <Loading />
       ) : shown.length === 0 ? (
         <div className="py-12 text-center">
           <p className="font-semibold">Aún no hay órdenes</p>

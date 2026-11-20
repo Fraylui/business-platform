@@ -1,7 +1,7 @@
 "use client";
 
-import { Empty, Notice, Page, Toolbar } from "@/components/ui/page";
-import { LoaderCircle, MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
+import { Empty, Loading, Notice, Page, Toolbar } from "@/components/ui/page";
+import { MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
@@ -161,7 +161,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
       </Toolbar>
 
       {failure && <FormProblem message={failure} />}
-      {!shown && !failure && <LoaderCircle className="mx-auto mt-10 size-7 animate-spin text-ink-soft" aria-label="Cargando" />}
+      {!shown && !failure && <Loading shape="list" />}
       {shown && shown.length === 0 && (
         <Empty
           title={search || onlyOwing ? "Nadie con ese dato" : "Tu cuaderno de clientes está vacío"}
@@ -249,7 +249,7 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
   }, [businessId, customerId]);
 
   if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
-  if (!loaded) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!loaded) return <div className="p-6"><Loading shape="block" /></div>;
 
   const { customer, statement } = loaded;
   const owes = statement.balanceCents > 0;

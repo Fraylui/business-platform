@@ -1,7 +1,8 @@
 "use client";
 
+import { Loading } from "@/components/ui/page";
 import { CommissionRules } from "@/components/commissions/commission-rules";
-import { Archive, ArchiveRestore, ArrowLeftRight, LoaderCircle, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeftRight, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
@@ -67,7 +68,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
   }, [businessId, productId, key]);
 
   if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
-  if (!loaded || loaded.key !== key) return <LoaderCircle className="m-8 size-7 animate-spin text-ink-soft" aria-label="Cargando" />;
+  if (!loaded || loaded.key !== key) return <div className="p-6"><Loading shape="block" /></div>;
 
   const { product, movements } = loaded;
   const isService = product.kind === "SERVICE";
