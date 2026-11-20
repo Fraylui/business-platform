@@ -35,13 +35,26 @@ class BusinessSchemaUpgradeTests extends PlatformIntegrationTest {
     void anIdleBusinessReleasesItsConnectionsAndReopensWhenUsedAgain() throws Exception {
         var owner = registerBusiness();
         tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
-        var before = tenancy.openPoolCount();
 
-        assertThat(tenancy.closePoolsUnusedSince(Instant.now().minusSeconds(3600))).isZero();
-        assertThat(tenancy.closePoolsUnusedSince(Instant.now().plusSeconds(1))).isPositive();
-        assertThat(tenancy.openPoolCount()).isLessThan(before);
+        tenancy.closePoolsUnusedSince(Instant.now().minusSeconds(3600));
+        assertThat(tenancy.isOpen(owner.businessId())).isTrue();
+        tenancy.closePoolsUnusedSince(Instant.now().plusSeconds(1));
+        assertThat(tenancy.isOpen(owner.businessId())).isFalse();
 
         var reopened = tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
         assertThat(reopened).isEqualTo(1);
+    }
+
+    @Test
+    void backgroundWorkDoesNotKeepABusinessAwake() throws Exception {
+        var owner = registerBusiness();
+        tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
+        var cutoff = Instant.now().plusMillis(500);
+        Thread.sleep(600);
+
+        tenancy.inBackground(() -> tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class));
+        tenancy.closePoolsUnusedSince(cutoff);
+
+        assertThat(tenancy.isOpen(owner.businessId())).isFalse();
     }
 }

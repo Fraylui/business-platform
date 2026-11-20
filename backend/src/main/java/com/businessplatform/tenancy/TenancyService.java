@@ -52,6 +52,8 @@ public class TenancyService {
     private final SecureRandom random = new SecureRandom();
     private final Map<UUID, HikariDataSource> pools;
     private final Map<UUID, Instant> lastUsed = new HashMap<>();
+    /** Set while background work runs, so it never counts as someone using the business. */
+    private static final ScopedValue<Boolean> BACKGROUND = ScopedValue.newInstance();
 
     TenancyService(JdbcTemplate control, TenancyProperties properties, CredentialCipher cipher) {
         this.control = control;
@@ -120,7 +122,7 @@ public class TenancyService {
     public int migrateActiveBusinesses() {
         var businesses = control.queryForList("SELECT id FROM tenant WHERE status = 'active'", UUID.class);
         var migrated = 0;
-        try (var workers = Executors.newFixedThreadPool(Math.max(1, properties.migrationThreads()))) {
+        try (var workers = Executors.newFixedThreadPool(Math.clamp(properties.migrationThreads(), 1, 16))) {
             var results = new ArrayList<Future<?>>();
             for (var businessId : businesses) {
                 results.add(workers.submit(() -> migrate(businessId, TENANT_MIGRATIONS)));
@@ -130,10 +132,13 @@ public class TenancyService {
                     results.get(index).get();
                     migrated++;
                 } catch (ExecutionException exception) {
+                    if (exception.getCause() instanceof Error error) {
+                        throw error;
+                    }
                     log.error("Could not update the database of business {}", businesses.get(index), exception.getCause());
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    log.error("Updating business databases was interrupted after {}", migrated);
+                    log.error("Updating business databases was interrupted after {} of {} businesses; updates in progress were cancelled", migrated, businesses.size());
                     return migrated;
                 }
             }
@@ -239,37 +244,49 @@ public class TenancyService {
     /** Releases the connections and maintenance thread of businesses nobody has used for a while. */
     @Scheduled(fixedDelayString = "${platform.tenancy.idle-sweep-every:PT1M}", initialDelayString = "${platform.tenancy.idle-sweep-every:PT1M}")
     void closeIdlePools() {
-        var closed = closePoolsUnusedSince(Instant.now().minus(properties.idlePoolTimeout()));
+        var timeout = properties.idlePoolTimeout().compareTo(Duration.ofMinutes(1)) < 0 ? Duration.ofMinutes(1) : properties.idlePoolTimeout();
+        var closed = closePoolsUnusedSince(Instant.now().minus(timeout));
         if (closed > 0) {
             log.info("Released the connections of {} idle businesses", closed);
         }
     }
 
     /** Closes every pool last used before the cutoff that has no connection in use; it reopens on the next request. */
-    synchronized int closePoolsUnusedSince(Instant cutoff) {
-        var closed = 0;
-        for (var entry = pools.entrySet().iterator(); entry.hasNext(); ) {
-            var pool = entry.next();
-            var used = lastUsed.get(pool.getKey());
-            var busy = pool.getValue().getHikariPoolMXBean() != null && pool.getValue().getHikariPoolMXBean().getActiveConnections() > 0;
-            if (!busy && (used == null || used.isBefore(cutoff))) {
-                pool.getValue().close();
-                entry.remove();
-                lastUsed.remove(pool.getKey());
-                closed++;
+    int closePoolsUnusedSince(Instant cutoff) {
+        var idle = new ArrayList<HikariDataSource>();
+        synchronized (this) {
+            for (var entry = pools.entrySet().iterator(); entry.hasNext(); ) {
+                var pool = entry.next();
+                var used = lastUsed.get(pool.getKey());
+                if (!busy(pool.getValue()) && (used == null || used.isBefore(cutoff))) {
+                    idle.add(pool.getValue());
+                    entry.remove();
+                    lastUsed.remove(pool.getKey());
+                }
             }
         }
-        return closed;
+        idle.forEach(HikariDataSource::close);
+        return idle.size();
     }
 
-    synchronized int openPoolCount() {
-        return pools.size();
+    private static boolean busy(HikariDataSource pool) {
+        var state = pool.getHikariPoolMXBean();
+        return state != null && (state.getActiveConnections() > 0 || state.getThreadsAwaitingConnection() > 0);
+    }
+
+    synchronized boolean isOpen(UUID businessId) {
+        return pools.containsKey(businessId);
+    }
+
+    /** Runs work that is not a person using the business, such as sending alerts, so quiet businesses still go idle. */
+    public void inBackground(Runnable work) {
+        ScopedValue.where(BACKGROUND, true).run(work);
     }
 
     private synchronized HikariDataSource pool(UUID businessId) {
-        lastUsed.put(businessId, Instant.now());
         var existing = pools.get(businessId);
         if (existing != null) {
+            recordUse(businessId);
             return existing;
         }
         var details = details(businessId);
@@ -284,7 +301,14 @@ public class TenancyService {
         config.setPoolName("business-" + businessId);
         var pool = new HikariDataSource(config);
         pools.put(businessId, pool);
+        recordUse(businessId);
         return pool;
+    }
+
+    private void recordUse(UUID businessId) {
+        if (!BACKGROUND.isBound()) {
+            lastUsed.put(businessId, Instant.now());
+        }
     }
 
     private synchronized void closePool(UUID businessId) {

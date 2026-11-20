@@ -1,4 +1,9 @@
 spring:
+  task:
+    scheduling:
+      # Alerts and the release of idle businesses run side by side; a long alert run never delays the other.
+      pool:
+        size: 2
   application:
     name: platform
   threads:

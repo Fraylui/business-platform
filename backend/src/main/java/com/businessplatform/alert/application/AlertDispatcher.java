@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
@@ -45,7 +44,6 @@ public class AlertDispatcher {
         this.clock = clock;
     }
 
-    @Scheduled(fixedDelayString = "${platform.push.dispatch-every:PT10M}", initialDelayString = "${platform.push.dispatch-after:PT2M}")
     public void dispatch() {
         for (var personId : subscriptions.peopleWithSubscriptions()) {
             try {
