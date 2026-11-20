@@ -1,6 +1,7 @@
 "use client";
 
-import { Page } from "@/components/ui/page";
+import { SaveStatus, SettingsBlock } from "@/components/ui/settings";
+import { Page, PageHeader } from "@/components/ui/page";
 import { Check, LoaderCircle, Monitor, Moon, Sun } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
@@ -81,40 +82,23 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
 
   return (
     <Page measure="reading">
-      <header className="border-b border-rule pb-6">
-        <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Negocio</p>
-        <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Ajustes</h1>
-        <p className="mt-1 text-ink-soft">Cómo se ve {tradeName} en cada pantalla de tu equipo.</p>
-      </header>
+      <PageHeader area="Negocio" title="Ajustes" lead={`Cómo se ve ${tradeName} en cada pantalla de tu equipo.`} />
+      <div className="mt-6 border-t border-rule" />
 
-      <section aria-labelledby="accent-title" className="grid gap-6 border-b border-rule py-8 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10">
-        <div>
-          <h2 id="accent-title" className="font-display text-base font-semibold">
-            Color del negocio
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Va en el botón de cobrar y en lo que está elegido. Todos se leen bien de día y de noche.</p>
-          <p aria-live="polite" className="mt-3 flex h-5 items-center gap-1.5 text-sm text-ink-soft">
-            {saving && (
-              <>
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                Guardando…
-              </>
-            )}
-            {saved && !saving && (
-              <>
-                <Check className="size-4 text-stamp" aria-hidden />
-                Guardado para todos
-              </>
-            )}
-          </p>
-          {!canChange && accent !== null && <p className="mt-2 text-sm text-ink-soft">Solo quien configura el negocio puede cambiarlo.</p>}
-        </div>
-
-        <div className="min-w-0">
+      <SettingsBlock
+        title="Color del negocio"
+        note="Va en el botón de cobrar y en lo que está elegido. Todos se leen bien de día y de noche."
+        aside={
+          <>
+            <SaveStatus saving={saving} saved={saved} />
+            {!canChange && accent !== null && <p className="mt-2 text-sm text-ink-soft">Solo quien configura el negocio puede cambiarlo.</p>}
+          </>
+        }
+      >
           {accent === null && !problem ? (
             <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />
           ) : (
-            <div role="radiogroup" aria-labelledby="accent-title" className="flex flex-wrap gap-x-2 gap-y-2.5">
+            <div role="radiogroup" aria-label="Color del negocio" className="flex flex-wrap gap-x-2 gap-y-2.5">
               {ACCENT_ORDER.map((code) => {
                 const tone = ACCENTS[code];
                 const selected = code === accent;
@@ -167,17 +151,10 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
             <figcaption className="sr-only">Así se ven el ticket y el botón de cobrar con el color elegido.</figcaption>
           </figure>
           <FormProblem message={problem} />
-        </div>
-      </section>
+      </SettingsBlock>
 
-      <section aria-labelledby="theme-title" className="grid gap-6 py-8 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10">
-        <div>
-          <h2 id="theme-title" className="font-display text-base font-semibold">
-            Tema en este equipo
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Cada persona elige el suyo. Se recuerda en este celular o computadora.</p>
-        </div>
-        <div role="radiogroup" aria-labelledby="theme-title" className="grid max-w-md grid-cols-3 gap-2 self-start">
+      <SettingsBlock title="Tema en este equipo" note="Cada persona elige el suyo. Se recuerda en este celular o computadora.">
+        <div role="radiogroup" aria-label="Tema en este equipo" className="grid max-w-md grid-cols-3 gap-2">
           {THEMES.map((option) => {
             const Icon = option.icon;
             const selected = theme === option.value;
@@ -198,7 +175,7 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
             );
           })}
         </div>
-      </section>
+      </SettingsBlock>
     </Page>
   );
 }

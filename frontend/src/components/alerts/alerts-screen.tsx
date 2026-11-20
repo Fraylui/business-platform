@@ -1,12 +1,13 @@
 "use client";
 
-import { BellOff, BellRing, Check, LoaderCircle } from "lucide-react";
+import { BellOff, BellRing, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { BranchPicker, Page, PageHeader } from "@/components/ui/page";
 import { ALERT_KINDS, hourText, keyBytes, type AlertKind } from "@/domain/alerts";
 import { api, errorMessage, type AlertSettings, type AlertView, type Branch, type MyAccess } from "@/lib/api";
+import { SaveStatus, SettingsBlock, Switch } from "@/components/ui/settings";
 import { useActiveBusiness } from "@/state/active-business";
 import { AlertList } from "./alert-list";
 
@@ -70,28 +71,28 @@ function Alerts({ businessId }: { businessId: string }) {
       </PageHeader>
       {failure && <div className="mt-4"><FormProblem message={failure} /></div>}
 
-      <Block title="Ahora" note="Cada aviso lleva a la pantalla donde se resuelve.">
+      <SettingsBlock title="Ahora" note="Cada aviso lleva a la pantalla donde se resuelve.">
         {!shown ? (
           <LoaderCircle className="size-6 animate-spin text-ink-soft" aria-label="Cargando" />
         ) : (
           <AlertList alerts={shown.alerts} />
         )}
-      </Block>
+      </SettingsBlock>
 
-      <Block title="En este celular" note="Te avisa aunque el sistema esté cerrado. No muestra montos ni nombres: solo te invita a abrirlo.">
+      <SettingsBlock title="En este celular" note="Te avisa aunque el sistema esté cerrado. No muestra montos ni nombres: solo te invita a abrirlo.">
         <PushSwitch />
-      </Block>
+      </SettingsBlock>
 
-      <Block title="Lo que tú recibes" note="Apaga los avisos que no te sirven. Solo cambia para ti; el resto del equipo sigue igual.">
+      <SettingsBlock title="Lo que tú recibes" note="Apaga los avisos que no te sirven. Solo cambia para ti; el resto del equipo sigue igual.">
         <Mutes
           businessId={businessId}
           muted={shown?.muted ?? null}
           onChanged={() => setReload((count) => count + 1)}
         />
-      </Block>
+      </SettingsBlock>
 
       {configure && (
-        <Block title="Reglas del negocio" note="Cuándo salta cada aviso para todo el equipo. Se guarda al cambiar.">
+        <SettingsBlock title="Reglas del negocio" note="Cuándo salta cada aviso para todo el equipo. Se guarda al cambiar.">
           <Rules
             businessId={businessId}
             settings={settings}
@@ -100,49 +101,9 @@ function Alerts({ businessId }: { businessId: string }) {
               setReload((count) => count + 1);
             }}
           />
-        </Block>
+        </SettingsBlock>
       )}
     </Page>
-  );
-}
-
-function Block({ title, note, children }: { title: string; note: string; children: ReactNode }) {
-  const id = `block-${title.replace(/\s+/g, "-").toLowerCase()}`;
-  return (
-    <section aria-labelledby={id} className="grid gap-5 border-b border-rule py-8 last:border-b-0 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10">
-      <div>
-        <h2 id={id} className="font-display text-base font-semibold">
-          {title}
-        </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{note}</p>
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
-  );
-}
-
-function Switch({ label, detail, checked, disabled, onChange }: { label: string; detail?: string; checked: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {
-  return (
-    <label className={`flex items-center justify-between gap-4 py-3 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{label}</span>
-        {detail && <span className="block text-[13px] text-ink-soft">{detail}</span>}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed ${checked ? "bg-ink" : "bg-well ring-1 ring-rule ring-inset"}`}
-      >
-        <span
-          aria-hidden
-          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-counter shadow-lift transition-transform duration-150 ${checked ? "translate-x-4" : ""}`}
-        />
-      </button>
-    </label>
   );
 }
 
@@ -221,20 +182,7 @@ function Rules({ businessId, settings, onSaved }: { businessId: string; settings
 
   return (
     <div>
-      <p aria-live="polite" className="mb-1 flex h-5 items-center gap-1.5 text-sm text-ink-soft">
-        {saving && (
-          <>
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            Guardando…
-          </>
-        )}
-        {saved && !saving && (
-          <>
-            <Check className="size-4 text-stamp" aria-hidden />
-            Guardado para todos
-          </>
-        )}
-      </p>
+      <SaveStatus saving={saving} saved={saved} />
       <div className="divide-y divide-rule-soft">
         <Switch label="Poco stock" checked={draft.lowStock} disabled={saving} onChange={toggle("lowStock")} />
         <Switch label="Por vencer" detail={`Con ${draft.expiryAlertDays} días de anticipación; se cambia en Productos.`} checked={draft.expiring} disabled={saving} onChange={toggle("expiring")} />
