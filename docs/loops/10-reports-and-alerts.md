@@ -88,3 +88,10 @@ Cada persona recibe solo los avisos de lo que su rol puede ver y de sus sucursal
 
 - Los montos del Nuevo RUS los confirma el contador de cada negocio.
 - En iPhone, las notificaciones dependen de que el negocio agregue la aplicación a su pantalla de inicio: el arranque rápido (Loop 12) debe enseñarlo.
+
+## Estado al 2026-11-20
+
+- Pantalla de avisos terminada en `/avisos`, dentro del rediseño: lista que lleva a resolver, notificaciones en este celular (service worker en `frontend/public/sw.js` y manifiesto para agregarlo a la pantalla de inicio), silencios por persona y reglas del negocio.
+- La campana enlaza a la pantalla, y "Avisos" está en el menú, dentro de Análisis.
+- Recorrido `alerts-journey.mjs`: 9 comprobaciones.
+- Falta probar las notificaciones en un celular real con las llaves VAPID configuradas.

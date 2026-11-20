@@ -31,6 +31,7 @@ export type TwoStepEnrollment = Schemas["Enrollment"];
 export type BusinessCapability = Schemas["CapabilitiesRequest"]["enabled"][number];
 export type InventorySummary = Schemas["InventorySummary"];
 export type AlertView = Schemas["AlertView"];
+export type AlertSettings = Schemas["AlertSettings"];
 export type ProductSummary = Schemas["ProductSummary"];
 export type ProductPage = Schemas["ProductPage"];
 export type ProductDetail = Schemas["ProductDetail"];
@@ -193,6 +194,15 @@ export const api = {
   revokeStaff: (businessId: string, personId: string) => request<void>("DELETE", `${business(businessId)}/staff/${personId}`),
   alerts: (businessId: string, branchId: string) =>
     request<Schemas["AlertList"]>("GET", `${business(businessId)}/alerts?branchId=${encodeURIComponent(branchId)}`),
+  alertSettings: (businessId: string) => request<AlertSettings>("GET", `${business(businessId)}/alert-settings`),
+  changeAlertSettings: (businessId: string, settings: Schemas["AlertSettingsRequest"]) =>
+    request<void>("PUT", `${business(businessId)}/alert-settings`, settings),
+  muteAlert: (businessId: string, kind: AlertView["kind"], muted: boolean) =>
+    request<void>("PUT", `${business(businessId)}/alert-mutes`, { kind, muted }),
+  pushKey: () => request<{ publicKey: string }>("GET", "/push/key"),
+  subscribePush: (subscription: { endpoint: string; keys: { p256dh: string; auth: string } }) =>
+    request<void>("POST", "/push/subscriptions", subscription),
+  unsubscribePush: (endpoint: string) => request<void>("POST", "/push/subscription-removals", { endpoint }),
   appearance: (businessId: string) => request<Schemas["AppearanceView"]>("GET", `${business(businessId)}/appearance`),
   changeAppearance: (businessId: string, accent: Schemas["AppearanceView"]["accent"]) =>
     request<void>("PUT", `${business(businessId)}/appearance`, { accent }),

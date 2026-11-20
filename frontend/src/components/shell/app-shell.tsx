@@ -183,6 +183,12 @@ function sectionsFor({ commissions, workOrders, configure, overview }: Modules):
           icon: ChartColumn,
           keywords: "ganancia mas vendido excel",
         },
+        {
+          href: "/avisos",
+          label: "Avisos",
+          icon: Bell,
+          keywords: "alertas notificaciones celular resumen stock",
+        },
       ],
     },
     ...(configure
@@ -862,6 +868,13 @@ function AlertsButton(props: {
               ))}
             </ul>
           )}
+          <Link
+            href="/avisos"
+            onClick={onClose}
+            className="flex h-11 items-center justify-center border-t border-rule text-sm font-medium text-ink-mid hover:bg-shelf hover:text-ink"
+          >
+            Ver avisos y ajustes
+          </Link>
         </div>
       )}
     </div>
