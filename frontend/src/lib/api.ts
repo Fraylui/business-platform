@@ -32,6 +32,7 @@ export type BusinessCapability = Schemas["CapabilitiesRequest"]["enabled"][numbe
 export type InventorySummary = Schemas["InventorySummary"];
 export type AlertView = Schemas["AlertView"];
 export type AlertSettings = Schemas["AlertSettings"];
+export type ImportPreview = Schemas["ImportPreview"];
 export type ProductSummary = Schemas["ProductSummary"];
 export type ProductPage = Schemas["ProductPage"];
 export type ProductDetail = Schemas["ProductDetail"];
@@ -209,6 +210,10 @@ export const api = {
   capabilities: (businessId: string) => request<{ enabled: BusinessCapability[] }>("GET", `${business(businessId)}/capabilities`),
   changeCapabilities: (businessId: string, enabled: BusinessCapability[]) =>
     request<void>("PUT", `${business(businessId)}/capabilities`, { enabled }),
+  previewProductImport: (businessId: string, content: string) =>
+    request<Schemas["ImportPreview"]>("POST", `${business(businessId)}/product-imports/preview`, { content }),
+  importProducts: (businessId: string, branchId: string, content: string, idempotencyKey: string) =>
+    request<Schemas["ImportResult"]>("POST", `${business(businessId)}/product-imports`, { branchId, content }, { "Idempotency-Key": idempotencyKey }),
   inventorySummary: (businessId: string) => request<InventorySummary>("GET", `${business(businessId)}/inventory/summary`),
   changeInventorySettings: (businessId: string, expiryAlertDays: number) =>
     request<void>("PUT", `${business(businessId)}/inventory/settings`, { expiryAlertDays }),

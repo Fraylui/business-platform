@@ -1,11 +1,12 @@
 "use client";
 
-import { LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import { FileSpreadsheet, LoaderCircle, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { Sheet } from "@/components/sheet";
+import { ProductImport } from "./product-import";
 import { formatDate, formatStock } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import {
@@ -65,6 +66,7 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
   const [pendingOpen, setPendingOpen] = useState(false);
   const [moving, setMoving] = useState<ProductDetail | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const searchTimer = useRef<number | undefined>(undefined);
 
@@ -246,6 +248,17 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         {can("PRODUCT_MANAGE") && (
           <button
             type="button"
+            onClick={() => setImporting(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium transition-colors hover:border-rule-strong"
+          >
+            <FileSpreadsheet className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Desde Excel</span>
+            <span className="sr-only sm:hidden">Importar desde Excel</span>
+          </button>
+        )}
+        {can("PRODUCT_MANAGE") && (
+          <button
+            type="button"
             onClick={() => setForm({ product: null })}
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-sign px-4 text-sm font-semibold text-on-sign transition-colors hover:bg-sign-pressed"
           >
@@ -275,6 +288,14 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
         <div className="mx-auto mt-10 max-w-sm text-center">
           <p className="font-display text-2xl font-semibold tracking-tight">Tu estante está vacío</p>
           <p className="mt-1 text-ink-mid">Agrega lo que más vendes. Con unos pocos productos ya puedes empezar.</p>
+          {can("PRODUCT_MANAGE") && (
+            <p className="mt-3 text-sm text-ink-mid">
+              ¿Ya los tienes en Excel?{" "}
+              <button type="button" onClick={() => setImporting(true)} className="font-semibold text-ink underline underline-offset-4">
+                Cárgalos todos de una vez
+              </button>
+            </p>
+          )}
         </div>
       )}
 
@@ -370,6 +391,19 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
             onSaved={() => {
               setMoving(null);
               refresh("Movimiento registrado");
+            }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={importing} title="Importar desde Excel" onClose={() => setImporting(false)}>
+        {importing && (
+          <ProductImport
+            businessId={businessId}
+            branchId={stockBranches[0]?.id ?? null}
+            onDone={(created) => {
+              setImporting(false);
+              refresh(created === 1 ? "1 producto importado" : `${created} productos importados`);
             }}
           />
         )}
