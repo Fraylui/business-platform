@@ -13,10 +13,10 @@ export function offlineRef(deviceCode: string, sequence: number): string {
   return `SN-${deviceCode}-${String(sequence).padStart(4, "0")}`;
 }
 
-/** Four letters or digits that tell this device's tickets apart from another's. */
+/** Eight letters or digits that tell this device's tickets apart from another's; a clash between two devices is negligible. */
 export function newDeviceCode(random: () => number = Math.random): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 4 }, () => alphabet[Math.floor(random() * alphabet.length)]).join("");
+  return Array.from({ length: 8 }, () => alphabet[Math.floor(random() * alphabet.length)]).join("");
 }
 
 function plain(text: string): string {

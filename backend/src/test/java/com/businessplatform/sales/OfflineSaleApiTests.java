@@ -163,6 +163,64 @@ class OfflineSaleApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aSaleRecordedBeforeTheAnswerWasLostIsNotRecordedAgain() throws Exception {
+        var owner = registerBusiness();
+        var rice = stocked(owner, "Arroz", 450, 10_000);
+        var key = UUID.randomUUID().toString();
+        var online = sellWithKey(owner, key, CASH, rice.line(1000)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        var kept = send(owner, key, offlineSale(owner, CASH, "SN-4F2A7Q9Z-0010", Instant.now(), rice.line(1000)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertThat(JsonPath.<String>read(kept, "$.id")).isEqualTo(JsonPath.<String>read(online, "$.id"));
+        assertThat(stockOf(owner, rice)).isEqualTo(9_000);
+    }
+
+    @Test
+    void aTicketReferenceThatAlreadyArrivedReturnsItsSale() throws Exception {
+        var owner = registerBusiness();
+        var rice = stocked(owner, "Arroz", 450, 10_000);
+        var body = offlineSale(owner, CASH, "SN-4F2A7Q9Z-0011", Instant.now(), rice.line(1000));
+        var first = send(owner, UUID.randomUUID().toString(), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        var again = send(owner, UUID.randomUUID().toString(), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertThat(JsonPath.<String>read(again, "$.id")).isEqualTo(JsonPath.<String>read(first, "$.id"));
+        assertThat(stockOf(owner, rice)).isEqualTo(9_000);
+    }
+
+    @Test
+    void aSaleKeptMoreThanAWeekIsRecordedByHand() throws Exception {
+        var owner = registerBusiness();
+        var rice = stocked(owner, "Arroz", 450, 10_000);
+        send(owner, UUID.randomUUID().toString(), offlineSale(owner, CASH, "SN-4F2A7Q9Z-0012", Instant.now().minus(8, ChronoUnit.DAYS), rice.line(1000)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("OFFLINE_SALE_TOO_OLD"));
+    }
+
+    @Test
+    void moneyFromAnEarlierDayWaitsToBeSettledInsteadOfEnteringTodaysRegister() throws Exception {
+        var owner = registerBusiness();
+        var rice = stocked(owner, "Arroz", 450, 10_000);
+        mvc.perform(signed(put("/api/v1/businesses/{id}/branches/{b}/cash-mode", owner.businessId(), branch(owner)), owner.session()).content("{\"mode\":\"SHARED\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(signed(post("/api/v1/businesses/{id}/branches/{b}/cash-sessions", owner.businessId(), branch(owner)), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"openingCents\":0}"))
+                .andExpect(status().isCreated());
+
+        send(owner, UUID.randomUUID().toString(), offlineSale(owner, CASH, "SN-4F2A7Q9Z-0013", Instant.now().minus(2, ChronoUnit.DAYS), rice.line(1000)))
+                .andExpect(status().isCreated());
+        send(owner, UUID.randomUUID().toString(), offlineSale(owner, CASH, "SN-4F2A7Q9Z-0014", Instant.now().minus(1, ChronoUnit.MINUTES), rice.line(1000)))
+                .andExpect(status().isCreated());
+
+        var jdbc = tenancy.open(owner.businessId()).jdbc();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cash_movement WHERE type = 'SALE' AND session_id IS NULL AND business_day < current_date - 1", Long.class))
+                .isEqualTo(1L);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cash_movement WHERE type = 'SALE' AND session_id IS NOT NULL", Long.class)).isEqualTo(1L);
+    }
+
+    @Test
     void aTicketReferenceMustLookLikeOne() throws Exception {
         var owner = registerBusiness();
         var rice = stocked(owner, "Arroz", 450, 10_000);
@@ -182,7 +240,11 @@ class OfflineSaleApiTests extends PlatformIntegrationTest {
     }
 
     private ResultActions sell(Owner owner, String payment, String... lines) throws Exception {
-        return send(owner, UUID.randomUUID().toString(), "{\"branchId\":\"%s\",\"payment\":%s,\"lines\":[%s]}".formatted(branch(owner), payment, String.join(",", lines)));
+        return sellWithKey(owner, UUID.randomUUID().toString(), payment, lines);
+    }
+
+    private ResultActions sellWithKey(Owner owner, String key, String payment, String... lines) throws Exception {
+        return send(owner, key, "{\"branchId\":\"%s\",\"payment\":%s,\"lines\":[%s]}".formatted(branch(owner), payment, String.join(",", lines)));
     }
 
     /** As if the owner changed the price after the device saved its catalog. */

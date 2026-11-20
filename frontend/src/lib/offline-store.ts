@@ -59,8 +59,9 @@ async function run<T>(store: string, mode: IDBTransactionMode, work: (objects: I
   }
 }
 
-export function snapshotKey(businessId: string, branchId: string): string {
-  return `${businessId}|${branchId}`;
+/** Each person keeps their own copy: the branch, prices and permissions they saw are theirs, not whoever came before. */
+export function snapshotKey(businessId: string, branchId: string, personId: string): string {
+  return `${businessId}|${branchId}|${personId}`;
 }
 
 export async function saveSnapshot(snapshot: CounterSnapshot): Promise<void> {
@@ -71,10 +72,14 @@ export async function loadSnapshot(key: string): Promise<CounterSnapshot | null>
   return (await run<CounterSnapshot>("snapshots", "readonly", (objects) => objects.get(key))) ?? null;
 }
 
-/** The snapshot of any branch of a business, for opening the counter when the branch list itself cannot load. */
-export async function anySnapshotOf(businessId: string): Promise<CounterSnapshot | null> {
+/** This person's latest snapshot in a business, for opening the counter when the branch list itself cannot load. */
+export async function latestSnapshotOf(businessId: string, personId: string): Promise<CounterSnapshot | null> {
   const all = (await run<CounterSnapshot[]>("snapshots", "readonly", (objects) => objects.getAll())) ?? [];
-  return all.filter((snapshot) => snapshot.key.startsWith(`${businessId}|`)).sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null;
+  return (
+    all
+      .filter((snapshot) => snapshot.key.startsWith(`${businessId}|`) && snapshot.key.endsWith(`|${personId}`))
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null
+  );
 }
 
 export async function listQueue(): Promise<QueuedSale[]> {

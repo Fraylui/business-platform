@@ -10,7 +10,6 @@ const results = [];
 const problems = [];
 const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? " -> " + extra : ""}`);
 const suffix = String(Date.now()).slice(-7);
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function api(page, method, path, body) {
   return page.evaluate(
@@ -87,7 +86,7 @@ try {
   await page.getByRole("button", { name: /Agregar Leche Gloria azul/ }).first().click();
   check("products are found without internet", true);
   await page.getByRole("button", { name: /^Cobrar/ }).first().click();
-  await page.getByText(/^SN-[A-Z2-9]{4}-0001$/).first().waitFor();
+  await page.getByText(/^SN-[A-Z2-9]{8}-0001$/).first().waitFor();
   check("the sale is kept with a provisional ticket", true);
   await page.getByText(/Sin internet\. 1 venta guardada/).waitFor();
   check("the counter says the sale waits on the device", true);
@@ -118,7 +117,7 @@ try {
   const offline = day.sales.filter((sale) => sale.code && sale.totalCents === 450);
   check("the sale reaches the server once when the connection returns", offline.length === 1, JSON.stringify(day.sales.map((sale) => sale.code)));
   const detail = await api(page, "GET", `${business}/sales/${offline[0].id}`);
-  check("it keeps the reference of its ticket", /^SN-[A-Z2-9]{4}-0001$/.test(detail.offlineRef ?? ""), String(detail.offlineRef));
+  check("it keeps the reference of its ticket", /^SN-[A-Z2-9]{8}-0001$/.test(detail.offlineRef ?? ""), String(detail.offlineRef));
   await page.getByText("Sin internet", { exact: false }).waitFor({ state: "detached", timeout: 15000 }).catch(() => undefined);
   check("the strip goes away once everything is sent", !(await page.getByRole("status").filter({ hasText: /Sin internet|por subir|Subiendo/ }).isVisible()));
   await context.close();

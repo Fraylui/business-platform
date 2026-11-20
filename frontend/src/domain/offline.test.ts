@@ -24,8 +24,8 @@ describe("offline", () => {
 
   it("numbers the tickets of each device", () => {
     expect(offlineRef("4F2A", 3)).toBe("SN-4F2A-0003");
-    expect(newDeviceCode(() => 0)).toBe("AAAA");
-    expect(newDeviceCode()).toMatch(/^[A-Z2-9]{4}$/);
+    expect(newDeviceCode(() => 0)).toBe("AAAAAAAA");
+    expect(newDeviceCode()).toMatch(/^[A-Z2-9]{8}$/);
   });
 
   it("finds products like the server does", () => {

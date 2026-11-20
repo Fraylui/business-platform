@@ -174,6 +174,13 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
+    public Optional<SaleDetail> findByOfflineRef(UUID businessId, String offlineRef) {
+        return jdbc(businessId).queryForList("SELECT id FROM sale WHERE offline_ref = ?", UUID.class, offlineRef).stream()
+                .findFirst()
+                .flatMap(saleId -> find(businessId, saleId));
+    }
+
+    @Override
     public void save(UUID businessId, NewSale sale) {
         var jdbc = jdbc(businessId);
         jdbc.update(
@@ -305,7 +312,7 @@ class JdbcSaleStore implements SaleStore {
     public List<SaleRow> salesBetween(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy, int limit) {
         return jdbc(businessId).query(
                 """
-                SELECT s.id, s.number, s.sold_at, s.total_cents, p.method, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
+                SELECT s.id, s.number, s.sold_at, s.total_cents, s.offline_ref, s.price_changed, p.method, p.wallet_confirmed OR coalesce(r.received, false) AS wallet_confirmed,
                        staff.first_names, staff.paternal_surname,
                        (SELECT count(*) FROM sale_line l WHERE l.sale_id = s.id) AS line_count,
                        (SELECT l.product_name FROM sale_line l WHERE l.sale_id = s.id ORDER BY l.position LIMIT 1) AS first_product_name,
@@ -332,7 +339,9 @@ class JdbcSaleStore implements SaleStore {
                         row.getString("first_product_name"),
                         row.getBoolean("voided"),
                         row.getLong("returned_cents"),
-                        row.getBoolean("from_layaway")),
+                        row.getBoolean("from_layaway"),
+                        row.getString("offline_ref"),
+                        row.getBoolean("price_changed")),
                 dayValues(branchId, from, to, soldBy, limit));
     }
 

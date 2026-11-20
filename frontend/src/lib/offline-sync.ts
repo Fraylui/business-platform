@@ -7,7 +7,8 @@ import { listQueue, markFailed, onQueueChange, removeQueued, type QueuedSale } f
 
 const RETRY_MS = 30_000;
 
-let sending: Promise<void> | null = null;
+/** One round per person at a time, so one person's round never stands in for another's. */
+const rounds = new Map<string, Promise<void>>();
 
 /**
  * Sends the sales kept on this device, oldest first, each with the key it was made with so a retry never sells twice.
@@ -15,7 +16,9 @@ let sending: Promise<void> | null = null;
  * device with the reason; a lost connection stops the round and the next one tries again.
  */
 export function sendQueued(personId: string): Promise<void> {
-  sending ??= (async () => {
+  const running = rounds.get(personId);
+  if (running) return running;
+  const round = (async () => {
     try {
       for (const sale of await listQueue()) {
         if (sale.failure || sale.personId !== personId) continue;
@@ -28,10 +31,11 @@ export function sendQueued(personId: string): Promise<void> {
         }
       }
     } finally {
-      sending = null;
+      rounds.delete(personId);
     }
   })();
-  return sending;
+  rounds.set(personId, round);
+  return round;
 }
 
 export interface OfflineQueue {

@@ -3080,6 +3080,8 @@ export interface components {
             lineCount: number;
             /** @enum {string} */
             method: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            offlineRef: string;
+            priceChanged: boolean;
             /** Format: int64 */
             returnedCents: number;
             /** Format: date-time */

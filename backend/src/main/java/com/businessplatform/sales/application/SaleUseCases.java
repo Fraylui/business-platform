@@ -103,6 +103,9 @@ public class SaleUseCases {
     /** How far back the price a device saw may come from, to accept a sale made before a price change. */
     private static final Duration PRICE_MEMORY = Duration.ofDays(7);
 
+    /** A sale kept on a device longer than this is not taken automatically: the owner records it by hand. */
+    private static final Duration OFFLINE_MAX_AGE = Duration.ofDays(7);
+
     public SaleDetail sell(AccessContext context, SaleRequest request) {
         if (!context.allows(Permission.SALES_SELL, request.branchId(), context.personId())) {
             throw DomainException.forbidden();
@@ -112,6 +115,15 @@ public class SaleUseCases {
         return store.inTransaction(businessId, () -> {
             if (!store.branchExists(businessId, request.branchId())) {
                 throw DomainException.notFound();
+            }
+            if (offline != null) {
+                var recorded = store.findByOfflineRef(businessId, offline.ref());
+                if (recorded.isPresent()) {
+                    if (!recorded.get().soldBy().equals(context.personId())) {
+                        throw new DomainException(Kind.CONFLICT, "OFFLINE_REF_TAKEN", "Otra venta ya usa la referencia %s.".formatted(offline.ref()));
+                    }
+                    return recorded.get();
+                }
             }
             var settings = store.settings(businessId);
             var soldAt = offline == null ? null : soldAtOf(offline, settings, request);
@@ -152,6 +164,10 @@ public class SaleUseCases {
             throw new DomainException(Kind.UNPROCESSABLE, "CREDIT_NEEDS_CONNECTION", "El fiado necesita internet para revisar el límite del cliente.");
         }
         var now = clock.instant();
+        if (offline.soldAt().isBefore(now.minus(OFFLINE_MAX_AGE))) {
+            throw new DomainException(
+                    Kind.UNPROCESSABLE, "OFFLINE_SALE_TOO_OLD", "Esta venta tiene más de 7 días en el equipo. Regístrala a mano en el mostrador.");
+        }
         return offline.soldAt().isAfter(now) ? now : offline.soldAt();
     }
 
@@ -531,7 +547,11 @@ public class SaleUseCases {
         if (offline == null) {
             throw new DomainException(Kind.CONFLICT, "PRICE_CHANGED", "El precio de %s cambió. Revisa la venta antes de cobrar.".formatted(product.name()));
         }
-        if (!stock.hadPriceSince(checkout.businessId(), product.id(), presentationName, seenPrice, offline.soldAt().minus(PRICE_MEMORY))) {
+        // The price must have changed away from what the device saw no earlier than a week before the sale, and never
+        // longer ago than a week before today, whatever date the device sends.
+        var since = offline.soldAt().minus(PRICE_MEMORY);
+        var floor = clock.instant().minus(PRICE_MEMORY.plus(OFFLINE_MAX_AGE));
+        if (!stock.hadPriceSince(checkout.businessId(), product.id(), presentationName, seenPrice, since.isBefore(floor) ? floor : since)) {
             throw new DomainException(Kind.UNPROCESSABLE, "PRICE_UNKNOWN", "%s no tuvo ese precio en los últimos días.".formatted(product.name()));
         }
         checkout.priceChanged().set(true);

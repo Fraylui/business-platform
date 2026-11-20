@@ -8389,6 +8389,12 @@
             "type" : "string",
             "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
           },
+          "offlineRef" : {
+            "type" : "string"
+          },
+          "priceChanged" : {
+            "type" : "boolean"
+          },
           "returnedCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -8411,7 +8417,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "code", "firstProductName", "fromLayaway", "id", "lineCount", "method", "returnedCents", "soldAt", "soldByName", "totalCents", "voided", "walletConfirmed" ]
+        "required" : [ "code", "firstProductName", "fromLayaway", "id", "lineCount", "method", "offlineRef", "priceChanged", "returnedCents", "soldAt", "soldByName", "totalCents", "voided", "walletConfirmed" ]
       },
       "SaleSettings" : {
         "type" : "object",

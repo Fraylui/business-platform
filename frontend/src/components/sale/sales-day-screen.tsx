@@ -186,6 +186,8 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
                           <span className="sm:hidden">{timeOf.format(new Date(sale.soldAt))} · </span>
                           <span className="font-mono">{sale.code}</span>
                           {sale.soldByName ? ` · ${sale.soldByName}` : ""}
+                          {sale.offlineRef && <span className="text-notebook"> · sin internet ({sale.offlineRef})</span>}
+                          {sale.priceChanged && <span className="font-medium text-warn"> · precio anterior</span>}
                         </span>
                       </span>
                       <span

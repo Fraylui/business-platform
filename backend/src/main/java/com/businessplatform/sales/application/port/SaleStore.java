@@ -63,6 +63,9 @@ public interface SaleStore {
 
     <T> T inTransaction(UUID businessId, Supplier<T> work);
 
+    /** The sale that came from a device with this ticket reference, if it already arrived. */
+    Optional<SaleDetail> findByOfflineRef(UUID businessId, String offlineRef);
+
     boolean branchExists(UUID businessId, UUID branchId);
 
     boolean activeStaff(UUID businessId, UUID personId);

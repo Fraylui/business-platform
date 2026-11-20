@@ -2,6 +2,12 @@
 // API answers are never kept here: the counter saves what it needs on its own, per person and business.
 const STATIC = "static-v1";
 const PAGES = "pages-v1";
+// Old builds leave files behind; only the most recent ones are kept so a small phone never fills up.
+const STATIC_LIMIT = 400;
+
+function trim(store) {
+  return store.keys().then((keys) => Promise.all(keys.slice(0, Math.max(0, keys.length - STATIC_LIMIT)).map((key) => store.delete(key))));
+}
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -52,7 +58,7 @@ self.addEventListener("fetch", (event) => {
           (saved) =>
             saved ||
             fetch(request).then((response) => {
-              if (response.ok) store.put(request, response.clone());
+              if (response.ok) store.put(request, response.clone()).then(() => trim(store));
               return response;
             }),
         ),

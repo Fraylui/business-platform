@@ -133,6 +133,10 @@ class SalesController {
             @Valid SaleCreditRequest credit,
             @Valid OfflineRequest offline) {
 
+        NewSaleRequest withoutOffline() {
+            return new NewSaleRequest(branchId, lines, payment, credit, null);
+        }
+
         SaleRequest toSale() {
             return new SaleRequest(
                     branchId,
@@ -154,7 +158,10 @@ class SalesController {
             throw new DomainException(DomainException.Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "La solicitud no se pudo identificar.");
         }
         var context = access.enter(person, businessId);
-        return idempotency.run(businessId, person.personId(), key, "sales.sell", request, SaleDetail.class, () -> sales.sell(context, request.toSale()));
+        // A sale first tried online and then kept on the device carries the same key and the same sale: only the offline
+        // block differs, so it is left out of the comparison and a sale already recorded is simply returned.
+        return idempotency.run(
+                businessId, person.personId(), key, "sales.sell", request.withoutOffline(), SaleDetail.class, () -> sales.sell(context, request.toSale()));
     }
 
     @GetMapping("/sales/{saleId}")

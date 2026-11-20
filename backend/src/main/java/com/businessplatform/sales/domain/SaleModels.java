@@ -136,7 +136,7 @@ public final class SaleModels {
     /** One sale in the day's list. */
     public record SaleRow(
             UUID id, String code, Instant soldAt, String soldByName, PaymentMethod method, long totalCents, boolean walletConfirmed, int lineCount,
-            String firstProductName, boolean voided, long returnedCents, boolean fromLayaway) {}
+            String firstProductName, boolean voided, long returnedCents, boolean fromLayaway, String offlineRef, boolean priceChanged) {}
 
     public record SaleMethodTotal(PaymentMethod method, long amountCents) {}
 

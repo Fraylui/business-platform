@@ -46,7 +46,7 @@ public class CashUseCases implements SaleCash {
     @Override
     public void recordSale(UUID businessId, SaleIncome income) {
         if (income.soldOn() != null) {
-            var sessionId = sessionIfOpen(businessId, income.branchId(), income.sellerId());
+            var sessionId = income.soldOn().equals(today()) ? sessionIfOpen(businessId, income.branchId(), income.sellerId()) : null;
             store.insertSaleMovement(businessId, income.soldOn(), income.saleId(), income.branchId(), sessionId, income.method(), income.amountCents(), income.sellerId());
             return;
         }

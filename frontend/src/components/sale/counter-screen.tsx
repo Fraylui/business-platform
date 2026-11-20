@@ -27,7 +27,7 @@ import {
 import { formatMoney, parseMoney } from "@/domain/money";
 import { isUnreachable, searchSnapshot } from "@/domain/offline";
 import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type Me, type Sale, type SaleCatalogPage, type SaleItem, type SaleSettings } from "@/lib/api";
-import { anySnapshotOf, enqueue, keepSalesSafe, loadSnapshot, nextRef, saveSnapshot, snapshotKey, type CounterSnapshot } from "@/lib/offline-store";
+import { enqueue, latestSnapshotOf, keepSalesSafe, loadSnapshot, nextRef, saveSnapshot, snapshotKey, type CounterSnapshot } from "@/lib/offline-store";
 import { useOfflineQueue } from "@/lib/offline-sync";
 import { useActiveBusiness } from "@/state/active-business";
 import { HoldForm } from "../layaways/hold-form";
@@ -56,8 +56,8 @@ interface Workplace {
 const SNAPSHOT_EVERY_MS = 10 * 60_000;
 
 /** Saves what the counter needs to keep selling without internet. A failure only means the next visit tries again. */
-async function keepForOffline(businessId: string, workplace: Workplace): Promise<void> {
-  const key = snapshotKey(businessId, workplace.branchId);
+async function keepForOffline(businessId: string, personId: string, workplace: Workplace): Promise<void> {
+  const key = snapshotKey(businessId, workplace.branchId, personId);
   const saved = await loadSnapshot(key);
   const fresh = saved && Date.now() - Date.parse(saved.savedAt) < SNAPSHOT_EVERY_MS;
   const items = fresh ? saved.items : await api.saleCatalogSnapshot(businessId, workplace.branchId);
@@ -132,12 +132,12 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
         setWorkplace(ready);
         if (settings.allowOfflineSale) {
           keepSalesSafe();
-          void keepForOffline(businessId, ready).catch(() => undefined);
+          void keepForOffline(businessId, personId, ready).catch(() => undefined);
         }
       })
       .catch(async (failure: unknown) => {
         if (!active) return;
-        const saved = isUnreachable(failure) ? await anySnapshotOf(businessId).catch(() => null) : null;
+        const saved = isUnreachable(failure) ? await latestSnapshotOf(businessId, personId).catch(() => null) : null;
         if (!active) return;
         if (saved?.settings.allowOfflineSale) setWorkplace(fromSnapshot(saved));
         else if (isUnreachable(failure)) setBlocked("Sin internet. Este equipo aún no guardó tus productos: conéctate una vez para poder vender sin internet.");
@@ -146,7 +146,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
     return () => {
       active = false;
     };
-  }, [businessId, attempt]);
+  }, [businessId, personId, attempt]);
 
   if (blocked) {
     return (
@@ -220,9 +220,9 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const snapshot = useRef<Promise<CounterSnapshot | null> | null>(null);
   /** The products kept on this device, read once and only when the server cannot answer. */
   const savedItems = useCallback(async () => {
-    snapshot.current ??= loadSnapshot(snapshotKey(businessId, branchId)).catch(() => null);
+    snapshot.current ??= loadSnapshot(snapshotKey(businessId, branchId, personId)).catch(() => null);
     return (await snapshot.current)?.items ?? null;
-  }, [businessId, branchId]);
+  }, [businessId, branchId, personId]);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
