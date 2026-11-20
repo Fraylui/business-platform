@@ -3,12 +3,13 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { encode } from "uqr";
 import { api, ApiError, errorMessage, type TwoStepEnrollment } from "@/lib/api";
+import { SettingsBlock } from "@/components/ui/settings";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
 
 type Stage = "idle" | "password" | "scan" | "codes" | "disable";
 
-const quietButton = "mx-auto flex h-11 w-fit items-center font-semibold text-paper-ink-soft underline underline-offset-4 hover:text-paper-ink";
-const mainButton = "h-13 w-full rounded-xl bg-paper-ink font-semibold text-paper transition-opacity hover:opacity-90";
+const quietButton = "flex h-11 w-fit items-center font-semibold text-ink-soft underline underline-offset-4 hover:text-ink";
+const mainButton = "h-11 w-fit rounded-xl bg-ink px-5 font-semibold text-counter transition-opacity hover:opacity-90";
 
 /** Scanners need dark squares on white, so these colors do not follow the theme. */
 function SetupQr({ value }: { value: string }) {
@@ -100,17 +101,12 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
   };
 
   return (
-    <section aria-labelledby="two-step-title" className="paper-shadow mt-6">
-      <div className="torn-paper px-5 pt-7 pb-8">
-        <h2 id="two-step-title" className="font-mono text-xs text-paper-ink-soft">
-          VERIFICACIÓN EN DOS PASOS
-        </h2>
-        <div className="dashed-rule mt-3 mb-4" />
+    <SettingsBlock title="Verificación en dos pasos" note="Aunque alguien descubra tu contraseña, no podrá entrar sin el código de tu teléfono.">
 
         {stage === "idle" && (
           <div className="space-y-4">
-            <p className={enabled ? "font-semibold text-paper-stamp" : "font-semibold text-paper-ink"}>{enabled ? "Activada" : "Sin activar"}</p>
-            <p className="text-paper-ink-soft">
+            <p className={enabled ? "font-semibold text-stamp" : "font-semibold text-ink"}>{enabled ? "Activada" : "Sin activar"}</p>
+            <p className="text-ink-soft">
               {enabled
                 ? "Al ingresar te pediremos tu contraseña y un código de tu aplicación."
                 : "Aunque alguien descubra tu contraseña, no podrá entrar sin el código de tu teléfono."}
@@ -131,7 +127,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
           <form onSubmit={begin} className="space-y-4" noValidate>
             <PasswordField label="Confirma tu contraseña" value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} />
             <FormError message={error} />
-            <SubmitButton busy={busy} busyLabel="Preparando">
+            <SubmitButton fit busy={busy} busyLabel="Preparando">
               Continuar
             </SubmitButton>
             <button type="button" onClick={() => go("idle")} className={quietButton}>
@@ -142,14 +138,14 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
 
         {stage === "scan" && enrollment && (
           <form onSubmit={confirm} className="space-y-4" noValidate>
-            <p className="text-paper-ink-soft">Usa una aplicación de autenticación, como Google Authenticator o Microsoft Authenticator.</p>
+            <p className="text-ink-soft">Usa una aplicación de autenticación, como Google Authenticator o Microsoft Authenticator.</p>
             <SetupQr value={enrollment.setupUri} />
-            <a href={enrollment.setupUri} className="flex h-13 items-center justify-center rounded-xl border border-paper-ink font-semibold text-paper-ink sm:hidden">
+            <a href={enrollment.setupUri} className="flex h-13 items-center justify-center rounded-xl border border-rule-strong font-semibold text-ink sm:hidden">
               Abrir en mi aplicación
             </a>
             <div>
-              <p className="text-sm font-semibold text-paper-ink">O escribe esta clave</p>
-              <code aria-label="Clave para tu aplicación" className="mt-1 block rounded-lg bg-paper-well/45 px-3 py-2.5 font-mono text-sm break-all text-paper-ink">
+              <p className="text-sm font-semibold text-ink">O escribe esta clave</p>
+              <code aria-label="Clave para tu aplicación" className="mt-1 block rounded-lg bg-well px-3 py-2.5 font-mono text-sm break-all text-ink">
                 {enrollment.secret}
               </code>
             </div>
@@ -163,7 +159,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
               error={codeError}
             />
             <FormError message={error} />
-            <SubmitButton busy={busy} busyLabel="Verificando">
+            <SubmitButton fit busy={busy} busyLabel="Verificando">
               Activar
             </SubmitButton>
             <button type="button" onClick={() => go("idle")} className={quietButton}>
@@ -174,14 +170,14 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
 
         {stage === "codes" && (
           <div className="space-y-4">
-            <p className="font-semibold text-paper-ink">Guarda estos códigos ahora</p>
-            <p className="text-paper-ink-soft">Te servirán si pierdes tu teléfono. Cada uno funciona una sola vez y no volverán a mostrarse.</p>
-            <ul aria-label="Códigos de recuperación" className="space-y-1 rounded-lg bg-paper-well/45 px-3 py-3 font-mono text-xs break-all text-paper-ink">
+            <p className="font-semibold text-ink">Guarda estos códigos ahora</p>
+            <p className="text-ink-soft">Te servirán si pierdes tu teléfono. Cada uno funciona una sola vez y no volverán a mostrarse.</p>
+            <ul aria-label="Códigos de recuperación" className="space-y-1 rounded-lg bg-well px-3 py-3 font-mono text-xs break-all text-ink">
               {recoveryCodes.map((recoveryCode) => (
                 <li key={recoveryCode}>{recoveryCode}</li>
               ))}
             </ul>
-            <button type="button" onClick={() => void copyCodes()} className="flex h-13 w-full items-center justify-center rounded-xl border border-paper-ink font-semibold text-paper-ink">
+            <button type="button" onClick={() => void copyCodes()} className="flex h-13 w-full items-center justify-center rounded-xl border border-rule-strong font-semibold text-ink">
               {copied ? "Copiados" : "Copiar códigos"}
             </button>
             <button
@@ -210,7 +206,7 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
               error={codeError}
             />
             <FormError message={error} />
-            <SubmitButton busy={busy} busyLabel="Desactivando">
+            <SubmitButton fit busy={busy} busyLabel="Desactivando">
               Desactivar
             </SubmitButton>
             <button type="button" onClick={() => go("idle")} className={quietButton}>
@@ -218,7 +214,6 @@ export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }
             </button>
           </form>
         )}
-      </div>
-    </section>
+    </SettingsBlock>
   );
 }

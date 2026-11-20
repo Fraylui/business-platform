@@ -49,8 +49,24 @@ button:not(:disabled) {
   display: none;
 }
 
+/* Form fields take the colors of where they sit: the screen's own surfaces, or the paper inside a ticket. */
+:root {
+  --field-ink: var(--ink);
+  --field-soft: var(--ink-soft);
+  --field-rule: var(--rule);
+  --field-well: var(--well);
+  --field-focus: var(--notebook);
+  --field-focus-bg: var(--shelf-raised);
+}
+
 /* Thermal paper torn on both edges. */
 .torn-paper {
+  --field-ink: var(--paper-ink);
+  --field-soft: var(--paper-ink-soft);
+  --field-rule: var(--paper-rule);
+  --field-well: var(--paper-well);
+  --field-focus: var(--paper-notebook);
+  --field-focus-bg: var(--paper);
   --tooth: 11px;
   background: var(--paper);
   color: var(--paper-ink);

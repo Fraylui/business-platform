@@ -55,7 +55,7 @@ export function StaffPanel({ businessId, currentPersonId, staff, roles, branches
                 </span>
                 <span className="font-mono text-sm text-ink-soft">{member.phone}</span>
               </span>
-              <span className="font-display text-2xl font-semibold">{member.assignments[0]?.roleName}</span>
+              <span className="rounded-md bg-well px-2 py-1 text-[13px] font-medium text-ink-mid">{member.assignments[0]?.roleName}</span>
             </button>
           </li>
         ))}

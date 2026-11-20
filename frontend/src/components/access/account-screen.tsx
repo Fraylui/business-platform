@@ -1,8 +1,9 @@
 "use client";
 
-import { Page } from "@/components/ui/page";
+import { Page, PageHeader } from "@/components/ui/page";
 import { useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
+import { SettingsBlock } from "@/components/ui/settings";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
 import { AccessBar } from "./session-gate";
 import { TwoStepPanel } from "./two-step-panel";
@@ -45,10 +46,7 @@ export function AccountScreen({ me }: { me: Me }) {
     <div className="min-h-dvh">
       <AccessBar />
       <Page measure="reading">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Cuenta</p>
-          <h1 className="mt-1 font-display text-[1.75rem] leading-tight font-semibold sm:text-[2rem]">Mi cuenta</h1>
-        </div>
+        <PageHeader area="Cuenta" title="Mi cuenta" lead="Tus datos y cómo proteges tu acceso." />
 
         <dl className="mt-5 divide-y divide-rule border-y border-rule">
           <div className="py-3">
@@ -67,34 +65,33 @@ export function AccountScreen({ me }: { me: Me }) {
           </div>
         </dl>
 
-        <div className="paper-shadow mt-6">
-          <div className="torn-paper px-5 pt-7 pb-8">
-            <p className="font-mono text-xs text-paper-ink-soft">{confirmedEmail ? "CAMBIAR CORREO" : "AGREGAR CORREO"}</p>
-            <div className="dashed-rule mt-3 mb-4" />
-            {sentTo && (
-              <p role="status" className="mb-4 rounded-lg bg-stamp-wash px-3 py-2.5 text-sm font-semibold text-paper-stamp">
-                Enviamos un enlace a {sentTo}. Ábrelo para confirmar.
-              </p>
-            )}
-            <form onSubmit={submit} className="space-y-4" noValidate>
-              <Field
-                label="Correo"
-                type="email"
-                inputMode="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                maxLength={254}
-                error={emailError}
-              />
-              <PasswordField label="Tu contraseña actual" value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} />
-              <FormError message={error} />
-              <SubmitButton busy={busy} busyLabel="Enviando">
-                Enviar enlace
-              </SubmitButton>
-            </form>
-          </div>
-        </div>
+        <SettingsBlock
+          title={confirmedEmail ? "Cambiar correo" : "Agregar correo"}
+          note="Sirve para recuperar tu cuenta si olvidas tu contraseña. Te enviamos un enlace para confirmarlo."
+        >
+          {sentTo && (
+            <p role="status" className="mb-4 rounded-lg bg-stamp-wash px-3 py-2.5 text-sm font-semibold text-stamp">
+              Enviamos un enlace a {sentTo}. Ábrelo para confirmar.
+            </p>
+          )}
+          <form onSubmit={submit} className="space-y-4" noValidate>
+            <Field
+              label="Correo"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              maxLength={254}
+              error={emailError}
+            />
+            <PasswordField label="Tu contraseña actual" value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} />
+            <FormError message={error} />
+            <SubmitButton fit busy={busy} busyLabel="Enviando">
+              Enviar enlace
+            </SubmitButton>
+          </form>
+        </SettingsBlock>
 
         <TwoStepPanel initiallyEnabled={me.twoStepEnabled} />
       </Page>
