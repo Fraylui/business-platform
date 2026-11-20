@@ -59,6 +59,7 @@ export type ReportTimeline = Schemas["ReportTimeline"];
 export type ReportProduct = Schemas["ReportProductAmount"];
 export type ReportPerson = Schemas["ReportPersonAmount"];
 export type ReportIdleProduct = Schemas["ReportIdleProduct"];
+export type ReportLosses = Schemas["ReportLosses"];
 export type WorkOrderRow = Schemas["WorkOrderRow"];
 export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
 export type WorkOrderLine = Schemas["SaleLineRequest"];
@@ -286,6 +287,8 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
   report: <T>(businessId: string, branchId: string, name: "summary" | "timeline" | "top-products" | "people", from: string, to: string) =>
     request<T>("GET", `${business(businessId)}/branches/${branchId}/reports/${name}?from=${from}&to=${to}`),
+  losses: (businessId: string, branchId: string, from: string, to: string) =>
+    request<ReportLosses>("GET", `${business(businessId)}/branches/${branchId}/reports/losses?from=${from}&to=${to}`),
   idleProducts: (businessId: string, branchId: string, days: number) =>
     request<ReportIdleProduct[]>("GET", `${business(businessId)}/branches/${branchId}/reports/idle-products?days=${days}`),
   /** A plain link: the browser downloads the file with the same session. */

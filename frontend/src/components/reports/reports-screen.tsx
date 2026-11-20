@@ -10,7 +10,7 @@ import { BranchPicker, Loading, MoneyMix, Page, PageHeader, PeriodPicker, Sectio
 import { periodRange, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
-import { busiestHours, changeText, hourLabel, hourWindow, previousName } from "@/domain/reports";
+import { busiestHours, changeText, hourLabel, hourWindow, lossComparison, lossReasonLabel, previousName } from "@/domain/reports";
 import {
   api,
   errorMessage,
@@ -19,6 +19,7 @@ import {
   type PaymentMethod,
   type Permission,
   type ReportIdleProduct,
+  type ReportLosses,
   type ReportPerson,
   type ReportProduct,
   type ReportSummary,
@@ -54,6 +55,7 @@ function Reports({ businessId }: { businessId: string }) {
   const [anchor, setAnchor] = useState(todayInPeru);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [idle, setIdle] = useState<{ key: string; list: ReportIdleProduct[] } | null>(null);
+  const [losses, setLosses] = useState<{ key: string; value: ReportLosses } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,6 +104,20 @@ function Reports({ businessId }: { businessId: string }) {
       active = false;
     };
   }, [businessId, branchId, allowed, range.from, range.to, key]);
+
+  const seesLosses = allowed && can("COST_VIEW");
+  useEffect(() => {
+    if (!branchId || !seesLosses) return;
+    let active = true;
+    const lossKey = `${branchId}|${range.from}|${range.to}`;
+    api.losses(businessId, branchId, range.from, range.to).then(
+      (value) => active && setLosses({ key: lossKey, value }),
+      () => active && setLosses(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, branchId, seesLosses, range.from, range.to]);
 
   useEffect(() => {
     if (!branchId || !allowed) return;
@@ -169,6 +185,9 @@ function Reports({ businessId }: { businessId: string }) {
             <TopProducts products={shown.products} download={exports ? api.reportFileUrl(businessId, branchId, "top-products", range.from, range.to) : null} />
             {!shown.summary.onlyMine && shown.people.length > 1 ? <People people={shown.people} /> : null}
             {!shown.summary.onlyMine && idle?.key === branchId && <Idle products={idle.list} />}
+            {!shown.summary.onlyMine && losses?.key === `${branchId}|${range.from}|${range.to}` && (
+              <Losses losses={losses.value} periodName={previousName(period)} />
+            )}
           </div>
         </div>
       )}
@@ -319,6 +338,67 @@ function People({ people }: { people: ReportPerson[] }) {
         detail
         rows={people.map((person) => ({ key: person.personId, tick: person.name, label: person.name, value: person.totalCents, detail: person.count === 1 ? "1 venta" : `${person.count} ventas` }))}
       />
+    </Section>
+  );
+}
+
+function Losses({ losses, periodName }: { losses: ReportLosses; periodName: string }) {
+  return (
+    <Section
+      title="Lo que se perdió"
+      note={`Mercadería que salió sin venderse, a lo que te costó. ${lossComparison(losses.valueCents, losses.previousValueCents, periodName, formatMoney)}`}
+      action={<span className="font-mono text-sm font-semibold tabular">{formatMoney(losses.valueCents)}</span>}
+    >
+      {losses.reasons.length === 0 ? (
+        <p className="py-4 text-ink-soft">No se registraron pérdidas en este período.</p>
+      ) : (
+        <div className="space-y-6">
+          <div>
+            <h3 className="mb-2 text-[13px] font-medium text-ink-soft">Por motivo</h3>
+            <RankList
+            title="Por motivo"
+            detail
+            rows={losses.reasons.map((item) => ({
+              key: item.reason,
+              tick: lossReasonLabel(item.reason),
+              label: lossReasonLabel(item.reason),
+              value: item.valueCents,
+              detail: item.times === 1 ? "1 vez" : `${item.times} veces`,
+            }))}
+          />
+          </div>
+          <div>
+            <h3 className="mb-2 text-[13px] font-medium text-ink-soft">Por producto</h3>
+            <RankList
+            title="Por producto"
+            detail
+            rows={losses.products.slice(0, 8).map((item) => ({
+              key: item.productId,
+              tick: item.name,
+              label: item.name,
+              value: item.valueCents,
+              detail: formatStock(item.quantity, item.unit as StockUnit),
+            }))}
+          />
+          </div>
+          {losses.people.length > 1 && (
+            <div>
+              <h3 className="mb-2 text-[13px] font-medium text-ink-soft">Quién lo registró</h3>
+              <RankList
+              title="Quién lo registró"
+              detail
+              rows={losses.people.map((item) => ({
+                key: item.personId,
+                tick: item.name ?? "Sin nombre",
+                label: item.name ?? "Sin nombre",
+                value: item.valueCents,
+                detail: item.times === 1 ? "1 vez" : `${item.times} veces`,
+              }))}
+            />
+            </div>
+          )}
+        </div>
+      )}
     </Section>
   );
 }

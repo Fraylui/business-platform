@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["losses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/reports/people": {
         parameters: {
             query?: never;
@@ -2907,6 +2923,46 @@ export interface components {
             /** Format: int64 */
             valueCents: number;
         };
+        ReportLossPerson: {
+            name: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: int64 */
+            times: number;
+            /** Format: int64 */
+            valueCents: number;
+        };
+        ReportLossProduct: {
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity: number;
+            unit: string;
+            /** Format: int64 */
+            valueCents: number;
+        };
+        ReportLossReason: {
+            /** @enum {string} */
+            reason: "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_LOSS" | "ADJUSTMENT_OUT";
+            /** Format: int64 */
+            times: number;
+            /** Format: int64 */
+            valueCents: number;
+        };
+        ReportLosses: {
+            /** Format: date */
+            from: string;
+            people: components["schemas"]["ReportLossPerson"][];
+            /** Format: int64 */
+            previousValueCents: number;
+            products: components["schemas"]["ReportLossProduct"][];
+            reasons: components["schemas"]["ReportLossReason"][];
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            valueCents: number;
+        };
         ReportMethodAmount: {
             /** Format: int64 */
             amountCents: number;
@@ -4337,6 +4393,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReportIdleProduct"][];
+                };
+            };
+        };
+    };
+    losses: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportLosses"];
                 };
             };
         };

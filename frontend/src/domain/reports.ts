@@ -47,3 +47,23 @@ export function hourWindow(hours: { hour: number; totalCents: number }[]): { hou
   }
   return hours.filter((item) => item.hour >= first && item.hour <= last);
 }
+
+const LOSS_REASONS: Record<string, string> = {
+  LOSS: "Pérdida o robo",
+  EXPIRED: "Vencido",
+  INTERNAL_USE: "Uso del negocio",
+  COUNT_LOSS: "Faltó al contar",
+  ADJUSTMENT_OUT: "Ajuste",
+};
+
+/** How a person names why merchandise left without a sale. */
+export function lossReasonLabel(reason: string): string {
+  return LOSS_REASONS[reason] ?? reason;
+}
+
+/** One honest line comparing what was lost with the period before. */
+export function lossComparison(valueCents: number, previousCents: number, periodName: string, money: (cents: number) => string): string {
+  if (previousCents === 0) return valueCents === 0 ? `Tampoco hubo pérdidas ${periodName}.` : `Sin pérdidas registradas ${periodName} para comparar.`;
+  if (valueCents === previousCents) return `Igual que ${periodName}.`;
+  return valueCents < previousCents ? `${money(previousCents - valueCents)} menos que ${periodName}.` : `${money(valueCents - previousCents)} más que ${periodName}.`;
+}

@@ -70,6 +70,7 @@ try {
   await sell(rice, 3000, "CASH");
   await sell(rice, 2000, "YAPE");
   await sell(milk, 2000, "CASH");
+  await api(page, "POST", `${business}/stock-movements`, { productId: milk.id, branchId: branch, action: "EXPIRED", quantity: 2000 });
 
   await page.goto(`${BASE}/reportes`);
   const headline = page.getByRole("region", { name: "Resumen" });
@@ -81,6 +82,8 @@ try {
   check("best sellers come first", (await top.getByRole("listitem").first().textContent())?.includes("Arroz Costeño") === true);
   const idle = page.getByRole("region", { name: "Lo que no se mueve" });
   check("what does not sell is listed with its value", await idle.getByText("Velas aromáticas").isVisible() && await idle.getByText("S/ 20.00", { exact: true }).isVisible());
+  const losses = page.getByRole("region", { name: "Lo que se perdió" });
+  check("losses are shown at cost, by reason", await losses.getByText("Vencido").isVisible() && await losses.getByText("S/ 6.00", { exact: true }).first().isVisible());
   check("payment methods are split", await page.getByRole("region", { name: "Por medio de pago" }).getByText("Yape").isVisible());
   check("the screen fits on a laptop", (await overflow(page)) <= 0);
   await page.screenshot({ path: shots + "160-reports.png", fullPage: true });
