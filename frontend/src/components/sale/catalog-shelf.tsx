@@ -285,7 +285,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             </ul>
             {otherItems.length > 0 && (
               <>
-                <h2 className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Todos tus productos</h2>
+                <h2 className="mt-6 font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Todos tus productos</h2>
                 <ul className="mt-1 divide-y divide-rule-soft">
                   {otherItems.map((item) => (
                     <ProductRow
