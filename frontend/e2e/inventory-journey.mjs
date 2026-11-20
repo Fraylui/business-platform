@@ -54,7 +54,7 @@ try {
   check("an empty shelf explains what to do", true);
   await page.screenshot({ path: shots + "70-products-empty.png" });
 
-  await page.getByRole("button", { name: "Agregar" }).click();
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
   await dialog(page).getByLabel("Nombre").fill("Paracetamol 500 mg");
   check("the form shows what this business needs", await dialog(page).getByRole("button", { name: "Vencimiento y lote" }).isVisible());
   check("the form hides what this business does not use", (await dialog(page).getByText("Sirve para").count()) === 0);
@@ -111,7 +111,7 @@ try {
   check("search ignores capital letters", true);
   await page.getByLabel("Buscar por nombre, marca o código de barras").fill("");
 
-  await page.getByRole("button", { name: "Agregar" }).click();
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
   await dialog(page).getByLabel("Nombre").fill("Celular Galaxy A15");
   await dialog(page).getByLabel("Precio de venta (S/)").fill("699");
   await dialog(page).getByRole("button", { name: "Número de serie" }).click();
@@ -148,7 +148,7 @@ try {
   await dialog(page).getByLabel(/Tallas y colores/).check();
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
   await page.getByText("Funciones guardadas").waitFor();
-  await page.getByRole("button", { name: "Agregar" }).click();
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
   check("a business can turn on any function", await dialog(page).getByRole("button", { name: "Agregar variante" }).isVisible());
   await dialog(page).getByRole("button", { name: "Cerrar" }).click();
   check("the products screen fits on a phone", (await overflow(page)) <= 0);
