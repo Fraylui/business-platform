@@ -5,7 +5,7 @@ Actualizado el 2026-11-20.
 ## Dónde quedó el trabajo
 
 - **Rama de trabajo:** ninguna abierta. El Loop 12 (arranque rápido) se unió a `main` el 2026-11-20.
-- **Versión estable:** `main` está en `v0.12.0`.
+- **Versión estable:** `main` está en `v0.12.1` (primera parte del pase de diseño 2027).
 - **Últimos loops cerrados:** Loop 5 (venta, cobro y caja) como `v0.5.0`, Loop 6 (fiado y clientes) como `v0.6.0` Loop 7 (compras y proveedores) como `v0.7.0` Loop 8 (devoluciones y separados) como `v0.8.0` y Loop 9 (servicios, comisiones y órdenes de trabajo) como `v0.9.0`, todos el 2026-11-19.
 - **Nada está publicado.** Git es solo local.
 

@@ -6,6 +6,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.12.1] - 2026-11-20
+
+Pase de diseño 2027, primera parte.
+
+### Cambiado
+
+- Todas las pantallas comparten el mismo marco, el mismo borde y las mismas piezas: encabezado, barra de filtros, secciones, lista de avisos, ajustes, aviso flotante y estado vacío.
+- Las esperas muestran la forma de lo que viene en vez de un círculo girando.
+- "Para dejar listo tu negocio" es una franja compacta con solo el paso siguiente abierto; lo vendido hoy queda a la vista también en el celular.
+- Las comparaciones sin datos previos lo dicen en gris, sin celebrar como si fuera una subida.
+- El selector de día se lee en palabras (Hoy, Ayer, vie 14 nov) y abre el calendario con un clic.
+- Productos oculta la columna de presentación cuando todo se vende por unidad.
+
 ## [0.12.0] - 2026-11-20
 
 Loop 12: arranque rápido.
