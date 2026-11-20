@@ -49,16 +49,21 @@ function Chip({ selected, label, onClick }: { selected: boolean; label: string; 
 function FrequentTag({ item, count, allowWithoutStock, onPick }: { item: SaleItem; count: number; allowWithoutStock: boolean; onPick: () => void }) {
   const verdict = sellVerdict(item, allowWithoutStock);
   return (
-    <li className="relative">
+    <li className="tag-lift relative transition-transform duration-150 hover:-translate-y-0.5 has-[:active]:translate-y-0">
       <button
         type="button"
         disabled={!verdict.sellable}
         onClick={onPick}
-        className="price-tag flex h-full min-h-24 w-full flex-col justify-between bg-shelf-raised py-2.5 pr-3 pl-8 text-left transition-colors hover:bg-well active:bg-well disabled:opacity-45"
+        className="price-tag flex h-full min-h-26 w-full flex-col justify-between bg-shelf-raised py-3 pr-3 pl-8 text-left transition-colors active:bg-well disabled:opacity-45"
       >
-        <span className="line-clamp-2 text-[0.9375rem] leading-tight font-semibold">{item.name}</span>
-        <span className="mt-2 block font-display text-[1.75rem] leading-none font-semibold whitespace-nowrap tabular">
-          {verdict.sellable ? formatMoney(item.presentations[0].priceCents) : availabilityLabel(item)}
+        <span className="line-clamp-2 text-[0.9375rem] leading-tight font-medium">{item.name}</span>
+        <span className="mt-2 block">
+          <span className="block font-display text-[1.5rem] leading-none font-semibold whitespace-nowrap sm:text-[1.75rem]">
+            {verdict.sellable ? formatMoney(item.presentations[0].priceCents) : availabilityLabel(item)}
+          </span>
+          {verdict.sellable && (
+            <span className={`mt-1.5 block font-mono text-[11px] ${item.availability === "AVAILABLE" ? "text-ink-faint" : "text-ink-soft"}`}>{availabilityLabel(item)}</span>
+          )}
         </span>
       </button>
       {count > 0 && (
@@ -186,7 +191,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             enterKeyHint="done"
             aria-label="Buscar por nombre, marca, código o modelo"
             placeholder="Buscar o escanear"
-            className="h-14 w-full rounded-xl border border-rule bg-well pr-12 pl-12 text-lg text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-notebook focus:bg-shelf-raised [&::-webkit-search-cancel-button]:hidden"
+            className="h-14 w-full rounded-xl border border-rule-strong bg-shelf-raised pr-12 pl-12 text-lg text-ink shadow-lift outline-none transition-[border-color,box-shadow] placeholder:text-ink-faint focus:border-sign focus:shadow-[0_0_0_4px_var(--sign-wash)] [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
@@ -272,7 +277,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
           </div>
         ) : frequent ? (
           <>
-            <h2 className="font-display text-[15px] font-semibold text-ink">Lo que más sale</h2>
+            <h2 className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Lo que más sale</h2>
             <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-2 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
               {items.map((item) => (
                 <FrequentTag key={item.id} item={item} count={countInSale(item.id)} allowWithoutStock={allowWithoutStock} onPick={() => onPick(item)} />
@@ -280,7 +285,7 @@ export function CatalogShelf(props: CatalogShelfProps) {
             </ul>
             {otherItems.length > 0 && (
               <>
-                <h2 className="mt-6 font-display text-[15px] font-semibold text-ink">Todos tus productos</h2>
+                <h2 className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">Todos tus productos</h2>
                 <ul className="mt-1 divide-y divide-rule-soft">
                   {otherItems.map((item) => (
                     <ProductRow

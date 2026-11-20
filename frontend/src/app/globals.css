@@ -225,3 +225,16 @@ h3 {
 .no-scrollbar {
   scrollbar-width: none;
 }
+
+/* A shelf tag's shadow follows its cut corners (box-shadow would be clipped away). */
+.tag-lift {
+  filter: drop-shadow(0 1px 1px oklch(0.2 0.02 var(--neutral-h) / 0.1)) drop-shadow(0 4px 10px oklch(0.2 0.02 var(--neutral-h) / 0.06));
+}
+:root[data-theme="dark"] .tag-lift {
+  filter: drop-shadow(0 0 0.5px oklch(1 0 0 / 0.18));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tag-lift {
+    filter: drop-shadow(0 0 0.5px oklch(1 0 0 / 0.18));
+  }
+}
