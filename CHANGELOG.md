@@ -6,6 +6,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.12.0] - 2026-11-20
+
+Loop 12: arranque rápido.
+
+### Agregado
+
+- Importar productos desde Excel: plantilla para descargar, vista previa que marca cada fila como nueva, repetida o con error, e importación de todo o nada con su stock inicial.
+- La lista "Para empezar" en el inicio del dueño: productos, primera venta, cómo maneja el dinero, su equipo y avisos en el celular, cada paso marcado por lo que el negocio hace de verdad.
+- Un negocio recién registrado entra a su inicio, con los pasos para empezar.
+
+### Seguridad
+
+- La importación exige administrar productos, y el stock inicial exige además permiso de stock; un nombre importado nunca se ejecuta como fórmula al exportarlo.
+
 ## [0.11.0] - 2026-11-20
 
 Loop 11: venta sin internet.

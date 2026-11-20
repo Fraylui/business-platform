@@ -58,3 +58,10 @@ Se oculta sola al completar los cinco pasos, y el dueño también puede ocultarl
 - Leer archivos `.xlsx` directamente (se guarda como CSV desde Excel).
 - Catálogo inicial por rubro y carga asistida por una persona (extras pagados).
 - Importar clientes y proveedores.
+
+## Estado al 2026-11-20
+
+- Hecho: importación desde Excel (lector, vista previa, importación de todo o nada, pantalla en Productos), la lista "Para empezar" en Inicio y la entrada al inicio tras registrarse.
+- Revisión de código hecha y corregida: números muy grandes, permiso de stock en la vista previa, sucursal principal, códigos de barras que Excel cambia, miles o decimales ambiguos, celdas con salto de línea y cambios simultáneos de la lista.
+- Revisión de seguridad: permisos, límites de tamaño, transacción única y exportación que neutraliza fórmulas.
+- Recorrido `quick-start-journey.mjs`: 7 comprobaciones.
