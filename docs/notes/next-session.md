@@ -2,16 +2,12 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo (2026-11-20, al pausar)
+## Dónde quedó el trabajo
 
-- **Versión estable:** `main` está en `v0.12.2`: el pase de diseño 2027 está completo.
-- **Rama abierta:** `design-2027-b`, la segunda parte del pase de diseño 2027. Todo está guardado en git, y los hallazgos de su revisión de código ya están corregidos.
-- **Para cerrarla como `v0.12.2`:**
-  1. Correr `quality.cmd` completo. Se cortó dos veces por falta de memoria; cerrar Edge antes.
-  2. Levantar los servidores y correr los 18 recorridos.
-  3. Correr `node e2e/speed.mjs`.
-  4. Agregar al `CHANGELOG.md` la entrada 0.12.2, subir la versión en `pom.xml` y `package.json`, avanzar `main` y marcar `v0.12.2`.
+- **Versión estable:** `main` está en `v0.13.0` (Loop 13, perder menos plata, y los ajustes de escala).
+- **Rama abierta:** ninguna.
 - **Nada está publicado.** Git es solo local.
+- **Pruebas:** en cada cambio, solo las del módulo tocado; `quality.cmd` (unos 20 minutos del servidor más el frontend) y los 21 recorridos, una vez por versión. Cerrar Edge antes.
 
 ## Lo conversado el 2026-11-20 (decisiones y pedidos del dueño)
 
@@ -39,23 +35,22 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 ## Siguiente trabajo, en este orden
 
-2. **Dos ajustes de escala** (`docs/notes/scale-plan.md`): liberar los recursos de los negocios sin actividad y migrar en paralelo.
-3. **Loop "perder menos plata"** (todos los negocios): toma de inventario, mermas, margen con precio sugerido, reposición sugerida y exportar todos sus datos. En el mismo loop, para boutiques, la cuadrícula de talla por color y las etiquetas.
-4. **Base de plataforma** (`docs/loops/14-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
-5. Facturación electrónica SUNAT (extra pagado).
-6. Citas y agenda.
-7. Mayoristas.
-8. Comida.
-9. Traspasos y fidelización.
-10. Panel interno.
-11. Producción segura, con PgBouncer, prueba de carga con 1 000 negocios y simulacro de recuperación.
-12. Piloto con 5 negocios de Huamanga durante 30 días.
+1. **Boutiques:** cuadrícula de talla por color y etiquetas (`docs/notes/boutique-research.md`).
+2. **Base de plataforma** (`docs/loops/14-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
+3. Facturación electrónica SUNAT (extra pagado).
+4. Citas y agenda.
+5. Mayoristas.
+6. Comida.
+7. Traspasos y fidelización.
+8. Panel interno.
+9. Producción segura, con PgBouncer, prueba de carga con 1 000 negocios y simulacro de recuperación.
+10. Piloto con 5 negocios de Huamanga durante 30 días.
 
 **Decisiones pendientes del dueño:**
 - Precios finales, al lanzar el piloto.
 - Si habrá plan gratis y con qué límites.
 - El proveedor de facturación electrónica que se revenderá.
-- Confirmar el orden de los puntos 3 a 9.
+- Confirmar el orden de los puntos 1 a 7.
 
 ## Cuidado con la memoria de la laptop
 

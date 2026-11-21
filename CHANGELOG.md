@@ -6,6 +6,27 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-11-20
+
+Loop 13: perder menos plata.
+
+### Agregado
+
+- **Lo que se perdió**, en Reportes: la mercadería que salió sin venderse, a lo que costó, por motivo, producto y persona, comparada con el período anterior.
+- **Toma de inventario guiada** (Productos › Contar la tienda): el encargado la empieza, cualquiera que venda cuenta desde el celular sin ver cuánto dice el sistema, y el encargado revisa lo que falta y lo que sobra en soles antes de confirmar todo junto. Lo vendido mientras se cuenta no se toma como pérdida.
+- **Qué pedir** (Compras): lo que conviene comprar para 7, 14 o 30 días, según lo vendido en cuatro semanas y el mínimo de cada producto, agrupado por proveedor, en cajas enteras y listo para enviar por WhatsApp.
+- **Márgenes** (Productos): los precios que dejan poco o pierden plata, con el precio que lo arregla y un botón para aplicarlo.
+- **Descargar todos mis datos** (Ajustes, solo el dueño): un archivo con productos, stock, ventas, devoluciones, clientes, proveedores, compras y movimientos, para Excel.
+
+### Cambiado
+
+- Un negocio que lleva 15 minutos sin uso libera sus conexiones, y las actualizaciones de base de datos van de a 4 negocios a la vez.
+- Las pruebas comparten sus ayudantes y la búsqueda sin tildes vive en un solo lugar; los recorridos tienen una base común.
+
+### Seguridad
+
+- La cantidad contada tiene un tope, la descarga de datos va de una en una por negocio y con tiempo límite, y los CSV neutralizan más formas de fórmula.
+
 ## [0.12.2] - 2026-11-20
 
 Pase de diseño 2027, segunda parte.
