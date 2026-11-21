@@ -29,6 +29,7 @@ import type { Sale, SaleItem } from "@/lib/api";
 
 function item(overrides: Partial<SaleItem> = {}): SaleItem {
   return {
+    variantAxes: [],
     id: "p1",
     service: false,
     name: "Aspirina",
@@ -43,7 +44,7 @@ function item(overrides: Partial<SaleItem> = {}): SaleItem {
     available: 30000,
     nearestExpiry: "",
     alternatives: [],
-    variants: [{ id: "v1", name: "Única", barcode: "", available: 30000, serials: [] }],
+    variants: [{ id: "v1", name: "Única", barcode: "", available: 30000, serials: [], values: [] }],
     presentations: [
       { id: "pill", name: "Pastilla", factor: 1000, priceCents: 100, barcode: "" },
       { id: "blister", name: "Blíster", factor: 10000, priceCents: 800, barcode: "" },
@@ -132,7 +133,7 @@ describe("the sale in progress", () => {
   });
 
   it("notices when presentations together exceed the stock", () => {
-    const low = item({ variants: [{ id: "v1", name: "Única", barcode: "", available: 12000, serials: [] }] });
+    const low = item({ variants: [{ id: "v1", name: "Única", barcode: "", available: 12000, serials: [], values: [] }] });
     const lines = [buildLine(low, { quantity: 3000 }), buildLine(low, { presentationId: "blister" })];
     expect(exceedsStock(lines, lines[0])).toBe(true);
     expect(exceedsStock([lines[0]], lines[0])).toBe(false);
