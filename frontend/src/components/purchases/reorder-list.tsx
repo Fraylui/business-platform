@@ -16,13 +16,13 @@ const COVERS = [7, 14, 30] as const;
 export function ReorderList({ businessId, branchId, tradeName, onNotice }: { businessId: string; branchId: string; tradeName: string; onNotice: (message: string) => void }) {
   const [days, setDays] = useState<number>(14);
   const [list, setList] = useState<{ days: number; value: Suggestions } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ days: number; message: string } | null>(null);
 
   useEffect(() => {
     let active = true;
     api.reorder(businessId, branchId, days).then(
       (value) => active && setList({ days, value }),
-      (reason: unknown) => active && setFailure(errorMessage(reason)),
+      (reason: unknown) => active && setFailure({ days, message: errorMessage(reason) }),
     );
     return () => {
       active = false;
@@ -56,9 +56,9 @@ export function ReorderList({ businessId, branchId, tradeName, onNotice }: { bus
           ))}
         </div>
       </div>
-      <FormProblem message={failure} />
+      <FormProblem message={failure?.days === days ? failure.message : null} />
 
-      {list?.days !== days ? (
+      {failure?.days === days ? null : list?.days !== days ? (
         <Loading shape="list" />
       ) : list.value.groups.length === 0 ? (
         <Empty title="No hace falta pedir nada" detail={`Lo que tienes alcanza para ${days} días y nada está bajo su mínimo.`} />

@@ -28,7 +28,7 @@ function Margins({ businessId }: { businessId: string }) {
   const [target, setTarget] = useState<number>(20);
   const [revision, setRevision] = useState(0);
   const [list, setList] = useState<{ key: string; value: MarginList } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const seesCosts = can("COST_VIEW");
@@ -39,7 +39,7 @@ function Margins({ businessId }: { businessId: string }) {
     let active = true;
     api.thinMargins(businessId, branchId, target).then(
       (value) => active && setList({ key: `${branchId}|${target}|${revision}`, value }),
-      (reason: unknown) => active && setFailure(errorMessage(reason)),
+      (reason: unknown) => active && setFailure({ key: `${branchId}|${target}|${revision}`, message: errorMessage(reason) }),
     );
     return () => {
       active = false;
@@ -71,6 +71,8 @@ function Margins({ businessId }: { businessId: string }) {
   }
 
   const shown = list?.key === key ? list.value : null;
+  // Only the answer to what is on screen counts: an old failure never sticks once another choice loads.
+  const failed = failure?.key === key ? failure.message : null;
   return (
     <Page measure="reading">
       <Link href="/productos" className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
@@ -97,9 +99,9 @@ function Margins({ businessId }: { businessId: string }) {
           ))}
         </div>
       </div>
-      <FormProblem message={failure} />
+      <FormProblem message={failed} />
 
-      {!shown ? (
+      {failed ? null : !shown ? (
         <Loading shape="list" />
       ) : shown.items.length === 0 ? (
         <Empty title="Tus precios están bien" detail={`Todo lo que tiene stock deja al menos ${target} % sobre su costo.`} />

@@ -340,7 +340,8 @@ function Review({ businessId, count, onClosed, onChange }: { businessId: string;
     setBusy(true);
     setProblem(null);
     try {
-      const reviewedUntil = count.lines.map((line) => line.countedAt).sort().at(-1);
+      // Compared as times, not as text: "10:00:00Z" and "10:00:00.5Z" sort the wrong way as text.
+      const reviewedUntil = count.lines.map((line) => line.countedAt).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
       const done = await api.confirmStockCount(businessId, count.id, { reviewedLines: count.lines.length, reviewedUntil }, key);
       const adjusted = done.adjusted === 0 ? "Listo: todo cuadró, no hubo que ajustar nada." : `Listo: se ajustaron ${done.adjusted} ${done.adjusted === 1 ? "producto" : "productos"}.`;
       onClosed(done.skipped > 0 ? `${adjusted} ${done.skipped === 1 ? "1 producto se cuenta" : `${done.skipped} productos se cuentan`} desde su ficha.` : adjusted);
@@ -348,7 +349,9 @@ function Review({ businessId, count, onClosed, onChange }: { businessId: string;
       setProblem(errorMessage(reason));
       setBusy(false);
       setStep("idle");
-      if (reason instanceof ApiError && reason.code === "COUNT_CHANGED") onChange(await api.stockCount(businessId, count.id));
+      if (reason instanceof ApiError && reason.code === "COUNT_CHANGED") {
+        api.stockCount(businessId, count.id).then(onChange, () => undefined);
+      }
     }
   }
 
