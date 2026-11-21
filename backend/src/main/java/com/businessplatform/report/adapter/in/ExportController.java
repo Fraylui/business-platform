@@ -26,7 +26,8 @@ class ExportController {
 
     @GetMapping("/api/v1/businesses/{businessId}/export")
     ResponseEntity<StreamingResponseBody> everything(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
-        var fileName = exports.fileNameFor(access.enter(person, businessId));
+        var context = access.enter(person, businessId);
+        var fileName = exports.fileNameFor(context);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, "application/zip")
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"%s\"".formatted(fileName))

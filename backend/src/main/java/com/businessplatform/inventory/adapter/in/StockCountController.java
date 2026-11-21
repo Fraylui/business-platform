@@ -10,6 +10,7 @@ import com.businessplatform.inventory.domain.StockCountModels.CountPending;
 import com.businessplatform.inventory.domain.StockCountModels.StockCount;
 import com.businessplatform.team.BusinessAccess;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -47,7 +48,7 @@ class StockCountController {
 
     record NewCountRequest(@NotNull UUID branchId, @Size(max = 80) String name) {}
 
-    record CountedRequest(@NotNull UUID productId, UUID variantId, @NotNull @PositiveOrZero Long quantity) {}
+    record CountedRequest(@NotNull UUID productId, UUID variantId, @NotNull @PositiveOrZero @Max(StockCountUseCases.MOST_COUNTED) Long quantity) {}
 
     /** What the manager reviewed before confirming. */
     record ConfirmRequest(@PositiveOrZero int reviewedLines, Instant reviewedUntil) {}

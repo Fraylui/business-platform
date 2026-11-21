@@ -122,7 +122,11 @@ class JdbcExportStore implements ExportStore {
         var transaction = tenancy.open(businessId).transaction();
         transaction.setReadOnly(true);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
-        return transaction.execute(status -> reads.get());
+        return transaction.execute(status -> {
+            // A download that stalls must not hold the business's connection for long.
+            tenancy.open(businessId).jdbc().execute("SET LOCAL statement_timeout = '5min'");
+            return reads.get();
+        });
     }
 
     /** Rows come from the database a thousand at a time and go straight to the file. */

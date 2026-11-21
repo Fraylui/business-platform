@@ -54,7 +54,7 @@ public class StockUseCases implements PurchaseStock {
         store.lockProduct(businessId, productId).orElseThrow(DomainException::notFound);
         var locationId = store.defaultLocation(businessId, branchId).orElseThrow(DomainException::notFound);
         var balance = store.lockBalance(businessId, productId, variantId, locationId, null);
-        var target = Math.max(0, balance.quantity() + difference);
+        var target = Math.max(0, Math.addExact(balance.quantity(), difference));
         var request = new StockRequest(productId, variantId, branchId, StockAction.COUNT, target, null, null, null, List.of(), "Toma de inventario");
         return apply(businessId, operationId, request, actorId).movements();
     }

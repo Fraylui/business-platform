@@ -52,6 +52,7 @@ class StockCountApiTests extends PlatformIntegrationTest {
         mvc.perform(signed(put("/api/v1/businesses/{id}/stock-counts/{c}/lines", owner.businessId(), countId), cashier)
                         .content("{\"productId\":\"%s\"}".formatted(rice.id())))
                 .andExpect(status().isBadRequest());
+        count(owner, cashier, countId, rice, 9_223_372_036_854_775_807L).andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/stock-counts/open", owner.businessId(), branch(owner)).cookie(owner.session()))
                 .andExpect(status().isOk())

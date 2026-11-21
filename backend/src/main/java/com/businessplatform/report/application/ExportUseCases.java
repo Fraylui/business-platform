@@ -1,6 +1,7 @@
 package com.businessplatform.report.application;
 
 import com.businessplatform.common.DomainException;
+import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.report.application.port.ExportStore;
 import com.businessplatform.report.application.port.ExportStore.Sheet;
 import com.businessplatform.report.domain.Csv;
@@ -11,10 +12,14 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.springframework.stereotype.Service;
@@ -52,6 +57,12 @@ public class ExportUseCases {
             Las cantidades llevan punto decimal y los montos están en soles.
             """;
 
+    /** A download that never started stops blocking the next one after this long. */
+    private static final Duration ABANDONED_AFTER = Duration.ofMinutes(30);
+
+    /** Exports running now, by business and when they began, so a slow download can never take every connection of the business. */
+    private final Map<UUID, Instant> running = new ConcurrentHashMap<>();
+
     private final ExportStore store;
     private final Clock clock;
 
@@ -67,10 +78,26 @@ public class ExportUseCases {
         if (!allowed) {
             throw DomainException.forbidden();
         }
+        var now = clock.instant();
+        var started = running.compute(context.businessId(), (business, since) -> since == null || since.plus(ABANDONED_AFTER).isBefore(now) ? now : since);
+        if (!started.equals(now)) {
+            throw new DomainException(Kind.CONFLICT, "EXPORT_RUNNING", "Ya se está descargando. Espera a que termine.");
+        }
         return "datos-del-negocio-%s.zip".formatted(LocalDate.now(clock.withZone(BUSINESS_ZONE)));
     }
 
+
+
+    /** Writes the file started by {@link #fileNameFor}, and frees the business for its next export when done. */
     public void write(UUID businessId, OutputStream target) {
+        try {
+            writeAll(businessId, target);
+        } finally {
+            running.remove(businessId);
+        }
+    }
+
+    private void writeAll(UUID businessId, OutputStream target) {
         try (var zip = new ZipOutputStream(target, StandardCharsets.UTF_8)) {
             zip.putNextEntry(new ZipEntry("LEEME.txt"));
             zip.write(README.getBytes(StandardCharsets.UTF_8));

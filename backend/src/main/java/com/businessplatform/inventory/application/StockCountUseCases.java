@@ -30,6 +30,9 @@ public class StockCountUseCases {
 
     private static final int PENDING_SHOWN = 200;
 
+    /** A billion units: more than any shop holds, far below where sums of stock could overflow. */
+    public static final long MOST_COUNTED = 1_000_000_000_000L;
+
     private final StockCountStore store;
     private final StockUseCases stock;
 
@@ -73,7 +76,7 @@ public class StockCountUseCases {
 
     /** Records what is on the shelf; counting the same item again replaces the earlier count. */
     public StockCount count(AccessContext context, UUID countId, UUID productId, UUID variantId, long quantity) {
-        if (quantity < 0) {
+        if (quantity < 0 || quantity > MOST_COUNTED) {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_QUANTITY", "La cantidad no puede ser negativa.");
         }
         var businessId = context.businessId();
