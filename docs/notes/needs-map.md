@@ -16,8 +16,8 @@ Hoy hay 25 rubros. Cada uno enciende de entrada sus funciones, que el dueño pue
 | Devoluciones, anulaciones y separados | Hecho |
 | Reportes con gráficos y Excel | Hecho |
 | Equipo, roles, permisos y límites | Hecho |
-| Toma de inventario guiada y diferencias | **Falta** |
-| Mermas por motivo, producto y persona | **Falta** (las salidas con motivo ya se registran) |
+| Toma de inventario guiada y diferencias | Hecho (Loop 13) |
+| Mermas por motivo, producto y persona | Hecho (Loop 13, en Reportes) |
 | Margen por producto y precio sugerido cuando sube el costo | **Falta** |
 | Lista de reposición para el proveedor | **Falta** |
 | Boleta y factura electrónica SUNAT | **Falta** (extra pagado, con un proveedor autorizado) |
