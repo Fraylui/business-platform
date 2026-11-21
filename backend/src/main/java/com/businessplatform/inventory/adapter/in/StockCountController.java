@@ -52,6 +52,9 @@ class StockCountController {
     /** What the manager reviewed before confirming. */
     record ConfirmRequest(@PositiveOrZero int reviewedLines, Instant reviewedUntil) {}
 
+    /** What makes two confirmations the same: the count and what was reviewed. */
+    private record ConfirmFingerprint(UUID countId, ConfirmRequest reviewed) {}
+
     @PostMapping("/stock-counts")
     @ResponseStatus(HttpStatus.CREATED)
     StockCount start(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody NewCountRequest request) {
@@ -88,13 +91,13 @@ class StockCountController {
             @PathVariable UUID businessId,
             @PathVariable UUID countId,
             @RequestHeader(name = "Idempotency-Key", required = false) String key,
-            @Valid @RequestBody ConfirmRequest request) {
+            @Valid @RequestBody(required = false) ConfirmRequest request) {
         if (key == null) {
             throw new DomainException(Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "Falta la clave de la operación.");
         }
         var context = access.enter(person, businessId);
-        return idempotency.run(businessId, person.personId(), key, "inventory.confirm-count", request, CountConfirmed.class,
-                () -> counts.confirm(context, countId, request.reviewedLines(), request.reviewedUntil()));
+        return idempotency.run(businessId, person.personId(), key, "inventory.confirm-count", new ConfirmFingerprint(countId, request), CountConfirmed.class,
+                () -> request == null ? counts.confirm(context, countId) : counts.confirm(context, countId, request.reviewedLines(), request.reviewedUntil()));
     }
 
     @PostMapping("/stock-counts/{countId}/cancellation")

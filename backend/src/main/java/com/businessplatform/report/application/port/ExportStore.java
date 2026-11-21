@@ -2,6 +2,7 @@ package com.businessplatform.report.application.port;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Everything a business has recorded, one table at a time, already written the way a person reads it. */
 public interface ExportStore {
@@ -13,6 +14,7 @@ public interface ExportStore {
         SALES("ventas"),
         SALE_LINES("ventas-detalle"),
         SALE_PAYMENTS("ventas-pagos"),
+        SALE_RETURNS("devoluciones"),
         CUSTOMERS("clientes"),
         SUPPLIERS("proveedores"),
         PURCHASES("compras"),
@@ -30,7 +32,15 @@ public interface ExportStore {
         }
     }
 
-    record Table(List<String> header, List<List<String>> rows) {}
+    /** Receives a sheet's column names first, then each row as it is read, so no sheet is ever held whole in memory. */
+    interface Rows {
+        void header(List<String> names);
 
-    Table table(UUID businessId, Sheet sheet);
+        void row(List<String> values);
+    }
+
+    /** Runs the reads as one consistent picture of the business, so the sheets agree with each other. */
+    <T> T inOnePicture(UUID businessId, Supplier<T> reads);
+
+    void read(UUID businessId, Sheet sheet, Rows rows);
 }

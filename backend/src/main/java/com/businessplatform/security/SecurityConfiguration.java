@@ -2,6 +2,7 @@ package com.businessplatform.security;
 
 import com.businessplatform.identity.SessionAuthenticationFilter;
 import com.businessplatform.identity.SessionService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,9 @@ class SecurityConfiguration {
                     if (apiDocsEnabled) {
                         requests.requestMatchers("/v3/api-docs").permitAll();
                     }
+                    // A download written while it is read finishes on a second, async dispatch of a request that was already
+                    // authorized; it carries no new input, so it is not checked again.
+                    requests.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll();
                     requests.requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness")
                             .permitAll()
                             .requestMatchers(HttpMethod.POST, PublicActions.PATHS)

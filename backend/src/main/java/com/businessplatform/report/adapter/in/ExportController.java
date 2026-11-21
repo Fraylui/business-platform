@@ -10,8 +10,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-/** One download with everything the business recorded. */
+/** One download with what the business recorded, written while it is read. */
 @RestController
 class ExportController {
 
@@ -24,12 +25,12 @@ class ExportController {
     }
 
     @GetMapping("/api/v1/businesses/{businessId}/export")
-    ResponseEntity<byte[]> everything(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
-        var download = exports.everything(access.enter(person, businessId));
+    ResponseEntity<StreamingResponseBody> everything(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        var fileName = exports.fileNameFor(access.enter(person, businessId));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, "application/zip")
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"%s\"".formatted(download.fileName()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"%s\"".formatted(fileName))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(download.content());
+                .body(out -> exports.write(businessId, out));
     }
 }

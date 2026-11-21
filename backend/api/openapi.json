@@ -2488,8 +2488,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "string",
-                  "format" : "byte"
+                  "$ref" : "#/components/schemas/StreamingResponseBody"
                 }
               }
             },
@@ -4405,8 +4404,7 @@
                 "$ref" : "#/components/schemas/ConfirmRequest"
               }
             }
-          },
-          "required" : true
+          }
         },
         "responses" : {
           "200" : {
@@ -9982,6 +9980,7 @@
         },
         "required" : [ "movements", "operationId", "productId", "stock" ]
       },
+      "StreamingResponseBody" : { },
       "SupplierDetail" : {
         "type" : "object",
         "properties" : {

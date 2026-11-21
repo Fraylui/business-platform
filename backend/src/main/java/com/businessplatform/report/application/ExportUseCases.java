@@ -1,27 +1,29 @@
 package com.businessplatform.report.application;
 
 import com.businessplatform.common.DomainException;
-import com.businessplatform.report.application.ReportUseCases.Download;
 import com.businessplatform.report.application.port.ExportStore;
 import com.businessplatform.report.application.port.ExportStore.Sheet;
 import com.businessplatform.report.domain.Csv;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.springframework.stereotype.Service;
 
 /**
- * The business's data is the business's: one file with everything it recorded, to keep, to give its accountant or to
- * take elsewhere. It holds costs, customers and suppliers, so only the owner, or whoever exports with access to every
- * branch and their costs, may download it.
+ * The business's data is the business's: one file with what it recorded, to keep, to give its accountant or to take
+ * elsewhere. It holds costs, customers and suppliers, so only the owner, or whoever exports with access to every branch
+ * and their costs, may download it. The file is written while it is read, so a long history never fills the server's
+ * memory.
  */
 @Service
 public class ExportUseCases {
@@ -39,12 +41,14 @@ public class ExportUseCases {
             ventas.csv                 Cada venta: fecha, local, quién vendió y total.
             ventas-detalle.csv         Lo que se vendió en cada venta.
             ventas-pagos.csv           Cómo se pagó cada venta.
+            devoluciones.csv           Anulaciones y devoluciones: réstalas de las ventas para saber lo que de verdad entró.
             clientes.csv               Tus clientes.
             proveedores.csv            Tus proveedores.
             compras.csv                Cada compra a proveedores.
             compras-detalle.csv        Lo que se compró en cada compra.
             movimientos-de-stock.csv   Cada entrada y salida de mercadería.
 
+            Aún no incluye los movimientos de caja ni el fiado de clientes; esos se ven en Caja y en Clientes.
             Las cantidades llevan punto decimal y los montos están en soles.
             """;
 
@@ -56,28 +60,58 @@ public class ExportUseCases {
         this.clock = clock;
     }
 
-    public Download everything(AccessContext context) {
+    /** Checked before anything is written, so a refusal is a clear answer and never half a file. */
+    public String fileNameFor(AccessContext context) {
         var allowed = context.owner()
                 || (context.allBranches() && context.has(Permission.DATA_EXPORT) && context.has(Permission.COST_VIEW));
         if (!allowed) {
             throw DomainException.forbidden();
         }
-        var zip = new ByteArrayOutputStream();
-        try (var out = new ZipOutputStream(zip, StandardCharsets.UTF_8)) {
-            add(out, "LEEME.txt", README.getBytes(StandardCharsets.UTF_8));
-            for (var sheet : Sheet.values()) {
-                var table = store.table(context.businessId(), sheet);
-                add(out, sheet.fileName(), Csv.of(table.header(), table.rows()));
-            }
+        return "datos-del-negocio-%s.zip".formatted(LocalDate.now(clock.withZone(BUSINESS_ZONE)));
+    }
+
+    public void write(UUID businessId, OutputStream target) {
+        try (var zip = new ZipOutputStream(target, StandardCharsets.UTF_8)) {
+            zip.putNextEntry(new ZipEntry("LEEME.txt"));
+            zip.write(README.getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            store.inOnePicture(businessId, () -> {
+                for (var sheet : Sheet.values()) {
+                    writeSheet(zip, businessId, sheet);
+                }
+                return null;
+            });
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        return new Download("datos-del-negocio-%s.zip".formatted(LocalDate.now(clock.withZone(BUSINESS_ZONE))), zip.toByteArray());
     }
 
-    private static void add(ZipOutputStream out, String name, byte[] content) throws IOException {
-        out.putNextEntry(new ZipEntry(name));
-        out.write(content);
-        out.closeEntry();
+    private void writeSheet(ZipOutputStream zip, UUID businessId, Sheet sheet) {
+        try {
+            zip.putNextEntry(new ZipEntry(sheet.fileName()));
+            zip.write(Csv.START);
+            store.read(businessId, sheet, new ExportStore.Rows() {
+                @Override
+                public void header(List<String> names) {
+                    write(zip, Csv.line(names));
+                }
+
+                @Override
+                public void row(List<String> values) {
+                    write(zip, Csv.line(values));
+                }
+            });
+            zip.closeEntry();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static void write(ZipOutputStream zip, String line) {
+        try {
+            zip.write(line.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 }

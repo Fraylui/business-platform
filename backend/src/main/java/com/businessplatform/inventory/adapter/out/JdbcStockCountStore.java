@@ -153,7 +153,7 @@ class JdbcStockCountStore implements StockCountStore {
         var values = new ArrayList<Object>();
         values.add(countId);
         for (var word : words) {
-            filter.append(" AND p.search_text LIKE ? ESCAPE '\\'");
+            filter.append(" AND (p.search_text || ' ' || lower(v.name)) LIKE ? ESCAPE '\\'");
             values.add("%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
         values.add(limit);

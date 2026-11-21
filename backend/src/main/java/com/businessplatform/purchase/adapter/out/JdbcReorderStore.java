@@ -36,8 +36,10 @@ class JdbcReorderStore implements ReorderStore {
         return jdbc(businessId).query(
                 """
                 WITH sold AS (
-                    SELECT l.variant_id, sum(l.base_quantity) AS quantity
+                    SELECT l.variant_id, sum(l.base_quantity - coalesce(returned.quantity, 0)) AS quantity
                     FROM sale_line l JOIN sale s ON s.id = l.sale_id
+                    LEFT JOIN (SELECT rl.sale_line_id, sum(rl.base_quantity) AS quantity FROM sale_return_line rl GROUP BY rl.sale_line_id) returned
+                        ON returned.sale_line_id = l.id
                     WHERE s.branch_id = ? AND s.sold_at >= ? AND l.product_id IS NOT NULL
                     GROUP BY l.variant_id),
                 stock AS (

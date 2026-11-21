@@ -13,6 +13,9 @@ public final class Csv {
 
     private Csv() {}
 
+    /** The mark that tells Excel the file is UTF-8, so accents show right. */
+    public static final byte[] START = "﻿".getBytes(StandardCharsets.UTF_8);
+
     public static byte[] of(List<String> header, List<List<String>> rows) {
         var text = new StringBuilder("﻿").append(line(header));
         rows.forEach(row -> text.append(line(row)));
@@ -29,7 +32,8 @@ public final class Csv {
         return value.scale() < 0 ? value.setScale(0).toPlainString() : value.toPlainString();
     }
 
-    private static String line(List<String> fields) {
+    /** One row, ending in the line break Excel expects. */
+    public static String line(List<String> fields) {
         return fields.stream().map(Csv::field).collect(Collectors.joining(",")) + "\r\n";
     }
 

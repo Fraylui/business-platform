@@ -99,6 +99,17 @@ public class StockCountUseCases {
      * be counted this way (archived, or now tracked by lot or serial) are left out instead of blocking the rest.
      */
     public CountConfirmed confirm(AccessContext context, UUID countId, int reviewedLines, Instant reviewedUntil) {
+        return confirm(context, countId, new Reviewed(reviewedLines, reviewedUntil));
+    }
+
+    /** For screens from before the review was sent: they confirm what is there, as they always did. */
+    public CountConfirmed confirm(AccessContext context, UUID countId) {
+        return confirm(context, countId, (Reviewed) null);
+    }
+
+    private record Reviewed(int lines, Instant until) {}
+
+    private CountConfirmed confirm(AccessContext context, UUID countId, Reviewed reviewed) {
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
             var header = store.lock(businessId, countId).orElseThrow(DomainException::notFound);
@@ -106,7 +117,7 @@ public class StockCountUseCases {
             requireOpen(header);
             var lines = store.lines(businessId, countId, header.branchId());
             var latest = lines.stream().map(Row::countedAt).max(Instant::compareTo).orElse(null);
-            if (lines.size() != reviewedLines || (latest != null && (reviewedUntil == null || latest.isAfter(reviewedUntil)))) {
+            if (reviewed != null && (lines.size() != reviewed.lines() || (latest != null && (reviewed.until() == null || latest.isAfter(reviewed.until()))))) {
                 throw new DomainException(Kind.CONFLICT, "COUNT_CHANGED", "Se contó algo más mientras revisabas. Revisa otra vez antes de confirmar.");
             }
             var operationId = UUID.randomUUID();

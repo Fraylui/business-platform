@@ -1,9 +1,11 @@
 package com.businessplatform.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.businessplatform.PlatformIntegrationTest;
@@ -27,7 +29,10 @@ class ExportApiTests extends PlatformIntegrationTest {
                                 """))
                 .andExpect(status().isCreated());
 
-        var response = mvc.perform(get("/api/v1/businesses/{id}/export", owner.businessId()).cookie(owner.session()))
+        var started = mvc.perform(get("/api/v1/businesses/{id}/export", owner.businessId()).cookie(owner.session()))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        var response = mvc.perform(asyncDispatch(started))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/zip"))
                 .andReturn().getResponse();
@@ -39,7 +44,7 @@ class ExportApiTests extends PlatformIntegrationTest {
                 files.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
             }
         }
-        assertThat(files).containsKeys("LEEME.txt", "productos.csv", "stock.csv", "ventas.csv", "clientes.csv", "movimientos-de-stock.csv");
+        assertThat(files).containsKeys("LEEME.txt", "devoluciones.csv", "productos.csv", "stock.csv", "ventas.csv", "clientes.csv", "movimientos-de-stock.csv");
         assertThat(files.get("productos.csv")).contains("Producto,Marca,Línea").contains("\"Arroz, Costeño\"").contains("4.50");
         assertThat(files.get("ventas.csv")).contains("Fecha y hora,Código,Local");
 

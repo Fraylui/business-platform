@@ -44,7 +44,6 @@ class JdbcMarginStore implements MarginStore {
                 JOIN product_presentation pr ON pr.product_id = p.id
                 JOIN cost c ON c.product_id = p.id
                 WHERE p.kind = 'PRODUCT' AND p.status = 'ACTIVE' AND pr.price_cents > 0
-                LIMIT 5000
                 """,
                 (row, index) -> new PricedCost(
                         row.getObject("product_id", UUID.class),

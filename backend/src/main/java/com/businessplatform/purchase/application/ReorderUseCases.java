@@ -45,12 +45,12 @@ public class ReorderUseCases {
         if (coverDays < 3 || coverDays > 60) {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_COVER", "Elige entre 3 y 60 días.");
         }
-        if (!store.branchExists(context.businessId(), branchId)) {
-            throw DomainException.notFound();
-        }
         var me = context.personId();
         if (!context.allows(Permission.PURCHASE_REGISTER, branchId, me) && !context.allows(Permission.PURCHASE_VIEW, branchId, me)) {
             throw DomainException.forbidden();
+        }
+        if (!store.branchExists(context.businessId(), branchId)) {
+            throw DomainException.notFound();
         }
         var withCosts = context.allows(Permission.COST_VIEW, branchId, me);
         var since = clock.instant().minus(Duration.ofDays(SOLD_DAYS));
