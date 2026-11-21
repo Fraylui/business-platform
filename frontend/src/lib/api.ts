@@ -60,6 +60,7 @@ export type ReportProduct = Schemas["ReportProductAmount"];
 export type ReportPerson = Schemas["ReportPersonAmount"];
 export type ReportIdleProduct = Schemas["ReportIdleProduct"];
 export type ReportLosses = Schemas["ReportLosses"];
+export type StockCount = Schemas["StockCount"];
 export type WorkOrderRow = Schemas["WorkOrderRow"];
 export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
 export type WorkOrderLine = Schemas["SaleLineRequest"];
@@ -287,6 +288,15 @@ export const api = {
     request<SaleReturn>("POST", `${business(businessId)}/sales/${saleId}/returns`, input, { "Idempotency-Key": idempotencyKey }),
   report: <T>(businessId: string, branchId: string, name: "summary" | "timeline" | "top-products" | "people", from: string, to: string) =>
     request<T>("GET", `${business(businessId)}/branches/${branchId}/reports/${name}?from=${from}&to=${to}`),
+  openStockCount: (businessId: string, branchId: string) =>
+    request<StockCount | undefined>("GET", `${business(businessId)}/branches/${branchId}/stock-counts/open`),
+  startStockCount: (businessId: string, branchId: string, name?: string) =>
+    request<StockCount>("POST", `${business(businessId)}/stock-counts`, { branchId, name }),
+  countStockLine: (businessId: string, countId: string, productId: string, variantId: string, quantity: number) =>
+    request<StockCount>("PUT", `${business(businessId)}/stock-counts/${countId}/lines`, { productId, variantId, quantity }),
+  confirmStockCount: (businessId: string, countId: string, idempotencyKey: string) =>
+    request<Schemas["CountConfirmed"]>("POST", `${business(businessId)}/stock-counts/${countId}/confirmation`, undefined, { "Idempotency-Key": idempotencyKey }),
+  cancelStockCount: (businessId: string, countId: string) => request<void>("POST", `${business(businessId)}/stock-counts/${countId}/cancellation`),
   losses: (businessId: string, branchId: string, from: string, to: string) =>
     request<ReportLosses>("GET", `${business(businessId)}/branches/${branchId}/reports/losses?from=${from}&to=${to}`),
   idleProducts: (businessId: string, branchId: string, days: number) =>

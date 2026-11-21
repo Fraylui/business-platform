@@ -1,3 +1,5 @@
+import { plainText } from "./text";
+
 export interface CategoryOption {
   code: string;
   group: string;
@@ -10,20 +12,12 @@ export interface CategoryGroup {
   categories: CategoryOption[];
 }
 
-function normalized(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
-}
-
 /** Finds a category by its name, group or the everyday words people use for it. */
 export function filterCategories(categories: CategoryOption[], query: string): CategoryOption[] {
-  const words = normalized(query).split(/\s+/).filter(Boolean);
+  const words = plainText(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return categories;
   return categories.filter((category) => {
-    const searchable = normalized([category.name, category.group, ...category.keywords].join(" "));
+    const searchable = plainText([category.name, category.group, ...category.keywords].join(" "));
     return words.every((word) => searchable.includes(word));
   });
 }

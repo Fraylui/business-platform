@@ -251,7 +251,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["current"];
+        get: operations["current_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -644,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/stock-counts/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items": {
         parameters: {
             query?: never;
@@ -973,7 +989,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1470,6 +1486,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["count"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2031,6 +2127,49 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        CountConfirmed: {
+            /** Format: int32 */
+            adjusted: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            movements: number;
+        };
+        CountLine: {
+            /** Format: int64 */
+            counted: number;
+            /** Format: date-time */
+            countedAt: string;
+            countedBy: string;
+            /** Format: int64 */
+            difference: number;
+            /** Format: int64 */
+            differenceValueCents: number;
+            /** Format: int64 */
+            expected: number;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            unit: string;
+            /** Format: uuid */
+            variantId: string;
+        };
+        CountPending: {
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            unit: string;
+            /** Format: uuid */
+            variantId: string;
+        };
+        CountedRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
         CreatedCustomer: {
             /** Format: uuid */
             id: string;
@@ -2476,6 +2615,11 @@ export interface components {
             maternalSurname?: string;
             paternalSurname?: string;
             tradeName?: string;
+        };
+        NewCountRequest: {
+            /** Format: uuid */
+            branchId: string;
+            name?: string;
         };
         NewLayawayRequest: {
             /** Format: uuid */
@@ -3343,6 +3487,27 @@ export interface components {
             phone: string;
             status: string;
         };
+        StockCount: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: int64 */
+            foundValueCents: number;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["CountLine"][];
+            mayConfirm: boolean;
+            /** Format: int64 */
+            missingValueCents: number;
+            name: string;
+            pending: components["schemas"]["CountPending"][];
+            /** Format: int64 */
+            pendingTotal: number;
+            /** Format: date-time */
+            startedAt: string;
+            startedBy: string;
+            /** @enum {string} */
+            status: "OPEN" | "CONFIRMED" | "CANCELLED";
+        };
         StockMovementRequest: {
             /** @enum {string} */
             action: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT";
@@ -4024,7 +4189,7 @@ export interface operations {
             };
         };
     };
-    current: {
+    current_1: {
         parameters: {
             query: {
                 branchId: string;
@@ -4678,6 +4843,29 @@ export interface operations {
             };
         };
     };
+    current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
     unregisteredItems: {
         parameters: {
             query?: never;
@@ -5275,7 +5463,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: {
@@ -6311,6 +6499,128 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TemporaryPassword"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                countId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                countId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                countId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountConfirmed"];
+                };
+            };
+        };
+    };
+    count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                countId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCount"];
                 };
             };
         };

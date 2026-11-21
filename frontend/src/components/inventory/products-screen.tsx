@@ -1,7 +1,8 @@
 "use client";
 
 import { Empty, Loading, Notice, Page, PageHeader, Toolbar } from "@/components/ui/page";
-import { FileSpreadsheet, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import { ClipboardCheck, FileSpreadsheet, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -201,6 +202,15 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           ) : undefined
         }
       >
+        {(can("STOCK_ADJUST") || can("SALES_SELL")) && (
+          <Link
+            href="/productos/conteo"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium transition-colors hover:border-rule-strong"
+          >
+            <ClipboardCheck className="size-4" aria-hidden />
+            Contar la tienda
+          </Link>
+        )}
         {can("BUSINESS_CONFIGURE") && (
           <button
             type="button"

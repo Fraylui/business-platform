@@ -1,4 +1,5 @@
 import { ApiError, type SaleItem } from "../lib/api";
+import { plainText } from "./text";
 
 /** Sales kept on a device longer than this are shown in red: the phone could lose them. */
 export const OVERDUE_HOURS = 72;
@@ -19,28 +20,24 @@ export function newDeviceCode(random: () => number = Math.random): string {
   return Array.from({ length: 8 }, () => alphabet[Math.floor(random() * alphabet.length)]).join("");
 }
 
-function plain(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
-
 /**
  * Finds products in the catalog kept on the device, the way the server would: every word must appear, a barcode matches
  * exactly, and names that start with what was typed come first.
  */
 export function searchSnapshot(items: SaleItem[], query: string, filters: { line?: string | null; brand?: string | null } = {}, limit = 30): SaleItem[] {
-  const text = plain(query);
+  const text = plainText(query);
   const words = text.split(/\s+/).filter(Boolean);
   const code = query.trim();
   const matches = items.filter((item) => {
-    if (filters.line && plain(item.lineName ?? "") !== plain(filters.line)) return false;
-    if (filters.brand && plain(item.brand ?? "") !== plain(filters.brand)) return false;
+    if (filters.line && plainText(item.lineName ?? "") !== plainText(filters.line)) return false;
+    if (filters.brand && plainText(item.brand ?? "") !== plainText(filters.brand)) return false;
     if (words.length === 0) return true;
     if (code && (item.presentations.some((option) => option.barcode === code) || item.variants.some((option) => option.barcode === code))) return true;
-    const haystack = plain([item.name, item.brand, item.lineName, item.compatibility].filter(Boolean).join(" "));
+    const haystack = plainText([item.name, item.brand, item.lineName, item.compatibility].filter(Boolean).join(" "));
     return words.every((word) => haystack.includes(word));
   });
-  const first = (item: SaleItem) => (text && plain(item.name).startsWith(text) ? 0 : 1);
-  return matches.sort((a, b) => first(a) - first(b) || plain(a.name).localeCompare(plain(b.name))).slice(0, limit);
+  const first = (item: SaleItem) => (text && plainText(item.name).startsWith(text) ? 0 : 1);
+  return matches.sort((a, b) => first(a) - first(b) || plainText(a.name).localeCompare(plainText(b.name))).slice(0, limit);
 }
 
 export interface QueuedSummary {
