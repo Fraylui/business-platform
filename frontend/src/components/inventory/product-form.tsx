@@ -5,6 +5,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { centsToText, parseSerials, thousandthsToText, toCents, toThousandths, totalCost, unitLabels, ONE_UNIT, type StockUnit } from "@/domain/inventory";
 import { api, ApiError, errorMessage, newIdempotencyKey, type BusinessCapability, type ProductDetail, type ProductRequest } from "@/lib/api";
 import { Chips, FormProblem, PrimaryButton, TextField } from "./controls";
+import { VariantAxes } from "./variant-axes";
+import { axesFrom, buildCombinations, combinationKey, MAX_COMBINATIONS, type Axis, type Combination } from "@/domain/variants";
 
 interface PresentationRow {
   key: string;
@@ -67,9 +69,22 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
         }))
       : [{ key: rowKey(), name: unitLabels.UNIT.name, contains: "1", price: start ? centsToText(start.priceCents) : "", barcode: "" }],
   );
+  const savedAxes = product?.variantAxes ?? [];
   const [variants, setVariants] = useState<VariantRow[]>(() =>
-    product && product.variants.length > 1 ? product.variants.map((item) => ({ key: item.id, id: item.id, name: item.name, barcode: item.barcode ?? "" })) : [],
+    product && savedAxes.length === 0 && product.variants.length > 1 ? product.variants.map((item) => ({ key: item.id, id: item.id, name: item.name, barcode: item.barcode ?? "" })) : [],
   );
+  // Sizes and colors are the default way; a free list stays for products made before, or things that are neither.
+  const [variantMode, setVariantMode] = useState<"AXES" | "LIST">(product && savedAxes.length === 0 && product.variants.length > 1 ? "LIST" : "AXES");
+  const [axes, setAxes] = useState<Axis[]>(() => (savedAxes.length > 0 ? axesFrom(savedAxes, product?.variants ?? []) : []));
+  const [existing] = useState<Combination[]>(() =>
+    savedAxes.length > 0
+      ? (product?.variants ?? []).map((item) => ({ key: combinationKey(item.values ?? []), id: item.id, values: item.values ?? [], name: item.name, barcode: item.barcode ?? "" }))
+      : [],
+  );
+  const [off, setOff] = useState<Set<string>>(() => new Set());
+  const [barcodes, setBarcodes] = useState<Record<string, string>>({});
+  const built = buildCombinations(axes, existing, off).map((item) => (item.key in barcodes ? { ...item, barcode: barcodes[item.key] } : item));
+  const usesAxes = variantMode === "AXES" && built.length > 0;
   const [openingQuantity, setOpeningQuantity] = useState("");
   const [openingCost, setOpeningCost] = useState("");
   const [openingLot, setOpeningLot] = useState("");
@@ -85,7 +100,7 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
 
   const service = kind === "SERVICE";
   const serial = control === "SERIAL";
-  const multipleVariants = variants.length > 1;
+  const multipleVariants = usesAxes ? built.length > 1 : variants.length > 1;
   const showOpening = !product && !service && canSetOpeningStock && branchId !== null && !multipleVariants;
 
   const changeUnit = (next: StockUnit) => {
@@ -98,6 +113,10 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
   const changeVariant = (key: string, change: Partial<VariantRow>) => setVariants((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
   const buildRequest = (): ProductRequest | null => {
+    if (variantMode === "AXES" && built.length > MAX_COMBINATIONS) {
+      setProblem(`Son ${built.length} combinaciones. El máximo es ${MAX_COMBINATIONS}.`);
+      return null;
+    }
     const rows = presentations.map((row) => ({ row, factor: toThousandths(row.contains), priceCents: toCents(row.price) }));
     if (rows.some((item) => item.priceCents === null)) {
       setPriceError("Escribe el precio de venta.");
@@ -120,7 +139,15 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
       compatibility: compatibility.trim() || undefined,
       requiresPrescription: !service && (prescription || controlled),
       controlled: !service && controlled,
-      variants: variants.length > 0 ? variants.map((row) => ({ id: row.id, name: row.name.trim(), barcode: row.barcode.trim() || undefined })) : undefined,
+      ...(usesAxes
+        ? {
+            variantAxes: axes.filter((axis) => axis.name.trim() && axis.values.length > 0).map((axis) => axis.name.trim()),
+            variants: built.map((item) => ({ id: item.id, values: item.values, barcode: item.barcode.trim() || undefined })),
+          }
+        : {
+            variantAxes: variantMode === "AXES" && savedAxes.length > 0 ? [] : undefined,
+            variants: variants.length > 0 ? variants.map((row) => ({ id: row.id, name: row.name.trim(), barcode: row.barcode.trim() || undefined })) : undefined,
+          }),
       presentations: rows.map(({ row, factor, priceCents }) => ({
         id: row.id,
         name: row.name.trim(),
@@ -307,10 +334,29 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
             </label>
           )}
 
-          {(has("VARIANTS") || variants.length > 0) && !serial && (
-            <section aria-label="Variantes" className="space-y-2">
+          {(has("VARIANTS") || variants.length > 0 || axes.length > 0) && !serial && (
+            <section aria-label="Variantes" className="space-y-3">
               <p className="text-sm font-semibold text-ink">Tallas, colores u otras variantes</p>
-              {variants.map((row) => (
+              <Chips
+                legend="Cómo las escribes"
+                value={variantMode}
+                onChange={setVariantMode}
+                options={[
+                  { value: "AXES", label: "Por talla y color" },
+                  { value: "LIST", label: "Una lista con nombres" },
+                ]}
+              />
+              {variantMode === "AXES" && (
+                <VariantAxes
+                  axes={axes.length > 0 ? axes : [{ name: "Talla", values: [] }]}
+                  onAxes={setAxes}
+                  off={off}
+                  onOff={setOff}
+                  built={built}
+                  onBarcode={(key, barcode) => setBarcodes((current) => ({ ...current, [key]: barcode }))}
+                />
+              )}
+              {variantMode === "LIST" && variants.map((row) => (
                 <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2">
                   <TextField label="Variante" value={row.name} onChange={(event) => changeVariant(row.key, { name: event.target.value })} maxLength={60} autoComplete="off" />
                   <TextField label="Código (opcional)" value={row.barcode} onChange={(event) => changeVariant(row.key, { barcode: event.target.value })} maxLength={32} autoComplete="off" />
@@ -324,14 +370,14 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
                   </button>
                 </div>
               ))}
-              <button
+              {variantMode === "LIST" && <button
                 type="button"
                 onClick={() => setVariants((rows) => [...rows, { key: rowKey(), name: "", barcode: "" }])}
                 className="inline-flex h-11 items-center gap-1.5 font-semibold text-notebook"
               >
                 <Plus className="size-4" aria-hidden />
                 Agregar variante
-              </button>
+              </button>}
             </section>
           )}
 
