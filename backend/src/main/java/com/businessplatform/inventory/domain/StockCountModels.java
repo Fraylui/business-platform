@@ -47,5 +47,6 @@ public final class StockCountModels {
             Long foundValueCents,
             boolean mayConfirm) {}
 
-    public record CountConfirmed(UUID id, int adjusted, long movements) {}
+    /** How many items changed, and how many were left out because they can no longer be counted this way. */
+    public record CountConfirmed(UUID id, int adjusted, int skipped, long movements) {}
 }

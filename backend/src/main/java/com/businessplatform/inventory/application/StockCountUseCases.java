@@ -6,12 +6,15 @@ import com.businessplatform.inventory.application.port.StockCountStore;
 import com.businessplatform.inventory.application.port.StockCountStore.Header;
 import com.businessplatform.inventory.application.port.StockCountStore.Row;
 import com.businessplatform.inventory.domain.StockCountModels.CountConfirmed;
+import com.businessplatform.inventory.domain.ProductRules;
 import com.businessplatform.inventory.domain.StockCountModels.CountLine;
+import com.businessplatform.inventory.domain.StockCountModels.CountPending;
 import com.businessplatform.inventory.domain.StockCountModels.CountStatus;
 import com.businessplatform.inventory.domain.StockCountModels.StockCount;
 import com.businessplatform.inventory.domain.StockRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,8 +39,8 @@ public class StockCountUseCases {
     }
 
     public StockCount start(AccessContext context, UUID branchId, String name) {
-        requireBranch(context, branchId);
         requireManager(context, branchId);
+        requireBranch(context, branchId);
         var title = name == null || name.isBlank() ? "Toma de inventario" : name.strip();
         if (title.length() > 80) {
             throw new DomainException(Kind.UNPROCESSABLE, "NAME_TOO_LONG", "El nombre puede tener hasta 80 letras.");
@@ -49,8 +52,8 @@ public class StockCountUseCases {
 
     /** The count open at a branch, if any. */
     public Optional<StockCount> current(AccessContext context, UUID branchId) {
-        requireBranch(context, branchId);
         requireCounter(context, branchId);
+        requireBranch(context, branchId);
         return store.open(context.businessId(), branchId).map(header -> view(context, header));
     }
 
@@ -58,6 +61,14 @@ public class StockCountUseCases {
         var header = store.find(context.businessId(), countId).orElseThrow(DomainException::notFound);
         requireCounter(context, header.branchId());
         return view(context, header);
+    }
+
+    /** What is left to count whose name has every word typed, for shops with more items than the screen lists at once. */
+    public List<CountPending> pending(AccessContext context, UUID countId, String query) {
+        var header = store.find(context.businessId(), countId).orElseThrow(DomainException::notFound);
+        requireCounter(context, header.branchId());
+        var words = query == null || query.isBlank() ? List.<String>of() : List.of(ProductRules.searchText(query, null).split(" "));
+        return store.pending(context.businessId(), countId, words.subList(0, Math.min(words.size(), 5)), 40);
     }
 
     /** Records what is on the shelf; counting the same item again replaces the earlier count. */
@@ -82,25 +93,37 @@ public class StockCountUseCases {
         return view(context, header);
     }
 
-    /** Applies every difference in one operation; what was not counted does not change. */
-    public CountConfirmed confirm(AccessContext context, UUID countId) {
+    /**
+     * Applies every difference in one operation; what was not counted does not change. The manager says what they reviewed
+     * (how many lines and the latest one), so lines counted afterwards are never applied unseen. Items that can no longer
+     * be counted this way (archived, or now tracked by lot or serial) are left out instead of blocking the rest.
+     */
+    public CountConfirmed confirm(AccessContext context, UUID countId, int reviewedLines, Instant reviewedUntil) {
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
             var header = store.lock(businessId, countId).orElseThrow(DomainException::notFound);
             requireManager(context, header.branchId());
             requireOpen(header);
+            var lines = store.lines(businessId, countId, header.branchId());
+            var latest = lines.stream().map(Row::countedAt).max(Instant::compareTo).orElse(null);
+            if (lines.size() != reviewedLines || (latest != null && (reviewedUntil == null || latest.isAfter(reviewedUntil)))) {
+                throw new DomainException(Kind.CONFLICT, "COUNT_CHANGED", "Se contó algo más mientras revisabas. Revisa otra vez antes de confirmar.");
+            }
             var operationId = UUID.randomUUID();
             var adjusted = 0;
+            var skipped = 0;
             var movements = 0L;
-            for (var line : store.lines(businessId, countId, header.branchId())) {
+            for (var line : lines) {
                 var difference = line.counted() - line.expected();
-                if (difference != 0) {
+                if (difference != 0 && store.countable(businessId, line.productId()).isEmpty()) {
+                    skipped++;
+                } else if (difference != 0) {
                     movements += stock.applyCounted(businessId, operationId, header.branchId(), context.personId(), line.productId(), line.variantId(), difference);
                     adjusted++;
                 }
             }
             store.close(businessId, countId, CountStatus.CONFIRMED, context.personId(), operationId);
-            return new CountConfirmed(countId, adjusted, movements);
+            return new CountConfirmed(countId, adjusted, skipped, movements);
         });
     }
 
@@ -136,7 +159,7 @@ public class StockCountUseCases {
                 header.startedAt(),
                 header.startedBy(),
                 lines,
-                open ? store.pending(businessId, header.id(), PENDING_SHOWN) : List.of(),
+                open ? store.pending(businessId, header.id(), List.of(), PENDING_SHOWN) : List.of(),
                 open ? store.pendingTotal(businessId, header.id()) : 0,
                 missing,
                 found,

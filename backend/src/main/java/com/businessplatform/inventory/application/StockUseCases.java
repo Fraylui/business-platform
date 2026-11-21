@@ -51,6 +51,7 @@ public class StockUseCases implements PurchaseStock {
      * added to the stock there is now, so sales made meanwhile are not taken for losses.
      */
     public int applyCounted(UUID businessId, UUID operationId, UUID branchId, UUID actorId, UUID productId, UUID variantId, long difference) {
+        store.lockProduct(businessId, productId).orElseThrow(DomainException::notFound);
         var locationId = store.defaultLocation(businessId, branchId).orElseThrow(DomainException::notFound);
         var balance = store.lockBalance(businessId, productId, variantId, locationId, null);
         var target = Math.max(0, balance.quantity() + difference);

@@ -46,6 +46,12 @@ class StockCountApiTests extends PlatformIntegrationTest {
         // One rice is sold after it was counted: that is not a loss.
         sell(owner, rice, 1_000);
         count(owner, owner.session(), countId, milk, 12_000).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/businesses/{id}/stock-counts/{c}/pending", owner.businessId(), countId).param("q", "arroz").cookie(cashier))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/stock-counts/{c}/lines", owner.businessId(), countId), cashier)
+                        .content("{\"productId\":\"%s\"}".formatted(rice.id())))
+                .andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/stock-counts/open", owner.businessId(), branch(owner)).cookie(owner.session()))
                 .andExpect(status().isOk())
@@ -54,13 +60,22 @@ class StockCountApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.foundValueCents").value(600))
                 .andExpect(jsonPath("$.mayConfirm").value(true));
 
+        var review = mvc.perform(get("/api/v1/businesses/{id}/stock-counts/{c}", owner.businessId(), countId).cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+        var reviewed = "{\"reviewedLines\":2,\"reviewedUntil\":\"%s\"}".formatted(latest(review));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/stock-counts/{c}/confirmation", owner.businessId(), countId), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"reviewedLines\":1,\"reviewedUntil\":\"%s\"}".formatted(latest(review))))
+                .andExpect(status().isConflict());
         mvc.perform(signed(post("/api/v1/businesses/{id}/stock-counts/{c}/confirmation", owner.businessId(), countId), cashier)
-                        .header("Idempotency-Key", UUID.randomUUID().toString()))
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(reviewed))
                 .andExpect(status().isForbidden());
         var key = UUID.randomUUID().toString();
         for (var attempt = 0; attempt < 2; attempt++) {
             mvc.perform(signed(post("/api/v1/businesses/{id}/stock-counts/{c}/confirmation", owner.businessId(), countId), owner.session())
-                            .header("Idempotency-Key", key))
+                            .header("Idempotency-Key", key)
+                            .content(reviewed))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.adjusted").value(2));
         }
@@ -87,6 +102,11 @@ class StockCountApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isNoContent());
 
         stockOf(owner, rice).andExpect(jsonPath("$.stock").value(10_000));
+    }
+
+    /** The time of the latest line the manager saw, as the server wrote it. */
+    private static String latest(String count) {
+        return JsonPath.<List<String>>read(count, "$.lines[*].countedAt").stream().max(String::compareTo).orElseThrow();
     }
 
     private ResultActions count(Owner owner, Cookie session, String countId, Item item, long quantity) throws Exception {

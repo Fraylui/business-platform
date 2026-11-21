@@ -6,6 +6,7 @@ import com.businessplatform.inventory.domain.StockCountModels.CountStatus;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -91,7 +92,7 @@ class JdbcStockCountStore implements StockCountStore {
     public long stockOf(UUID businessId, UUID variantId, UUID branchId) {
         var stock = jdbc(businessId).queryForObject(
                 """
-                SELECT coalesce(sum(b.quantity), 0) FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id
+                SELECT coalesce(sum(b.quantity), 0) FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id AND loc.is_default
                 WHERE b.variant_id = ? AND loc.branch_id = ?
                 """,
                 Long.class, variantId, branchId);
@@ -121,10 +122,10 @@ class JdbcStockCountStore implements StockCountStore {
                 LEFT JOIN staff_member staff ON staff.person_id = l.counted_by
                 LEFT JOIN LATERAL (
                     SELECT sum(b.quantity) AS quantity, sum(b.value_cents) AS value_cents
-                    FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id AND loc.branch_id = ?
+                    FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id AND loc.branch_id = ? AND loc.is_default
                     WHERE b.variant_id = l.variant_id) now_stock ON true
                 WHERE l.count_id = ?
-                ORDER BY l.counted_at DESC
+                ORDER BY l.product_id, l.variant_id
                 """.formatted(ITEM_NAME, PERSON),
                 (row, index) -> new Row(
                         row.getObject("product_id", UUID.class),
@@ -147,11 +148,19 @@ class JdbcStockCountStore implements StockCountStore {
             """;
 
     @Override
-    public List<CountPending> pending(UUID businessId, UUID countId, int limit) {
+    public List<CountPending> pending(UUID businessId, UUID countId, List<String> words, int limit) {
+        var filter = new StringBuilder();
+        var values = new ArrayList<Object>();
+        values.add(countId);
+        for (var word : words) {
+            filter.append(" AND p.search_text LIKE ? ESCAPE '\\'");
+            values.add("%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+        values.add(limit);
         return jdbc(businessId).query(
-                "SELECT p.id, v.id AS variant_id, %s AS item_name, p.unit %s ORDER BY item_name LIMIT ?".formatted(ITEM_NAME, PENDING),
+                "SELECT p.id, v.id AS variant_id, %s AS item_name, p.unit %s %s ORDER BY item_name LIMIT ?".formatted(ITEM_NAME, PENDING, filter),
                 (row, index) -> new CountPending(row.getObject("id", UUID.class), row.getObject("variant_id", UUID.class), row.getString("item_name"), row.getString("unit")),
-                countId, limit);
+                values.toArray());
     }
 
     @Override

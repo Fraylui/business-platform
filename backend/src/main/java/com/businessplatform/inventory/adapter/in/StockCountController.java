@@ -6,12 +6,15 @@ import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.inventory.application.StockCountUseCases;
 import com.businessplatform.inventory.domain.StockCountModels.CountConfirmed;
+import com.businessplatform.inventory.domain.StockCountModels.CountPending;
 import com.businessplatform.inventory.domain.StockCountModels.StockCount;
 import com.businessplatform.team.BusinessAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -43,7 +47,10 @@ class StockCountController {
 
     record NewCountRequest(@NotNull UUID branchId, @Size(max = 80) String name) {}
 
-    record CountedRequest(@NotNull UUID productId, UUID variantId, @PositiveOrZero long quantity) {}
+    record CountedRequest(@NotNull UUID productId, UUID variantId, @NotNull @PositiveOrZero Long quantity) {}
+
+    /** What the manager reviewed before confirming. */
+    record ConfirmRequest(@PositiveOrZero int reviewedLines, Instant reviewedUntil) {}
 
     @PostMapping("/stock-counts")
     @ResponseStatus(HttpStatus.CREATED)
@@ -62,6 +69,12 @@ class StockCountController {
         return counts.get(access.enter(person, businessId), countId);
     }
 
+    @GetMapping("/stock-counts/{countId}/pending")
+    List<CountPending> pending(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID countId, @RequestParam(defaultValue = "") String q) {
+        return counts.pending(access.enter(person, businessId), countId, q.length() > 80 ? q.substring(0, 80) : q);
+    }
+
     /** Counting the same item again replaces the earlier count, so a retry is harmless. */
     @PutMapping("/stock-counts/{countId}/lines")
     StockCount count(
@@ -74,12 +87,14 @@ class StockCountController {
             @AuthenticationPrincipal AuthenticatedPerson person,
             @PathVariable UUID businessId,
             @PathVariable UUID countId,
-            @RequestHeader(name = "Idempotency-Key", required = false) String key) {
+            @RequestHeader(name = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody ConfirmRequest request) {
         if (key == null) {
             throw new DomainException(Kind.INVALID, "IDEMPOTENCY_KEY_REQUIRED", "Falta la clave de la operación.");
         }
         var context = access.enter(person, businessId);
-        return idempotency.run(businessId, person.personId(), key, "inventory.confirm-count", countId, CountConfirmed.class, () -> counts.confirm(context, countId));
+        return idempotency.run(businessId, person.personId(), key, "inventory.confirm-count", request, CountConfirmed.class,
+                () -> counts.confirm(context, countId, request.reviewedLines(), request.reviewedUntil()));
     }
 
     @PostMapping("/stock-counts/{countId}/cancellation")

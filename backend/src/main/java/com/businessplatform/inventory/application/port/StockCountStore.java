@@ -34,13 +34,15 @@ public interface StockCountStore {
 
     Optional<Countable> countable(UUID businessId, UUID productId);
 
+    /** Stock at the branch's main location, the one a count adjusts. */
     long stockOf(UUID businessId, UUID variantId, UUID branchId);
 
     void saveLine(UUID businessId, UUID countId, UUID productId, UUID variantId, long counted, long expected, UUID personId);
 
     List<Row> lines(UUID businessId, UUID countId, UUID branchId);
 
-    List<CountPending> pending(UUID businessId, UUID countId, int limit);
+    /** What is left to count; every word given must appear in the product's search text. */
+    List<CountPending> pending(UUID businessId, UUID countId, List<String> words, int limit);
 
     long pendingTotal(UUID businessId, UUID countId);
 
