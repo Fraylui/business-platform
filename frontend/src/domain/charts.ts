@@ -82,3 +82,19 @@ export function smoothPath(points: { x: number; y: number }[]): string {
 export function sentence(text: string): string {
   return text.endsWith(".") ? text : `${text}.`;
 }
+
+/** Rounded percent change against the period before, or null when there is nothing honest to compare with. */
+export function percentChange(current: number, previous: number | null | undefined): number | null {
+  if (previous == null || previous === 0) return null;
+  return Math.round(((current - previous) * 100) / Math.abs(previous));
+}
+
+/** The mean of the values that carry data; zero when there are none. */
+export function average(values: number[]): number {
+  return values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+/** Each value's share of the total, in whole percent. */
+export function shareOf(value: number, total: number): number {
+  return total > 0 ? Math.round((value * 100) / total) : 0;
+}

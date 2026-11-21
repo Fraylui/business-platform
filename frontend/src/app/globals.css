@@ -266,3 +266,39 @@ h3 {
     filter: drop-shadow(0 0 0.5px oklch(1 0 0 / 0.18));
   }
 }
+
+/* Charts arrive once: a line draws itself, columns rise from the baseline. */
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.chart-draw {
+  stroke-dasharray: 1;
+  animation: chart-draw 900ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+.chart-fade {
+  animation: chart-fade 700ms 250ms ease-out both;
+}
+@keyframes chart-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.chart-rise {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: chart-rise 600ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-draw,
+  .chart-fade,
+  .chart-rise {
+    animation: none;
+  }
+}

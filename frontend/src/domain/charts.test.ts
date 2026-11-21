@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactMoney, labelEvery, nearestIndex, niceTicks } from "./charts";
+import { average, compactMoney, labelEvery, nearestIndex, niceTicks, percentChange, shareOf } from "./charts";
 
 describe("charts", () => {
   it("steps the axis in round numbers from zero", () => {
@@ -46,5 +46,22 @@ describe("smooth lines", () => {
     const { sentence } = await import("./charts");
     expect(sentence("Se vende más a las 8 p. m.")).toBe("Se vende más a las 8 p. m.");
     expect(sentence("El mejor día fue el lunes")).toBe("El mejor día fue el lunes.");
+  });
+});
+
+describe("comparisons", () => {
+  it("says nothing when there is no previous value", () => {
+    expect(percentChange(500, 0)).toBeNull();
+    expect(percentChange(500, null)).toBeNull();
+  });
+  it("rounds the change against the previous value", () => {
+    expect(percentChange(150, 100)).toBe(50);
+    expect(percentChange(50, 100)).toBe(-50);
+  });
+  it("averages and shares", () => {
+    expect(average([])).toBe(0);
+    expect(average([2, 4])).toBe(3);
+    expect(shareOf(25, 100)).toBe(25);
+    expect(shareOf(5, 0)).toBe(0);
   });
 });

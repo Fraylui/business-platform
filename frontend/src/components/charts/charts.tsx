@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { compactMoney, labelEvery, nearestIndex, niceTicks, smoothPath } from "@/domain/charts";
+import { average, compactMoney, labelEvery, nearestIndex, niceTicks, percentChange, shareOf, smoothPath } from "@/domain/charts";
 import { formatMoney } from "@/domain/money";
 
 export interface Point {
@@ -11,7 +11,42 @@ export interface Point {
   /** Full name in the tooltip and the table. */
   label: string;
   value: number;
+  /** The same slot in the period before, drawn as a ghost to compare with. */
+  previous?: number;
   highlight?: boolean;
+}
+
+/** A small chip with the change against the period before: green up, red down, quiet when flat. */
+export function Delta({ current, previous, className = "" }: { current: number; previous: number | null | undefined; className?: string }) {
+  const change = percentChange(current, previous);
+  if (change === null) return null;
+  const tone = change > 0 ? "bg-stamp-wash text-stamp" : change < 0 ? "bg-danger/10 text-danger" : "bg-well text-ink-soft";
+  return (
+    <span className={`inline-flex h-5 items-center rounded-full px-1.5 font-mono text-[11px] font-semibold tabular ${tone} ${className}`}>
+      {change > 0 ? "↑ " : change < 0 ? "↓ " : ""}
+      {Math.abs(change)} %
+    </span>
+  );
+}
+
+/** Says what the solid and the ghost marks are, only when there is a ghost to explain. */
+function Legend({ compareLabel, dashed }: { compareLabel: string; dashed?: boolean }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-hidden>
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-2 w-3 rounded-sm bg-sign" />
+        Este período
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        {dashed ? <span className="w-3 border-t-2 border-dashed border-ink-faint" /> : <span className="h-2 w-3 rounded-sm border border-rule-strong bg-well" />}
+        {compareLabel}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span className="w-3 border-t border-dotted border-ink-soft" />
+        Promedio
+      </span>
+    </div>
+  );
 }
 
 /** Width of the element, kept current as the layout changes. */
@@ -41,6 +76,18 @@ function Tooltip({ x, y, width, label, value, children }: { x: number; y: number
       <p className="mt-0.5 text-xs whitespace-nowrap text-ink-soft first-letter:uppercase">{label}</p>
       {children}
     </div>
+  );
+}
+
+function Before({ point, format, compareLabel }: { point: Point; format: (value: number) => string; compareLabel: string }) {
+  if (point.previous == null) return null;
+  return (
+    <p className="mt-1.5 flex items-center gap-2 border-t border-rule-soft pt-1.5 text-xs whitespace-nowrap text-ink-soft">
+      <span>
+        {compareLabel}: <span className="font-mono text-ink-mid tabular">{format(point.previous)}</span>
+      </span>
+      <Delta current={point.value} previous={point.previous} />
+    </p>
   );
 }
 
@@ -88,17 +135,20 @@ const PAD = { top: 12, right: 12, bottom: 28, left: 64 };
  * Change over time as a thin line over a soft wash. A crosshair snaps to the nearest day under the pointer, and the
  * arrow keys walk the days for keyboard users.
  */
-export function TrendChart({ title, points, format = formatMoney, axis = compactMoney }: { title: string; points: Point[]; format?: (value: number) => string; axis?: (value: number) => string }) {
+export function TrendChart({ title, points, format = formatMoney, axis = compactMoney, compareLabel = "Antes" }: { title: string; points: Point[]; format?: (value: number) => string; axis?: (value: number) => string; compareLabel?: string }) {
   const [box, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const gradient = useId();
-  const ticks = useMemo(() => niceTicks(Math.max(...points.map((point) => point.value), 0)), [points]);
+  const compare = points.some((point) => point.previous != null);
+  const ticks = useMemo(() => niceTicks(Math.max(...points.map((point) => Math.max(point.value, point.previous ?? 0)), 0)), [points]);
+  const mean = average(points.map((point) => point.value));
   const top = ticks[ticks.length - 1] || 1;
   const plotWidth = Math.max(0, width - PAD.left - PAD.right);
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
   const x = (index: number) => PAD.left + (points.length <= 1 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
   const y = (value: number) => PAD.top + plotHeight - (value / top) * plotHeight;
   const line = smoothPath(points.map((point, index) => ({ x: x(index), y: y(point.value) })));
+  const ghost = compare ? smoothPath(points.map((point, index) => ({ x: x(index), y: y(point.previous ?? 0) }))) : "";
   const area = points.length > 0 ? `${line} L${x(points.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z` : "";
   const every = labelEvery(points.length, plotWidth, 46);
   const last = points.length - 1;
@@ -108,6 +158,7 @@ export function TrendChart({ title, points, format = formatMoney, axis = compact
 
   return (
     <figure className="min-w-0">
+      {compare && <Legend compareLabel={compareLabel} dashed />}
       <div ref={box} className="relative" onPointerLeave={() => setActive(null)}>
         {width > 0 && points.length > 0 && (
           <svg
@@ -138,8 +189,10 @@ export function TrendChart({ title, points, format = formatMoney, axis = compact
                 </text>
               </g>
             ))}
-            <path d={area} fill={`url(#${gradient})`} />
-            <path d={line} fill="none" stroke="var(--sign)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            {ghost && <path d={ghost} fill="none" stroke="var(--ink-faint)" strokeWidth={1.5} strokeDasharray="4 4" opacity={0.75} className="chart-fade" />}
+            {mean > 0 && <line x1={PAD.left} x2={width - PAD.right} y1={y(mean)} y2={y(mean)} stroke="var(--ink-soft)" strokeWidth={1} strokeDasharray="1 3" />}
+            <path d={area} fill={`url(#${gradient})`} className="chart-fade" />
+            <path d={line} pathLength={1} fill="none" stroke="var(--sign)" strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" className="chart-draw" />
             {points.map((point, index) =>
               index % every === 0 || index === last ? (
                 <text key={point.key} x={x(index)} y={HEIGHT - 8} textAnchor={index === 0 && points.length > 1 ? "start" : index === last && points.length > 1 ? "end" : "middle"} className="fill-ink-faint text-[11px]">
@@ -156,7 +209,11 @@ export function TrendChart({ title, points, format = formatMoney, axis = compact
             )}
           </svg>
         )}
-        {shown !== null && points[shown] && <Tooltip x={x(shown)} y={y(points[shown].value)} width={width} label={points[shown].label} value={format(points[shown].value)} />}
+        {shown !== null && points[shown] && (
+          <Tooltip x={x(shown)} y={y(points[shown].value)} width={width} label={points[shown].label} value={format(points[shown].value)}>
+            <Before point={points[shown]} format={format} compareLabel={compareLabel} />
+          </Tooltip>
+        )}
       </div>
       <DataTable caption={title} rows={points} format={format} />
     </figure>
@@ -167,12 +224,14 @@ export function TrendChart({ title, points, format = formatMoney, axis = compact
  * Amounts per slot (hours of the day) as thin columns: 4px rounded tops, square at the baseline. Highlighted columns
  * take the business color and the rest stay quiet, so the story is the highlight.
  */
-export function ColumnChart({ title, points, format = formatMoney, axis = compactMoney, height = 200 }: { title: string; points: Point[]; format?: (value: number) => string; axis?: (value: number) => string; height?: number }) {
+export function ColumnChart({ title, points, format = formatMoney, axis = compactMoney, height = 200, compareLabel = "Antes" }: { title: string; points: Point[]; format?: (value: number) => string; axis?: (value: number) => string; height?: number; compareLabel?: string }) {
   const [box, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const bottom = 24;
   const left = 56;
-  const ticks = niceTicks(Math.max(...points.map((point) => point.value), 0), 3);
+  const compare = points.some((point) => point.previous != null);
+  const mean = average(points.map((point) => point.value));
+  const ticks = niceTicks(Math.max(...points.map((point) => Math.max(point.value, point.previous ?? 0)), 0), 3);
   const max = ticks[ticks.length - 1] || 1;
   const inner = Math.max(0, width - left);
   const slot = points.length > 0 ? inner / points.length : 0;
@@ -183,6 +242,7 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
 
   return (
     <figure className="min-w-0">
+      {compare && <Legend compareLabel={compareLabel} />}
       <div ref={box} className="relative" onPointerLeave={() => setActive(null)}>
         {width > 0 && (
           <svg
@@ -214,9 +274,22 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
                   ? ""
                   : `M${start},${height - bottom} V${topY + r} Q${start},${topY} ${start + r},${topY} H${start + bar - r} Q${start + bar},${topY} ${start + bar},${topY + r} V${height - bottom} Z`;
               const dim = active !== null && active !== index;
+              const before = point.previous != null && point.previous > 0 ? (point.previous / max) * plot : 0;
+              const ghostWidth = Math.min(bar + 8, slot * 0.86);
               return (
                 <g key={point.key}>
-                  {path && <path d={path} fill={point.highlight ? "var(--sign)" : "var(--series-muted)"} opacity={dim ? 0.45 : 1} className="transition-opacity duration-150" />}
+                  {before > 0 && (
+                    <rect x={cx - ghostWidth / 2} y={height - bottom - before} width={ghostWidth} height={before} rx={3} fill="var(--well)" stroke="var(--rule-strong)" strokeWidth={1} className="chart-fade" />
+                  )}
+                  {path && (
+                    <path
+                      d={path}
+                      fill={point.highlight || active === index ? "var(--sign)" : "var(--series-muted)"}
+                      opacity={dim ? 0.45 : 1}
+                      className="chart-rise transition-[opacity,fill] duration-150"
+                      style={{ animationDelay: `${Math.min(index * 22, 400)}ms` }}
+                    />
+                  )}
                   {(index % every === 0 || point.highlight) && (
                     <text x={cx} y={height - 7} textAnchor="middle" className={`text-[11px] tabular ${point.highlight ? "fill-ink font-medium" : "fill-ink-faint"}`}>
                       {point.tick}
@@ -234,10 +307,13 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
                 </g>
               );
             })}
+            {mean > 0 && <line x1={left} x2={width} y1={yOf(mean)} y2={yOf(mean)} stroke="var(--ink-soft)" strokeWidth={1} strokeDasharray="1 3" pointerEvents="none" />}
           </svg>
         )}
         {active !== null && points[active] && (
-          <Tooltip x={left + slot * active + slot / 2} y={yOf(points[active].value)} width={width} label={points[active].label} value={format(points[active].value)} />
+          <Tooltip x={left + slot * active + slot / 2} y={yOf(Math.max(points[active].value, points[active].previous ?? 0))} width={width} label={points[active].label} value={format(points[active].value)}>
+            <Before point={points[active]} format={format} compareLabel={compareLabel} />
+          </Tooltip>
         )}
       </div>
       <DataTable caption={title} rows={points} format={format} />
@@ -246,12 +322,13 @@ export function ColumnChart({ title, points, format = formatMoney, axis = compac
 }
 
 /** A ranking: names on the left, a thin bar against the leader, and the amount at the bar's tip. */
-export function RankList({ title, rows, format = formatMoney, detail }: { title: string; rows: (Point & { detail?: string })[]; format?: (value: number) => string; detail?: boolean }) {
+export function RankList({ title, rows, format = formatMoney, detail, total }: { title: string; rows: (Point & { detail?: string })[]; format?: (value: number) => string; detail?: boolean; total?: number }) {
   const max = Math.max(...rows.map((row) => row.value), 0) || 1;
+  const compare = rows.some((row) => row.previous !== undefined);
   return (
     <ol aria-label={title} className="space-y-1">
       {rows.map((row, index) => (
-        <li key={row.key} className="group grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 py-1.5 transition-colors hover:bg-shelf">
+        <li key={row.key} className="group chart-fade grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 py-1.5 transition-colors hover:bg-shelf">
           <span className="font-mono text-xs text-ink-faint tabular">{index + 1}</span>
           <span className="min-w-0">
             <span className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
@@ -265,7 +342,20 @@ export function RankList({ title, rows, format = formatMoney, detail }: { title:
               />
             </span>
           </span>
-          <span className="font-mono text-sm font-semibold tabular">{format(row.value)}</span>
+          <span className="flex flex-col items-end gap-0.5">
+            <span className="font-mono text-sm font-semibold tabular">{format(row.value)}</span>
+            {(total != null || compare) && (
+              <span className="flex items-center gap-1.5">
+                {total != null && <span className="font-mono text-[11px] text-ink-faint tabular">{shareOf(row.value, total)} %</span>}
+                {compare &&
+                  (row.previous === 0 ? (
+                    <span className="inline-flex h-5 items-center rounded-full bg-notebook-wash px-1.5 text-[11px] font-semibold text-notebook">nuevo</span>
+                  ) : (
+                    <Delta current={row.value} previous={row.previous} />
+                  ))}
+              </span>
+            )}
+          </span>
         </li>
       ))}
     </ol>
@@ -283,7 +373,8 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
   const lastY = height - 3 - (values[values.length - 1] / max) * (height - 6);
   return (
     <svg width={width} height={height} role="img" aria-label={label} className="overflow-visible">
-      <path d={d} fill="none" stroke="var(--ink-faint)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={`${d} L${width},${height} L0,${height} Z`} fill="var(--sign-wash)" className="chart-fade" />
+      <path d={d} pathLength={1} fill="none" stroke="var(--sign)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" className="chart-draw" />
       <circle cx={width} cy={lastY} r={3} fill="var(--sign)" stroke="var(--counter)" strokeWidth={1.5} />
     </svg>
   );

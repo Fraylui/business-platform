@@ -3,11 +3,12 @@
 import { Download, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
-import { ColumnChart, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
+import { ColumnChart, Delta, RankList, Sparkline, TrendChart, type Point } from "@/components/charts/charts";
+import { useCountUp } from "@/components/charts/count-up";
 import { sentence } from "@/domain/charts";
 import { FormProblem } from "@/components/inventory/controls";
 import { BranchPicker, Loading, MoneyMix, Page, PageHeader, PeriodPicker, Section, Toolbar, Unavailable } from "@/components/ui/page";
-import { periodRange, type CommissionPeriod } from "@/domain/commissions";
+import { periodRange, previousPeriod, type CommissionPeriod } from "@/domain/commissions";
 import { formatDate, formatStock, todayInPeru, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { busiestHours, changeText, hourLabel, hourWindow, lossComparison, lossReasonLabel, previousName } from "@/domain/reports";
@@ -44,6 +45,8 @@ interface Loaded {
   timeline: ReportTimeline;
   products: ReportProduct[];
   people: ReportPerson[];
+  /** The period before, slot by slot, to draw as a ghost. */
+  before: { timeline: ReportTimeline; products: ReportProduct[] } | null;
 }
 
 function Reports({ businessId }: { businessId: string }) {
@@ -56,6 +59,7 @@ function Reports({ businessId }: { businessId: string }) {
   const [failure, setFailure] = useState<string | null>(null);
 
   const range = periodRange(period, anchor);
+  const prior = periodRange(period, previousPeriod(range.from));
   const key = `${branchId}|${range.from}|${range.to}`;
   const allowed = can("REPORT_VIEW");
 
@@ -67,10 +71,18 @@ function Reports({ businessId }: { businessId: string }) {
       api.report<ReportTimeline>(businessId, branchId, "timeline", range.from, range.to),
       api.report<ReportProduct[]>(businessId, branchId, "top-products", range.from, range.to),
       api.report<ReportPerson[]>(businessId, branchId, "people", range.from, range.to),
+      // The comparison is a bonus: if it fails, the report still shows.
+      Promise.all([
+        api.report<ReportTimeline>(businessId, branchId, "timeline", prior.from, prior.to),
+        api.report<ReportProduct[]>(businessId, branchId, "top-products", prior.from, prior.to),
+      ]).then(
+        ([timeline, products]) => ({ timeline, products }),
+        () => null,
+      ),
     ]).then(
-      ([summary, timeline, products, people]) => {
+      ([summary, timeline, products, people, before]) => {
         if (active) {
-          setLoaded({ key, summary, timeline, products, people });
+          setLoaded({ key, summary, timeline, products, people, before });
           setFailure(null);
         }
       },
@@ -81,7 +93,7 @@ function Reports({ businessId }: { businessId: string }) {
     return () => {
       active = false;
     };
-  }, [businessId, branchId, allowed, range.from, range.to, key]);
+  }, [businessId, branchId, allowed, range.from, range.to, prior.from, prior.to, key]);
 
   const seesLosses = allowed && can("COST_VIEW");
   useEffect(() => {
@@ -153,14 +165,18 @@ function Reports({ businessId }: { businessId: string }) {
           {shown.summary.onlyMine && <p className="text-sm text-ink-soft">Ves solo tus propias ventas.</p>}
           <Headline summary={shown.summary} period={period} days={shown.timeline.days.map((item) => item.totalCents)} />
           <section aria-label="Cuándo se vende" className="grid gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {period !== "DAY" ? <Days timeline={shown.timeline} /> : <Hours timeline={shown.timeline} />}
+            {period !== "DAY" ? (
+              <Days timeline={shown.timeline} before={shown.before?.timeline ?? null} compareLabel={capital(previousName(period))} />
+            ) : (
+              <Hours timeline={shown.timeline} before={shown.before?.timeline ?? null} compareLabel={capital(previousName(period))} />
+            )}
             <div className="space-y-10">
               <Methods summary={shown.summary} />
               {period !== "DAY" && <Hours timeline={shown.timeline} compact />}
             </div>
           </section>
           <div className="grid gap-12 lg:grid-cols-2">
-            <TopProducts products={shown.products} download={exports ? api.reportFileUrl(businessId, branchId, "top-products", range.from, range.to) : null} />
+            <TopProducts products={shown.products} before={shown.before?.products ?? null} total={shown.summary.totalCents} download={exports ? api.reportFileUrl(businessId, branchId, "top-products", range.from, range.to) : null} />
             {!shown.summary.onlyMine && shown.people.length > 1 ? <People people={shown.people} /> : null}
             {!shown.summary.onlyMine && idle?.key === branchId && <Idle products={idle.list} />}
             {!shown.summary.onlyMine && losses?.key === `${branchId}|${range.from}|${range.to}` && (
@@ -171,6 +187,10 @@ function Reports({ businessId }: { businessId: string }) {
       )}
     </Page>
   );
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function periodPhrase(period: CommissionPeriod, current: boolean): string {
@@ -196,7 +216,9 @@ function Headline({ summary, period, days }: { summary: ReportSummary; period: C
       <div className="col-span-2 bg-counter p-5">
         <p className="text-sm text-ink-soft">Vendido</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-          <p className="font-display text-[2.75rem] leading-none font-semibold sm:text-[3.25rem]">{formatMoney(summary.totalCents)}</p>
+          <p className="font-display text-[2.75rem] leading-none font-semibold tabular sm:text-[3.25rem]">
+            <CountUp cents={summary.totalCents} />
+          </p>
           {period !== "DAY" && <Sparkline values={days} label="Forma de las ventas en el período" />}
         </div>
         <div className="mt-3">
@@ -206,7 +228,9 @@ function Headline({ summary, period, days }: { summary: ReportSummary; period: C
       {summary.grossProfitCents != null ? (
         <div className="col-span-2 bg-counter p-5">
           <p className="text-sm text-ink-soft">Ganancia estimada</p>
-          <p className="mt-2 font-display text-[2.75rem] leading-none font-semibold sm:text-[3.25rem]">{formatMoney(summary.grossProfitCents)}</p>
+          <p className="mt-2 font-display text-[2.75rem] leading-none font-semibold tabular sm:text-[3.25rem]">
+            <CountUp cents={summary.grossProfitCents} />
+          </p>
           {summary.previous.grossProfitCents != null && (
             <div className="mt-3">
               <Change current={summary.grossProfitCents} previous={summary.previous.grossProfitCents} period={period} />
@@ -216,20 +240,39 @@ function Headline({ summary, period, days }: { summary: ReportSummary; period: C
       ) : (
         <div className="hidden bg-counter lg:col-span-2 lg:block" />
       )}
-      <Figure label="Ventas" value={String(summary.count)} />
-      <Figure label="Ticket promedio" value={formatMoney(summary.averageCents)} />
+      <Figure label="Ventas" value={String(summary.count)} current={summary.count} previous={summary.previous.count} />
+      <Figure
+        label="Ticket promedio"
+        value={formatMoney(summary.averageCents)}
+        current={summary.averageCents}
+        previous={summary.previous.count > 0 ? Math.round(summary.previous.totalCents / summary.previous.count) : null}
+      />
       <Figure label="Devoluciones" value={summary.returnsCents > 0 ? `− ${formatMoney(summary.returnsCents)}` : formatMoney(0)} tone={summary.returnsCents > 0 ? "text-danger" : ""} />
       <Figure label="Neto" value={formatMoney(summary.netCents)} />
     </section>
   );
 }
 
-function Figure({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+function Figure({ label, value, tone = "", current, previous }: { label: string; value: string; tone?: string; current?: number; previous?: number | null }) {
   return (
     <div className="bg-counter px-5 py-4">
       <p className="text-[13px] text-ink-soft">{label}</p>
-      <p className={`mt-1 font-mono text-xl font-semibold tabular ${tone}`}>{value}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-2">
+        <span className={`font-mono text-xl font-semibold tabular ${tone}`}>{value}</span>
+        {current != null && <Delta current={current} previous={previous} />}
+      </p>
     </div>
+  );
+}
+
+/** The headline counts up once when the numbers arrive, then stays still. */
+function CountUp({ cents }: { cents: number }) {
+  const shown = useCountUp(cents);
+  return (
+    <>
+      <span aria-hidden>{formatMoney(shown)}</span>
+      <span className="sr-only">{formatMoney(cents)}</span>
+    </>
   );
 }
 
@@ -242,43 +285,45 @@ function Methods({ summary }: { summary: ReportSummary }) {
   );
 }
 
-function Days({ timeline }: { timeline: ReportTimeline }) {
-  const points: Point[] = timeline.days.map((item) => ({
+function Days({ timeline, before, compareLabel }: { timeline: ReportTimeline; before: ReportTimeline | null; compareLabel: string }) {
+  const points: Point[] = timeline.days.map((item, index) => ({
     key: item.day,
     tick: weekday.format(new Date(`${item.day}T12:00:00Z`)).replace(".", ""),
     label: longDay.format(new Date(`${item.day}T12:00:00Z`)),
     value: item.totalCents,
+    previous: before ? (before.days[index]?.totalCents ?? 0) : undefined,
   }));
   const best = timeline.days.reduce((top, item) => (item.totalCents > (top?.totalCents ?? 0) ? item : top), timeline.days[0]);
   return (
     <Section title="Por día" note={best && best.totalCents > 0 ? `El mejor día fue el ${longDay.format(new Date(`${best.day}T12:00:00Z`))}.` : "Aún no hay ventas en este período."}>
-      {points.length <= 16 ? <ColumnChart title="Ventas por día" points={points.map((point) => ({ ...point, highlight: best?.day === point.key && point.value > 0 }))} height={240} /> : <TrendChart title="Ventas por día" points={points} />}
+      {points.length <= 16 ? <ColumnChart title="Ventas por día" compareLabel={compareLabel} points={points.map((point) => ({ ...point, highlight: best?.day === point.key && point.value > 0 }))} height={240} /> : <TrendChart title="Ventas por día" compareLabel={compareLabel} points={points} />}
     </Section>
   );
 }
 
-function Hours({ timeline, compact = false }: { timeline: ReportTimeline; compact?: boolean }) {
+function Hours({ timeline, compact = false, before = null, compareLabel }: { timeline: ReportTimeline; compact?: boolean; before?: ReportTimeline | null; compareLabel?: string }) {
   const peak = busiestHours(timeline.hours);
   const points: Point[] = hourWindow(timeline.hours).map((item) => ({
     key: String(item.hour),
     tick: String(item.hour),
     label: `de ${hourLabel(item.hour)} a ${hourLabel((item.hour + 1) % 24)}`,
     value: item.totalCents,
+    previous: before ? (before.hours.find((other) => other.hour === item.hour)?.totalCents ?? 0) : undefined,
     highlight: peak.includes(item.hour),
   }));
   return (
     <Section title="Por hora" note={peak.length > 0 ? sentence(`Se vende más a las ${peak.map(hourLabel).join(", ")}`) : undefined}>
-      <ColumnChart title={compact ? "Ventas por hora del período" : "Ventas por hora"} points={points} />
+      <ColumnChart title={compact ? "Ventas por hora del período" : "Ventas por hora"} points={points} compareLabel={compareLabel} />
     </Section>
   );
 }
 
-function TopProducts({ products, download }: { products: ReportProduct[]; download: string | null }) {
+function TopProducts({ products, before, total, download }: { products: ReportProduct[]; before: ReportProduct[] | null; total: number; download: string | null }) {
   const top = products.slice(0, 10);
   return (
     <Section
       title="Lo más vendido"
-      note="Los diez productos que más dinero trajeron."
+      note={before ? "Los diez productos que más dinero trajeron, su parte del total y cómo cambiaron." : "Los diez productos que más dinero trajeron y su parte del total."}
       action={
         download &&
         products.length > 0 && (
@@ -295,11 +340,14 @@ function TopProducts({ products, download }: { products: ReportProduct[]; downlo
         <RankList
           title="Lo más vendido"
           detail
+          total={total}
           rows={top.map((item) => ({
             key: item.productId,
             tick: item.name,
             label: item.name,
             value: item.amountCents,
+            // The list before has a cap: a product missing from it is only "new" when that list was not full.
+            previous: before ? (before.find((other) => other.productId === item.productId)?.amountCents ?? (before.length < 50 ? 0 : undefined)) : undefined,
             detail: `${formatStock(item.quantity, item.unit as StockUnit)}${item.profitCents != null ? ` · deja ${formatMoney(item.profitCents)}` : ""}`,
           }))}
         />
