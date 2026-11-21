@@ -61,6 +61,7 @@ export type ReportPerson = Schemas["ReportPersonAmount"];
 export type ReportIdleProduct = Schemas["ReportIdleProduct"];
 export type ReportLosses = Schemas["ReportLosses"];
 export type StockCount = Schemas["StockCount"];
+export type ReorderList = Schemas["ReorderList"];
 export type WorkOrderRow = Schemas["WorkOrderRow"];
 export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
 export type WorkOrderLine = Schemas["SaleLineRequest"];
@@ -294,8 +295,12 @@ export const api = {
     request<StockCount>("POST", `${business(businessId)}/stock-counts`, { branchId, name }),
   countStockLine: (businessId: string, countId: string, productId: string, variantId: string, quantity: number) =>
     request<StockCount>("PUT", `${business(businessId)}/stock-counts/${countId}/lines`, { productId, variantId, quantity }),
-  confirmStockCount: (businessId: string, countId: string, idempotencyKey: string) =>
-    request<Schemas["CountConfirmed"]>("POST", `${business(businessId)}/stock-counts/${countId}/confirmation`, undefined, { "Idempotency-Key": idempotencyKey }),
+  stockCount: (businessId: string, countId: string) => request<StockCount>("GET", `${business(businessId)}/stock-counts/${countId}`),
+  stockCountPending: (businessId: string, countId: string, query: string) =>
+    request<StockCount["pending"]>("GET", `${business(businessId)}/stock-counts/${countId}/pending?q=${encodeURIComponent(query)}`),
+  confirmStockCount: (businessId: string, countId: string, reviewed: { reviewedLines: number; reviewedUntil?: string }, idempotencyKey: string) =>
+    request<Schemas["CountConfirmed"]>("POST", `${business(businessId)}/stock-counts/${countId}/confirmation`, reviewed, { "Idempotency-Key": idempotencyKey }),
+  reorder: (businessId: string, branchId: string, days: number) => request<ReorderList>("GET", `${business(businessId)}/branches/${branchId}/reorder?days=${days}`),
   cancelStockCount: (businessId: string, countId: string) => request<void>("POST", `${business(businessId)}/stock-counts/${countId}/cancellation`),
   losses: (businessId: string, branchId: string, from: string, to: string) =>
     request<ReportLosses>("GET", `${business(businessId)}/branches/${branchId}/reports/losses?from=${from}&to=${to}`),

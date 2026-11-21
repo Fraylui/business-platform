@@ -27,9 +27,10 @@ import {
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 import { PurchaseForm } from "./purchase-form";
+import { ReorderList } from "./reorder-list";
 import { SupplierForm } from "./supplier-form";
 
-type Tab = "purchases" | "payables" | "suppliers";
+type Tab = "purchases" | "reorder" | "payables" | "suppliers";
 
 const DOCUMENT_LABELS: Record<string, string> = { INVOICE: "Factura", RECEIPT: "Boleta", DELIVERY_NOTE: "Guía", SALE_NOTE: "Nota de venta" };
 
@@ -38,7 +39,7 @@ export function PurchasesScreen() {
   return (
     <div className="min-h-dvh">
       <AccessBar />
-      {business && <Purchases key={business.id} businessId={business.id} />}
+      {business && <Purchases key={business.id} businessId={business.id} tradeName={business.tradeName} />}
     </div>
   );
 }
@@ -49,7 +50,7 @@ interface Place {
   recoversTax: boolean;
 }
 
-function Purchases({ businessId }: { businessId: string }) {
+function Purchases({ businessId, tradeName }: { businessId: string; tradeName: string }) {
   const [place, setPlace] = useState<Place | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("purchases");
@@ -118,6 +119,7 @@ function Purchases({ businessId }: { businessId: string }) {
         {(
           [
             ["purchases", "Compras"],
+            ["reorder", "Qué pedir"],
             ["payables", "Por pagar"],
             ["suppliers", "Proveedores"],
           ] as const
@@ -136,6 +138,7 @@ function Purchases({ businessId }: { businessId: string }) {
       </div>
 
       {tab === "purchases" && place.branchId && <PurchaseList key={revision} businessId={businessId} branchId={place.branchId} onOpen={setViewing} />}
+      {tab === "reorder" && place.branchId && <ReorderList businessId={businessId} branchId={place.branchId} tradeName={tradeName} onNotice={setNotice} />}
       {tab === "payables" && <Payables key={revision} businessId={businessId} onOpen={setViewing} />}
       {tab === "suppliers" && <Suppliers key={revision} businessId={businessId} canEdit={can("PURCHASE_REGISTER")} onSaved={() => refresh("Proveedor guardado")} />}
 

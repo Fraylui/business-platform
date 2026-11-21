@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reorder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/reports/idle-products": {
         parameters: {
             query?: never;
@@ -1572,6 +1588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/stock-movements": {
         parameters: {
             query?: never;
@@ -2127,6 +2159,12 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        ConfirmRequest: {
+            /** Format: int32 */
+            reviewedLines?: number;
+            /** Format: date-time */
+            reviewedUntil?: string;
+        };
         CountConfirmed: {
             /** Format: int32 */
             adjusted: number;
@@ -2134,6 +2172,8 @@ export interface components {
             id: string;
             /** Format: int64 */
             movements: number;
+            /** Format: int32 */
+            skipped: number;
         };
         CountLine: {
             /** Format: int64 */
@@ -2166,7 +2206,7 @@ export interface components {
             /** Format: uuid */
             productId: string;
             /** Format: int64 */
-            quantity?: number;
+            quantity: number;
             /** Format: uuid */
             variantId?: string;
         };
@@ -3038,6 +3078,49 @@ export interface components {
         RegisteredBusiness: {
             /** Format: uuid */
             businessId: string;
+        };
+        ReorderGroup: {
+            /** Format: int64 */
+            costCents: number;
+            items: components["schemas"]["ReorderItem"][];
+            phone: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+        };
+        ReorderItem: {
+            /** Format: int64 */
+            costCents: number;
+            /** Format: int32 */
+            daysLeft: number;
+            /** Format: int64 */
+            minimum: number;
+            name: string;
+            /** Format: int64 */
+            perDay: number;
+            /** Format: int64 */
+            presentationFactor: number;
+            presentationName: string;
+            /** Format: int64 */
+            presentations: number;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            stock: number;
+            /** Format: int64 */
+            suggested: number;
+            unit: string;
+            /** Format: int64 */
+            unitCostCents: number;
+            /** Format: uuid */
+            variantId: string;
+        };
+        ReorderList: {
+            /** Format: int32 */
+            coverDays: number;
+            groups: components["schemas"]["ReorderGroup"][];
+            /** Format: int32 */
+            soldDays: number;
         };
         ReportDayAmount: {
             /** Format: int64 */
@@ -4533,6 +4616,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PurchaseSummary"][];
+                };
+            };
+        };
+    };
+    reorder: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReorderList"];
                 };
             };
         };
@@ -6585,7 +6693,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6621,6 +6733,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    pending: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                countId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountPending"][];
                 };
             };
         };

@@ -9,7 +9,7 @@ import { BranchPicker, Empty, Loading, Notice, Page, PageHeader, Section, Unavai
 import { formatStock, thousandthsToText, toThousandths, unitLabels, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { countProgress, forReview, itemsToCount, type CountItem } from "@/domain/stock-count";
-import { api, errorMessage, type Branch, type MyAccess, type Permission, type StockCount } from "@/lib/api";
+import { ApiError, api, errorMessage, type Branch, type MyAccess, type Permission, type StockCount } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 
 export function StockCountScreen() {
@@ -161,7 +161,24 @@ function OpenCount({
 }) {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
-  const found = itemsToCount(count.pending, query);
+  const [searched, setSearched] = useState<{ query: string; items: CountItem[] } | null>(null);
+  const typed = query.trim();
+  useEffect(() => {
+    if (!typed || count.pendingTotal <= count.pending.length) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      api.stockCountPending(businessId, count.id, typed).then(
+        (items) => active && setSearched({ query: typed, items }),
+        () => active && setSearched({ query: typed, items: [] }),
+      );
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [businessId, count.id, count.pending.length, count.pendingTotal, typed]);
+  const everythingHere = count.pendingTotal <= count.pending.length;
+  const found = !typed || everythingHere ? itemsToCount(count.pending, query) : searched?.query === typed ? searched.items : [];
   const reviewed = forReview(count.lines);
 
   return (
@@ -239,7 +256,7 @@ function OpenCount({
         </Section>
       )}
 
-      {count.mayConfirm && <Review businessId={businessId} count={count} onClosed={onClosed} />}
+      {count.mayConfirm && <Review businessId={businessId} count={count} onClosed={onClosed} onChange={onChange} />}
     </div>
   );
 }
@@ -329,7 +346,7 @@ function CountForm({
   );
 }
 
-function Review({ businessId, count, onClosed }: { businessId: string; count: StockCount; onClosed: (message: string) => void }) {
+function Review({ businessId, count, onClosed, onChange }: { businessId: string; count: StockCount; onClosed: (message: string) => void; onChange: (count: StockCount) => void }) {
   const [step, setStep] = useState<"idle" | "confirm" | "cancel">("idle");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -340,11 +357,15 @@ function Review({ businessId, count, onClosed }: { businessId: string; count: St
     setBusy(true);
     setProblem(null);
     try {
-      const done = await api.confirmStockCount(businessId, count.id, key);
-      onClosed(done.adjusted === 0 ? "Listo: todo cuadró, no hubo que ajustar nada." : `Listo: se ajustaron ${done.adjusted} ${done.adjusted === 1 ? "producto" : "productos"}.`);
+      const reviewedUntil = count.lines.map((line) => line.countedAt).sort().at(-1);
+      const done = await api.confirmStockCount(businessId, count.id, { reviewedLines: count.lines.length, reviewedUntil }, key);
+      const adjusted = done.adjusted === 0 ? "Listo: todo cuadró, no hubo que ajustar nada." : `Listo: se ajustaron ${done.adjusted} ${done.adjusted === 1 ? "producto" : "productos"}.`;
+      onClosed(done.skipped > 0 ? `${adjusted} ${done.skipped === 1 ? "1 producto se cuenta" : `${done.skipped} productos se cuentan`} desde su ficha.` : adjusted);
     } catch (reason) {
       setProblem(errorMessage(reason));
       setBusy(false);
+      setStep("idle");
+      if (reason instanceof ApiError && reason.code === "COUNT_CHANGED") onChange(await api.stockCount(businessId, count.id));
     }
   }
 
