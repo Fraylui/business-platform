@@ -952,6 +952,50 @@
         "tags" : [ "purchase-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reorder" : {
+      "get" : {
+        "operationId" : "reorder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 14
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReorderList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reorder-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/reports/idle-products" : {
       "get" : {
         "operationId" : "idleProducts",
@@ -4236,6 +4280,16 @@
             "type" : "string"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -4287,6 +4341,52 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StockCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/stock-counts/{countId}/pending" : {
+      "get" : {
+        "operationId" : "pending",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "countId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CountPending"
+                  }
                 }
               }
             },
@@ -5780,6 +5880,20 @@
         },
         "required" : [ "canManage", "from", "people", "recordPayments", "to" ]
       },
+      "ConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reviewedLines" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          },
+          "reviewedUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "CountConfirmed" : {
         "type" : "object",
         "properties" : {
@@ -5794,9 +5908,13 @@
           "movements" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "adjusted", "id", "movements" ]
+        "required" : [ "adjusted", "id", "movements", "skipped" ]
       },
       "CountLine" : {
         "type" : "object",
@@ -5878,7 +5996,7 @@
             "format" : "uuid"
           }
         },
-        "required" : [ "productId" ]
+        "required" : [ "productId", "quantity" ]
       },
       "CreatedCustomer" : {
         "type" : "object",
@@ -8268,6 +8386,111 @@
           }
         },
         "required" : [ "businessId" ]
+      },
+      "ReorderGroup" : {
+        "type" : "object",
+        "properties" : {
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReorderItem"
+            }
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costCents", "items", "phone", "supplierId", "supplierName" ]
+      },
+      "ReorderItem" : {
+        "type" : "object",
+        "properties" : {
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minimum" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationFactor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "presentations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "suggested" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "unitCostCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "costCents", "daysLeft", "minimum", "name", "perDay", "presentationFactor", "presentationName", "presentations", "productId", "stock", "suggested", "unit", "unitCostCents", "variantId" ]
+      },
+      "ReorderList" : {
+        "type" : "object",
+        "properties" : {
+          "coverDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReorderGroup"
+            }
+          },
+          "soldDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "coverDays", "groups", "soldDays" ]
       },
       "ReportDayAmount" : {
         "type" : "object",

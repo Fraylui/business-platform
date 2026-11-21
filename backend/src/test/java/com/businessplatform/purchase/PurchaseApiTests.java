@@ -241,6 +241,40 @@ class PurchaseApiTests extends PlatformIntegrationTest {
         payables(owner).andExpect(jsonPath("$", hasSize(1)));
     }
 
+    @Test
+    void reorderSuggestsWhatToBuyFromTheLastSupplierInItsPackSize() throws Exception {
+        var owner = registerBusiness();
+        var supplier = supplier(owner);
+        var milk = product(owner);
+        buy(owner.session(), owner, """
+                {"branchId":"%s","supplierId":"%s","lines":[%s],"payment":{"method":"CASH","amountCents":9600}}
+                """.formatted(branch(owner), supplier, milk.line(2, 9_600)))
+                .andExpect(status().isCreated());
+        mvc.perform(signed(post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"branchId\":\"%s\",\"payment\":{\"method\":\"CASH\"},\"lines\":[{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":14000,\"seenPriceCents\":500}]}"
+                                .formatted(branch(owner), milk.id(), milk.unitId())))
+                .andExpect(status().isCreated());
+
+        // 14 cans in four weeks is half a can a day; 10 left last 20 days, so two weeks need nothing more.
+        reorder(owner, 14).andExpect(status().isOk()).andExpect(jsonPath("$.groups.length()").value(0));
+        reorder(owner, 30)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups[0].supplierName").value("Andina"))
+                .andExpect(jsonPath("$.groups[0].items[0].daysLeft").value(20))
+                .andExpect(jsonPath("$.groups[0].items[0].suggested").value(5_000))
+                .andExpect(jsonPath("$.groups[0].items[0].presentationName").value("Caja x12"))
+                .andExpect(jsonPath("$.groups[0].items[0].presentations").value(1))
+                .andExpect(jsonPath("$.groups[0].items[0].costCents").value(4_800))
+                .andExpect(jsonPath("$.groups[0].costCents").value(4_800));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/reorder", owner.businessId(), branch(owner)).param("days", "30").cookie(worker(owner, "CASHIER")))
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions reorder(Owner owner, int days) throws Exception {
+        return mvc.perform(get("/api/v1/businesses/{id}/branches/{b}/reorder", owner.businessId(), branch(owner)).param("days", String.valueOf(days)).cookie(owner.session()));
+    }
+
     private ResultActions buy(Cookie session, Owner owner, String body) throws Exception {
         return mvc.perform(signed(post("/api/v1/businesses/{id}/purchases", owner.businessId()), session)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
