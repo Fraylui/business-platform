@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addValues, axesFrom, buildCombinations, combinationKey, combinations } from "./variants";
+import { addValues, axesFrom, buildCombinations, combinationKey, combinations, pickVariant, valueChoice } from "./variants";
 
 describe("variant axes", () => {
   it("splits typed values and skips repeats in any case", () => {
@@ -35,5 +35,22 @@ describe("variant axes", () => {
       { name: "Talla", values: ["S", "M"] },
       { name: "Color", values: ["Negro"] },
     ]);
+  });
+});
+
+describe("choosing at the counter", () => {
+  const variants = [
+    { id: "a", values: ["S", "Negro"], available: 2 },
+    { id: "b", values: ["M", "Negro"], available: 0 },
+    { id: "c", values: ["M", "Rojo"], available: 1 },
+  ];
+  it("finds the variant once both are picked", () => {
+    expect(pickVariant(variants, ["M", "Rojo"])?.id).toBe("c");
+    expect(pickVariant(variants, ["M", null])).toBeUndefined();
+  });
+  it("says which values still make sense with the other pick", () => {
+    expect(valueChoice(variants, ["S", null], 1, "Rojo")).toEqual({ exists: false, available: 0 });
+    expect(valueChoice(variants, [null, "Negro"], 0, "M")).toEqual({ exists: true, available: 0 });
+    expect(valueChoice(variants, [null, null], 0, "M")).toEqual({ exists: true, available: 1 });
   });
 });

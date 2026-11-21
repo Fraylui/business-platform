@@ -94,3 +94,24 @@ export function axesFrom(names: string[], variants: { values?: string[] | null }
     }, []),
   }));
 }
+
+interface Choosable {
+  id: string;
+  values?: string[] | null;
+  available: number;
+}
+
+/** The variant that matches one pick per characteristic, once every characteristic is picked. */
+export function pickVariant<T extends Choosable>(variants: T[], picks: (string | null)[]): T | undefined {
+  if (picks.some((pick) => pick === null)) return undefined;
+  return variants.find((variant) => picks.every((pick, axis) => variant.values?.[axis] === pick));
+}
+
+/**
+ * Whether a value can still be chosen given the other picks, and how many are left: an "L" in red that was never
+ * bought does not show as a choice, and one that sold out shows as such.
+ */
+export function valueChoice(variants: Choosable[], picks: (string | null)[], axis: number, value: string): { exists: boolean; available: number } {
+  const matching = variants.filter((variant) => variant.values?.[axis] === value && picks.every((pick, other) => other === axis || pick === null || variant.values?.[other] === pick));
+  return { exists: matching.length > 0, available: matching.reduce((sum, variant) => sum + Math.max(0, variant.available), 0) };
+}

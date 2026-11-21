@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatQuantity, ONE, quantityForAmount, type LineChoice } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
 import type { SaleItem } from "@/lib/api";
+import { pickVariant, valueChoice } from "@/domain/variants";
 import { Sheet } from "../sheet";
 
 interface ItemChooserProps {
@@ -53,6 +54,20 @@ function Option({ selected, disabled, onClick, children }: { selected: boolean; 
 function ChooserBody({ item, presentationId, takenSerials, onConfirm }: Omit<ItemChooserProps, "item" | "onClose"> & { item: SaleItem }) {
   const [presentation, setPresentation] = useState(presentationId ?? item.presentations[0].id);
   const [variant, setVariant] = useState(item.variants.length === 1 ? item.variants[0].id : "");
+  const axes = item.variants.length > 1 ? item.variantAxes : [];
+  const [picks, setPicks] = useState<(string | null)[]>(() => axes.map(() => null));
+  // One tap per characteristic; a pick that no longer fits the others is cleared instead of leaving a dead end.
+  const choose = (axis: number, value: string) => {
+    let next = picks.map((pick, position) => (position === axis ? value : pick));
+    next = next.map((pick, position) => (position === axis || pick === null || valueChoice(item.variants, next, position, pick).exists ? pick : null));
+    setPicks(next);
+    setVariant(pickVariant(item.variants, next)?.id ?? "");
+    setSerial("");
+  };
+  const axisValues = (axis: number) => item.variants.reduce<string[]>((values, option) => {
+    const value = option.values?.[axis];
+    return value && !values.includes(value) ? [...values, value] : values;
+  }, []);
   const [serial, setSerial] = useState("");
   const [quantity, setQuantity] = useState(ONE);
   const [amount, setAmount] = useState("");
@@ -98,7 +113,23 @@ function ChooserBody({ item, presentationId, takenSerials, onConfirm }: Omit<Ite
         </Question>
       )}
 
-      {item.variants.length > 1 && (
+      {axes.map((axisName, axis) => (
+        <Question key={axisName} title={`¿Qué ${axisName.toLocaleLowerCase("es-PE")}?`}>
+          {axisValues(axis).map((value) => {
+            const choice = valueChoice(item.variants, picks, axis, value);
+            if (!choice.exists) return null;
+            const otherPicked = picks.every((pick, position) => position === axis || pick !== null);
+            return (
+              <Option key={value} selected={picks[axis] === value} disabled={item.tracking !== "NONE" && choice.available <= 0} onClick={() => choose(axis, value)}>
+                {value}
+                {otherPicked && <span className="block text-xs font-normal opacity-80">{choice.available > 0 ? `Quedan ${formatQuantity(choice.available, item.unit)}` : "Sin stock"}</span>}
+              </Option>
+            );
+          })}
+        </Question>
+      ))}
+
+      {item.variants.length > 1 && axes.length === 0 && (
         <Question title="¿Cuál lleva?">
           {item.variants.map((option) => (
             <Option
