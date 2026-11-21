@@ -6105,6 +6105,7 @@
           "quantity" : {
             "type" : "integer",
             "format" : "int64",
+            "maximum" : 1000000000000,
             "minimum" : 0
           },
           "variantId" : {
