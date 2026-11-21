@@ -14,10 +14,7 @@ import { busiestHours, changeText, hourLabel, hourWindow, lossComparison, lossRe
 import {
   api,
   errorMessage,
-  type Branch,
-  type MyAccess,
   type PaymentMethod,
-  type Permission,
   type ReportIdleProduct,
   type ReportLosses,
   type ReportPerson,
@@ -26,6 +23,7 @@ import {
   type ReportTimeline,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
+import { useBranchPlace } from "@/state/branch-place";
 
 const weekday = new Intl.DateTimeFormat("es-PE", { weekday: "short", day: "numeric", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -49,8 +47,7 @@ interface Loaded {
 }
 
 function Reports({ businessId }: { businessId: string }) {
-  const [place, setPlace] = useState<{ access: MyAccess; branches: Branch[] } | null>(null);
-  const [branchId, setBranchId] = useState<string | null>(null);
+  const { place, branchId, setBranchId, can, failure: placeFailure } = useBranchPlace(businessId);
   const [period, setPeriod] = useState<CommissionPeriod>("WEEK");
   const [anchor, setAnchor] = useState(todayInPeru);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -58,25 +55,6 @@ function Reports({ businessId }: { businessId: string }) {
   const [losses, setLosses] = useState<{ key: string; value: ReportLosses } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([api.access(businessId), api.branches(businessId)]).then(
-      ([access, branches]) => {
-        if (!active) return;
-        const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
-        setPlace({ access, branches: allowed });
-        setBranchId((allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null);
-      },
-      (reason: unknown) => {
-        if (active) setFailure(errorMessage(reason));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [businessId]);
-
-  const can = (permission: Permission) => Boolean(place && (place.access.owner || permission in place.access.permissions));
   const range = periodRange(period, anchor);
   const key = `${branchId}|${range.from}|${range.to}`;
   const allowed = can("REPORT_VIEW");
@@ -131,7 +109,7 @@ function Reports({ businessId }: { businessId: string }) {
     };
   }, [businessId, branchId, allowed]);
 
-  if (failure && !loaded) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure} /></main>;
+  if ((failure || placeFailure) && !loaded) return <main className="mx-auto max-w-3xl px-4 py-8"><FormProblem message={failure ?? placeFailure} /></main>;
   if (!place)
     return (
       <Page>

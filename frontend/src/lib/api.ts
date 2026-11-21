@@ -62,6 +62,7 @@ export type ReportIdleProduct = Schemas["ReportIdleProduct"];
 export type ReportLosses = Schemas["ReportLosses"];
 export type StockCount = Schemas["StockCount"];
 export type ReorderList = Schemas["ReorderList"];
+export type MarginList = Schemas["MarginList"];
 export type WorkOrderRow = Schemas["WorkOrderRow"];
 export type WorkOrderInput = Schemas["NewWorkOrderRequest"];
 export type WorkOrderLine = Schemas["SaleLineRequest"];
@@ -300,6 +301,10 @@ export const api = {
     request<StockCount["pending"]>("GET", `${business(businessId)}/stock-counts/${countId}/pending?q=${encodeURIComponent(query)}`),
   confirmStockCount: (businessId: string, countId: string, reviewed: { reviewedLines: number; reviewedUntil?: string }, idempotencyKey: string) =>
     request<Schemas["CountConfirmed"]>("POST", `${business(businessId)}/stock-counts/${countId}/confirmation`, reviewed, { "Idempotency-Key": idempotencyKey }),
+  thinMargins: (businessId: string, branchId: string, target: number) =>
+    request<MarginList>("GET", `${business(businessId)}/branches/${branchId}/thin-margins?target=${target}`),
+  changePresentationPrice: (businessId: string, productId: string, presentationId: string, seenPriceCents: number, newPriceCents: number) =>
+    request<void>("PUT", `${business(businessId)}/products/${productId}/presentations/${presentationId}/price`, { seenPriceCents, newPriceCents }),
   reorder: (businessId: string, branchId: string, days: number) => request<ReorderList>("GET", `${business(businessId)}/branches/${branchId}/reorder?days=${days}`),
   cancelStockCount: (businessId: string, countId: string) => request<void>("POST", `${business(businessId)}/stock-counts/${countId}/cancellation`),
   losses: (businessId: string, branchId: string, from: string, to: string) =>

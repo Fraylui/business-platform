@@ -1,7 +1,7 @@
 "use client";
 
 import { Empty, Loading, Notice, Page, PageHeader, Toolbar } from "@/components/ui/page";
-import { ClipboardCheck, FileSpreadsheet, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
+import { ClipboardCheck, FileSpreadsheet, Percent, PackagePlus, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { TABLE_WIDTH, useMedia } from "@/components/ui/media";
 import { FilterChips, PlainHeader, SortHeader, SortMenu } from "@/components/ui/table";
@@ -202,6 +202,15 @@ function ProductsWorkspace({ businessId }: { businessId: string }) {
           ) : undefined
         }
       >
+        {can("COST_VIEW") && (
+          <Link
+            href="/productos/margenes"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium transition-colors hover:border-rule-strong"
+          >
+            <Percent className="size-4" aria-hidden />
+            Márgenes
+          </Link>
+        )}
         {(can("STOCK_ADJUST") || can("SALES_SELL")) && (
           <Link
             href="/productos/conteo"

@@ -18,7 +18,7 @@ Hoy hay 25 rubros. Cada uno enciende de entrada sus funciones, que el dueño pue
 | Equipo, roles, permisos y límites | Hecho |
 | Toma de inventario guiada y diferencias | Hecho (Loop 13) |
 | Mermas por motivo, producto y persona | Hecho (Loop 13, en Reportes) |
-| Margen por producto y precio sugerido cuando sube el costo | **Falta** |
+| Margen por producto y precio sugerido cuando sube el costo | Hecho (al comprar desde el Loop 7; revisión en Productos › Márgenes, Loop 13) |
 | Lista de reposición para el proveedor | Hecho (Loop 13, en Compras) |
 | Boleta y factura electrónica SUNAT | **Falta** (extra pagado, con un proveedor autorizado) |
 | Exportar todos sus datos | **Falta** |

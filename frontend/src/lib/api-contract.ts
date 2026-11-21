@@ -676,6 +676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/thin-margins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["thin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items": {
         parameters: {
             query?: never;
@@ -1181,6 +1197,22 @@ export interface paths {
         };
         get: operations["movements"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/presentations/{presentationId}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changePrice"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2591,6 +2623,26 @@ export interface components {
             /** @enum {string} */
             type: "CASH_IN" | "CASH_OUT";
         };
+        MarginItem: {
+            /** Format: int64 */
+            costCents: number;
+            /** Format: int32 */
+            marginPercent: number;
+            name: string;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            suggestedPriceCents: number;
+        };
+        MarginList: {
+            items: components["schemas"]["MarginItem"][];
+            /** Format: int32 */
+            targetPercent: number;
+        };
         Me: {
             businesses: components["schemas"]["BusinessSummary"][];
             confirmedEmail: string | null;
@@ -2778,6 +2830,12 @@ export interface components {
             name: string;
             /** Format: int64 */
             priceCents: number;
+        };
+        PriceRequest: {
+            /** Format: int64 */
+            newPriceCents: number;
+            /** Format: int64 */
+            seenPriceCents: number;
         };
         ProductDetail: {
             brand: string;
@@ -4974,6 +5032,31 @@ export interface operations {
             };
         };
     };
+    thin: {
+        parameters: {
+            query?: {
+                target?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarginList"];
+                };
+            };
+        };
+    };
     unregisteredItems: {
         parameters: {
             query?: never;
@@ -5975,6 +6058,32 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["MovementPage"];
                 };
+            };
+        };
+    };
+    changePrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+                presentationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

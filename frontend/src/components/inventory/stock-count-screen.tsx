@@ -9,7 +9,8 @@ import { BranchPicker, Empty, Loading, Notice, Page, PageHeader, Section, Unavai
 import { formatStock, thousandthsToText, toThousandths, unitLabels, type StockUnit } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
 import { countProgress, forReview, itemsToCount, type CountItem } from "@/domain/stock-count";
-import { ApiError, api, errorMessage, type Branch, type MyAccess, type Permission, type StockCount } from "@/lib/api";
+import { ApiError, api, errorMessage, type StockCount } from "@/lib/api";
+import { useBranchPlace } from "@/state/branch-place";
 import { useActiveBusiness } from "@/state/active-business";
 
 export function StockCountScreen() {
@@ -23,29 +24,11 @@ export function StockCountScreen() {
 }
 
 function Counting({ businessId }: { businessId: string }) {
-  const [place, setPlace] = useState<{ access: MyAccess; branches: Branch[] } | null>(null);
-  const [branchId, setBranchId] = useState<string | null>(null);
+  const { place, branchId, setBranchId, can, failure: placeFailure } = useBranchPlace(businessId);
   const [count, setCount] = useState<{ branchId: string; value: StockCount | null } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([api.access(businessId), api.branches(businessId)]).then(
-      ([access, branches]) => {
-        if (!active) return;
-        const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
-        setPlace({ access, branches: allowed });
-        setBranchId((allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null);
-      },
-      (reason: unknown) => active && setFailure(errorMessage(reason)),
-    );
-    return () => {
-      active = false;
-    };
-  }, [businessId]);
-
-  const can = (permission: Permission) => Boolean(place && (place.access.owner || permission in place.access.permissions));
   const manager = can("STOCK_ADJUST");
   const allowed = manager || can("SALES_SELL");
 
@@ -67,7 +50,7 @@ function Counting({ businessId }: { businessId: string }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  if (failure && !count) return <Page><FormProblem message={failure} /></Page>;
+  if ((failure || placeFailure) && !count) return <Page><FormProblem message={failure ?? placeFailure} /></Page>;
   if (!place) return <Page><Loading /></Page>;
   if (!allowed) return <Unavailable title="Toma de inventario" detail="Tu rol no cuenta mercadería en este local." />;
 
