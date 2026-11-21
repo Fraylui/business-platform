@@ -312,6 +312,7 @@ export const api = {
   idleProducts: (businessId: string, branchId: string, days: number) =>
     request<ReportIdleProduct[]>("GET", `${business(businessId)}/branches/${branchId}/reports/idle-products?days=${days}`),
   /** A plain link: the browser downloads the file with the same session. */
+  exportUrl: (businessId: string) => `/api/v1${business(businessId)}/export`,
   reportFileUrl: (businessId: string, branchId: string, name: "sales" | "top-products", from: string, to: string) =>
     `/api/v1${business(businessId)}/branches/${branchId}/reports/${name}/file?from=${from}&to=${to}`,
   workOrders: (businessId: string, branchId: string) => request<WorkOrderRow[]>("GET", `${business(businessId)}/branches/${branchId}/work-orders`),

@@ -24,7 +24,7 @@ async function signIn(page) {
 }
 
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
   const page = await context.newPage();
   page.on("console", (message) => {
     if (message.type() === "error" && !/status of 40[139]/.test(message.text())) problems.push(message.text());
@@ -81,6 +81,8 @@ try {
   await page.getByText("Guardado").waitFor();
   check("choosing a color paints it at once", (await accentHue(page)) === "258");
   await page.screenshot({ path: shots + "170-appearance-blue.png" });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Descargar todos mis datos" }).click()]);
+  check("the owner downloads every record in one file", download.suggestedFilename().startsWith("datos-del-negocio-") && download.suggestedFilename().endsWith(".zip"));
 
   await page.reload();
   await page.getByRole("radio", { name: "Azul" }).waitFor();

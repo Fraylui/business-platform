@@ -21,7 +21,7 @@ Hoy hay 25 rubros. Cada uno enciende de entrada sus funciones, que el dueño pue
 | Margen por producto y precio sugerido cuando sube el costo | Hecho (al comprar desde el Loop 7; revisión en Productos › Márgenes, Loop 13) |
 | Lista de reposición para el proveedor | Hecho (Loop 13, en Compras) |
 | Boleta y factura electrónica SUNAT | **Falta** (extra pagado, con un proveedor autorizado) |
-| Exportar todos sus datos | **Falta** |
+| Exportar todos sus datos | Hecho (Loop 13, en Ajustes) |
 
 ## Por familia de negocio
 

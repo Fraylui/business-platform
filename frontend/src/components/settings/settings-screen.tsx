@@ -2,7 +2,7 @@
 
 import { SaveStatus, SettingsBlock } from "@/components/ui/settings";
 import { Loading, Page, PageHeader } from "@/components/ui/page";
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Download, Monitor, Moon, Sun } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -31,6 +31,7 @@ export function SettingsScreen() {
 function Settings({ businessId, tradeName }: { businessId: string; tradeName: string }) {
   const [accent, setAccent] = useState<BrandAccent | null>(null);
   const [canChange, setCanChange] = useState(false);
+  const [owner, setOwner] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -43,6 +44,7 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
         if (!active) return;
         setAccent(appearance.accent);
         setCanChange(access.owner || "BUSINESS_CONFIGURE" in access.permissions);
+        setOwner(access.owner);
       },
       (reason: unknown) => {
         if (active) setProblem(errorMessage(reason));
@@ -176,6 +178,20 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </SettingsBlock>
+
+      {owner && (
+        <SettingsBlock title="Tus datos" note="Todo lo que registraste es tuyo. Descárgalo cuando quieras: para guardarlo, para tu contador o para llevarlo a otro sistema.">
+          <a
+            href={api.exportUrl(businessId)}
+            download
+            className="inline-flex h-11 w-fit items-center gap-2 rounded-xl border border-rule-strong px-4 font-semibold transition-colors hover:border-ink"
+          >
+            <Download className="size-4" aria-hidden />
+            Descargar todos mis datos
+          </a>
+          <p className="mt-2 text-sm text-ink-soft">Un archivo .zip con productos, stock, ventas, clientes, proveedores, compras y movimientos, para abrir en Excel.</p>
+        </SettingsBlock>
+      )}
     </Page>
   );
 }
