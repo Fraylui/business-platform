@@ -2,12 +2,18 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo
+## Dónde quedó el trabajo (2026-11-20, al apagar)
 
-- **Versión estable:** `main` está en `v0.13.0` (Loop 13, perder menos plata, y los ajustes de escala).
-- **Rama abierta:** ninguna.
+- **Versión estable:** `main` está en `v0.13.0` (perder menos plata y ajustes de escala).
+- **Rama abierta:** `boutiques` (Loop 14, plan en `docs/loops/14-boutiques.md`). Hecho y probado: la pieza 1 en el servidor (ejes de variante, Talla y Color, con su nombre armado solo; detalle y catálogo de venta los llevan).
+- **Falta en el Loop 14:**
+  1. Formulario del producto: escribir tallas y colores y generar las combinaciones.
+  2. Cuadrícula de stock por talla y color en la ficha.
+  3. Mostrador: elegir talla y color de un toque.
+  4. Etiquetas con precio y código de barras (generar el código si no tiene).
+  5. Revisión de código y de seguridad, `quality.cmd`, recorridos y cerrar `v0.14.0`.
 - **Nada está publicado.** Git es solo local.
-- **Pruebas:** en cada cambio, solo las del módulo tocado; `quality.cmd` (unos 20 minutos del servidor más el frontend) y los 21 recorridos, una vez por versión. Cerrar Edge antes.
+- **Pruebas:** en cada cambio, solo las del módulo tocado; `quality.cmd` y los recorridos, una vez por versión. Cerrar Edge antes.
 
 ## Lo conversado el 2026-11-20 (decisiones y pedidos del dueño)
 
