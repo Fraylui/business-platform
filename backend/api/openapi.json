@@ -1632,6 +1632,50 @@
         "tags" : [ "stock-count-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/thin-margins" : {
+      "get" : {
+        "operationId" : "thin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "target",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MarginList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "margin-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/unregistered-items" : {
       "get" : {
         "operationId" : "unregisteredItems",
@@ -3232,6 +3276,52 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/presentations/{presentationId}/price" : {
+      "put" : {
+        "operationId" : "changePrice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "presentationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PriceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "margin-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/products/{productId}/restore" : {
@@ -6995,6 +7085,55 @@
         },
         "required" : [ "note", "type" ]
       },
+      "MarginItem" : {
+        "type" : "object",
+        "properties" : {
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "marginPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "suggestedPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "costCents", "marginPercent", "name", "presentationId", "priceCents", "productId", "suggestedPriceCents" ]
+      },
+      "MarginList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MarginItem"
+            }
+          },
+          "targetPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "targetPercent" ]
+      },
       "Me" : {
         "type" : "object",
         "properties" : {
@@ -7512,6 +7651,22 @@
           }
         },
         "required" : [ "barcode", "factor", "id", "name", "priceCents" ]
+      },
+      "PriceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "newPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "seenPriceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "newPriceCents", "seenPriceCents" ]
       },
       "ProductDetail" : {
         "type" : "object",
