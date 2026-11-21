@@ -32,7 +32,7 @@ public interface SaleCatalog {
 
     record Presentation(UUID id, String name, long factor, long priceCents, String barcode) {}
 
-    record Variant(UUID id, String name, String barcode, long available, List<String> serials) {}
+    record Variant(UUID id, String name, String barcode, long available, List<String> serials, List<String> values) {}
 
     record Alternative(UUID id, String name, String brand, long available) {}
 
@@ -52,7 +52,8 @@ public interface SaleCatalog {
             LocalDate nearestExpiry,
             List<Variant> variants,
             List<Presentation> presentations,
-            List<Alternative> alternatives) {}
+            List<Alternative> alternatives,
+            List<String> variantAxes) {}
 
     record Query(UUID branchId, String text, String lineName, String brand, LocalDate today, int limit) {}
 

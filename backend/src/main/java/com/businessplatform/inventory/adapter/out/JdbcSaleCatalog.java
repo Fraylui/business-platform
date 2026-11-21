@@ -29,7 +29,7 @@ class JdbcSaleCatalog implements SaleCatalog {
     }
 
     /** Stock of one variant in this branch. */
-    private record VariantStock(UUID productId, UUID id, String name, String barcode, long available, long expired, LocalDate nearestExpiry) {}
+    private record VariantStock(UUID productId, UUID id, String name, String barcode, long available, long expired, LocalDate nearestExpiry, List<String> values) {}
 
     private record Base(
             UUID id, boolean service, String name, String brand, String lineName, Unit unit, Tracking tracking, boolean prescription,
@@ -80,31 +80,46 @@ class JdbcSaleCatalog implements SaleCatalog {
         var serials = serials(jdbc, branchId, productIds, marks);
         var presentations = presentations(jdbc, productIds, marks);
         var alternatives = alternatives(jdbc, branchId, productIds, marks, today);
+        var axes = new HashMap<UUID, List<String>>();
+        jdbc.query(
+                "SELECT product_id, name FROM product_variant_axis WHERE product_id IN (%s) ORDER BY product_id, position".formatted(marks),
+                row -> {
+                    axes.computeIfAbsent(row.getObject("product_id", UUID.class), key -> new ArrayList<>()).add(row.getString("name"));
+                },
+                productIds.toArray());
         var moved = new HashSet<>(jdbc.queryForList(
                 "SELECT DISTINCT product_id FROM stock_movement WHERE product_id IN (%s)".formatted(marks), UUID.class, productIds.toArray()));
         var items = new ArrayList<Item>();
         for (var id : productIds) {
             var base = bases.get(id);
             if (base != null) {
-                items.add(toItem(base, stock.getOrDefault(id, List.of()), serials, presentations.getOrDefault(id, List.of()), alternatives.getOrDefault(id, List.of()), moved.contains(id)));
+                items.add(toItem(
+                        base, stock.getOrDefault(id, List.of()), serials, presentations.getOrDefault(id, List.of()), alternatives.getOrDefault(id, List.of()),
+                        moved.contains(id), axes.getOrDefault(id, List.of())));
             }
         }
         return items;
     }
 
     private static Item toItem(
-            Base base, List<VariantStock> stock, Map<UUID, List<String>> serials, List<Presentation> presentations, List<Alternative> alternatives, boolean moved) {
+            Base base,
+            List<VariantStock> stock,
+            Map<UUID, List<String>> serials,
+            List<Presentation> presentations,
+            List<Alternative> alternatives,
+            boolean moved,
+            List<String> axes) {
         var available = stock.stream().mapToLong(VariantStock::available).sum();
         var expired = stock.stream().mapToLong(VariantStock::expired).sum();
         var nearest = stock.stream().map(VariantStock::nearestExpiry).filter(java.util.Objects::nonNull).min(LocalDate::compareTo).orElse(null);
         var availability = base.controlled() ? Availability.BLOCKED : availability(base.service(), available, expired, moved);
         var variants = stock.stream()
-                .map(item -> new Variant(item.id(), item.name(), item.barcode(), item.available(), serials.getOrDefault(item.id(), List.of())))
+                .map(item -> new Variant(item.id(), item.name(), item.barcode(), item.available(), serials.getOrDefault(item.id(), List.of()), item.values()))
                 .toList();
         var offered = availability == Availability.AVAILABLE || availability == Availability.SERVICE ? List.<Alternative>of() : alternatives;
         return new Item(
                 base.id(), base.service(), base.name(), base.brand(), base.lineName(), base.unit(), base.tracking(), base.prescription(), base.warrantyMonths(),
-                base.compatibility(), availability, available, nearest, variants, presentations, offered);
+                base.compatibility(), availability, available, nearest, variants, presentations, offered, axes);
     }
 
     private static Availability availability(boolean service, long available, long expired, boolean moved) {
@@ -147,7 +162,7 @@ class JdbcSaleCatalog implements SaleCatalog {
         var result = new HashMap<UUID, List<VariantStock>>();
         jdbc.query(
                 """
-                SELECT v.product_id, v.id, v.name,
+                SELECT v.product_id, v.id, v.name, v.axis_values,
                        (SELECT c.code FROM product_barcode c WHERE c.variant_id = v.id ORDER BY c.code LIMIT 1) AS barcode,
                        coalesce(sum(b.quantity) FILTER (WHERE l.id IS NULL OR l.expires_on IS NULL OR l.expires_on >= ?), 0) AS available,
                        coalesce(sum(b.quantity) FILTER (WHERE l.expires_on < ?), 0) AS expired,
@@ -156,14 +171,14 @@ class JdbcSaleCatalog implements SaleCatalog {
                 LEFT JOIN stock_balance b ON b.variant_id = v.id AND b.location_id = %s
                 LEFT JOIN stock_lot l ON l.id = b.lot_id
                 WHERE v.product_id IN (%s)
-                GROUP BY v.product_id, v.id, v.name, v.position
+                GROUP BY v.product_id, v.id, v.name, v.axis_values, v.position
                 ORDER BY v.position, v.id
                 """.formatted(BRANCH_LOCATION, marks),
                 row -> {
                     var productId = row.getObject("product_id", UUID.class);
                     result.computeIfAbsent(productId, key -> new ArrayList<>()).add(new VariantStock(
                             productId, row.getObject("id", UUID.class), row.getString("name"), row.getString("barcode"), row.getLong("available"),
-                            row.getLong("expired"), row.getObject("nearest_expiry", LocalDate.class)));
+                            row.getLong("expired"), row.getObject("nearest_expiry", LocalDate.class), JdbcProductStore.textList(row.getArray("axis_values"))));
                 },
                 values.toArray());
         return result;

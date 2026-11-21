@@ -6786,6 +6786,12 @@
             "type" : "string",
             "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
           },
+          "variantAxes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "variants" : {
             "type" : "array",
             "items" : {
@@ -6797,7 +6803,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "alternatives", "availability", "available", "brand", "compatibility", "id", "lineName", "name", "nearestExpiry", "presentations", "requiresPrescription", "service", "tracking", "unit", "variants", "warrantyMonths" ]
+        "required" : [ "alternatives", "availability", "available", "brand", "compatibility", "id", "lineName", "name", "nearestExpiry", "presentations", "requiresPrescription", "service", "tracking", "unit", "variantAxes", "variants", "warrantyMonths" ]
       },
       "LayawayCancelRequest" : {
         "type" : "object",
@@ -7773,6 +7779,12 @@
             "type" : "string",
             "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
           },
+          "variantAxes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "variants" : {
             "type" : "array",
             "items" : {
@@ -7788,7 +7800,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "brand", "compatibility", "controlled", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variants", "version", "warrantyMonths" ]
+        "required" : [ "brand", "compatibility", "controlled", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variantAxes", "variants", "version", "warrantyMonths" ]
       },
       "ProductPage" : {
         "type" : "object",
@@ -7863,12 +7875,22 @@
             "type" : "string",
             "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
           },
+          "variantAxes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 30,
+              "minLength" : 0
+            },
+            "maxItems" : 2,
+            "minItems" : 0
+          },
           "variants" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/VariantRequest"
             },
-            "maxItems" : 100,
+            "maxItems" : 150,
             "minItems" : 0
           },
           "warrantyMonths" : {
@@ -10350,9 +10372,15 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "available", "barcode", "id", "name", "serials" ]
+        "required" : [ "available", "barcode", "id", "name", "serials", "values" ]
       },
       "VariantRequest" : {
         "type" : "object",
@@ -10370,9 +10398,18 @@
             "type" : "string",
             "maxLength" : 60,
             "minLength" : 0
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 30,
+              "minLength" : 0
+            },
+            "maxItems" : 2,
+            "minItems" : 0
           }
-        },
-        "required" : [ "name" ]
+        }
       },
       "VariantView" : {
         "type" : "object",
@@ -10390,9 +10427,15 @@
           "stock" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "barcode", "id", "name", "stock" ]
+        "required" : [ "barcode", "id", "name", "stock", "values" ]
       },
       "VoidRequest" : {
         "type" : "object",

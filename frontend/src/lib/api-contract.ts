@@ -2515,6 +2515,7 @@ export interface components {
             tracking: "NONE" | "LOT" | "SERIAL";
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variantAxes: string[];
             variants: components["schemas"]["Variant"][];
             /** Format: int32 */
             warrantyMonths: number;
@@ -2882,6 +2883,7 @@ export interface components {
             tracking: "NONE" | "LOT" | "SERIAL";
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variantAxes: string[];
             variants: components["schemas"]["VariantView"][];
             /** Format: int32 */
             version: number;
@@ -2910,6 +2912,7 @@ export interface components {
             tracking: "NONE" | "LOT" | "SERIAL";
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            variantAxes?: string[];
             variants?: components["schemas"]["VariantRequest"][];
             /** Format: int32 */
             warrantyMonths?: number;
@@ -3826,12 +3829,14 @@ export interface components {
             id: string;
             name: string;
             serials: string[];
+            values: string[];
         };
         VariantRequest: {
             barcode?: string;
             /** Format: uuid */
             id?: string;
-            name: string;
+            name?: string;
+            values?: string[];
         };
         VariantView: {
             barcode: string;
@@ -3840,6 +3845,7 @@ export interface components {
             name: string;
             /** Format: int64 */
             stock: number;
+            values: string[];
         };
         VoidRequest: {
             reason: string;

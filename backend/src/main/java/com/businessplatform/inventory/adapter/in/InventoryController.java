@@ -122,7 +122,8 @@ class InventoryController {
         alternatives.replace(access.require(person, businessId, Permission.PRODUCT_MANAGE), productId, request.productIds());
     }
 
-    record VariantRequest(UUID id, @NotBlank @Size(max = 60) String name, @Size(max = 32) String barcode) {}
+    /** With axes, the name is made from the values; without them, the name is required. */
+    record VariantRequest(UUID id, @Size(max = 60) String name, @Size(max = 32) String barcode, @Size(max = 2) List<@NotBlank @Size(max = 30) String> values) {}
 
     record PresentationRequest(
             UUID id,
@@ -144,13 +145,14 @@ class InventoryController {
             @Size(max = 200) String compatibility,
             Boolean requiresPrescription,
             Boolean controlled,
-            @Size(max = 100) List<@Valid VariantRequest> variants,
-            @NotEmpty @Size(max = 20) List<@Valid PresentationRequest> presentations) {
+            @Size(max = 150) List<@Valid VariantRequest> variants,
+            @NotEmpty @Size(max = 20) List<@Valid PresentationRequest> presentations,
+            @Size(max = 2) List<@NotBlank @Size(max = 30) String> variantAxes) {
 
         ProductDraft toDraft() {
             var variantDrafts = variants == null
                     ? List.<VariantDraft>of()
-                    : variants.stream().map(item -> new VariantDraft(item.id(), item.name(), item.barcode())).toList();
+                    : variants.stream().map(item -> new VariantDraft(item.id(), item.name(), item.barcode(), item.values())).toList();
             var presentationDrafts = presentations.stream()
                     .map(item -> new PresentationDraft(item.id(), item.name(), item.factor(), item.priceCents(), item.barcode()))
                     .toList();
@@ -158,7 +160,7 @@ class InventoryController {
                     kind, name, brand, lineName, unit, tracking, serialKind, minimumStock == null ? 0 : minimumStock, warrantyMonths, compatibility,
                     Boolean.TRUE.equals(requiresPrescription),
                     Boolean.TRUE.equals(controlled),
-                    variantDrafts, presentationDrafts);
+                    variantDrafts, presentationDrafts, variantAxes);
         }
     }
 

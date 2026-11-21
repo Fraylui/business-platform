@@ -46,7 +46,7 @@ public class ProductUseCases {
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
             var productId = store.insert(businessId, clean);
-            store.replaceVariants(businessId, productId, clean.variants());
+            store.replaceVariants(businessId, productId, clean.variantAxes(), clean.variants());
             store.replacePresentations(businessId, productId, clean.presentations());
             clean.presentations().forEach(item ->
                     store.recordPriceChange(businessId, productId, item.name(), null, item.priceCents(), context.personId()));
@@ -76,7 +76,7 @@ public class ProductUseCases {
             }
             recordPriceChanges(context, current, clean);
             store.update(businessId, productId, clean);
-            store.replaceVariants(businessId, productId, clean.variants());
+            store.replaceVariants(businessId, productId, clean.variantAxes(), clean.variants());
             store.replacePresentations(businessId, productId, clean.presentations());
             store.recordEvent(businessId, context.personId(), "product.updated", productId);
             return null;
@@ -153,10 +153,11 @@ public class ProductUseCases {
         if (draft.variants() != null && !draft.variants().isEmpty()) {
             return draft;
         }
-        var variants = current.variants().stream().map(item -> new VariantDraft(item.id(), item.name(), item.barcode())).toList();
+        var variants = current.variants().stream().map(item -> new VariantDraft(item.id(), item.name(), item.barcode(), item.values())).toList();
         return new ProductDraft(
                 draft.kind(), draft.name(), draft.brand(), draft.lineName(), draft.unit(), draft.tracking(), draft.serialKind(), draft.minimumStock(),
-                draft.warrantyMonths(), draft.compatibility(), draft.requiresPrescription(), draft.controlled(), variants, draft.presentations());
+                draft.warrantyMonths(), draft.compatibility(), draft.requiresPrescription(), draft.controlled(), variants, draft.presentations(),
+                current.variantAxes());
     }
 
     /** What the ledger already recorded cannot change meaning afterwards. */
@@ -200,6 +201,6 @@ public class ProductUseCases {
                 product.id(), product.version(), product.kind(), product.name(), product.brand(), product.lineName(), product.unit(), product.tracking(),
                 product.serialKind(), product.status(), product.minimumStock(), product.warrantyMonths(), product.compatibility(),
                 product.requiresPrescription(), product.controlled(), product.hasMovements(), product.stock(), null, product.variants(), product.presentations(),
-                product.lots(), product.serials());
+                product.lots(), product.serials(), product.variantAxes());
     }
 }

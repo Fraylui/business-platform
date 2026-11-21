@@ -156,7 +156,7 @@ public class ProductImportUseCases {
     private static ProductDraft draftOf(Row row) {
         return new ProductDraft(
                 ProductKind.PRODUCT, row.name(), row.brand(), row.lineName(), row.unit(), Tracking.NONE, null, row.minimumStock(), null, null, false,
-                false, List.of(), List.of(new PresentationDraft(null, presentationName(row.unit()), ONE, row.priceCents(), row.barcode())));
+                false, List.of(), List.of(new PresentationDraft(null, presentationName(row.unit()), ONE, row.priceCents(), row.barcode())), List.of());
     }
 
     /** The single way each product is sold when it comes from the sheet: one unit, one kilo, one liter or one meter. */

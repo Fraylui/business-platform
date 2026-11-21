@@ -44,7 +44,8 @@ public final class ProductRules {
         if (draft.warrantyMonths() != null && (draft.warrantyMonths() < 1 || draft.warrantyMonths() > 240)) {
             throw invalid("La garantía debe estar entre 1 y 240 meses.");
         }
-        var variants = cleanVariants(draft.variants());
+        var axes = cleanAxes(draft.variantAxes());
+        var variants = cleanVariants(draft.variants(), axes);
         var presentations = cleanPresentations(draft.presentations());
         if (presentations.isEmpty()) {
             throw invalid("Agrega al menos un precio de venta.");
@@ -67,7 +68,8 @@ public final class ProductRules {
                 !service && (draft.requiresPrescription() || draft.controlled()),
                 !service && draft.controlled(),
                 variants,
-                presentations);
+                presentations,
+                axes);
     }
 
     /** Text used to search and to detect repeated products, without accents or capital letters. */
@@ -77,15 +79,44 @@ public final class ProductRules {
         return SPACES.matcher(plain.toLowerCase(Locale.ROOT).strip()).replaceAll(" ");
     }
 
-    private static List<VariantDraft> cleanVariants(List<VariantDraft> variants) {
-        if (variants == null || variants.isEmpty()) {
-            return List.of(new VariantDraft(null, DEFAULT_VARIANT, null));
+    /** Up to two qualities a product's variants combine, such as Talla and Color, each named once. */
+    private static List<String> cleanAxes(List<String> axes) {
+        if (axes == null || axes.isEmpty()) {
+            return List.of();
         }
-        var clean = variants.stream()
-                .map(item -> new VariantDraft(item.id(), required(item.name(), "Escribe el nombre de cada variante."), optional(item.barcode())))
-                .toList();
-        requireDistinctNames(clean.stream().map(VariantDraft::name), "Hay variantes repetidas.");
+        if (axes.size() > 2) {
+            throw invalid("Usa hasta dos características, por ejemplo talla y color.");
+        }
+        var clean = axes.stream().map(axis -> required(axis, "Escribe el nombre de cada característica.")).toList();
+        requireDistinctNames(clean.stream(), "Las características se repiten.");
         return clean;
+    }
+
+    private static List<VariantDraft> cleanVariants(List<VariantDraft> variants, List<String> axes) {
+        if (variants == null || variants.isEmpty()) {
+            if (!axes.isEmpty()) {
+                throw invalid("Agrega al menos una combinación.");
+            }
+            return List.of(new VariantDraft(null, DEFAULT_VARIANT, null, null));
+        }
+        var clean = variants.stream().map(item -> cleanVariant(item, axes)).toList();
+        requireDistinctNames(clean.stream().map(VariantDraft::name), axes.isEmpty() ? "Hay variantes repetidas." : "Hay combinaciones repetidas.");
+        return clean;
+    }
+
+    /** With axes, the name is made from the values, so the sale, the ticket and the reports always say the same. */
+    private static VariantDraft cleanVariant(VariantDraft item, List<String> axes) {
+        if (axes.isEmpty()) {
+            return new VariantDraft(item.id(), required(item.name(), "Escribe el nombre de cada variante."), optional(item.barcode()), null);
+        }
+        if (item.values() == null || item.values().size() != axes.size()) {
+            throw invalid("Cada combinación necesita un valor por característica.");
+        }
+        var values = item.values().stream().map(value -> required(value, "Completa cada combinación.")).toList();
+        if (values.stream().anyMatch(value -> value.length() > 30)) {
+            throw invalid("Cada valor puede tener hasta 30 letras.");
+        }
+        return new VariantDraft(item.id(), String.join(" · ", values), optional(item.barcode()), values);
     }
 
     private static List<PresentationDraft> cleanPresentations(List<PresentationDraft> presentations) {

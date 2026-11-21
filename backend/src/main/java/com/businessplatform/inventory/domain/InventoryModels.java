@@ -100,7 +100,8 @@ public final class InventoryModels {
         LAYAWAY_RELEASE
     }
 
-    public record VariantDraft(UUID id, String name, String barcode) {}
+    /** A variant has a free name, or one value per axis of its product (its size and its color), from which its name is made. */
+    public record VariantDraft(UUID id, String name, String barcode, List<String> values) {}
 
     public record PresentationDraft(UUID id, String name, long factor, long priceCents, String barcode) {}
 
@@ -118,7 +119,8 @@ public final class InventoryModels {
             boolean requiresPrescription,
             boolean controlled,
             List<VariantDraft> variants,
-            List<PresentationDraft> presentations) {}
+            List<PresentationDraft> presentations,
+            List<String> variantAxes) {}
 
     public record ProductQuery(String search, ProductStatus status, Attention attention, ProductSort sort, String cursor, int limit) {}
 
@@ -142,7 +144,7 @@ public final class InventoryModels {
 
     public record ProductPage(List<ProductSummary> items, String nextCursor) {}
 
-    public record VariantView(UUID id, String name, String barcode, long stock) {}
+    public record VariantView(UUID id, String name, String barcode, long stock, List<String> values) {}
 
     public record PresentationView(UUID id, String name, long factor, long priceCents, String barcode) {}
 
@@ -172,7 +174,8 @@ public final class InventoryModels {
             List<VariantView> variants,
             List<PresentationView> presentations,
             List<LotView> lots,
-            List<SerialView> serials) {}
+            List<SerialView> serials,
+            List<String> variantAxes) {}
 
     public record InventorySummary(long products, long lowStock, long expiring, int expiryAlertDays, Long stockValueCents) {}
 

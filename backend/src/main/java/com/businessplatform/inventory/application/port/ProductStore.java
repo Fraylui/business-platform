@@ -33,7 +33,7 @@ public interface ProductStore {
 
     void update(UUID businessId, UUID productId, ProductDraft draft);
 
-    void replaceVariants(UUID businessId, UUID productId, List<VariantDraft> variants);
+    void replaceVariants(UUID businessId, UUID productId, List<String> axes, List<VariantDraft> variants);
 
     void replacePresentations(UUID businessId, UUID productId, List<PresentationDraft> presentations);
 

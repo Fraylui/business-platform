@@ -21,7 +21,7 @@ class InventoryRulesTests {
     private static final PresentationDraft UNIT_PRICE = new PresentationDraft(null, "Unidad", ONE_UNIT, 150, null);
 
     private static ProductDraft product(StockUnit unit, Tracking tracking, List<VariantDraft> variants, List<PresentationDraft> presentations) {
-        return new ProductDraft(ProductKind.PRODUCT, " Arroz extra ", " ", null, unit, tracking, null, 0, null, null, false, false, variants, presentations);
+        return new ProductDraft(ProductKind.PRODUCT, " Arroz extra ", " ", null, unit, tracking, null, 0, null, null, false, false, variants, presentations, null);
     }
 
     @Test
@@ -48,7 +48,7 @@ class InventoryRulesTests {
     @Test
     void aServiceNeverCarriesStockRules() {
         var draft = new ProductDraft(
-                ProductKind.SERVICE, "Corte", null, null, StockUnit.KILOGRAM, Tracking.LOT, null, 5_000, null, null, true, true, null, List.of(UNIT_PRICE));
+                ProductKind.SERVICE, "Corte", null, null, StockUnit.KILOGRAM, Tracking.LOT, null, 5_000, null, null, true, true, null, List.of(UNIT_PRICE), null);
 
         var clean = ProductRules.validated(draft);
 
@@ -62,7 +62,7 @@ class InventoryRulesTests {
     @Test
     void aControlledMedicineAlwaysNeedsAPrescription() {
         var draft = new ProductDraft(
-                ProductKind.PRODUCT, "Clonazepam", null, null, StockUnit.UNIT, Tracking.LOT, null, 0, null, null, false, true, null, List.of(UNIT_PRICE));
+                ProductKind.PRODUCT, "Clonazepam", null, null, StockUnit.UNIT, Tracking.LOT, null, 0, null, null, false, true, null, List.of(UNIT_PRICE), null);
 
         var clean = ProductRules.validated(draft);
 
@@ -75,7 +75,7 @@ class InventoryRulesTests {
         var twice = List.of(UNIT_PRICE, new PresentationDraft(null, "UNIDAD", 2 * ONE_UNIT, 300, null));
         assertThatThrownBy(() -> ProductRules.validated(product(StockUnit.UNIT, Tracking.NONE, null, twice))).isInstanceOf(DomainException.class);
 
-        var sameCode = List.of(new VariantDraft(null, "S", "77512345"), new VariantDraft(null, "M", "77512345"));
+        var sameCode = List.of(new VariantDraft(null, "S", "77512345", null), new VariantDraft(null, "M", "77512345", null));
         assertThatThrownBy(() -> ProductRules.validated(product(StockUnit.UNIT, Tracking.NONE, sameCode, List.of(UNIT_PRICE))))
                 .isInstanceOf(DomainException.class);
     }
@@ -105,5 +105,31 @@ class InventoryRulesTests {
         assertThat(StockRules.lotCode(" a214 ", null)).isEqualTo("A214");
         assertThat(StockRules.lotCode(null, LocalDate.of(2027, 3, 15))).isEqualTo("VENCE-2027-03-15");
         assertThatThrownBy(() -> StockRules.lotCode(" ", null)).isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void sizesAndColorsNameEachCombination() {
+        var combinations = List.of(new VariantDraft(null, null, null, List.of(" M ", "Negro")), new VariantDraft(null, null, null, List.of("L", "Negro")));
+        var draft = new ProductDraft(
+                ProductKind.PRODUCT, "Polo básico", null, null, StockUnit.UNIT, Tracking.NONE, null, 0, null, null, false, false, combinations,
+                List.of(UNIT_PRICE), List.of("Talla", "Color"));
+
+        var clean = ProductRules.validated(draft);
+
+        assertThat(clean.variantAxes()).containsExactly("Talla", "Color");
+        assertThat(clean.variants()).extracting(VariantDraft::name).containsExactly("M · Negro", "L · Negro");
+        assertThat(clean.variants().getFirst().values()).containsExactly("M", "Negro");
+    }
+
+    @Test
+    void everyCombinationNeedsOneValuePerAxisAndNoRepeats() {
+        var missing = List.of(new VariantDraft(null, null, null, List.of("M")));
+        var repeated = List.of(new VariantDraft(null, null, null, List.of("M", "Negro")), new VariantDraft(null, null, null, List.of("m", "negro")));
+        for (var combinations : List.of(missing, repeated)) {
+            var draft = new ProductDraft(
+                    ProductKind.PRODUCT, "Polo básico", null, null, StockUnit.UNIT, Tracking.NONE, null, 0, null, null, false, false, combinations,
+                    List.of(UNIT_PRICE), List.of("Talla", "Color"));
+            assertThatThrownBy(() -> ProductRules.validated(draft)).isInstanceOf(DomainException.class);
+        }
     }
 }

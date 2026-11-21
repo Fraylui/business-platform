@@ -148,8 +148,12 @@ class JdbcProductStore implements ProductStore {
     }
 
     @Override
-    public void replaceVariants(UUID businessId, UUID productId, List<VariantDraft> variants) {
+    public void replaceVariants(UUID businessId, UUID productId, List<String> axes, List<VariantDraft> variants) {
         var jdbc = jdbc(businessId);
+        jdbc.update("DELETE FROM product_variant_axis WHERE product_id = ?", productId);
+        for (var position = 0; position < axes.size(); position++) {
+            jdbc.update("INSERT INTO product_variant_axis (product_id, position, name) VALUES (?, ?, ?)", productId, position, axes.get(position));
+        }
         var keptIds = variants.stream().map(VariantDraft::id).filter(java.util.Objects::nonNull).toList();
         jdbc.update("DELETE FROM product_barcode WHERE product_id = ? AND variant_id IS NOT NULL", productId);
         jdbc.update("UPDATE product_variant SET is_default = false WHERE product_id = ?", productId);
@@ -163,16 +167,22 @@ class JdbcProductStore implements ProductStore {
             UUID variantId;
             if (variant.id() == null) {
                 variantId = jdbc.queryForObject(
-                        "INSERT INTO product_variant (product_id, name, is_default, position) VALUES (?, ?, ?, ?) RETURNING id",
-                        UUID.class, productId, variant.name(), position == 0, position);
+                        "INSERT INTO product_variant (product_id, name, is_default, position, axis_values) VALUES (?, ?, ?, ?, ?) RETURNING id",
+                        UUID.class, productId, variant.name(), position == 0, position, valuesOf(variant));
             } else {
                 variantId = variant.id();
-                jdbc.update("UPDATE product_variant SET name = ?, is_default = ?, position = ? WHERE id = ?", variant.name(), position == 0, position, variantId);
+                jdbc.update(
+                        "UPDATE product_variant SET name = ?, is_default = ?, position = ?, axis_values = ? WHERE id = ?",
+                        variant.name(), position == 0, position, valuesOf(variant), variantId);
             }
             if (variant.barcode() != null) {
                 insertBarcode(jdbc, variant.barcode(), productId, variantId, null);
             }
         }
+    }
+
+    private static String[] valuesOf(VariantDraft variant) {
+        return variant.values() == null ? null : variant.values().toArray(String[]::new);
     }
 
     @Override
@@ -263,12 +273,13 @@ class JdbcProductStore implements ProductStore {
                 },
                 concat(new Object[] {productId}, filter.values()));
         var variants = jdbc.query(
-                "SELECT id, name FROM product_variant WHERE product_id = ? ORDER BY position",
+                "SELECT id, name, axis_values FROM product_variant WHERE product_id = ? ORDER BY position",
                 (row, index) -> {
                     var id = row.getObject("id", UUID.class);
-                    return new VariantView(id, row.getString("name"), barcodes.get(id), variantStock.getOrDefault(id, 0L));
+                    return new VariantView(id, row.getString("name"), barcodes.get(id), variantStock.getOrDefault(id, 0L), textList(row.getArray("axis_values")));
                 },
                 productId);
+        var axes = jdbc.queryForList("SELECT name FROM product_variant_axis WHERE product_id = ? ORDER BY position", String.class, productId);
         var presentations = jdbc.query(
                 "SELECT id, name, factor, price_cents FROM product_presentation WHERE product_id = ? ORDER BY position",
                 (row, index) -> {
@@ -333,7 +344,8 @@ class JdbcProductStore implements ProductStore {
                                 variants,
                                 presentations,
                                 lots,
-                                serials),
+                                serials,
+                                axes),
                         productId)
                 .stream()
                 .findFirst();
@@ -557,5 +569,10 @@ class JdbcProductStore implements ProductStore {
 
     private static DomainException nameTaken() {
         return new DomainException(Kind.CONFLICT, "PRODUCT_NAME_TAKEN", "Ya tienes un producto con ese nombre y marca.");
+    }
+
+    /** A text array from the database as a list, or null when there is none. */
+    static List<String> textList(java.sql.Array array) throws java.sql.SQLException {
+        return array == null ? null : List.of((String[]) array.getArray());
     }
 }
