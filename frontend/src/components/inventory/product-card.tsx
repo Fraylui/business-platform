@@ -9,6 +9,7 @@ import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { AlternativesEditor } from "./alternatives-editor";
 import { FormProblem } from "./controls";
+import { StockGrid } from "./stock-grid";
 
 const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
   OPENING: "Inventario inicial",
@@ -159,18 +160,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
 
       {commissions && <CommissionRules businessId={businessId} productId={product.id} canManage={commissions.canManage && !archived} />}
 
-      {product.variants.length > 1 && (
-        <section aria-label="Variantes">
-          <h3 className="text-sm font-semibold text-ink-soft">Variantes</h3>
-          <ul className="mt-1 flex flex-wrap gap-2">
-            {product.variants.map((variant) => (
-              <li key={variant.id} className={`rounded-lg px-3 py-1.5 font-semibold ${variant.stock === 0 ? "bg-danger/10 text-danger" : "bg-well"}`}>
-                {variant.name} · <span className="tabular">{formatStock(variant.stock, product.unit)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {product.variants.length > 1 && <StockGrid product={product} />}
 
       {product.lots.length > 0 && (
         <section aria-label="Lotes">
