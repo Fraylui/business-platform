@@ -4,7 +4,7 @@
 
 Que el dueño sepa cuánta plata pierde, dónde y por qué, y que el sistema le ayude a no perderla: mercadería que desaparece, productos que se vencen, márgenes que se comen las subidas de costo y ventas que se pierden por quedarse sin lo que más sale.
 
-Versión al cerrar este loop: `v0.13.0`. **Cerrado el 2026-11-20**, con las cinco piezas, `quality.cmd` en verde, 21 recorridos y revisiones de código y de seguridad. La base de plataforma pasa a ser el Loop 14.
+Versión al cerrar este loop: `v0.13.0`. **Cerrado el 2026-11-20**, con las cinco piezas, `quality.cmd` en verde, 21 recorridos y revisiones de código y de seguridad. La base de plataforma pasó a ser el Loop 15.
 
 Lo investigado está en `docs/notes/mype-needs-research.md` (problemas 1 a 5) y `docs/notes/needs-map.md`.
 

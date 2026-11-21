@@ -36,7 +36,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
 ## Siguiente trabajo, en este orden
 
 1. **Boutiques:** cuadrícula de talla por color y etiquetas (`docs/notes/boutique-research.md`).
-2. **Base de plataforma** (`docs/loops/14-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
+2. **Base de plataforma** (`docs/loops/15-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
 3. Facturación electrónica SUNAT (extra pagado).
 4. Citas y agenda.
 5. Mayoristas.

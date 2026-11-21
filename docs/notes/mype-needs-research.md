@@ -35,7 +35,7 @@ Ya resolvemos la base de lo que pide una MYPE de mostrador: vender, cobrar, cont
 2. **Cumplir y llevarse sus datos:** boleta y factura electrónica como extra pagado, y exportar todo (problemas 9 y 10).
 3. **Abrir un rubro grande que no cubrimos:** comida (problema 12).
 
-La base de plataforma (`docs/loops/14-platform-foundation.md`) sirve a estos frentes: las reglas automáticas son las que avisan del margen, las mermas y la reposición, y la API es la que conecta la facturación electrónica. Se construyen juntas, para que cada pieza técnica nazca resolviendo un problema real.
+La base de plataforma (`docs/loops/15-platform-foundation.md`) sirve a estos frentes: las reglas automáticas son las que avisan del margen, las mermas y la reposición, y la API es la que conecta la facturación electrónica. Se construyen juntas, para que cada pieza técnica nazca resolviendo un problema real.
 
 ## Por validar con negocios reales
 
