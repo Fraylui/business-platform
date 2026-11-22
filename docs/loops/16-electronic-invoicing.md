@@ -204,6 +204,27 @@ Además de lo que ya da la plataforma (todo cerrado por defecto, base por negoci
 - Cuántos años se guardan los XML y las constancias, y cómo se descargan.
 - El QR en una ticketera real.
 
+## Revisión de seguridad del cierre (2026-11-22)
+
+Revisión hecha a mano sobre los 72 archivos de la rama. `/security-review` necesita un repositorio remoto y este proyecto solo es local.
+
+| Tema | Resultado |
+|---|---|
+| Permisos de cada ruta nueva | Configurar el negocio (`BUSINESS_CONFIGURE`) para datos, certificado, clave SOL, prueba y paso a producción; gestionar productos para el impuesto de un producto; vender o ver reportes en esa sucursal para la disponibilidad y la lista del día |
+| Secretos | Certificado, su contraseña y clave SOL cifrados con un contexto por negocio. Nunca vuelven en una respuesta (hay prueba) ni salen en los registros (`Access.toString` los oculta) |
+| Cambiar secretos | Pide de nuevo la contraseña, y el código de dos pasos si está activo. Los fallos cuentan para el bloqueo del inicio de sesión. Se avisa a todos los dueños |
+| Extra pagado | El negocio no puede encenderlo. `PaidExtras` solo lo usa la plataforma |
+| XML | Se arma con DOM, sin concatenar texto (hay prueba de inyección). Las respuestas de SUNAT se leen sin DOCTYPE ni entidades externas (hay prueba de XXE) |
+| Llamadas a SUNAT | Direcciones fijas por configuración, sin redirecciones, TLS verificado, tope de 2 MB por respuesta y tiempo máximo de espera |
+| Abuso | Una prueba con SUNAT cada 30 segundos por negocio. El certificado pesa como máximo 64 KB y Java limita el costo de abrir un PKCS12 |
+| Comprobantes | No se pueden cambiar ni borrar (desencadenante en la base de datos), sus estados solo avanzan y la numeración no tiene huecos (probada con 8 cobros a la vez) |
+| Herramienta local `/local/**` | Vive en el código de pruebas y nunca se empaqueta. Solo abre en el servidor local y solo responde a este mismo equipo |
+| Entorno local | Nunca envía al SUNAT real: las dos direcciones apuntan al ambiente de pruebas |
+
+**Riesgos que quedan:**
+- El límite de pruebas se cuenta en la memoria de cada servidor.
+- Una factura vendida sin internet y sincronizada después de 3 días llega tarde a SUNAT. La revisión diaria avisa, pero no lo evita.
+
 ## Fuera de este loop
 
 - Guías de remisión electrónicas (otra API de SUNAT con OAuth).
