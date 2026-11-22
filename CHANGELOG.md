@@ -6,6 +6,41 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.17.0] - 2026-11-22
+
+Loop 16: facturación electrónica propia, directo a SUNAT y sin PSE ni OSE.
+
+### Agregado
+
+- **Régimen tributario** (Ajustes, para todos): Sin RUC, Nuevo RUS, RER, MYPE Tributario o General. El Nuevo RUS nunca emite facturas.
+- **Facturación electrónica** (extra pagado, apagado por defecto), con una guía de cinco pasos en Ajustes: datos del negocio, firma digital, usuario SOL secundario, prueba con el ambiente de pruebas de SUNAT y paso a la emisión real.
+- **En la caja:** el selector Ticket · Boleta · Factura sobre el botón Cobrar, con el documento del cliente solo cuando hace falta (factura, o boleta de más de S/ 700).
+  - El comprobante se firma en la misma operación que la venta, con numeración por serie y sucursal sin huecos.
+  - El ticket impreso lleva el emisor, el desglose de impuestos, el QR y la leyenda de SUNAT.
+- **Envío a SUNAT** en segundo plano:
+  - Las facturas y sus notas salen al momento. Las boletas van en el resumen diario.
+  - Se reintenta con esperas crecientes.
+  - La lista central de pendientes despierta a los negocios que nadie abrió antes de que venza un plazo.
+- **Notas de crédito automáticas** al anular o devolver una venta con comprobante.
+- **IGV por plan:** general (18 %) o MYPE restaurante u hotel (10.5 % en 2026 y 15 % en 2027). Productos exonerados e inafectos.
+- **Impuesto a las bolsas (ICBPER):** S/ 0.50 por bolsa.
+- **Ventas** muestra los comprobantes del día con su estado.
+- **Revisión diaria** con avisos de plazos por vencer, certificado por vencer y notas que no pudieron emitirse.
+
+### Seguridad
+
+- El certificado y la clave SOL se guardan cifrados por negocio y nunca vuelven al navegador ni a los registros.
+- Cambiarlos pide de nuevo la contraseña (y el código de dos pasos si está activo) y avisa a todos los dueños.
+- Los extras pagados solo los enciende la plataforma, nunca el propio negocio.
+- Los comprobantes no se pueden reescribir ni borrar en la base de datos.
+- El XML se arma con DOM y las respuestas se leen sin DOCTYPE ni entidades externas.
+
+### Pruebas
+
+- Aceptados por el ambiente de pruebas de SUNAT (código 0): una factura con bolsas y su nota de crédito.
+- Un resumen diario fue recibido y tiene su ticket. Su resultado final queda pendiente porque la consulta de ese ambiente falla del lado de SUNAT.
+- Recorrido en navegador `e2e/invoicing-journey.mjs` (15 de 15).
+
 ## [0.16.0] - 2026-11-21
 
 Loop 15, entrega 4b: llaves de la API pública.
