@@ -15,7 +15,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
-public class CategoryUseCases implements BusinessCategories {
+public class CategoryUseCases implements BusinessCategories, com.businessplatform.category.PaidExtras {
 
     private final CategoryCatalog catalog;
     private final CapabilityStore store;
@@ -46,9 +46,47 @@ public class CategoryUseCases implements BusinessCategories {
         return store.enabled(context.businessId());
     }
 
-    /** Any business can use any ability, whatever category it registered with. */
+    /**
+     * Any business can use any free ability, whatever category it registered with. Paid extras keep whatever state
+     * the platform gave them: asking for one that is not paid for is refused.
+     */
     public void changeCapabilities(AccessContext context, Set<BusinessCapability> capabilities) {
-        store.replace(context.businessId(), context.personId(), capabilities, "business.capabilities_changed");
+        var current = store.enabled(context.businessId());
+        var asked = java.util.EnumSet.noneOf(BusinessCapability.class);
+        asked.addAll(capabilities);
+        for (var capability : asked) {
+            if (capability.paid() && !current.contains(capability)) {
+                throw new com.businessplatform.common.DomainException(com.businessplatform.common.DomainException.Kind.FORBIDDEN, "PAID_EXTRA",
+                        "Esta funci\u00f3n es un extra pagado. Act\u00edvala desde tu plan.");
+            }
+        }
+        asked.removeIf(BusinessCapability::paid);
+        current.stream().filter(BusinessCapability::paid).forEach(asked::add);
+        store.replace(context.businessId(), context.personId(), asked, "business.capabilities_changed");
+    }
+
+    @Override
+    public void grant(UUID businessId, BusinessCapability extra, UUID actorId) {
+        requirePaid(extra);
+        var next = java.util.EnumSet.noneOf(BusinessCapability.class);
+        next.addAll(store.enabled(businessId));
+        next.add(extra);
+        store.replace(businessId, actorId, next, "business.extra_granted");
+    }
+
+    @Override
+    public void revoke(UUID businessId, BusinessCapability extra, UUID actorId) {
+        requirePaid(extra);
+        var next = java.util.EnumSet.noneOf(BusinessCapability.class);
+        next.addAll(store.enabled(businessId));
+        next.remove(extra);
+        store.replace(businessId, actorId, next, "business.extra_revoked");
+    }
+
+    private static void requirePaid(BusinessCapability extra) {
+        if (!extra.paid()) {
+            throw new IllegalArgumentException(extra + " is not a paid extra");
+        }
     }
 
     public BrandAccent accent(AccessContext context) {

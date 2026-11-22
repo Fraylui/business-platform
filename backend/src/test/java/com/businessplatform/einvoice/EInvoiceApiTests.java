@@ -444,9 +444,19 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         return owner;
     }
 
+    @Autowired
+    com.businessplatform.category.PaidExtras paidExtras;
+
+    /** The platform turns the extra on once the business pays; the business itself cannot. */
     private void enableExtra(Owner owner) throws Exception {
         mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", owner.businessId()), owner.session()).content("{\"enabled\":[\"ELECTRONIC_INVOICING\"]}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PAID_EXTRA"));
+        paidExtras.grant(owner.businessId(), com.businessplatform.category.domain.BusinessCapability.ELECTRONIC_INVOICING, UUID.randomUUID());
+        // Changing the free abilities later keeps the extra the business paid for.
+        mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", owner.businessId()), owner.session()).content("{\"enabled\":[\"MISC_ITEMS\"]}"))
                 .andExpect(status().is2xxSuccessful());
+        assertThat(store.extraEnabled(owner.businessId())).isTrue();
     }
 
     private ElectronicReceipts.IssuedReceipt issue(UUID businessId, UUID branch, Kind kind, Buyer buyer) {

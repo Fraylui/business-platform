@@ -20,5 +20,13 @@ public enum BusinessCapability {
     CUSTOMER_CREDIT,
     WORK_ORDERS,
     /** Paid extra: receipts, invoices and credit notes sent to the tax office. */
-    ELECTRONIC_INVOICING
+    ELECTRONIC_INVOICING;
+
+    /**
+     * A paid extra is turned on by the platform when the business pays for it, never by the business itself; the
+     * free abilities stay in the owner's hands.
+     */
+    public boolean paid() {
+        return this == ELECTRONIC_INVOICING;
+    }
 }
