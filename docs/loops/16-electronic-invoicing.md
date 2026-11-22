@@ -6,6 +6,30 @@ Que un negocio emita **boletas, facturas y notas de crédito electrónicas** des
 
 Decidido por el dueño el 2026-11-22: "quiero propio, ya no depender de otro" y "arquitectura profesional". Estudio en `docs/notes/einvoice-research.md`, decisión en `docs/decisions/0010-own-electronic-invoicing.md`. Versión al cerrar: `v0.17.0`.
 
+## Cada negocio elige (pedido del dueño, 2026-11-22)
+
+"Otros no quieren facturación electrónica, otros quieren solamente control interno de sus negocios y emprendimientos."
+
+- **Control interno para todos; la facturación se paga aparte** ("control interno; si quieren facturación, se pagará más"). El ticket interno viene en todos los planes y la facturación es un extra con su propio precio, que se fija al lanzar el piloto.
+- **Viene apagada.** Un negocio sin el extra no ve nada de SUNAT: ni opciones, ni pasos, ni avisos. Su ticket "CONTROL INTERNO" sigue igual.
+- **Quien la enciende decide cómo usarla:** en Ajustes elige qué se emite por defecto al cobrar (ticket interno, boleta o preguntar en cada venta) y puede cambiarlo en cada venta.
+- **Si la apaga o deja de pagarla,** sus comprobantes se pueden ver y descargar, pero no se emiten nuevos (regla 7 de la decisión 0009).
+
+## Cómo lo vive el negocio ("intuitivo", pedido del dueño)
+
+1. **Sin el extra:** vende como hoy, con su ticket "CONTROL INTERNO", y no ve nada de SUNAT.
+2. **Al encenderla:** una guía de 3 pasos con barra de avance:
+   - **Tus datos:** el RUC, y el resto se completa solo si se puede.
+   - **Tu firma:** el certificado, con un "¿No lo tienes? SUNAT te lo da gratis" y los clics exactos en SOL.
+   - **Tu acceso SUNAT:** el usuario SOL secundario, con la explicación de cómo crearlo.
+   - Al final, una prueba automática contra el ambiente de pruebas de SUNAT: "Listo para emitir".
+3. **Al cobrar:** un selector `Ticket · Boleta · Factura` sobre el botón de cobro.
+   - La boleta se cobra directo; si pasa de S/ 700, pide el DNI.
+   - La factura pide el RUC y completa el nombre de un cliente conocido.
+   - El ticket sale con su QR sin esperar a SUNAT.
+4. **Después:** el envío es automático. En Ventas, cada comprobante muestra ✓ Aceptado, ⏳ Enviando o ⚠ Revisar, con qué pasó y qué hacer en palabras simples. Anular o devolver hace sola la baja o la nota de crédito.
+5. **Avisos solo cuando importan:** el certificado vence en 30 días, o algo lleva más de un día sin enviarse y el plazo se acerca.
+
 ## Criterios de aceptación
 
 | Criterio | Cómo se comprueba |
