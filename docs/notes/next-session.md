@@ -5,7 +5,11 @@ Actualizado el 2026-11-20, al pausar la sesión.
 ## Dónde quedó el trabajo (2026-11-21, noche)
 
 - **`v0.14.0` cerrada en `main`** (boutiques y reportes comparados): `quality.cmd` en verde (342 pruebas del servidor, 134 del frontend, sin vulnerabilidades) y recorrido `e2e/boutique-look.mjs` en verde, con la hoja A4 y el rollo de 50 × 25 mm comprobados en PDF.
-- **Loop 15 en curso** en la rama `platform-foundation`, trabajada en una copia aparte: `Desktop/bp-platform` (git worktree). Hecho: entrega 1, eventos del negocio (venta, anulación, devolución y cierre de caja; cursor por consumidor, reintentos y pausa). Falta el evento `stock.low`, y luego reglas, campos propios, API y webhooks, y tiempo real.
+- **Loop 15 en curso** en la rama `platform-foundation`, trabajada en una copia aparte: `Desktop/bp-platform` (git worktree). Hecho:
+  - Entrega 1, eventos del negocio (venta, anulación, devolución y cierre de caja; cursor por consumidor, reintentos y pausa).
+  - Entrega 2, reglas automáticas que solo avisan: cinco plantillas en Ajustes, bandeja en Avisos, notificación al celular sin montos, tope de 50 avisos por día y por regla. Falta un armador libre de reglas (por ahora, solo plantillas).
+  - Falta: evento `stock.low`, campos propios, API y webhooks, tiempo real, y el cierre (recorridos, `quality.cmd`, revisiones).
+  - El frontend de la copia usa las dependencias del proyecto principal mediante un enlace (`frontend/node_modules`).
 - **Sucursales (pedido del dueño el 2026-11-21):** el sistema ya tiene sucursales, cada una con su stock, caja y reportes. La ficha suma el stock de las sucursales que la persona puede ver. Falta: ver la cuadrícula de talla y color por sucursal y los traspasos entre sedes (punto 7 de la lista).
 - **Librerías:** instalar JsBarcode necesitaba un permiso que no se dio; el codificador de barras se escribió en `frontend/src/domain/barcode.ts` con pruebas.
 - **Pantalla:** el 2026-11-21, a pedido del dueño, se puso en "nunca" el apagado de pantalla y la suspensión. Antes eran 5 minutos con cargador y 3 con batería (`powercfg /change monitor-timeout-ac 5`, `monitor-timeout-dc 3`, `standby-timeout-ac 5`, `standby-timeout-dc 3` para volver).
