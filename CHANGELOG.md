@@ -6,6 +6,27 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.19.0] - 2026-11-22
+
+Loop 17: Tu mes con SUNAT.
+
+### Agregado
+
+- **Tu mes con SUNAT** (Análisis), para el dueño o quien configura el negocio:
+  - Cuándo vence la declaración según el último dígito del RUC, con el cronograma oficial 2026.
+  - Ventas del mes con su valor, IGV, exonerado e inafecto.
+  - Compras con el IGV de sus facturas.
+  - Lo que tocaría pagar (estimado): IGV y pago a cuenta de renta según el régimen, o la cuota y la categoría del Nuevo RUS.
+  - Avisos: compras de S/ 2 000 o más pagadas en efectivo, y Nuevo RUS cerca o pasado de sus topes.
+  - Descarga completa para el contador.
+- **Recordatorio al celular** tres días antes y el día en que vence la declaración.
+- Un negocio sin RUC ve cómo elegir su régimen en Ajustes.
+
+### Cambios internos
+
+- La tasa del IGV quedó en un solo lugar (`IgvRates`), compartida por facturación y por el resumen del mes.
+- Índices por día en ventas, devoluciones y compras.
+
 ## [0.18.0] - 2026-11-22
 
 Loop 16b: lo que faltaba mejorar en la facturación.

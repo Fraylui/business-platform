@@ -70,3 +70,26 @@ Siempre con la frase: "Es un estimado para conversar con tu contador. No reempla
 - **Validar en SUNAT las facturas de proveedores** (extra pagado).
 - Percepciones y retenciones.
 - Planilla.
+
+## Resultado (2026-11-22)
+
+Las 4 entregas están hechas. Recorrido `e2e/tax-month-journey.mjs`: 9 de 9 pasos, en computadora y celular.
+
+**Decisiones tomadas al construir:**
+- **Qué mes se abre:** el próximo a declarar. Es el mes anterior hasta que vence su fecha; después, el mes en curso.
+- **Fecha ya vencida:** se muestra en tono neutro, porque el dueño quizá ya declaró.
+- **"Para tu contador":** reutiliza la descarga completa del negocio, que ya trae ventas y compras. El archivo del SIRE queda como extra pagado.
+- **Tasa del IGV:** vive en `einvoice.IgvRates`, compartida con la facturación, para que la ley esté en un solo lugar.
+- **Índices:** se agregaron índices por día en ventas, devoluciones y compras (V35), porque el resumen recorre todas las sucursales.
+
+**Revisión de seguridad:**
+- La ruta entra por `BusinessAccess.enter`. Alguien de otro negocio recibe 404, y quien no es dueño ni configura recibe 403 (ambos probados).
+- No se aceptan meses futuros.
+- Solo lee; no envía nada a SUNAT ni guarda secretos.
+- El aviso de vencimiento solo dice el mes y la fecha: ningún monto sale en la notificación.
+
+**Límites conocidos:**
+- El tope de 300 UIT del MYPE se compara con las ventas del año con IGV. Es más prudente: sube a 1.5 % un poco antes.
+- La renta del Régimen General se muestra al 1.5 % con aviso de confirmarla con el contador.
+- El aviso diario asume un solo servidor. Con varios servidores habría que ponerle un candado.
+- El cronograma 2027 se agrega como `tax-calendar/2027.json` cuando SUNAT lo publique.
