@@ -1,5 +1,6 @@
 "use client";
 
+import { MONEY_CHANGES, useLiveChanges } from "@/state/live-changes";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
@@ -34,6 +35,9 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
   const [shortages, setShortages] = useState<SaleShortage[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  useLiveChanges(businessId, MONEY_CHANGES, (change) => {
+    if (!change.branchId || change.branchId === branchId) setRevision((value) => value + 1);
+  });
   const [opened, setOpened] = useState<Sale | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

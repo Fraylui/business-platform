@@ -1,5 +1,6 @@
 "use client";
 
+import { MONEY_CHANGES, useLiveChanges } from "@/state/live-changes";
 import { Banknote, Lock, LockOpen, Minus, Plus, Receipt, Settings2, ShoppingBasket, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -123,6 +124,10 @@ function BranchCash({ businessId, branchId, canOperate, canView, canConfigure }:
   const [failure, setFailure] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [action, setAction] = useState<Action | null>(null);
+  // Sales at other registers and closings change what the drawer should hold.
+  useLiveChanges(businessId, MONEY_CHANGES, (change) => {
+    if (!change.branchId || change.branchId === branchId) setRevision((value) => value + 1);
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saleSettingsOpen, setSaleSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);

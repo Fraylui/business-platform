@@ -2976,6 +2976,33 @@
         "tags" : [ "layaway-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/live" : {
+      "get" : {
+        "operationId" : "live",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "live-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/product-imports" : {
       "post" : {
         "operationId" : "importProducts",
@@ -10197,6 +10224,16 @@
           }
         },
         "required" : [ "createdAt", "id", "productId", "productName", "quantity", "saleCode", "unit", "variantName" ]
+      },
+      "SseEmitter" : {
+        "type" : "object",
+        "properties" : {
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "timeout" ]
       },
       "StaffRequest" : {
         "type" : "object",

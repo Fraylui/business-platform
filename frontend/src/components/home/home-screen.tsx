@@ -1,5 +1,6 @@
 "use client";
 
+import { MONEY_CHANGES, useLiveChanges } from "@/state/live-changes";
 import { ShoppingBasket, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -60,6 +61,10 @@ function Overview({ businessId, tradeName, me }: { businessId: string; tradeName
   const [day, setDay] = useState<Day | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
+  // A sale at another register shows up here without reloading the page.
+  useLiveChanges(businessId, MONEY_CHANGES, (change) => {
+    if (!change.branchId || change.branchId === branchId) setRefreshed((count) => count + 1);
+  });
   const [setup, setSetup] = useState<SetupView | null>(null);
 
   useEffect(() => {

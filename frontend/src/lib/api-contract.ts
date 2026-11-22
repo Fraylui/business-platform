@@ -1140,6 +1140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/product-imports": {
         parameters: {
             query?: never;
@@ -3772,6 +3788,10 @@ export interface components {
             unit: string;
             variantName: string;
         };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout: number;
+        };
         StaffRequest: {
             branchIds: string[];
             firstNames: string;
@@ -6062,6 +6082,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LayawayView"];
+                };
+            };
+        };
+    };
+    live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
                 };
             };
         };
