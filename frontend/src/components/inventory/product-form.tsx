@@ -6,7 +6,7 @@ import { centsToText, parseSerials, thousandthsToText, toCents, toThousandths, t
 import { api, ApiError, errorMessage, newIdempotencyKey, type BusinessCapability, type ProductDetail, type ProductRequest } from "@/lib/api";
 import { Chips, FormProblem, PrimaryButton, TextField } from "./controls";
 import { VariantAxes } from "./variant-axes";
-import { axesFrom, buildCombinations, combinationKey, MAX_COMBINATIONS, type Axis, type Combination } from "@/domain/variants";
+import { axesFrom, buildCombinations, combinationKey, combinations, MAX_COMBINATIONS, type Axis, type Combination } from "@/domain/variants";
 
 interface PresentationRow {
   key: string;
@@ -81,7 +81,11 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
       ? (product?.variants ?? []).map((item) => ({ key: combinationKey(item.values ?? []), id: item.id, values: item.values ?? [], name: item.name, barcode: item.barcode ?? "" }))
       : [],
   );
-  const [off, setOff] = useState<Set<string>>(() => new Set());
+  // On an edit, the combinations the product never had start switched off, so saving does not create them.
+  const [off, setOff] = useState<Set<string>>(() => {
+    const kept = new Set(existing.map((item) => item.key));
+    return new Set(combinations(axes).map(combinationKey).filter((key) => existing.length > 0 && !kept.has(key)));
+  });
   const [barcodes, setBarcodes] = useState<Record<string, string>>({});
   const built = buildCombinations(axes, existing, off).map((item) => (item.key in barcodes ? { ...item, barcode: barcodes[item.key] } : item));
   const usesAxes = variantMode === "AXES" && built.length > 0;
@@ -145,7 +149,6 @@ export function ProductForm({ businessId, product, capabilities, lines, canSetOp
             variants: built.map((item) => ({ id: item.id, values: item.values, barcode: item.barcode.trim() || undefined })),
           }
         : {
-            variantAxes: variantMode === "AXES" && savedAxes.length > 0 ? [] : undefined,
             variants: variants.length > 0 ? variants.map((row) => ({ id: row.id, name: row.name.trim(), barcode: row.barcode.trim() || undefined })) : undefined,
           }),
       presentations: rows.map(({ row, factor, priceCents }) => ({

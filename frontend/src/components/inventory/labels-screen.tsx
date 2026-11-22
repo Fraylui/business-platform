@@ -17,7 +17,8 @@ const FORMATS: { value: Format; label: string; detail: string }[] = [
   { value: "ROLL", label: "Rollo", detail: "Impresora de etiquetas, 50 × 25 mm" },
 ];
 
-const MAX_LABELS = 500;
+/** Enough for a full delivery; more at once would freeze a modest phone. */
+const MAX_LABELS = 1000;
 
 export function LabelsScreen({ productId }: { productId: string | null }) {
   const { business } = useActiveBusiness();
@@ -66,9 +67,11 @@ function Labels({ businessId, businessName, productId }: { businessId: string; b
   const missing = product.variants.filter((variant) => !codeOf(variant)).length;
   const labels = product.variants.flatMap((variant) => {
     const code = codeOf(variant);
-    const count = Math.min(MAX_LABELS, Number(counts[variant.id] || 0));
+    const count = Number(counts[variant.id] || 0);
     return code ? Array.from({ length: count }, (_, index) => ({ key: `${variant.id}-${index}`, name: single ? null : variant.name, code })) : [];
   });
+  const asked = labels.length;
+  labels.length = Math.min(asked, MAX_LABELS);
   const total = labels.length;
 
   const generate = async () => {
@@ -144,6 +147,7 @@ function Labels({ businessId, businessName, productId }: { businessId: string; b
             </ul>
           </fieldset>
 
+          {asked > MAX_LABELS && <p className="text-sm text-warn">Se imprimen {MAX_LABELS} por vez. Imprime el resto después.</p>}
           <button
             type="button"
             disabled={total === 0}
