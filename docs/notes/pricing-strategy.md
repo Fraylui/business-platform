@@ -240,3 +240,18 @@ Desde el Loop 16 se envía directo a SUNAT (SEE del Contribuyente), sin PSE ni O
   - Mantenimiento cuando SUNAT cambia formatos.
 - **Ser PSE algún día** exige Régimen General, ISO 27001 y capital mínimo. No conviene por ahora.
 - **Consecuencia:** el extra de facturación es casi todo margen. Su precio se fija en el piloto.
+
+## Propuesta de precio de la facturación electrónica (2026-11-22)
+
+Pregunta del dueño: "con SUNAT incluido, ¿cuánto cobraremos?". Es una propuesta; los montos se fijan al lanzar el piloto.
+
+| Opción | Cobro mensual con IGV | Ejemplo: bodega en plan Inicial | Margen estimado |
+|---|---|---|---|
+| **A. Extra suelto (recomendada)** | S/ 29, comprobantes sin límite | S/ 78 | ~80 % |
+| B. Extra económico | S/ 19 | S/ 68 | ~70 % |
+| C. Incluida en el plan Avanzado | S/ 0 en Avanzado y S/ 29 en los demás | S/ 149 | Menor |
+
+- **Nuestro costo:** S/ 0 por comprobante, unos S/ 5 al mes de soporte por negocio, más el espacio para guardar los XML.
+- **Competencia:** [Nubefact, S/ 70 al mes, solo emisión](https://www.nubefact.com/precios); FacturaGo, S/ 50 a S/ 75.
+- **Extra opcional:** alta asistida a S/ 49, pago único (certificado gratis de SUNAT, usuario SOL y prueba).
+- El IGV reducido y las detracciones no se cobran aparte.
