@@ -51,8 +51,9 @@ public final class LocalPlatformApplication {
                 definition -> definition.setPrimary(true)));
         // Local only: opens /local/** (LocalTools) so browser journeys can turn on a paid extra, as the internal panel will.
         application.addInitializers(context -> {
+            ((GenericApplicationContext) context).registerBean(local.LocalTools.class);
             ((GenericApplicationContext) context).registerBean("localOpenPaths", org.springframework.security.web.SecurityFilterChain.class,
-                    LocalTools.OpenLocalPaths::new);
+                    local.LocalTools.OpenLocalPaths::new);
         });
         application.run(args);
     }

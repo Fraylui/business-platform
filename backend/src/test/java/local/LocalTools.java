@@ -1,4 +1,4 @@
-package com.businessplatform;
+package local;
 
 import com.businessplatform.category.PaidExtras;
 import com.businessplatform.category.domain.BusinessCapability;
@@ -16,14 +16,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * What the internal panel will do once it exists, available only in the local server that browser journeys use. It
- * lives in the test sources, so it never ships, and it answers only to this same computer.
+ * lives in the test sources, outside the scanned packages, so it never ships, never shows in tests, and it answers only
+ * to this same computer.
  */
 @RestController
-class LocalTools {
+public class LocalTools {
 
     private final PaidExtras extras;
 
-    LocalTools(PaidExtras extras) {
+    public LocalTools(PaidExtras extras) {
         this.extras = extras;
     }
 
@@ -37,7 +38,7 @@ class LocalTools {
     }
 
     /** Lets /local/** through the platform's closed-by-default security, before every other chain. */
-    record OpenLocalPaths() implements SecurityFilterChain, Ordered {
+    public record OpenLocalPaths() implements SecurityFilterChain, Ordered {
 
         @Override
         public boolean matches(HttpServletRequest request) {

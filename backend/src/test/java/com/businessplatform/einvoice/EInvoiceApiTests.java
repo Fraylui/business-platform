@@ -245,7 +245,7 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         assertThat(dispatcher.send(businessId)).isZero();
         assertThat(sent).hasSize(2);
 
-        tenancy.open(businessId).jdbc().update("UPDATE einvoice_receipt SET next_attempt_at = now() WHERE kind = 'INVOICE'");
+        tenancy.open(businessId).jdbc().update("UPDATE einvoice_receipt SET next_attempt_at = '-infinity' WHERE kind = 'INVOICE'");
         answers.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("0", "La Factura numero F001-1, ha sido aceptada", List.of(), new byte[] {1, 2}, null));
         answers.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("2800", "El tipo de documento no es válido", List.of(), null, null));
         assertThat(dispatcher.send(businessId)).isEqualTo(2);
@@ -307,12 +307,12 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
 
         var jdbc = tenancy.open(businessId).jdbc();
         statuses.add("98");
-        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = now()");
+        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = '-infinity'");
         dispatcher.send(businessId);
         assertThat(store.find(businessId, first.id()).orElseThrow().status()).isEqualTo("IN_SUMMARY");
 
         statuses.add("0");
-        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = now()");
+        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = '-infinity'");
         dispatcher.send(businessId);
         assertThat(store.find(businessId, first.id()).orElseThrow().status()).isEqualTo("ACCEPTED");
         assertThat(store.find(businessId, second.id()).orElseThrow().status()).isEqualTo("ACCEPTED");
