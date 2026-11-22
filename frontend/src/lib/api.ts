@@ -118,6 +118,11 @@ export type CustomerInput = Schemas["CustomerRequest"];
 export type CustomerRequirements = Schemas["CustomerRequirements"];
 export type Taxpayer = Schemas["Taxpayer"];
 export type TaxMonth = Schemas["TaxMonth"];
+export type AgendaDay = Schemas["AgendaDay"];
+export type AppointmentView = Schemas["AppointmentView"];
+export type AppointmentSettings = Schemas["AppointmentSettings"];
+export type AppointmentRequest = Schemas["AppointmentRequest"];
+export type AppointmentStatus = AppointmentView["status"];
 export type SunatCheck = Schemas["SunatCheck"];
 export type SunatLine = Schemas["SunatLine"];
 export type SubscriptionNotice = Schemas["SubscriptionNotice"];
@@ -455,6 +460,24 @@ export const api = {
   savePanelSettings: (settings: PlatformSettings) => request<PlatformSettings>("PUT", "/backoffice/settings", settings),
   sunatCheck: (businessId: string, fileName: string, contentBase64: string) =>
     request<SunatCheck>("POST", `${business(businessId)}/tax-month/sunat-check`, { fileName, contentBase64 }),
+  agenda: (businessId: string, branchId: string, day: string) =>
+    request<AgendaDay>("GET", `${business(businessId)}/branches/${branchId}/appointments?day=${day}`),
+  freeSlots: (businessId: string, branchId: string, day: string, staffId: string | null, serviceIds: string[]) =>
+    request<string[]>(
+      "GET",
+      `${business(businessId)}/branches/${branchId}/appointments/free?${new URLSearchParams([["day", day], ...(staffId ? [["staffId", staffId]] : []), ...serviceIds.map((id) => ["serviceIds", id])])}`,
+    ),
+  bookAppointment: (businessId: string, branchId: string, booking: AppointmentRequest, idempotencyKey: string) =>
+    request<AppointmentView>("POST", `${business(businessId)}/branches/${branchId}/appointments`, booking, { "Idempotency-Key": idempotencyKey }),
+  rescheduleAppointment: (businessId: string, appointmentId: string, staffId: string | null, startsAt: string, version: number) =>
+    request<AppointmentView>("PUT", `${business(businessId)}/appointments/${appointmentId}`, { staffId, startsAt, version }),
+  appointmentStatus: (businessId: string, appointmentId: string, status: AppointmentStatus, note?: string) =>
+    request<AppointmentView>("POST", `${business(businessId)}/appointments/${appointmentId}/status`, { status, note }),
+  chargeAppointment: (businessId: string, appointmentId: string, payment: { method: PaymentMethod; walletConfirmed?: boolean }, idempotencyKey: string) =>
+    request<AppointmentView>("POST", `${business(businessId)}/appointments/${appointmentId}/charge`, { payment }, { "Idempotency-Key": idempotencyKey }),
+  appointmentSettings: (businessId: string) => request<AppointmentSettings>("GET", `${business(businessId)}/appointment-settings`),
+  saveAppointmentSettings: (businessId: string, settings: AppointmentSettings) =>
+    request<AppointmentSettings>("PUT", `${business(businessId)}/appointment-settings`, settings),
   taxMonth: (businessId: string, month?: string) => request<TaxMonth>("GET", `${business(businessId)}/tax-month${month ? `?month=${month}` : ""}`),
   rucLookup: (businessId: string, ruc: string) => request<Taxpayer>("GET", `${business(businessId)}/ruc/${ruc}`),
   customerRequirements: (businessId: string) => request<CustomerRequirements>("GET", `${business(businessId)}/customer-requirements`),

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { ApiKeysSettings } from "./api-keys-settings";
+import { AppointmentSettingsBlock } from "./appointment-settings";
 import { CustomerRequirementsSettings } from "./customer-requirements";
 import { InvoicingSettings } from "./invoicing-settings";
 import { AutomationRules } from "./automation-rules";
@@ -184,6 +185,8 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </SettingsBlock>
+
+      {canChange && <AppointmentSettingsBlock businessId={businessId} />}
 
       {canChange && <InvoicingSettings businessId={businessId} />}
 

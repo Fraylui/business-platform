@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, House, BookUser, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, House, BookUser, CalendarDays, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -35,11 +35,12 @@ interface Section {
 interface Modules {
   commissions: boolean;
   workOrders: boolean;
+  appointments: boolean;
   configure: boolean;
   overview: boolean;
 }
 
-const NO_MODULES: Modules = { commissions: false, workOrders: false, configure: false, overview: false };
+const NO_MODULES: Modules = { commissions: false, workOrders: false, appointments: false, configure: false, overview: false };
 
 interface Alert {
   kind: string;
@@ -56,7 +57,7 @@ interface DayFigure {
 }
 
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor({ commissions, workOrders, configure, overview }: Modules): Section[] {
+function sectionsFor({ commissions, workOrders, appointments, configure, overview }: Modules): Section[] {
   return [
     {
       title: "Operación",
@@ -95,6 +96,16 @@ function sectionsFor({ commissions, workOrders, configure, overview }: Modules):
           icon: PackageCheck,
           keywords: "reservas abonos",
         },
+        ...(appointments
+          ? [
+              {
+                href: "/agenda",
+                label: "Agenda",
+                icon: CalendarDays,
+                keywords: "citas reservas turnos barbero",
+              },
+            ]
+          : []),
         ...(workOrders
           ? [
               {
@@ -248,6 +259,7 @@ export function AccessBar() {
           modules: {
             commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"),
             workOrders: capabilities.enabled.includes("WORK_ORDERS"),
+            appointments: capabilities.enabled.includes("APPOINTMENTS"),
             configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions,
             overview: seesOverview(access),
           },
