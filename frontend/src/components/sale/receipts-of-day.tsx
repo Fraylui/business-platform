@@ -49,6 +49,16 @@ export function ReceiptsOfDay({ businessId, branchId, day, revision }: { busines
                 </span>
                 <span className="block truncate text-[13px] text-ink-soft">{row.buyerName}</span>
                 {row.status === "REJECTED" && row.responseNote && <span className="block text-[13px] text-danger">{row.responseNote}</span>}
+                <span className="mt-0.5 flex gap-3 text-[13px] font-medium">
+                  <a href={`/api/v1/businesses/${businessId}/einvoice/receipts/${row.id}/xml`} download className="text-notebook hover:underline">
+                    XML
+                  </a>
+                  {(row.status === "ACCEPTED" || row.status === "OBSERVED") && (
+                    <a href={`/api/v1/businesses/${businessId}/einvoice/receipts/${row.id}/constancy`} download className="text-notebook hover:underline">
+                      Constancia de SUNAT
+                    </a>
+                  )}
+                </span>
               </span>
               <span className="text-right">
                 <span className="block font-mono text-[15px] font-semibold tabular">{formatMoney(row.payableCents)}</span>

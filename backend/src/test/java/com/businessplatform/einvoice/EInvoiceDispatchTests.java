@@ -1,12 +1,17 @@
 package com.businessplatform.einvoice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.businessplatform.einvoice.ElectronicReceipts.Buyer;
 import com.businessplatform.einvoice.ElectronicReceipts.IssueRequest;
 import com.businessplatform.einvoice.ElectronicReceipts.Kind;
 import com.businessplatform.einvoice.ElectronicReceipts.Line;
 import com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,6 +19,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
 /** After the sale: invoices one by one, receipts in daily summaries, retries, and the daily review. */
@@ -55,6 +61,33 @@ class EInvoiceDispatchTests extends EInvoiceTestSupport {
         assertThat(store.find(businessId, boleta.id()).orElseThrow().status()).isEqualTo("SIGNED");
         // The receipt still waits for its summary, so the business stays on the list of pending work.
         assertThat(store.businessesWithPendingWork()).contains(businessId);
+    }
+
+    @Test
+    void theSignedXmlAndSunatsConstancyCanBeDownloaded() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+        var invoice = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        var boleta = issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous());
+        var sunat = FakeSunat.strict();
+        sunat.bills.add(FakeSunat.answer("0", "aceptada"));
+        dispatcher(sunat, new CopyOnWriteArrayList<>()).send(businessId);
+        var base = "/api/v1/businesses/{id}/einvoice/receipts/{receipt}/";
+
+        var xml = mvc.perform(get(base + "xml", businessId, invoice.id()).cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", Matchers.containsString("20100070970-01-F001-1.xml")))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(xml).contains("<cbc:ID>F001-1</cbc:ID>").contains("SignatureValue");
+        mvc.perform(get(base + "constancy", businessId, invoice.id()).cookie(owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", Matchers.containsString("R-20100070970-01-F001-1.zip")));
+        mvc.perform(get(base + "constancy", businessId, boleta.id()).cookie(owner.session()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NO_CONSTANCY_YET"));
+        mvc.perform(get(base + "xml", businessId, UUID.randomUUID()).cookie(owner.session()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

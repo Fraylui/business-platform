@@ -3333,6 +3333,78 @@
         "tags" : [ "e-invoice-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/einvoice/receipts/{receiptId}/constancy" : {
+      "get" : {
+        "operationId" : "constancy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/receipts/{receiptId}/xml" : {
+      "get" : {
+        "operationId" : "xml",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "receiptId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/einvoice/setup" : {
       "get" : {
         "operationId" : "view_1",

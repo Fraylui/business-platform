@@ -29,6 +29,10 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -135,6 +139,24 @@ class EInvoiceController {
     List<ReceiptRow> receipts(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
         return queries.receiptsOfDay(access.enter(person, businessId), branchId, day);
+    }
+
+    @GetMapping("/einvoice/receipts/{receiptId}/xml")
+    ResponseEntity<byte[]> xml(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID receiptId) {
+        return file(queries.download(access.enter(person, businessId), receiptId, false));
+    }
+
+    @GetMapping("/einvoice/receipts/{receiptId}/constancy")
+    ResponseEntity<byte[]> constancy(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID receiptId) {
+        return file(queries.download(access.enter(person, businessId), receiptId, true));
+    }
+
+    private static ResponseEntity<byte[]> file(ReceiptQueries.ReceiptFile download) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(download.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(download.fileName()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(download.content());
     }
 
     @GetMapping("/branches/{branchId}/einvoice/availability")

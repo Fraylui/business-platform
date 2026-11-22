@@ -417,4 +417,11 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 row.getLong("number"), row.getTimestamp("issued_at").toInstant(), row.getString("buyer_name"), row.getLong("payable_cents"),
                 row.getString("status"), row.getString("response_note"), row.getObject("source_id", UUID.class)), branchId, Date.valueOf(day));
     }
+
+    @Override
+    public Optional<ReceiptFiles> files(UUID businessId, UUID receiptId) {
+        return jdbc(businessId).query("SELECT branch_id, kind, series, number, signed_xml, cdr FROM einvoice_receipt WHERE id = ?",
+                (row, i) -> new ReceiptFiles(row.getObject("branch_id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
+                        row.getLong("number"), row.getBytes("signed_xml"), row.getBytes("cdr")), receiptId).stream().findFirst();
+    }
 }

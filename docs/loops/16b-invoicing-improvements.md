@@ -37,7 +37,14 @@ Escrito el 2026-11-22, al cerrar `v0.17.0`, a pedido del dueño ("continúa lo q
   - Con facturación se agregan el candado "Por ley" y la opción "Al facturar".
 - **El comprobante guarda una copia de los datos del cliente**, así cambiar al cliente después no altera un comprobante ya emitido.
 
-### 4. Descargas
+### 4. Descargas (hecho el 2026-11-22)
+
+**Hecho:**
+- `GET /einvoice/receipts/{id}/xml` y `/constancy`, con el nombre que usa SUNAT.
+- Permiso de Ventas o Reportes en la sucursal del comprobante. Si es de otra sucursal, responde como si no existiera.
+- Cabecera `nosniff`.
+- Enlaces "XML" y "Constancia de SUNAT" en Ventas.
+
 
 - Desde la lista de comprobantes de Ventas se pueden bajar el XML firmado y la constancia (CDR), con permiso de Ventas en esa sucursal.
 

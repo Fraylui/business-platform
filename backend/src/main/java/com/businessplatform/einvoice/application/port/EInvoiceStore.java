@@ -174,4 +174,10 @@ public interface EInvoiceStore {
     }
 
     List<ReceiptRow> receiptsOfDay(UUID businessId, UUID branchId, LocalDate day);
+
+    /** The files a receipt leaves: the signed XML always, and SUNAT's constancy (CDR) once it answered. */
+    record ReceiptFiles(UUID branchId, ReceiptKind kind, String series, long number, byte[] signedXml, byte[] cdr) {
+    }
+
+    Optional<ReceiptFiles> files(UUID businessId, UUID receiptId);
 }
