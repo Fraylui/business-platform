@@ -82,3 +82,16 @@ Investigación: `docs/notes/sire-research.md`. Versión al cerrar: `v0.21.0`.
 | 2 | Ruta, consultas y permisos, con pruebas de integración |
 | 3 | Pantalla y recorrido en el navegador |
 | 4 | Cierre: `quality.cmd`, revisión de código y de seguridad, `v0.21.0` |
+
+## Resultado (2026-11-22)
+
+Las 4 entregas están hechas. El recorrido `e2e/tax-month-journey.mjs` subió a 12 de 12 pasos y ahora sube un archivo del SIRE.
+
+**Revisión de seguridad:**
+- El archivo se lee en memoria y se descarta.
+- El RUC del archivo debe ser el del negocio.
+- Solo lo usan el dueño o quien configura el negocio, y con el extra activo (probado: un cajero recibe 403 y, sin el extra, `EXTRA_REQUIRED`).
+- El zip se lee con tope: un archivo pequeño no puede desplegarse en algo enorme.
+- **Arreglo encontrado al revisar:** no había un límite al tamaño de las peticiones. Ahora `RequestSizeFilter` rechaza todo cuerpo de más de 8 MB con 413, también en la subida del certificado.
+
+**Pendiente:** confirmar las posiciones de los campos con el primer archivo real de un cliente piloto.

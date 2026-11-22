@@ -6,6 +6,24 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.21.0] - 2026-11-22
+
+Loop 19: Comparar con SUNAT (SIRE).
+
+### Agregado
+
+- **Comparar con SUNAT** (extra pagado), en Tu mes con SUNAT: se sube la propuesta del registro de compras o de ventas descargada del portal SIRE (TXT o ZIP) y el sistema muestra:
+  - facturas a tu RUC que no registraste;
+  - compras registradas que SUNAT no tiene, y que por eso no darán crédito del IGV;
+  - comprobantes emitidos que SUNAT no tiene;
+  - montos distintos.
+- El panel interno muestra el nombre de cada extra y permite activar "Comparar con SUNAT".
+
+### Seguridad
+
+- El archivo del SIRE no se guarda y debe ser del RUC del negocio.
+- Toda petición de más de 8 MB se rechaza antes de leerla.
+
 ## [0.20.0] - 2026-11-22
 
 Loop 18: Panel interno.
