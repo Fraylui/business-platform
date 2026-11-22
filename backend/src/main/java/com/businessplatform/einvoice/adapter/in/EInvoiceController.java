@@ -80,7 +80,7 @@ class EInvoiceController {
     }
 
     @PostMapping("/einvoice/test")
-    EInvoiceSetupUseCases.TestResult test(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+    EInvoiceSetupUseCases.SunatTestResult test(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return setup.testConnection(access.enter(person, businessId));
     }
 

@@ -152,13 +152,13 @@ public class EInvoiceSetupUseCases {
         return view(context).credential();
     }
 
-    public record TestResult(boolean passed, String message) {}
+    public record SunatTestResult(boolean passed, String message) {}
 
     /**
      * Sends a sample invoice, signed with the business's own certificate, to SUNAT's test environment. It proves the
      * certificate, the business data and the road to SUNAT before a real receipt is issued. It takes no real number.
      */
-    public TestResult testConnection(AccessContext context) {
+    public SunatTestResult testConnection(AccessContext context) {
         requireConfigure(context);
         var businessId = context.businessId();
         requireExtra(businessId);
@@ -185,10 +185,10 @@ public class EInvoiceSetupUseCases {
         return switch (EInvoiceRules.outcome(answer.code())) {
             case ACCEPTED, OBSERVED, ALREADY_RECEIVED -> {
                 store.markTested(businessId);
-                yield new TestResult(true, "SUNAT acept\u00f3 la prueba. Ya puedes activar la emisi\u00f3n real.");
+                yield new SunatTestResult(true, "SUNAT acept\u00f3 la prueba. Ya puedes activar la emisi\u00f3n real.");
             }
-            case REJECTED -> new TestResult(false, "SUNAT rechaz\u00f3 la prueba: " + (answer.description() == null ? answer.code() : answer.description()));
-            case RETRY -> new TestResult(false, "No pudimos comunicarnos con SUNAT. Int\u00e9ntalo en unos minutos.");
+            case REJECTED -> new SunatTestResult(false, "SUNAT rechaz\u00f3 la prueba: " + (answer.description() == null ? answer.code() : answer.description()));
+            case RETRY -> new SunatTestResult(false, "No pudimos comunicarnos con SUNAT. Int\u00e9ntalo en unos minutos.");
         };
     }
 

@@ -3368,7 +3368,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/TestResult"
+                  "$ref" : "#/components/schemas/SunatTestResult"
                 }
               }
             },
@@ -11913,6 +11913,18 @@
         "required" : [ "movements", "operationId", "productId", "stock" ]
       },
       "StreamingResponseBody" : { },
+      "SunatTestResult" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "passed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "message", "passed" ]
+      },
       "SupplierDetail" : {
         "type" : "object",
         "properties" : {
