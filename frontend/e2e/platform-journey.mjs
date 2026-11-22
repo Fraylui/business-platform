@@ -72,21 +72,23 @@ await journey(async (browser) => {
   // Live: the day's sales update while the page stays open.
   await page.goto(`${BASE}/ventas`);
   await page.getByText(/0 ventas|Aún no hay ventas|Sin ventas/).first().waitFor({ timeout: 10000 }).catch(() => undefined);
-  const before = await page.locator("main").textContent();
+  const before = (await page.locator("main").textContent()) ?? "";
   await sell();
+  // No reload here: the open screen must show the new sale on its own.
   const updated = await page
-    .waitForFunction((text) => !document.querySelector("main")?.textContent?.includes("S/ 0.00") || document.querySelector("main")?.textContent !== text, before, { timeout: 15000 })
+    .waitForFunction(() => document.querySelector("main")?.textContent?.includes("120.00") === true, undefined, { timeout: 15000 })
     .then(() => true)
     .catch(() => false);
-  check("the sales screen updates by itself after a sale elsewhere", updated && (await page.locator("main").textContent())?.includes("120.00") === true);
+  check("the sales screen updates by itself after a sale elsewhere", updated && !before.includes("120.00"));
 
   // The rule told the owner, with the amount, inside Avisos.
-  let told = false;
-  for (let attempt = 0; attempt < 10 && !told; attempt++) {
-    await page.goto(`${BASE}/avisos`);
-    told = await page.getByRole("region", { name: "Lo que avisaron tus reglas" }).getByText("Venta de S/ 120.00 en efectivo.").isVisible().catch(() => false);
-    if (!told) await page.waitForTimeout(1000);
-  }
+  await page.goto(`${BASE}/avisos`);
+  const told = await page
+    .getByRole("region", { name: "Lo que avisaron tus reglas" })
+    .getByText("Venta de S/ 120.00 en efectivo.")
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
   check("the rule left its notice in Avisos", told);
   await page.screenshot({ path: "e2e/screenshots/platform-alerts.png", fullPage: true });
 });
