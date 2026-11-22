@@ -16,6 +16,7 @@ Loop 14: boutiques.
 - **Cuadrícula de stock** por talla y color en la ficha, con totales por fila y columna y las combinaciones agotadas en rojo.
 - **Mostrador:** se elige la talla y el color de un toque cada uno; lo que no existe con la otra elección no aparece y lo agotado se ve como tal.
 - **Etiquetas** con nombre del negocio, producto, talla y color, precio y código de barras, en hoja A4 de 24 o en rollo de 50 × 25 mm. Las variantes sin código reciben uno propio EAN-13 con el prefijo 20 de GS1, que nunca choca con uno de fábrica.
+- **Recorrido de boutique** (`e2e/boutique-look.mjs`): ficha con cuadrícula, formulario, mostrador y etiquetas impresas en A4 y en rollo.
 - **Reportes comparados:** cada gráfico muestra el período anterior como sombra, una línea de promedio y la diferencia al pasar el cursor; las cifras principales cuentan al cargar y Lo más vendido muestra la parte del total y si subió o bajó.
 
 ## [0.13.0] - 2026-11-20

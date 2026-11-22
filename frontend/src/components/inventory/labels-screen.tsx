@@ -2,6 +2,7 @@
 
 import { Printer, ScanBarcode } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AccessBar } from "@/components/access/session-gate";
 import { Loading, Page, PageHeader } from "@/components/ui/page";
 import { barcodeModules } from "@/domain/barcode";
@@ -89,6 +90,17 @@ function Labels({ businessId, businessName, productId }: { businessId: string; b
 
   return (
     <Page>
+      {/* Declared after the receipt's page size, so this screen prints on the paper chosen here. */}
+      <style>{`@media print { @page { size: ${format === "SHEET" ? "A4" : "50mm 25mm"}; margin: 0; } body > :not(#printable-labels) { display: none !important; } } @media screen { #printable-labels { display: none; } }`}</style>
+      {/* Printed on its own, outside the page layout, so hidden screens never add blank pages. */}
+      {createPortal(
+        <div id="printable-labels" className={format === "SHEET" ? "label-sheet" : "label-roll"}>
+          {labels.map((label) => (
+            <Label key={label.key} businessName={businessName} product={product.name} variant={label.name} price={formatMoney(price)} code={label.code} />
+          ))}
+        </div>,
+        document.body,
+      )}
       <PageHeader area="Productos" title="Etiquetas" lead={`${product.name} · ${formatMoney(price)}`} />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -162,7 +174,7 @@ function Labels({ businessId, businessName, productId }: { businessId: string; b
         <section aria-label="Vista previa" className="min-w-0">
           <p className="mb-2 text-sm text-ink-soft">Vista previa</p>
           <div className="overflow-auto rounded-xl border border-rule bg-well p-4">
-            <div id="printable-labels" data-format={format} className={format === "SHEET" ? "label-sheet" : "label-roll"}>
+            <div id="label-preview" className={format === "SHEET" ? "label-sheet" : "label-roll"}>
               {labels.map((label) => (
                 <Label key={label.key} businessName={businessName} product={product.name} variant={label.name} price={formatMoney(price)} code={label.code} />
               ))}

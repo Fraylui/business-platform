@@ -194,19 +194,15 @@ button:not(:disabled) {
     visibility: visible;
   }
 
-  #printable-labels {
-    position: absolute;
-    inset: 0 auto auto 0;
-  }
-  .label-sheet {
-    page: label-sheet;
-  }
-  .label-roll {
-    page: label-roll;
-  }
   .label-roll .label {
     break-after: page;
     box-shadow: none;
+  }
+  .label-roll .label:last-child {
+    break-after: auto;
+  }
+  .label-roll {
+    gap: 0;
   }
   .label {
     box-shadow: none !important;
@@ -323,14 +319,6 @@ h3 {
   }
 }
 
-@page label-sheet {
-  size: A4;
-  margin: 0;
-}
-@page label-roll {
-  size: 50mm 25mm;
-  margin: 0;
-}
 
 /* Labels are printed in black on white whatever the screen theme, sized in millimetres for the paper. */
 .label-sheet {
@@ -414,4 +402,11 @@ h3 {
   font-family: var(--font-mono, ui-monospace), monospace;
   font-size: 6.5pt;
   letter-spacing: 0.08em;
+}
+
+/* On screen the A4 sheet is shown smaller, so the whole width fits beside the settings; print keeps real millimetres. */
+@media screen {
+  #label-preview.label-sheet {
+    zoom: 0.72;
+  }
 }
