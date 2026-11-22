@@ -85,6 +85,11 @@ await journey(async (browser) => {
   await guide.getByText("Emitiendo boletas y facturas").waitFor();
   check("the business goes live", true);
 
+  // Each business decides which customer data it asks, and when; invoicing adds "when invoicing" and the law's lock.
+  const asks = page.getByRole("region", { name: "Datos del cliente" });
+  await asks.getByRole("radiogroup", { name: "Cuándo pedir dirección" }).getByRole("radio", { name: "Al facturar" }).waitFor();
+  check("the business sets which customer data it asks for", await asks.getByText("Por ley, la factura siempre pide").isVisible());
+
   // The counter: an invoice for a customer with RUC.
   await page.goto(`${BASE}/`);
   await page.getByLabel(/^Buscar/).fill("arroz");
@@ -94,8 +99,15 @@ await journey(async (browser) => {
   check("the business default comes chosen", (await choice.getByRole("radio", { name: "Boleta" }).getAttribute("aria-checked")) === "true");
   await choice.getByRole("radio", { name: "Factura" }).click();
   check("charging waits for the RUC", await page.getByRole("button", { name: /^Cobrar/ }).first().isDisabled());
-  await page.getByLabel("RUC del cliente").fill("10467793549");
-  await page.getByLabel("Razón social").fill("Juan Pérez Mamani");
+  // The buyer is a customer of the list: a new company is saved from the counter and named on the invoice.
+  await page.getByRole("button", { name: "Elegir empresa con RUC" }).first().click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Nueva empresa" }).click();
+  await sheet.getByLabel("Razón social").fill("Ferretería Los Andes S.A.C.");
+  await sheet.getByLabel("Número de RUC").fill("10467793549");
+  await sheet.getByRole("button", { name: "Guardar cliente" }).click();
+  await page.getByRole("button", { name: "Ferretería Los Andes S.A.C." }).first().waitFor();
+  check("a new company is saved from the counter and chosen for the invoice", true);
   await page.getByRole("button", { name: /^Cobrar/ }).first().click();
   await page.getByText("F001-00000001").first().waitFor();
   check("the ticket says it is an electronic invoice", await page.getByText("Factura electrónica").first().isVisible());
