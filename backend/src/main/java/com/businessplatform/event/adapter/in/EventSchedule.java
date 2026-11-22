@@ -2,6 +2,11 @@ package com.businessplatform.event.adapter.in;
 
 import com.businessplatform.event.application.EventProcessor;
 import com.businessplatform.tenancy.TenancyService;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,24 +29,20 @@ class EventSchedule {
         this.tenancy = tenancy;
     }
 
+    /** Old events are removed once a day per business, while it is awake: quiet businesses are never woken for it. */
+    private final Map<UUID, LocalDate> cleaned = new ConcurrentHashMap<>();
+
     @Scheduled(fixedDelayString = "${platform.events.sweep-every:PT5M}", initialDelayString = "${platform.events.sweep-every:PT5M}")
     void sweep() {
+        var today = LocalDate.now(ZoneId.of("America/Lima"));
         tenancy.inBackground(() -> tenancy.openBusinesses().forEach(businessId -> {
             try {
                 processor.drain(businessId);
+                if (!today.equals(cleaned.put(businessId, today))) {
+                    processor.clean(businessId);
+                }
             } catch (RuntimeException exception) {
                 log.warn("Event sweep failed for business {}", businessId, exception);
-            }
-        }));
-    }
-
-    @Scheduled(cron = "${platform.events.clean-cron:0 30 3 * * *}", zone = "America/Lima")
-    void clean() {
-        tenancy.inBackground(() -> tenancy.openBusinesses().forEach(businessId -> {
-            try {
-                processor.clean(businessId);
-            } catch (RuntimeException exception) {
-                log.warn("Event cleanup failed for business {}", businessId, exception);
             }
         }));
     }

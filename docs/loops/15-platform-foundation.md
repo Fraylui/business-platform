@@ -98,3 +98,12 @@ Escrito el 2026-11-21, antes de programar. Las llaves de la API pública van en 
 - **Tiempo límite:** 3 s para conectar y 5 s para responder. Cuenta como entregado cualquier respuesta 2xx.
 - **Reintentos independientes:** una dirección caída no frena a las demás ni a las reglas. Cada envío fallido se reintenta a los 1, 5, 30 minutos, 2, 6 y 12 horas; después queda como no entregado y se ve en la lista.
 - **Historial:** las últimas 50 entregas con su resultado y código de respuesta. Nunca se guarda el cuerpo de la respuesta.
+
+## Pendientes conocidos al 2026-11-21
+
+- **Llaves de la API pública** (entrega 4b): aún no se hacen.
+- **Campos propios** como columnas, filtros e importación desde Excel: aún no.
+- **Armador libre de reglas:** por ahora solo plantillas.
+- **Riesgo residual de webhooks:** entre la revisión del nombre y la conexión, el nombre podría cambiar de dirección (DNS rebinding). Se mitiga revisando justo antes de cada envío; fijar la IP resuelta queda para producción.
+- **Tiempo real con varias instancias del servidor:** hoy cada instancia avisa solo a sus pantallas; con más de una hará falta un canal compartido.
+- **Limpieza:** los eventos se borran a los 90 días; el historial de reglas y de webhooks todavía no tiene límite de antigüedad.
