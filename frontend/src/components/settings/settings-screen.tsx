@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { AutomationRules } from "./automation-rules";
+import { WebhooksSettings } from "./webhooks-settings";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "@/components/shell/theme";
 import { ACCENT_ORDER, ACCENTS, type BrandAccent } from "@/domain/appearance";
 import { api, errorMessage } from "@/lib/api";
@@ -190,6 +191,12 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
       {canChange && (
         <SettingsBlock title="Reglas automáticas" note="Que el sistema te avise solo cuando pase algo que te importa. Las reglas solo avisan: nunca cobran, borran ni mueven dinero.">
           <AutomationRules businessId={businessId} />
+        </SettingsBlock>
+      )}
+
+      {canChange && (
+        <SettingsBlock title="Conexiones" note="Avisa a otros sistemas (tu contabilidad, tu tienda en línea) cuando pasa algo en tu negocio. Cada aviso va firmado para que sepan que es tuyo.">
+          <WebhooksSettings businessId={businessId} />
         </SettingsBlock>
       )}
 
