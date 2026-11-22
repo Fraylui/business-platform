@@ -114,7 +114,22 @@ class BusinessEventsApiTests extends PlatformIntegrationTest {
         assertThat(new EventProcessor(store, List.of(recorder), clock).drain(other.businessId())).isZero();
     }
 
-    private void sellBread(Owner owner) throws Exception {
+    @Test
+    void aVoidedSaleLeavesItsOwnEventAfterTheSale() throws Exception {
+        var owner = registerBusiness();
+        var sale = sellBread(owner);
+        mvc.perform(signed(post("/api/v1/businesses/{id}/sales/{s}/void", owner.businessId(), sale), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"reason\":\"Error del cajero\"}"))
+                .andExpect(status().isCreated());
+
+        var recorder = new Recorder();
+        new EventProcessor(store, List.of(recorder), clock).drain(owner.businessId());
+        assertThat(recorder.seen).extracting(BusinessEvent::type).containsExactly("sale.completed", "sale.voided");
+        assertThat(recorder.seen.get(1).payload()).containsEntry("refundCents", 350);
+    }
+
+    private String sellBread(Owner owner) throws Exception {
         var product = mvc.perform(signed(post("/api/v1/businesses/{id}/products", owner.businessId()), owner.session())
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .content("""
@@ -131,10 +146,12 @@ class BusinessEventsApiTests extends PlatformIntegrationTest {
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .content("{\"productId\":\"%s\",\"branchId\":\"%s\",\"action\":\"OPENING\",\"quantity\":5000}".formatted(productId, branch(owner))))
                 .andExpect(status().isCreated());
-        mvc.perform(signed(post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
+        var sale = mvc.perform(signed(post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .content("{\"branchId\":\"%s\",\"payment\":{\"method\":\"CASH\"},\"lines\":[{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":1000,\"seenPriceCents\":350}]}"
                                 .formatted(branch(owner), productId, presentationId)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(sale, "$.id");
     }
 }
