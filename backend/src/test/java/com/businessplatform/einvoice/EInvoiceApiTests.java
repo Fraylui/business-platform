@@ -336,6 +336,42 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         assertThat(notes).containsExactly("FC01-1");
     }
 
+    @Test
+    void theDailyReviewWarnsOnceAndClosesNotesThatCanNeverGo() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+        var threeDaysAgo = clock.instant().minus(java.time.Duration.ofDays(3));
+        var receipt = store.inTransaction(businessId, () -> receipts.issue(businessId, withTime(request(Kind.RECEIPT, branch, Buyer.anonymous()), threeDaysAgo)));
+        var note = store.inTransaction(businessId, () -> receipts.issue(businessId, new IssueRequest(Kind.CREDIT_NOTE, "RETURN", UUID.randomUUID(), branch,
+                businessId, null, null, List.of(new Line(UUID.randomUUID(), "Arroz", 1_000, 1_000, 1_000)), receipt.id(), "07", null)));
+        store.inTransaction(businessId, () -> receipts.issue(businessId, withTime(request(Kind.INVOICE, branch, new Buyer("RUC", "10467793549", "Juan Pérez")), threeDaysAgo)));
+        tenancy.open(businessId).jdbc().update("UPDATE einvoice_receipt SET status = 'REJECTED' WHERE id = ?", receipt.id());
+
+        var told = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var silent = new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel() {
+            public Answer sendBill(Access access, String fileName, byte[] xml) {
+                return Answer.nothing("SUNAT no responde");
+            }
+
+            public Answer sendSummary(Access access, String fileName, byte[] xml) {
+                return Answer.nothing("SUNAT no responde");
+            }
+
+            public Answer status(Access access, String ticket) {
+                return Answer.nothing("SUNAT no responde");
+            }
+        };
+        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, silent, sealer, (id, title, body, url) -> told.add(title), clock, false, writer, signing);
+
+        dispatcher.send(businessId);
+        assertThat(store.find(businessId, note.id()).orElseThrow().status()).isEqualTo("REJECTED");
+        assertThat(told).contains("1 nota(s) de crédito no se enviaron").anyMatch(title -> title.contains("vencen su plazo"));
+        var once = told.size();
+        dispatcher.send(businessId);
+        assertThat(told).hasSize(once);
+    }
+
     private static IssueRequest withTime(IssueRequest request, java.time.Instant at) {
         return new IssueRequest(request.kind(), request.sourceType(), request.sourceId(), request.branchId(), request.actorId(), at, request.buyer(),
                 request.lines(), request.corrects(), request.reasonCode(), request.reason());

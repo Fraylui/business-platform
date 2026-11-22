@@ -177,6 +177,31 @@ Además de lo que ya da la plataforma (todo cerrado por defecto, base por negoci
 - **Probado en SUNAT beta:** el resumen pasó la validación inicial y recibió su ticket, después de agregar la tasa en cada línea (error 2992). La consulta del ticket en beta falla del lado de SUNAT (`Server.200`, "Failed to establish a backside connection"). **Pendiente:** repetir `SunatBetaCheck#sunatAcceptsOurDailySummary` cuando ese servicio responda.
 - **Pendiente:** el resumen siempre informa una tasa de 18 %. Los negocios con tasa reducida (restaurantes MYPE) necesitan guardar la tasa en cada comprobante.
 
+## Qué puede fallar (pregunta del dueño, 2026-11-22)
+
+**Corregido en el código:**
+- **Revisión diaria por negocio, con avisos como máximo una vez al día:**
+  - Cierra como rechazadas las notas de crédito cuyo comprobante original rechazó SUNAT.
+  - Avisa de los documentos cuyo plazo vence hoy o mañana.
+  - Avisa del certificado que vence en 30 días o menos.
+- **Devolución sin nota de crédito:** si la facturación está apagada o mal configurada, se avisa a los dueños.
+
+**Se valida con el piloto o con expertos:**
+- Emitir en producción con un RUC real.
+- Que el usuario SOL secundario tenga el permiso de envío de comprobantes.
+- La respuesta final del resumen en beta.
+- Los plazos según el texto de la norma, revisados por un contador.
+- Homologación y Nuevo RUS.
+- La tasa reducida en el resumen.
+- Ubigeo y datos del negocio. La prueba con SUNAT los detecta antes de emitir.
+- El código 1033, que se toma como aceptado.
+- El límite de pruebas, que hoy se cuenta por servidor.
+
+**Operación:**
+- Respaldo seguro de la llave que cifra los certificados.
+- Cuántos años se guardan los XML y las constancias, y cómo se descargan.
+- El QR en una ticketera real.
+
 ## Fuera de este loop
 
 - Guías de remisión electrónicas (otra API de SUNAT con OAuth).

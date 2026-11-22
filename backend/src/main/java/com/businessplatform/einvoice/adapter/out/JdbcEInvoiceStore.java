@@ -358,4 +358,29 @@ class JdbcEInvoiceStore implements EInvoiceStore {
             return null;
         });
     }
+
+    @Override
+    public boolean claimDailyReview(UUID businessId, java.time.LocalDate today) {
+        return jdbc(businessId).update("UPDATE einvoice_credential SET watched_on = ? WHERE watched_on IS DISTINCT FROM ?",
+                Date.valueOf(today), Date.valueOf(today)) == 1;
+    }
+
+    @Override
+    public int closeOrphanNotes(UUID businessId) {
+        return jdbc(businessId).update("""
+                UPDATE einvoice_receipt n SET status = 'REJECTED', response_note = 'No se envi\u00f3: SUNAT rechaz\u00f3 el comprobante que esta nota corrige.'
+                FROM einvoice_receipt c
+                WHERE n.corrects_id = c.id AND n.kind = 'CREDIT_NOTE' AND n.status = 'SIGNED' AND c.status = 'REJECTED'
+                """);
+    }
+
+    @Override
+    public int dueSoon(UUID businessId, java.time.LocalDate invoicesIssuedOnOrBefore, java.time.LocalDate receiptsIssuedOnOrBefore) {
+        var count = jdbc(businessId).queryForObject("""
+                SELECT count(*) FROM einvoice_receipt
+                WHERE status IN ('SIGNED', 'IN_SUMMARY')
+                  AND ((left(series, 1) = 'F' AND issue_day <= ?) OR (left(series, 1) = 'B' AND issue_day <= ?))
+                """, Integer.class, Date.valueOf(invoicesIssuedOnOrBefore), Date.valueOf(receiptsIssuedOnOrBefore));
+        return count == null ? 0 : count;
+    }
 }

@@ -8,6 +8,7 @@ import com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.A
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptStatus;
 import com.businessplatform.einvoice.application.port.UblWriter;
 import com.businessplatform.einvoice.domain.DailySummary;
+import com.businessplatform.einvoice.domain.Deadlines;
 import com.businessplatform.einvoice.domain.EInvoiceModels.SunatOutcome;
 import com.businessplatform.einvoice.domain.EInvoiceRules;
 import com.businessplatform.einvoice.domain.ReceiptDocument;
@@ -93,6 +94,7 @@ public class ReceiptDispatcher {
             }
         } while (due.size() == BATCH);
         answered += summarize(businessId);
+        review(businessId);
         if (!store.hasPendingWork(businessId)) {
             store.clearPendingWork(businessId);
         }
@@ -206,6 +208,33 @@ public class ReceiptDispatcher {
     private void retry(UUID businessId, EInvoiceStore.DueBatch batch, ElectronicReceiptChannel.Answer answer) {
         var attempts = batch.attempts() + 1;
         store.batchRetry(businessId, batch.id(), attempts, clock.instant().plus(RETRIES.get(Math.min(attempts, RETRIES.size()) - 1)), note(answer));
+    }
+
+    /**
+     * Once a day per business: closes notes that can never go, warns about documents whose deadline is tomorrow or
+     * today, and about a certificate that ends within 30 days, before it stops the counter.
+     */
+    void review(UUID businessId) {
+        var today = LocalDate.now(clock.withZone(EInvoiceSetupUseCases.BUSINESS_ZONE));
+        if (!store.claimDailyReview(businessId, today)) {
+            return;
+        }
+        var orphans = store.closeOrphanNotes(businessId);
+        if (orphans > 0) {
+            notices.tellOwners(businessId, "%d nota(s) de cr\u00e9dito no se enviaron".formatted(orphans),
+                    "SUNAT rechaz\u00f3 el comprobante que corrigen. Revisa esas ventas con tu contador.", "/ventas");
+        }
+        var deadlines = Deadlines.standard();
+        var soon = store.dueSoon(businessId, today.minusDays(deadlines.invoiceDays() - 1L), today.minusDays(deadlines.receiptDays() - 1L));
+        if (soon > 0) {
+            notices.tellOwners(businessId, "%d comprobante(s) vencen su plazo para SUNAT".formatted(soon),
+                    "Seguimos intentando enviarlos. Si SUNAT no responde, rev\u00edsalos en Ajustes \u2192 Facturaci\u00f3n electr\u00f3nica.", "/ajustes");
+        }
+        var until = store.credential(businessId).certificateValidUntil();
+        if (until != null && !until.isAfter(today.plusDays(30))) {
+            notices.tellOwners(businessId, until.isBefore(today) ? "Tu certificado digital venci\u00f3" : "Tu certificado digital vence el %s".formatted(until),
+                    "Pide uno nuevo en SUNAT y s\u00fabelo en Ajustes \u2192 Facturaci\u00f3n electr\u00f3nica para seguir emitiendo.", "/ajustes");
+        }
     }
 
     private Access access(UUID businessId) {

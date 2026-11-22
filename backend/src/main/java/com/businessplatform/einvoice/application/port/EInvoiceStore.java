@@ -140,4 +140,13 @@ public interface EInvoiceStore {
 
     /** Closes the batch and moves its receipts: accepted ones to their final status, refused ones back to wait or to rejected. */
     void batchSettled(UUID businessId, UUID batchId, boolean accepted, String code, String note, byte[] cdr, int maxSummaryAttempts);
+
+    /** True only for the first caller of the day: the daily review runs once per business and day. */
+    boolean claimDailyReview(UUID businessId, LocalDate today);
+
+    /** Credit notes whose corrected receipt was rejected can never be sent: they are closed as rejected. Returns how many. */
+    int closeOrphanNotes(UUID businessId);
+
+    /** Documents still not answered whose last day to send is {@code lastInvoiceDay} or {@code lastReceiptDay} or earlier. */
+    int dueSoon(UUID businessId, LocalDate invoicesIssuedOnOrBefore, LocalDate receiptsIssuedOnOrBefore);
 }

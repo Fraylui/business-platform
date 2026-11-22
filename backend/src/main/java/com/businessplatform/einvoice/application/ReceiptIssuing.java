@@ -43,10 +43,12 @@ public class ReceiptIssuing implements ElectronicReceipts {
     private final Clock clock;
     private final ReceiptDispatcher dispatcher;
     private final BusinessSigning signing;
+    private final com.businessplatform.alert.OwnerNotices notices;
 
     public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock, ReceiptDispatcher dispatcher,
-                          BusinessSigning signing) {
+                          BusinessSigning signing, com.businessplatform.alert.OwnerNotices notices) {
         this.signing = signing;
+        this.notices = notices;
         this.dispatcher = dispatcher;
         this.store = store;
         this.writer = writer;
@@ -141,6 +143,12 @@ public class ReceiptIssuing implements ElectronicReceipts {
         } else {
             work.run();
         }
+    }
+
+    @Override
+    public void correctionMissed(UUID businessId, IssuedReceipt receipt, String why) {
+        notices.tellOwners(businessId, "Falta la nota de cr\u00e9dito de %s".formatted(receipt.code()),
+                "Se devolvi\u00f3 una venta con comprobante, pero no se pudo emitir su nota: %s".formatted(why), "/ventas");
     }
 
     @Override

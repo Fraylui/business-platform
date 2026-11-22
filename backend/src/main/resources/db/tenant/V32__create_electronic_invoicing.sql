@@ -26,6 +26,8 @@ CREATE TABLE einvoice_credential (
     certificate_subject  text,
     certificate_valid_until date,
     tested_at            timestamptz,
+    -- The last day the daily review ran, so its notices reach the owner at most once a day.
+    watched_on           date,
     updated_by           uuid,
     updated_at           timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT einvoice_certificate_whole CHECK (

@@ -202,6 +202,8 @@ public class SaleReturnUseCases {
         }
         var availability = receipts.availability(businessId, sale.branchId());
         if (!availability.enabled() || availability.blockedReason() != null) {
+            receipts.correctionMissed(businessId, original.get(), availability.enabled() ? availability.blockedReason()
+                    : "la facturaci\u00f3n electr\u00f3nica est\u00e1 apagada.");
             return;
         }
         var whole = !returnedBefore && total == original.get().payableCents();

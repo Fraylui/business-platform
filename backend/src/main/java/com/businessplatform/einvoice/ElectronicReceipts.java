@@ -19,6 +19,9 @@ public interface ElectronicReceipts {
 
     Optional<IssuedReceipt> forSource(UUID businessId, UUID sourceId);
 
+    /** Tells the owners that a receipt needed a credit note that could not be issued, and why. */
+    void correctionMissed(UUID businessId, IssuedReceipt receipt, String why);
+
     enum Kind {
         RECEIPT,
         INVOICE,
