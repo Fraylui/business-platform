@@ -58,6 +58,15 @@ await journey(async (browser) => {
   await hooks.getByRole("button", { name: "Conectar" }).click();
   await hooks.getByText("Guarda esta clave ahora").waitFor();
   check("a connected system shows its key once", (await hooks.locator("code").textContent())?.startsWith("whsec_") === true);
+  // API keys: shown once, then another system reads the day's sales with it, and nothing without it.
+  const keys = page.getByRole("region", { name: "Llaves de la API" });
+  await keys.getByLabel("Para quién es").fill("Mi contador");
+  await keys.getByRole("button", { name: "Crear llave" }).click();
+  await keys.getByText("Copia esta llave ahora").waitFor();
+  const key = (await keys.locator("code").first().textContent()) ?? "";
+  const read = await fetch(`${BASE}/api/public/v1/branches`, { headers: { Authorization: `Bearer ${key}` } });
+  const refused = await fetch(`${BASE}/api/public/v1/branches`);
+  check("another system reads with the key and not without it", read.status === 200 && refused.status === 401, `${read.status}/${refused.status}`);
   await page.screenshot({ path: "e2e/screenshots/platform-settings.png", fullPage: true });
 
   await page.goto(`${BASE}/productos`);
