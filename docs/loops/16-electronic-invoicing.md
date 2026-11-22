@@ -225,6 +225,21 @@ Revisión hecha a mano sobre los 72 archivos de la rama. `/security-review` nece
 - El límite de pruebas se cuenta en la memoria de cada servidor.
 - Una factura vendida sin internet y sincronizada después de 3 días llega tarde a SUNAT. La revisión diaria avisa, pero no lo evita.
 
+## Revisión de buenas prácticas (pregunta del dueño, 2026-11-22)
+
+**Se cumple y se verifica solo con `quality.cmd`:** arquitectura hexagonal, límites entre módulos (Spring Modulith), contrato de la API, cobertura mínima (90 % de líneas y 75 % de ramas), lint, tipos y auditoría de dependencias.
+
+**Deuda que se limpia antes de cerrar `v0.17.0`, sin cambiar el comportamiento:**
+1. Separar `EInvoiceSetupUseCases` en configuración, impuestos de producto y consultas.
+2. Separar `ReceiptDispatcher` en envío uno por uno, resumen diario y revisión diaria.
+3. Cambiar los nombres completos escritos dentro del código por `import`.
+4. Un canal falso compartido en las pruebas, con las pruebas separadas por tema.
+5. `PaidExtras` con un tipo propio de la interfaz pública.
+
+**Queda para después:**
+- El límite de pruebas con SUNAT guardado en la base de datos.
+- Las tasas por año en la configuración de la plataforma, junto con el panel interno.
+
 ## Fuera de este loop
 
 - Guías de remisión electrónicas (otra API de SUNAT con OAuth).
