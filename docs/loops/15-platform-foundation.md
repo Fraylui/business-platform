@@ -73,3 +73,16 @@ Escrito el 2026-11-21, antes de programar.
 - **Explicable:** cada ejecución guarda qué evento la disparó, si se cumplieron las condiciones y qué hizo. Una ejecución por regla y evento (no se repite si el evento llega dos veces).
 - **Plantillas por rubro:** "Avísame si la caja cierra con diferencia", "Avísame de cada venta mayor a S/ 500", "Avísame de cada anulación" y "Avísame cuando se venda sin internet".
 - **Permiso:** crear y cambiar reglas es del dueño o de quien configura el negocio (`BUSINESS_CONFIGURE`).
+
+## Diseño de la entrega 3: campos propios
+
+Escrito el 2026-11-21, antes de programar.
+
+- **Qué es:** el negocio agrega datos que el sistema no trae, por ejemplo "Temporada" en una boutique, "Laboratorio" en una botica o "Cumpleaños" de un cliente.
+- **Dónde:** productos y clientes. Hasta 20 campos por cada uno.
+- **Tipos:** texto corto, número, fecha, lista de opciones y sí o no. Cada campo puede ser obligatorio.
+- **Módulo aparte:** las definiciones y los valores viven en su propio módulo (`fields`), con sus propias tablas y rutas. Los formularios de producto y cliente no cambian por dentro: la ficha muestra y edita los datos propios en su sección.
+- **Validación en el servidor:** un valor que no corresponde a su tipo, una opción que no está en la lista o un obligatorio vacío se rechazan con un mensaje claro.
+- **Borrar un campo** lo archiva: los valores guardados no se pierden y vuelve si se restaura.
+- **Después, en esta misma entrega o la siguiente:** mostrarlos como columnas y filtros en las tablas, y en la importación desde Excel.
+- **Permiso:** definir campos es de quien configura el negocio; llenar valores, de quien puede editar el producto o el cliente.
