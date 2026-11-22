@@ -394,7 +394,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       setNotice("El monto recibido no alcanza.");
       return;
     }
-    const missing = receiptAvailable ? receiptProblem(receiptPick, total) : null;
+    const missing = receiptAvailable ? receiptProblem(receiptPick, total, credit?.customerName ?? null) : null;
     if (missing) {
       setNotice(missing);
       return;
@@ -496,10 +496,18 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       onStartCredit={() => setPickingCustomer(true)}
       onCredit={setCredit}
       onHold={holdBlocker(lines) === null ? () => setHolding(true) : undefined}
-      receiptBlocked={receiptAvailable && receiptProblem(receiptPick, total) !== null}
+      receiptBlocked={receiptAvailable && receiptProblem(receiptPick, total, credit?.customerName ?? null) !== null}
       receiptSlot={
         receiptAvailable && availability ? (
-          <ReceiptChoice pick={receiptPick} totalCents={total} allowReceipt={availability.receipt} allowInvoice={availability.invoice} onChange={setReceiptPick} />
+          <ReceiptChoice
+            businessId={businessId}
+            pick={receiptPick}
+            totalCents={total}
+            allowReceipt={availability.receipt}
+            allowInvoice={availability.invoice}
+            lentTo={credit?.customerName ?? null}
+            onChange={setReceiptPick}
+          />
         ) : undefined
       }
     />

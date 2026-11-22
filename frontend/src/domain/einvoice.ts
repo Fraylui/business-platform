@@ -4,13 +4,18 @@
  */
 
 export type DocumentChoice = "TICKET" | "RECEIPT" | "INVOICE";
-export type BuyerDocument = "NONE" | "DNI" | "RUC" | "FOREIGNER_CARD" | "PASSPORT";
+
+/** The customer of the list a receipt is made out to, as the counter shows them. */
+export interface ReceiptCustomer {
+  id: string;
+  displayName: string;
+  documentType?: "DNI" | "RUC" | "CE" | null;
+  documentNumber?: string | null;
+}
 
 export interface ReceiptPick {
   kind: DocumentChoice;
-  documentType: BuyerDocument;
-  documentNumber: string;
-  name: string;
+  customer: ReceiptCustomer | null;
 }
 
 /** A receipt above S/ 700 must name its buyer. */
@@ -29,35 +34,31 @@ export const isValidDni = (dni: string) => /^\d{8}$/.test(dni);
 
 export function startingPick(defaultDocument: string | undefined, allowed: { receipt: boolean; invoice: boolean }): ReceiptPick {
   const kind: DocumentChoice = defaultDocument === "RECEIPT" && allowed.receipt ? "RECEIPT" : "TICKET";
-  return { kind, documentType: "NONE", documentNumber: "", name: "" };
+  return { kind, customer: null };
 }
 
-/** Why the chosen document cannot go yet, in words for the cashier, or null when it can. */
-export function receiptProblem(pick: ReceiptPick, totalCents: number): string | null {
-  const number = pick.documentNumber.trim();
-  const name = pick.name.trim();
+/**
+ * Why the chosen document cannot go yet, in words for the cashier, or null when it can. A sale on credit already
+ * names the customer who owes, so it needs no other. The server checks it all again, with the business's own rules.
+ */
+export function receiptProblem(pick: ReceiptPick, totalCents: number, lentTo: string | null = null): string | null {
   if (pick.kind === "TICKET") return null;
+  const customer = pick.customer;
   if (pick.kind === "INVOICE") {
-    if (!isValidRuc(number)) return "Escribe un RUC válido de 11 números.";
-    if (!name) return "Escribe la razón social del cliente.";
+    if (!customer) return lentTo ? null : "Elige el cliente con RUC para la factura.";
+    if (customer.documentType !== "RUC" || !isValidRuc(customer.documentNumber ?? "")) return `${customer.displayName} no tiene RUC. Elige otro cliente o complétalo en su ficha.`;
     return null;
   }
-  if (pick.documentType === "NONE") {
-    return totalCents > ANONYMOUS_LIMIT_CENTS ? "Una boleta de más de S/ 700 lleva el DNI del cliente." : null;
+  if (totalCents > ANONYMOUS_LIMIT_CENTS && !lentTo && !(customer?.documentNumber)) {
+    return "Una boleta de más de S/ 700 lleva el DNI del cliente: elige un cliente con documento.";
   }
-  if (pick.documentType === "DNI" && !isValidDni(number)) return "El DNI tiene 8 números.";
-  if (pick.documentType === "RUC" && !isValidRuc(number)) return "Escribe un RUC válido de 11 números.";
-  if (!/^[A-Za-z0-9]{4,15}$/.test(number) && pick.documentType !== "DNI" && pick.documentType !== "RUC") return "Revisa el número de documento.";
-  if (!name) return "Escribe el nombre del cliente.";
   return null;
 }
 
 /** What the sale request carries; a plain ticket carries nothing. */
-export function toReceiptRequest(pick: ReceiptPick): { kind: "RECEIPT" | "INVOICE"; buyer?: { documentType: BuyerDocument; documentNumber: string; name: string } } | undefined {
+export function toReceiptRequest(pick: ReceiptPick): { kind: "RECEIPT" | "INVOICE"; customerId?: string } | undefined {
   if (pick.kind === "TICKET") return undefined;
-  const documentType = pick.kind === "INVOICE" ? "RUC" : pick.documentType;
-  if (documentType === "NONE") return { kind: pick.kind };
-  return { kind: pick.kind, buyer: { documentType, documentNumber: pick.documentNumber.trim(), name: pick.name.trim().replace(/\s+/g, " ") } };
+  return pick.customer ? { kind: pick.kind, customerId: pick.customer.id } : { kind: pick.kind };
 }
 
 export const DOCUMENT_TITLES: Record<string, string> = {

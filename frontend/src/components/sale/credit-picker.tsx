@@ -1,9 +1,10 @@
 "use client";
 
 import { LoaderCircle, Search, UserPlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCustomerSearch } from "@/components/customers/use-customer-search";
 import { formatMoney } from "@/domain/money";
-import { api, errorMessage, newIdempotencyKey, type CustomerSummary } from "@/lib/api";
+import { api, errorMessage, newIdempotencyKey } from "@/lib/api";
 import { Sheet } from "../sheet";
 
 interface CreditPickerProps {
@@ -24,44 +25,25 @@ export function CreditPicker({ open, businessId, onClose, onPick }: CreditPicker
 
 function Picker({ businessId, onPick }: { businessId: string; onPick: CreditPickerProps["onPick"] }) {
   const [typed, setTyped] = useState("");
-  const [found, setFound] = useState<{ text: string; items: CustomerSummary[] } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
   const text = typed.trim();
-
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(() => {
-      api.customers(businessId, text).then(
-        (items) => {
-          if (active) setFound({ text, items });
-        },
-        (reason: unknown) => {
-          if (active) setProblem(errorMessage(reason));
-        },
-      );
-    }, 180);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [businessId, text]);
+  const { items, problem: searchProblem } = useCustomerSearch(businessId, text);
+  const problem = failure ?? searchProblem;
 
   const createNew = async () => {
     setBusy(true);
-    setProblem(null);
+    setFailure(null);
     try {
       const { id } = await api.createCustomer(businessId, { kind: "PERSON", name: { firstNames: text } }, key);
       onPick({ id, displayName: text.replace(/\s+/g, " "), balanceCents: 0, creditLimitCents: null });
     } catch (reason) {
-      setProblem(errorMessage(reason));
+      setFailure(errorMessage(reason));
     } finally {
       setBusy(false);
     }
   };
-
-  const items = found?.text === text ? found.items : null;
 
   return (
     <div className="px-5 py-4">

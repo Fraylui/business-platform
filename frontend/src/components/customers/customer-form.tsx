@@ -15,13 +15,15 @@ interface CustomerFormProps {
   canSetLimit: boolean;
   /** What the person already typed to look for the customer. */
   startName?: string;
+  /** Opens as a company when an invoice is being made. */
+  startKind?: Kind;
   onSaved: (customerId: string) => void;
 }
 
 /** Each part of a name has its own field. A person needs only first names, so the counter never waits. */
-export function CustomerForm({ businessId, customer, canSetLimit, startName, onSaved }: CustomerFormProps) {
+export function CustomerForm({ businessId, customer, canSetLimit, startName, startKind, onSaved }: CustomerFormProps) {
   const name = customer?.name;
-  const [kind, setKind] = useState<Kind>(customer?.kind ?? "PERSON");
+  const [kind, setKind] = useState<Kind>(customer?.kind ?? startKind ?? "PERSON");
   const [firstNames, setFirstNames] = useState(name?.firstNames ?? startName ?? "");
   const [paternal, setPaternal] = useState(name?.paternalSurname ?? "");
   const [maternal, setMaternal] = useState(name?.maternalSurname ?? "");
@@ -32,6 +34,7 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, onS
   const [documentNumber, setDocumentNumber] = useState(customer?.documentNumber ?? "");
   const [limit, setLimit] = useState(customer?.creditLimitCents != null ? centsToText(customer.creditLimitCents) : "");
   const [note, setNote] = useState(customer?.note ?? "");
+  const [address, setAddress] = useState(customer?.address ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
@@ -49,6 +52,7 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, onS
       documentType: documentNumber.trim() ? documentType : undefined,
       documentNumber: documentNumber.trim() || undefined,
       note: note || undefined,
+      address: address.trim() || undefined,
       creditLimitCents: canSetLimit ? (limitCents ?? undefined) : undefined,
     };
     setBusy(true);
@@ -133,6 +137,7 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, onS
           autoComplete="off"
         />
       )}
+      <TextField label="Dirección" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={200} autoComplete="off" />
       <TextField label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} autoComplete="off" />
       <FormProblem message={problem} />
       <PrimaryButton busy={busy} busyLabel="Guardando">

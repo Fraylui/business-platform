@@ -1,6 +1,9 @@
 "use client";
 
-import { ANONYMOUS_LIMIT_CENTS, receiptProblem, type BuyerDocument, type DocumentChoice, type ReceiptPick } from "@/domain/einvoice";
+import { UserRound, X } from "lucide-react";
+import { useState } from "react";
+import { receiptProblem, type DocumentChoice, type ReceiptPick } from "@/domain/einvoice";
+import { ReceiptCustomerPicker } from "./receipt-customer-picker";
 
 const KINDS: { value: DocumentChoice; label: string }[] = [
   { value: "TICKET", label: "Ticket" },
@@ -10,19 +13,22 @@ const KINDS: { value: DocumentChoice; label: string }[] = [
 
 /**
  * Which document the customer takes, right above the charge button. It appears only for businesses with electronic
- * invoicing, and asks for the buyer only when the document needs one.
+ * invoicing. The buyer is a customer of the list, so their names are never typed twice; a sale on credit already
+ * names the customer who owes.
  */
-export function ReceiptChoice({ pick, totalCents, allowInvoice, allowReceipt, onChange }: {
+export function ReceiptChoice({ businessId, pick, totalCents, allowInvoice, allowReceipt, lentTo, onChange }: {
+  businessId: string;
   pick: ReceiptPick;
   totalCents: number;
   allowInvoice: boolean;
   allowReceipt: boolean;
+  /** The customer this sale is lent to, when it is on credit. */
+  lentTo: string | null;
   onChange: (pick: ReceiptPick) => void;
 }) {
-  const problem = pick.kind === "TICKET" ? null : receiptProblem(pick, totalCents);
-  const asksBuyer = pick.kind === "INVOICE" || (pick.kind === "RECEIPT" && (pick.documentType !== "NONE" || totalCents > ANONYMOUS_LIMIT_CENTS));
-  const set = (patch: Partial<ReceiptPick>) => onChange({ ...pick, ...patch });
-  const inputClass = "h-11 w-full rounded-lg border border-rule bg-well px-3 outline-none focus:border-notebook";
+  const [picking, setPicking] = useState(false);
+  const problem = pick.kind === "TICKET" ? null : receiptProblem(pick, totalCents, lentTo);
+  const named = pick.customer?.displayName ?? lentTo;
 
   return (
     <section aria-label="Comprobante" className="mt-2">
@@ -35,7 +41,7 @@ export function ReceiptChoice({ pick, totalCents, allowInvoice, allowReceipt, on
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => set({ kind: kind.value, documentType: kind.value === "INVOICE" ? "RUC" : "NONE", documentNumber: "", name: "" })}
+              onClick={() => onChange({ kind: kind.value, customer: kind.value === "TICKET" ? null : pick.customer })}
               className={`h-10 rounded-lg text-sm font-semibold transition-colors ${selected ? "bg-shelf-raised text-ink shadow-lift" : "text-ink-mid hover:text-ink"}`}
             >
               {kind.label}
@@ -44,62 +50,31 @@ export function ReceiptChoice({ pick, totalCents, allowInvoice, allowReceipt, on
         })}
       </div>
 
-      {pick.kind === "RECEIPT" && !asksBuyer && (
-        <button type="button" onClick={() => set({ documentType: "DNI" })} className="mt-1.5 h-9 text-sm font-semibold text-notebook">
-          + Poner DNI del cliente
-        </button>
-      )}
-
-      {asksBuyer && (
-        <div className="mt-1.5 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-1.5">
-          {pick.kind === "RECEIPT" ? (
-            <div className="flex min-w-0 gap-1">
-              <label className="sr-only" htmlFor="buyer-doc-type">
-                Tipo de documento
-              </label>
-              <select
-                id="buyer-doc-type"
-                value={pick.documentType}
-                onChange={(event) => set({ documentType: event.target.value as BuyerDocument })}
-                className="h-11 w-20 shrink-0 rounded-lg border border-rule bg-well px-1.5 text-sm"
-              >
-                <option value="DNI">DNI</option>
-                <option value="FOREIGNER_CARD">C.E.</option>
-                <option value="PASSPORT">Pas.</option>
-                <option value="RUC">RUC</option>
-              </select>
-              <input
-                aria-label="Número de documento"
-                value={pick.documentNumber}
-                onChange={(event) => set({ documentNumber: event.target.value.replace(/\s/g, "").slice(0, 15) })}
-                inputMode={pick.documentType === "DNI" || pick.documentType === "RUC" ? "numeric" : "text"}
-                autoComplete="off"
-                placeholder="Número"
-                className={`${inputClass} min-w-0 font-mono`}
-              />
-            </div>
-          ) : (
-            <input
-              aria-label="RUC del cliente"
-              value={pick.documentNumber}
-              onChange={(event) => set({ documentNumber: event.target.value.replace(/\D/g, "").slice(0, 11) })}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="RUC"
-              className={`${inputClass} font-mono`}
-            />
+      {pick.kind !== "TICKET" && (
+        <div className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-rule px-3">
+          <UserRound className="size-4 shrink-0 text-ink-soft" aria-hidden />
+          <button type="button" onClick={() => setPicking(true)} className="min-w-0 flex-1 truncate py-2 text-left text-sm font-semibold">
+            {named ?? (pick.kind === "INVOICE" ? "Elegir empresa con RUC" : "Cliente varios · elegir cliente")}
+          </button>
+          {pick.customer && (
+            <button type="button" aria-label="Quitar cliente" onClick={() => onChange({ ...pick, customer: null })} className="grid size-8 place-items-center rounded-md text-ink-soft">
+              <X className="size-4" aria-hidden />
+            </button>
           )}
-          <input
-            aria-label={pick.kind === "INVOICE" ? "Razón social" : "Nombre del cliente"}
-            value={pick.name}
-            onChange={(event) => set({ name: event.target.value.slice(0, 200) })}
-            autoComplete="off"
-            placeholder={pick.kind === "INVOICE" ? "Razón social" : "Nombre"}
-            className={inputClass}
-          />
         </div>
       )}
-      {problem && (pick.documentNumber || pick.name || totalCents > ANONYMOUS_LIMIT_CENTS) && <p className="mt-1 text-sm font-semibold text-warn">{problem}</p>}
+      {problem && <p className="mt-1 text-sm font-semibold text-warn">{problem}</p>}
+
+      <ReceiptCustomerPicker
+        open={picking}
+        businessId={businessId}
+        invoice={pick.kind === "INVOICE"}
+        onClose={() => setPicking(false)}
+        onPick={(customer) => {
+          onChange({ ...pick, customer });
+          setPicking(false);
+        }}
+      />
     </section>
   );
 }

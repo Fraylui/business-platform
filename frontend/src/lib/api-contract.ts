@@ -1124,6 +1124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/customer-requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requirements"];
+        put: operations["changeRequirements"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/customers": {
         parameters: {
             query?: never;
@@ -2863,6 +2879,7 @@ export interface components {
             received?: boolean;
         };
         CustomerDetail: {
+            address: string;
             /** Format: int64 */
             balanceCents: number;
             /** Format: date-time */
@@ -2891,6 +2908,7 @@ export interface components {
             tradeName: string;
         };
         CustomerRequest: {
+            address?: string;
             /** Format: int64 */
             creditLimitCents?: number;
             documentNumber?: string;
@@ -2902,7 +2920,16 @@ export interface components {
             note?: string;
             phone?: string;
         };
+        CustomerRequirements: {
+            /** @enum {string} */
+            address: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
+            /** @enum {string} */
+            document: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
+            /** @enum {string} */
+            phone: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
+        };
         CustomerSummary: {
+            address: string;
             /** Format: int64 */
             balanceCents: number;
             /** Format: int64 */
@@ -3814,6 +3841,8 @@ export interface components {
         };
         ReceiptRequest: {
             buyer?: components["schemas"]["ReceiptBuyerRequest"];
+            /** Format: uuid */
+            customerId?: string;
             /** @enum {string} */
             kind: "RECEIPT" | "INVOICE" | "CREDIT_NOTE";
         };
@@ -4071,6 +4100,14 @@ export interface components {
         ReportTimeline: {
             days: components["schemas"]["ReportDayAmount"][];
             hours: components["schemas"]["ReportHourAmount"][];
+        };
+        RequirementsRequest: {
+            /** @enum {string} */
+            address: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
+            /** @enum {string} */
+            document: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
+            /** @enum {string} */
+            phone: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
         };
         ResetConfirmation: {
             newPassword: string;
@@ -6745,6 +6782,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RecordFields"];
+                };
+            };
+        };
+    };
+    requirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerRequirements"];
+                };
+            };
+        };
+    };
+    changeRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerRequirements"];
                 };
             };
         };

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isValidRuc, receiptProblem, receiptStatus, startingPick, toReceiptRequest, type ReceiptPick } from "./einvoice";
+import { isValidDni, isValidRuc, receiptProblem, receiptStatus, startingPick, toReceiptRequest, type ReceiptCustomer, type ReceiptPick } from "./einvoice";
 
-const pick = (overrides: Partial<ReceiptPick>): ReceiptPick => ({ kind: "RECEIPT", documentType: "NONE", documentNumber: "", name: "", ...overrides });
+const company: ReceiptCustomer = { id: "c1", displayName: "Ferretería Los Andes", documentType: "RUC", documentNumber: "20100070970" };
+const person: ReceiptCustomer = { id: "c2", displayName: "Rosa Quispe", documentType: "DNI", documentNumber: "46779354" };
+const nameless: ReceiptCustomer = { id: "c3", displayName: "Juan", documentType: null, documentNumber: null };
+const pick = (overrides: Partial<ReceiptPick>): ReceiptPick => ({ kind: "RECEIPT", customer: null, ...overrides });
 
 describe("electronic receipts at the counter", () => {
   it("checks the RUC check digit like the server", () => {
@@ -9,26 +12,30 @@ describe("electronic receipts at the counter", () => {
     expect(isValidRuc("10467793549")).toBe(true);
     expect(isValidRuc("20100070971")).toBe(false);
     expect(isValidRuc("30100070970")).toBe(false);
+    expect(isValidDni("46779354")).toBe(true);
+    expect(isValidDni("4677935")).toBe(false);
   });
 
-  it("asks only what each document needs", () => {
+  it("asks only for the customer each document needs", () => {
     expect(receiptProblem(pick({ kind: "TICKET" }), 900_000)).toBeNull();
     expect(receiptProblem(pick({}), 70_000)).toBeNull();
     expect(receiptProblem(pick({}), 70_001)).toContain("DNI");
-    expect(receiptProblem(pick({ documentType: "DNI", documentNumber: "4677935", name: "Rosa" }), 1_000)).toContain("8 números");
-    expect(receiptProblem(pick({ documentType: "DNI", documentNumber: "46779354", name: "" }), 1_000)).toContain("nombre");
-    expect(receiptProblem(pick({ kind: "INVOICE", documentNumber: "20100070971", name: "X" }), 1_000)).toContain("RUC");
-    expect(receiptProblem(pick({ kind: "INVOICE", documentNumber: "20100070970", name: "" }), 1_000)).toContain("razón social");
-    expect(receiptProblem(pick({ kind: "INVOICE", documentNumber: "20100070970", name: "Supermercados" }), 1_000)).toBeNull();
+    expect(receiptProblem(pick({ customer: nameless }), 70_001)).toContain("documento");
+    expect(receiptProblem(pick({ customer: person }), 70_001)).toBeNull();
+    expect(receiptProblem(pick({ kind: "INVOICE" }), 1_000)).toContain("RUC");
+    expect(receiptProblem(pick({ kind: "INVOICE", customer: person }), 1_000)).toContain("no tiene RUC");
+    expect(receiptProblem(pick({ kind: "INVOICE", customer: company }), 1_000)).toBeNull();
   });
 
-  it("sends nothing for a ticket and the buyer only when there is one", () => {
+  it("lets a sale on credit name the customer who owes", () => {
+    expect(receiptProblem(pick({ kind: "INVOICE" }), 1_000, "Rosa Quispe")).toBeNull();
+    expect(receiptProblem(pick({}), 90_000, "Rosa Quispe")).toBeNull();
+  });
+
+  it("sends nothing for a ticket and the customer only when there is one", () => {
     expect(toReceiptRequest(pick({ kind: "TICKET" }))).toBeUndefined();
     expect(toReceiptRequest(pick({}))).toEqual({ kind: "RECEIPT" });
-    expect(toReceiptRequest(pick({ kind: "INVOICE", documentType: "DNI", documentNumber: " 20100070970 ", name: "  Super   Peruanos " }))).toEqual({
-      kind: "INVOICE",
-      buyer: { documentType: "RUC", documentNumber: "20100070970", name: "Super Peruanos" },
-    });
+    expect(toReceiptRequest(pick({ kind: "INVOICE", customer: company }))).toEqual({ kind: "INVOICE", customerId: "c1" });
   });
 
   it("starts from the business default only when it is allowed", () => {

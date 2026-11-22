@@ -115,6 +115,7 @@ export type SaleShortage = Schemas["ShortageView"];
 export type CustomerSummary = Schemas["CustomerSummary"];
 export type CustomerDetail = Schemas["CustomerDetail"];
 export type CustomerInput = Schemas["CustomerRequest"];
+export type CustomerRequirements = Schemas["CustomerRequirements"];
 export type CreditStatement = Schemas["CreditStatement"];
 export type CreditMovement = Schemas["CreditMovementView"];
 export type CreditWalletPending = Schemas["CreditWalletPending"];
@@ -425,6 +426,9 @@ export const api = {
       "GET",
       `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
     ),
+  customerRequirements: (businessId: string) => request<CustomerRequirements>("GET", `${business(businessId)}/customer-requirements`),
+  changeCustomerRequirements: (businessId: string, requirements: CustomerRequirements) =>
+    request<CustomerRequirements>("PUT", `${business(businessId)}/customer-requirements`, requirements),
   customer: (businessId: string, customerId: string) => request<CustomerDetail>("GET", `${business(businessId)}/customers/${customerId}`),
   createCustomer: (businessId: string, input: CustomerInput, idempotencyKey: string) =>
     request<{ id: string }>("POST", `${business(businessId)}/customers`, input, { "Idempotency-Key": idempotencyKey }),
