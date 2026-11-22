@@ -2,10 +2,10 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo (2026-11-21)
+## Dónde quedó el trabajo (2026-11-21, noche)
 
-- **Loop 14 (boutiques) terminado en la rama `boutiques`**, para cerrar como `v0.14.0`: tallas y colores en el formulario, cuadrícula de stock, talla y color de un toque en el mostrador y etiquetas con código de barras (EAN-13 propio con prefijo 20, o Code 128 para códigos escritos a mano). También se mejoraron los gráficos de Reportes: comparación con el período anterior, promedio, animación y cifras que cuentan.
-- **Falta para cerrar:** ver en el navegador el formulario, la ficha, el mostrador y una hoja de etiquetas impresa en PDF; revisar código y seguridad; unir a `main`.
+- **`v0.14.0` cerrada en `main`** (boutiques y reportes comparados): `quality.cmd` en verde (342 pruebas del servidor, 134 del frontend, sin vulnerabilidades) y recorrido `e2e/boutique-look.mjs` en verde, con la hoja A4 y el rollo de 50 × 25 mm comprobados en PDF.
+- **Loop 15 en curso** en la rama `platform-foundation`, trabajada en una copia aparte: `Desktop/bp-platform` (git worktree). Hecho: entrega 1, eventos del negocio (venta, anulación, devolución y cierre de caja; cursor por consumidor, reintentos y pausa). Falta el evento `stock.low`, y luego reglas, campos propios, API y webhooks, y tiempo real.
 - **Sucursales (pedido del dueño el 2026-11-21):** el sistema ya tiene sucursales, cada una con su stock, caja y reportes. La ficha suma el stock de las sucursales que la persona puede ver. Falta: ver la cuadrícula de talla y color por sucursal y los traspasos entre sedes (punto 7 de la lista).
 - **Librerías:** instalar JsBarcode necesitaba un permiso que no se dio; el codificador de barras se escribió en `frontend/src/domain/barcode.ts` con pruebas.
 - **Pantalla:** el 2026-11-21, a pedido del dueño, se puso en "nunca" el apagado de pantalla y la suspensión. Antes eran 5 minutos con cargador y 3 con batería (`powercfg /change monitor-timeout-ac 5`, `monitor-timeout-dc 3`, `standby-timeout-ac 5`, `standby-timeout-dc 3` para volver).
