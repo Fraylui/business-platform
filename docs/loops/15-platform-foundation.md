@@ -86,3 +86,15 @@ Escrito el 2026-11-21, antes de programar.
 - **Borrar un campo** lo archiva: los valores guardados no se pierden y vuelve si se restaura.
 - **Después, en esta misma entrega o la siguiente:** mostrarlos como columnas y filtros en las tablas, y en la importación desde Excel.
 - **Permiso:** definir campos es de quien configura el negocio; llenar valores, de quien puede editar el producto o el cliente.
+
+## Diseño de la entrega 4a: webhooks
+
+Escrito el 2026-11-21, antes de programar. Las llaves de la API pública van en la entrega 4b.
+
+- **Qué es:** el negocio da una dirección `https://` de otro sistema y elige qué eventos le interesan. Cada vez que pasa uno, el sistema le envía un aviso con el tipo, la fecha, el registro y los montos del evento.
+- **Hasta 5 direcciones por negocio.** Solo el dueño o quien configura el negocio las agrega.
+- **Firmado:** cada envío lleva `Darrev-Signature: t=<segundos>,v1=<HMAC-SHA256 del secreto sobre "t.cuerpo">`, además de `Darrev-Event-Id` y `Darrev-Event-Type`. El secreto se muestra una sola vez al crear la dirección y se guarda cifrado (AES-256-GCM, atado al negocio y a la dirección).
+- **Sin acceso a la red interna (SSRF):** solo `https`, puerto 443, sin usuario ni clave en la dirección, sin redirecciones y sin direcciones IP privadas, locales, de enlace local, multidifusión ni CGNAT. El nombre se resuelve y se revisa justo antes de cada envío.
+- **Tiempo límite:** 3 s para conectar y 5 s para responder. Cuenta como entregado cualquier respuesta 2xx.
+- **Reintentos independientes:** una dirección caída no frena a las demás ni a las reglas. Cada envío fallido se reintenta a los 1, 5, 30 minutos, 2, 6 y 12 horas; después queda como no entregado y se ve en la lista.
+- **Historial:** las últimas 50 entregas con su resultado y código de respuesta. Nunca se guarda el cuerpo de la respuesta.
