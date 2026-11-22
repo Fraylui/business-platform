@@ -68,7 +68,7 @@ function Agenda({ businessId, businessName }: { businessId: string; businessName
         <BranchPicker branches={place.branches} value={branchId} onChange={setBranchId} />
       </PageHeader>
       <Toolbar className="flex flex-wrap items-center gap-2">
-        <DayStepper day={day} today={today} onChange={setDay} />
+        <DayStepper day={day} today={today} onChange={setDay} future />
         <button
           type="button"
           onClick={() => setPanel({ kind: "new" })}
@@ -119,7 +119,7 @@ function Day({ agenda, onOpen }: { agenda: AgendaDay; onOpen: (id: string) => vo
   return (
     <>
       {/* Computer: one column per professional along the day. */}
-      <div className="mt-6 hidden overflow-x-auto lg:block">
+      <div className="mt-6 hidden overflow-x-auto pb-6 lg:block">
         <div className="grid min-w-full" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(10rem, 1fr))` }}>
           <div />
           {columns.map((column) => (

@@ -177,8 +177,8 @@ export function dayName(day: string, today: string): string {
   return longDay.format(new Date(`${day}T12:00:00Z`));
 }
 
-/** Moves one day at a time, or jumps to any day; never into the future. */
-export function DayStepper({ day, today, onChange }: { day: string; today: string; onChange: (day: string) => void }) {
+/** Moves one day at a time, or jumps to any day; never into the future unless `future` lets an agenda look ahead. */
+export function DayStepper({ day, today, onChange, future = false }: { day: string; today: string; onChange: (day: string) => void; future?: boolean }) {
   const step = "grid size-10 place-items-center text-ink-mid transition-colors hover:bg-well hover:text-ink disabled:pointer-events-none disabled:opacity-35";
   return (
     <div className="flex h-10 items-stretch overflow-hidden rounded-lg border border-rule bg-shelf-raised">
@@ -191,13 +191,13 @@ export function DayStepper({ day, today, onChange }: { day: string; today: strin
           type="date"
           aria-label="Elegir día"
           value={day}
-          max={today}
+          max={future ? undefined : today}
           onChange={(event) => event.target.value && onChange(event.target.value)}
           onClick={(event) => event.currentTarget.showPicker?.()}
           className="absolute inset-0 cursor-pointer opacity-0 [color-scheme:inherit]"
         />
       </label>
-      <button type="button" aria-label="Día siguiente" disabled={day >= today} onClick={() => onChange(addDays(day, 1))} className={step}>
+      <button type="button" aria-label="Día siguiente" disabled={!future && day >= today} onClick={() => onChange(addDays(day, 1))} className={step}>
         <ChevronRight className="size-4" aria-hidden />
       </button>
     </div>
