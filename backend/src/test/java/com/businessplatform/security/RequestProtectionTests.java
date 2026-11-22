@@ -27,6 +27,13 @@ class RequestProtectionTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aHugeBodyIsRefusedBeforeItIsRead() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(new byte[(int) RequestSizeFilter.LIMIT_BYTES + 1]))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.code").value("REQUEST_TOO_LARGE"));
+    }
+
+    @Test
     void repeatedLoginsFromOneAddressAreStopped() throws Exception {
         for (var attempt = 0; attempt < SENSITIVE_LIMIT; attempt++) {
             login("198.51.100.10").andExpect(status().isUnauthorized());
