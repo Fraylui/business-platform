@@ -1,7 +1,8 @@
 "use client";
 
 import { Page, PageHeader } from "@/components/ui/page";
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage, type Me } from "@/lib/api";
 import { SettingsBlock } from "@/components/ui/settings";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
@@ -17,6 +18,19 @@ export function AccountScreen({ me }: { me: Me }) {
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Only people who run the platform get an answer; for everyone else the panel does not exist.
+  const [operator, setOperator] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.panelOverview().then(
+      () => active && setOperator(true),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,7 +60,13 @@ export function AccountScreen({ me }: { me: Me }) {
     <div className="min-h-dvh">
       <AccessBar />
       <Page measure="reading">
-        <PageHeader area="Cuenta" title="Mi cuenta" lead="Tus datos y cómo proteges tu acceso." />
+        <PageHeader area="Cuenta" title="Mi cuenta" lead="Tus datos y cómo proteges tu acceso.">
+          {operator && (
+            <Link href="/panel" className="inline-flex h-9 items-center rounded-lg border border-rule bg-shelf-raised px-3 text-sm font-medium hover:border-rule-strong">
+              Panel interno
+            </Link>
+          )}
+        </PageHeader>
 
         <dl className="mt-5 divide-y divide-rule border-y border-rule">
           <div className="py-3">

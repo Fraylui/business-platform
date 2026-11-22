@@ -118,6 +118,13 @@ export type CustomerInput = Schemas["CustomerRequest"];
 export type CustomerRequirements = Schemas["CustomerRequirements"];
 export type Taxpayer = Schemas["Taxpayer"];
 export type TaxMonth = Schemas["TaxMonth"];
+export type SubscriptionNotice = Schemas["SubscriptionNotice"];
+export type PlatformOverview = Schemas["PlatformOverview"];
+export type PanelBusiness = Schemas["PanelBusiness"];
+export type PanelBusinessDetail = Schemas["PanelBusinessDetail"];
+export type PlatformSettings = Schemas["PlatformSettings"];
+export type SubscriptionPaymentRequest = Schemas["SubscriptionPaymentRequest"];
+export type SubscriptionStatus = PanelBusiness["status"];
 export type CreditStatement = Schemas["CreditStatement"];
 export type CreditMovement = Schemas["CreditMovementView"];
 export type CreditWalletPending = Schemas["CreditWalletPending"];
@@ -428,6 +435,21 @@ export const api = {
       "GET",
       `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
     ),
+  subscription: (businessId: string) => request<SubscriptionNotice | undefined>("GET", `${business(businessId)}/subscription`),
+  panelOverview: () => request<PlatformOverview>("GET", "/backoffice/overview"),
+  panelBusinesses: (query: string, status: SubscriptionStatus | null) =>
+    request<PanelBusiness[]>("GET", `/backoffice/businesses?${new URLSearchParams({ query, ...(status ? { status } : {}) })}`),
+  panelBusiness: (businessId: string) => request<PanelBusinessDetail>("GET", `/backoffice/businesses/${businessId}`),
+  panelPay: (businessId: string, payment: SubscriptionPaymentRequest) =>
+    request<PanelBusinessDetail>("POST", `/backoffice/businesses/${businessId}/payments`, payment),
+  panelTerms: (businessId: string, priceCents: number | null, note: string) =>
+    request<PanelBusinessDetail>("PUT", `/backoffice/businesses/${businessId}/terms`, { priceCents, note }),
+  panelExtra: (businessId: string, extra: string, on: boolean) =>
+    request<PanelBusinessDetail>(on ? "PUT" : "DELETE", `/backoffice/businesses/${businessId}/extras/${extra}`),
+  panelHold: (businessId: string, reason: string) => request<PanelBusinessDetail>("PUT", `/backoffice/businesses/${businessId}/hold`, { reason }),
+  panelRelease: (businessId: string) => request<PanelBusinessDetail>("DELETE", `/backoffice/businesses/${businessId}/hold`),
+  panelSettings: () => request<PlatformSettings>("GET", "/backoffice/settings"),
+  savePanelSettings: (settings: PlatformSettings) => request<PlatformSettings>("PUT", "/backoffice/settings", settings),
   taxMonth: (businessId: string, month?: string) => request<TaxMonth>("GET", `${business(businessId)}/tax-month${month ? `?month=${month}` : ""}`),
   rucLookup: (businessId: string, ruc: string) => request<Taxpayer>("GET", `${business(businessId)}/ruc/${ruc}`),
   customerRequirements: (businessId: string) => request<CustomerRequirements>("GET", `${business(businessId)}/customer-requirements`),

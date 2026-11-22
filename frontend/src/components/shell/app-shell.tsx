@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import { forgetPerson } from "@/lib/remembered-person";
 import { seesOverview } from "@/domain/home";
 import { formatMoney } from "@/domain/money";
+import { SubscriptionBanner } from "@/components/shell/subscription-banner";
 import { useActiveBusiness } from "@/state/active-business";
 import { CommandPalette, type Command } from "./command-palette";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "./theme";
@@ -680,6 +681,7 @@ export function AccessBar() {
         onClose={() => setPalette(false)}
         commands={commands}
       />
+      {business && <SubscriptionBanner businessId={business.id} />}
     </>
   );
 }
