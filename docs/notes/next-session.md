@@ -19,6 +19,14 @@ Actualizado el 2026-11-20, al pausar la sesión.
     - Marcar en la ficha del producto si es bolsa, exonerado o inafecto.
     - El estado de cada comprobante en la lista de Ventas.
   - Cierre: recorrido en navegador, `quality.cmd`, revisión de código y de seguridad, y `v0.17.0`.
+- **Siguiente entrega corta, después de cerrar `v0.17.0`** (pregunta del dueño del 2026-11-22 sobre campos obligatorios del cliente):
+  - **Tres niveles:**
+    - Por ley, solo cuando corresponde: boleta de más de S/ 700 con documento y nombre; factura con RUC y razón social; fiado con nombre.
+    - Por decisión del negocio: un ajuste en Clientes para exigir celular, documento o dirección. Los datos propios ya tienen "Obligatorio".
+    - Opcional: todo lo demás.
+  - **Cada dato se pide solo cuando hace falta.**
+  - **Cliente conectado al comprobante:** buscarlo en Clientes al elegir Boleta o Factura, guardarlo si es nuevo y usar nombres y apellidos separados en la caja. Hoy se escribe a mano y con un solo campo "Nombre", lo que rompe `rule-separate-fields.md`.
+  - **Después:** consultar el RUC o el DNI para completar los datos solos (falta investigar el servicio).
 - **Pedidos del dueño:**
   - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
   - Debe ser intuitivo: guía de 3 pasos y un selector Ticket · Boleta · Factura al cobrar.
