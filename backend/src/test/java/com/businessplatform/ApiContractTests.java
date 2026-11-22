@@ -19,7 +19,8 @@ import tools.jackson.databind.ObjectMapper;
 class ApiContractTests extends PlatformIntegrationTest {
 
     private static final Path CONTRACT = Path.of("api", "openapi.json");
-    private static final String ROUTE_STYLE = "^/api/v1(/([a-z]+(-[a-z]+)*|\\{[a-z]+([A-Z][a-z]+)*\\}))+$";
+    // The browser API lives under /api/v1; the key-only public API under /api/public/v1.
+    private static final String ROUTE_STYLE = "^/api/(public/)?v1(/([a-z]+(-[a-z]+)*|\\{[a-z]+([A-Z][a-z]+)*\\}))+$";
 
     @Autowired
     private ObjectMapper json;
@@ -62,6 +63,7 @@ class ApiContractTests extends PlatformIntegrationTest {
         assertThat(contract.at("/paths/~1api~1v1~1auth~1login/post/security").isEmpty()).isTrue();
         assertThat(contract.at("/paths/~1api~1v1~1auth~1login/post").has("security")).isTrue();
         assertThat(contract.at("/paths/~1api~1v1~1business-categories/get").has("security")).isTrue();
+        assertThat(contract.at("/paths/~1api~1public~1v1~1products/get/security").toString()).contains("apiKey").doesNotContain("session");
     }
 
     @Test

@@ -29,6 +29,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
         "tags" : [ "public-sales-controller" ]
       }
     },
@@ -64,6 +67,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
         "tags" : [ "public-sales-controller" ]
       }
     },
@@ -106,6 +112,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
         "tags" : [ "public-product-controller" ]
       }
     },
@@ -12212,6 +12221,11 @@
       }
     },
     "securitySchemes" : {
+      "apiKey" : {
+        "description" : "dk_…",
+        "scheme" : "bearer",
+        "type" : "http"
+      },
       "session" : {
         "in" : "cookie",
         "name" : "__Host-session",

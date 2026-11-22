@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 class OpenApiConfiguration {
 
     private static final String SESSION = "session";
+    private static final String API_KEY = "apiKey";
     private static final Set<String> NULLABLE_FIELDS = Set.of(
             "AddedStaff.temporaryPassword", "AssignmentView.branchId", "Me.confirmedEmail", "RoleView.templateCode");
 
@@ -31,8 +32,20 @@ class OpenApiConfiguration {
         return new OpenAPI()
                 .info(new Info().title("Business Platform API").version("v1"))
                 .servers(List.of(new Server().url("/")))
-                .components(new Components().addSecuritySchemes(SESSION, session))
+                .components(new Components()
+                        .addSecuritySchemes(SESSION, session)
+                        .addSecuritySchemes(API_KEY, new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").description("dk_…")))
                 .addSecurityItem(new SecurityRequirement().addList(SESSION));
+    }
+
+    /** The public API opens with a key, never with the session cookie. */
+    @Bean
+    OpenApiCustomizer publicRoutesUseKeys() {
+        return openApi -> openApi.getPaths().forEach((route, path) -> {
+            if (route.startsWith("/api/public/")) {
+                path.readOperations().forEach(operation -> operation.setSecurity(List.of(new SecurityRequirement().addList(API_KEY))));
+            }
+        });
     }
 
     /** Responses always include every field, so clients never have to guess which ones exist. */
