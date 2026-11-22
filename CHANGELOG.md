@@ -6,6 +6,23 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.15.0] - 2026-11-21
+
+Loop 15: base de plataforma.
+
+### Agregado
+
+- **Eventos del negocio:** venta, anulación, devolución, cierre de caja y stock que baja a su mínimo quedan registrados en la misma transacción del cambio. Cada consumidor lee a su ritmo, reintenta con esperas crecientes y se pausa tras diez fallas seguidas sin frenar a los demás.
+- **Reglas automáticas** (Ajustes): cinco plantillas que solo avisan (caja descuadrada, venta grande, venta anulada, devolución en dinero y venta sin internet), leídas como una frase, con interruptor e historial. Lo que avisan queda en Avisos; el celular recibe solo el nombre de la regla. Tope de 50 avisos por día y por regla.
+- **Tiempo real:** Inicio, Ventas y Caja se actualizan solas cuando hay una venta, anulación, devolución o cierre en otro equipo. El canal solo dice qué tipo de cosa pasó.
+- **Datos propios** (Ajustes y fichas): hasta 20 campos de texto, número, fecha, lista o sí o no para productos y clientes, revisados en el servidor; archivar un campo no borra sus valores.
+- **Conexiones** (Ajustes): webhooks firmados con HMAC-SHA256 hacia sistemas externos, con clave mostrada una sola vez y guardada cifrada, envío de prueba, historial y reintentos propios hasta seis veces.
+
+### Seguridad
+
+- Los webhooks solo van a direcciones `https` públicas en el puerto 443, sin redirecciones; cada dirección resuelta se revisa antes de cada envío para no llegar nunca a la red interna.
+- Los eventos, el canal en tiempo real y las notificaciones no llevan nombres ni datos personales.
+
 ## [0.14.0] - 2026-11-21
 
 Loop 14: boutiques.
