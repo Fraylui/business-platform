@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
+import { AutomationRules } from "./automation-rules";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "@/components/shell/theme";
 import { ACCENT_ORDER, ACCENTS, type BrandAccent } from "@/domain/appearance";
 import { api, errorMessage } from "@/lib/api";
@@ -178,6 +179,12 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </SettingsBlock>
+
+      {canChange && (
+        <SettingsBlock title="Reglas automáticas" note="Que el sistema te avise solo cuando pase algo que te importa. Las reglas solo avisan: nunca cobran, borran ni mueven dinero.">
+          <AutomationRules businessId={businessId} />
+        </SettingsBlock>
+      )}
 
       {owner && (
         <SettingsBlock title="Tus datos" note="Todo lo que registraste es tuyo. Descárgalo cuando quieras: para guardarlo, para tu contador o para llevarlo a otro sistema.">

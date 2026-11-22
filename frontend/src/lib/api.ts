@@ -54,6 +54,10 @@ export type Layaway = Schemas["LayawayView"];
 export type LayawayRow = Schemas["LayawayRow"];
 export type CommissionSettings = Schemas["CommissionSettings"];
 export type WorkOrder = Schemas["WorkOrderView"];
+export type AutomationRule = Schemas["RuleView"];
+export type AutomationRuleRequest = Schemas["RuleRequest"];
+export type AutomationNotice = Schemas["NoticeView"];
+export type AutomationRun = Schemas["RunView"];
 export type ReportSummary = Schemas["ReportSummary"];
 export type ReportTimeline = Schemas["ReportTimeline"];
 export type ReportProduct = Schemas["ReportProductAmount"];
@@ -189,6 +193,13 @@ export const api = {
     request<{ id: string }>("POST", `${business(businessId)}/roles`, input, { "Idempotency-Key": idempotencyKey }),
   updateRole: (businessId: string, roleId: string, input: RoleInput) =>
     request<void>("PUT", `${business(businessId)}/roles/${roleId}`, input),
+  automationRules: (businessId: string) => request<AutomationRule[]>("GET", `${business(businessId)}/automation-rules`),
+  createAutomationRule: (businessId: string, rule: AutomationRuleRequest) => request<AutomationRule>("POST", `${business(businessId)}/automation-rules`, rule),
+  updateAutomationRule: (businessId: string, ruleId: string, version: number, rule: AutomationRuleRequest) =>
+    request<AutomationRule>("PUT", `${business(businessId)}/automation-rules/${ruleId}`, { version, rule }),
+  deleteAutomationRule: (businessId: string, ruleId: string) => request<void>("DELETE", `${business(businessId)}/automation-rules/${ruleId}`),
+  automationRuns: (businessId: string) => request<AutomationRun[]>("GET", `${business(businessId)}/automation-runs`),
+  automationNotices: (businessId: string) => request<AutomationNotice[]>("GET", `${business(businessId)}/automation-notices`),
   deleteRole: (businessId: string, roleId: string) => request<void>("DELETE", `${business(businessId)}/roles/${roleId}`),
   staff: (businessId: string) => request<StaffMember[]>("GET", `${business(businessId)}/staff`),
   addStaff: (businessId: string, input: NewStaff) =>

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class RuleEngine implements EventConsumer {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
+    private static final String PUSH_BODY = "Tu regla avisó. Ábrelo para ver el detalle.";
 
     private final RuleStore store;
     private final RuleNotifier notifier;
@@ -60,7 +61,8 @@ public class RuleEngine implements EventConsumer {
         var body = RuleTexts.body(rule.trigger(), event.payload());
         if (store.recordRun(businessId, rule.id(), event.id(), RunOutcome.NOTIFIED, body)) {
             store.addNotice(businessId, rule.id(), event.id(), rule.name(), body);
-            notifier.tellOwnersAfterCommit(businessId, rule.name(), body);
+            // The phone shows no amounts or names, like every other alert: the detail waits inside Avisos.
+            notifier.tellOwnersAfterCommit(businessId, rule.name(), PUSH_BODY);
         }
     }
 }

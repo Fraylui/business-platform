@@ -6,7 +6,7 @@ import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { BranchPicker, Loading, Page, PageHeader } from "@/components/ui/page";
 import { ALERT_KINDS, hourText, keyBytes, type AlertKind } from "@/domain/alerts";
-import { api, errorMessage, type AlertSettings, type AlertView, type Branch, type MyAccess } from "@/lib/api";
+import { api, errorMessage, type AlertSettings, type AlertView, type AutomationNotice, type Branch, type MyAccess } from "@/lib/api";
 import { SaveStatus, SettingsBlock, Switch } from "@/components/ui/settings";
 import { useActiveBusiness } from "@/state/active-business";
 import { AlertList } from "./alert-list";
@@ -83,6 +83,12 @@ function Alerts({ businessId }: { businessId: string }) {
           <AlertList alerts={shown.alerts} />
         )}
       </SettingsBlock>
+
+      {configure && (
+        <SettingsBlock title="Lo que avisaron tus reglas" note={<>Las reglas automáticas se arman en <a href="/ajustes" className="font-semibold text-notebook">Ajustes</a>.</>}>
+          <RuleNotices businessId={businessId} />
+        </SettingsBlock>
+      )}
 
       <SettingsBlock title="En este celular" note="Te avisa aunque el sistema esté cerrado. No muestra montos ni nombres: solo te invita a abrirlo.">
         <PushSwitch />
@@ -397,5 +403,37 @@ function Note({ children }: { children: ReactNode }) {
       <BellOff className="mt-0.5 size-4 shrink-0 text-ink-soft" aria-hidden />
       <span>{children}</span>
     </p>
+  );
+}
+
+const noticeTime = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Lima" });
+
+/** The latest notices left by the business's own rules, newest first. */
+function RuleNotices({ businessId }: { businessId: string }) {
+  const [notices, setNotices] = useState<AutomationNotice[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    api.automationNotices(businessId).then(
+      (list) => active && setNotices(list),
+      () => active && setNotices([]),
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
+  if (notices === null) return <Loading shape="block" />;
+  if (notices.length === 0) return <p className="text-sm text-ink-soft">Todavía no avisaron nada.</p>;
+  return (
+    <ul className="divide-y divide-rule-soft">
+      {notices.slice(0, 20).map((notice) => (
+        <li key={notice.id} className="flex items-baseline justify-between gap-3 py-2.5">
+          <span className="min-w-0">
+            <span className="block font-semibold">{notice.title}</span>
+            <span className="block text-sm text-ink-soft">{notice.body}</span>
+          </span>
+          <span className="shrink-0 font-mono text-xs text-ink-faint tabular">{noticeTime.format(new Date(notice.createdAt))}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
