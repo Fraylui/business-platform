@@ -147,6 +147,16 @@ einvoice/
 - El panel interno muestra a los negocios con pendientes cerca del plazo.
 - Hay una prueba de salud que dice si la conexión con SUNAT responde.
 
+## Seguridad adicional (pregunta del dueño, 2026-11-22)
+
+Además de lo que ya da la plataforma (todo cerrado por defecto, base por negocio, permisos por rol y sucursal, CSRF, límite de pedidos, dos pasos, auditoría e idempotencia):
+
+1. **Volver a confirmar la identidad** (contraseña o código de dos pasos) antes de cambiar el certificado o la clave SOL.
+2. **Aviso a todos los dueños** cuando cambie el certificado o la clave SOL, o cuando se active la emisión real.
+3. **"Probar con SUNAT" limitado** a una vez cada 30 segundos por negocio.
+4. **Descargas de XML y constancias** solo con permiso de Ventas y dentro de las sucursales visibles.
+5. **Al cerrar:** revisión de seguridad completa y prueba de cada ruta sin sesión, con otro negocio, con otro rol y con datos basura.
+
 ## Entregas
 
 | # | Entrega | Contenido |
