@@ -15,7 +15,10 @@ Actualizado el 2026-11-20, al pausar la sesión.
   - Entrega 4: envío directo a SUNAT por SOAP, con constancia, reintentos (1 min, 5 min, 30 min, 2 h y luego cada 6 h), avisos al dueño y la lista central `pending_work` para negocios que nadie abre. **SUNAT beta aceptó nuestra factura y nuestra nota de crédito (código 0)**; la prueba se repite con `-DsunatBeta=true -Dtest=SunatBetaCheck`. La caja solo emite tras pasar la prueba y activar producción.
 - **Sigue:**
   - Entrega 5 hecha: resumen diario y notas de crédito al anular o devolver. Además: confirmar la identidad antes de cambiar el certificado o la clave SOL, avisos a los dueños y límite de pruebas con SUNAT. Sus pendientes están en el plan del Loop 16.
-  - Entrega 6: las pantallas (guía de 3 pasos, selector al cobrar y ticket con QR).
+  - Entrega 6, en parte: Ajustes (régimen para todos y guía de 5 pasos solo con el extra), selector Ticket · Boleta · Factura en la caja y ticket electrónico con QR. **Falta:**
+    - Marcar en la ficha del producto si es bolsa, exonerado o inafecto.
+    - El estado de cada comprobante en la lista de Ventas.
+  - Cierre: recorrido en navegador, `quality.cmd`, revisión de código y de seguridad, y `v0.17.0`.
 - **Pedidos del dueño:**
   - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
   - Debe ser intuitivo: guía de 3 pasos y un selector Ticket · Boleta · Factura al cobrar.
