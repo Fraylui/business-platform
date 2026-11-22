@@ -1,0 +1,128 @@
+# Loop 16: facturación electrónica propia
+
+## Objetivo
+
+Que un negocio emita **boletas, facturas y notas de crédito electrónicas** desde la venta, en dos clics y sin pagarle a un proveedor. La plataforma arma, firma y envía cada comprobante directo a SUNAT. Es un extra pagado (`ELECTRONIC_INVOICING`).
+
+Decidido por el dueño el 2026-11-22: "quiero propio, ya no depender de otro" y "arquitectura profesional". Estudio en `docs/notes/einvoice-research.md`, decisión en `docs/decisions/0010-own-electronic-invoicing.md`. Versión al cerrar: `v0.17.0`.
+
+## Criterios de aceptación
+
+| Criterio | Cómo se comprueba |
+|---|---|
+| Venta con boleta o factura en dos clics, en celular y computadora | Recorrido en navegador |
+| Cada comprobante sale firmado y con su QR al momento de cobrar, aunque SUNAT esté caída | Pruebas del servidor |
+| Numeración correlativa por serie, sin huecos ni repetidos, también con dos cajas a la vez | Prueba de concurrencia |
+| Facturas y notas se envían solas; las boletas van en el resumen diario | Pruebas contra un SUNAT simulado y una corrida en el ambiente de pruebas (beta) |
+| Un rechazo nunca se pierde: el dueño ve qué falló y qué hacer antes de que venza el plazo | Pruebas y aviso |
+| Anular y devolver generan la baja o la nota de crédito correcta | Pruebas del servidor |
+| El certificado y la clave SOL nunca salen del servidor ni quedan en los registros | Prueba y revisión de seguridad |
+| Un negocio sin el extra o sin datos completos no ve la opción y el servidor la rechaza | Pruebas |
+| El XML coincide con el manual del programador de SUNAT (UBL 2.1) | Pruebas con ejemplos y validación en beta |
+
+## Arquitectura
+
+Módulo nuevo `einvoice`, con la misma forma hexagonal que `sales` y `webhook`, y como módulo de Spring Modulith con sus límites verificados por las pruebas de arquitectura.
+
+```
+einvoice/
+  domain/        Reglas puras, sin Spring ni base de datos
+    Receipt, ReceiptLine, ReceiptKind (01, 03, 07), TaxTreatment (gravado, exonerado, inafecto)
+    ReceiptTotals        IGV por línea y total con redondeo de SUNAT
+    ReceiptStatus        máquina de estados (abajo)
+    IssuerProfile        RUC, razón social, dirección, ubigeo
+    TaxIds               validación de RUC (módulo 11) y DNI
+    SunatResponse        lectura del código de la constancia (aceptado, observado, rechazado, reintentar)
+    Deadlines            plazos como datos
+  application/
+    ReceiptIssuing       emitir en la misma transacción que la venta
+    ReceiptDispatcher    enviar lo pendiente, reintentar, leer la constancia
+    DailySummaryUseCases resumen diario de boletas y sus anulaciones
+    VoidingUseCases      baja de facturas y nota de crédito desde una devolución
+    IssuerSetupUseCases  datos del emisor, certificado, clave SOL y series
+    port/
+      ReceiptStore             guardar y leer comprobantes (JDBC)
+      UblWriter                Receipt → XML UBL 2.1
+      ReceiptSigner            firmar el XML con el certificado del negocio
+      ElectronicReceiptChannel enviar a la autoridad: sendBill, sendSummary, getStatus
+  adapter/
+    in/  ReceiptController (REST), EInvoiceSchedule (envío y resumen diario), SaleEventListener
+    out/ JdbcReceiptStore, Ubl21Writer, XmlDsigSigner (javax.xml.crypto), SunatSoapChannel (java.net.http)
+```
+
+- **Ventas no conoce SUNAT.** Ventas llama a una interfaz pública de `einvoice` (`ReceiptIssuing`) dentro de su transacción. El resto queda oculto en el módulo.
+- **Sin librerías nuevas:** XML, firma, ZIP y HTTP vienen con Java 25.
+- **El canal es intercambiable:** `SunatSoapChannel` es la única implementación. Un OSE sería otra, sin tocar nada más.
+
+## Diseño antes de programar (las seis preguntas)
+
+**1. Contexto y carga.** Hay dos partes:
+- **Emitir:** síncrono, dentro de la venta. Arma y firma el XML en unos 50 ms, sin red. La carga es la de la venta: decenas por minuto en un negocio activo.
+- **Enviar:** trabajador asíncrono con reintentos. Las facturas y notas salen al momento y las boletas en el resumen diario. Un barrido por minuto atiende solo a los negocios con pendientes. Llamar a SUNAT tarda de 1 a 10 s y nunca se hace dentro de la venta.
+
+**2. Datos** (en la base de cada negocio):
+- `einvoice_issuer`: RUC, razón social, nombre comercial, dirección, ubigeo, ambiente (`TEST` o `PRODUCTION`), usuario SOL secundario, clave SOL y certificado cifrados con `SecretSealer`, vencimiento del certificado.
+- `einvoice_series`: sucursal, tipo y serie (`B001`, `F001`, `BC01`, `FC01`), último número. Con `UNIQUE (kind, series)` y `CHECK` del formato.
+- `einvoice_receipt`: venta o devolución de origen, tipo, serie, número, cliente (tipo y número de documento, nombre), montos, estado, intentos, siguiente intento, último código de SUNAT, XML firmado, resumen de la firma y CDR (comprimidos). Con `UNIQUE (kind, series, number)` y `UNIQUE (source_type, source_id, kind)`: una venta no tiene dos boletas.
+- `einvoice_receipt_line`: copia de cada línea con su tratamiento de IGV y la unidad de SUNAT.
+- `einvoice_batch`: resumen diario (RC) o baja (RA), con fecha, correlativo del día, ticket, estado y comprobantes incluidos.
+- En `product`: tratamiento de IGV (gravado por defecto) y unidad de SUNAT (`NIU` para bienes y `ZZ` para servicios por defecto).
+- **Invariantes en la base:** total = gravado + exonerado + inafecto + IGV; números > 0; un comprobante enviado nunca cambia su XML (desencadenante que lo bloquea); los estados solo avanzan.
+
+**Estados:** `SIGNED → SENT → ACCEPTED | OBSERVED | REJECTED`. Además, `VOID_REQUESTED → VOIDED`. Las boletas pasan por `IN_SUMMARY`. Un error de envío (códigos 0100 a 1999, caída o tiempo agotado) mantiene el comprobante en `SIGNED` y lo reintenta.
+
+**3. Fallas.**
+
+| Falla | Qué hace el sistema |
+|---|---|
+| SUNAT caída o tiempo agotado | No se sabe si llegó. Antes de reenviar una factura se consulta su estado; el resumen se consulta por su ticket. Se reintenta a 1, 5 y 30 minutos, a 2 horas y luego cada 6 horas |
+| Rechazo (2000 a 3999) | El número queda usado. Aviso al dueño con el motivo en palabras simples y la acción sugerida (emitir otra con datos corregidos) |
+| Observado (4000 en adelante) | Es válido; se guarda la observación |
+| Certificado vencido o clave SOL errónea | La opción se apaga en la venta y llega aviso al dueño. El certificado avisa 30 días antes de vencer |
+| Plazo cerca de vencer con pendientes | Aviso 24 horas antes |
+| Datos inválidos (RUC mal escrito, factura sin RUC, boleta de más de S/ 700 sin documento) | Se rechaza en el servidor antes de cobrar, con un código estable |
+
+**Seguridad:**
+- El certificado y la clave se cifran ligados a su negocio, nunca se devuelven y nunca se registran.
+- El XML se escribe con la API de Java, nunca concatenando texto, y sin entidades externas.
+- El canal solo habla con las direcciones fijas de SUNAT (nada de direcciones elegidas por el usuario) y con TLS verificado.
+
+**4. Permisos.**
+- Configurar el emisor, el certificado y las series: `BUSINESS_CONFIGURE`.
+- Elegir boleta o factura al vender: el permiso de venta actual.
+- Anular o emitir una nota: los mismos permisos de anulación y devolución que ya existen.
+- Ver comprobantes y rechazos: los permisos de Ventas.
+- Todo queda limitado a las sucursales que la persona puede ver y pasa por la auditoría.
+
+**5. Repetición y concurrencia.**
+- El número se toma con `UPDATE … SET last_number = last_number + 1 RETURNING` en la misma transacción que la venta: dos cajas nunca toman el mismo y, si la venta se deshace, el número vuelve.
+- La venta ya usa una llave de idempotencia, así que un reintento del navegador no emite dos comprobantes (lo asegura además `UNIQUE (source_type, source_id, kind)`).
+- El trabajador toma cada pendiente con `FOR UPDATE SKIP LOCKED`, así que dos instancias no envían lo mismo.
+- El resumen del día usa un correlativo único por fecha.
+
+**6. Lo que se mide.**
+- Registros de cada envío con el tipo, la serie y el número, el código de SUNAT y la duración, sin datos personales ni XML.
+- Métricas: enviados, aceptados, rechazados, reintentos, pendientes por antigüedad y tiempo de respuesta de SUNAT.
+- El panel interno muestra a los negocios con pendientes cerca del plazo.
+- Hay una prueba de salud que dice si la conexión con SUNAT responde.
+
+## Entregas
+
+| # | Entrega | Contenido |
+|---|---|---|
+| 1 | Dominio | Montos e IGV, validación de RUC y DNI, estados, lectura de respuestas y plazos, con pruebas puras |
+| 2 | XML y firma | Escritor UBL 2.1 de boleta, factura y nota de crédito, firma XMLDSig con un certificado de prueba, ZIP y QR |
+| 3 | Datos y emisión | Migración, emisor, series, certificado cifrado y emisión en la transacción de la venta |
+| 4 | Envío | Canal SOAP de SUNAT, trabajador con reintentos, constancia y avisos; pruebas contra un SUNAT simulado y una corrida en beta |
+| 5 | Resumen diario y bajas | Resumen de boletas (RC), comunicación de baja (RA), anulación de boletas y nota de crédito desde una devolución |
+| 6 | Pantallas | Ajustes → Facturación electrónica (guía paso a paso para el certificado y la clave SOL), boleta o factura en la venta, ticket con QR y lista de comprobantes con su estado |
+| 7 | Cierre | `quality.cmd`, recorrido en navegador, revisión de código y de seguridad, `v0.17.0` |
+
+## Fuera de este loop
+
+- Guías de remisión electrónicas (otra API de SUNAT con OAuth).
+- Notas de débito, retenciones, percepciones, detracciones y exportación.
+- Moneda distinta al sol.
+- Impuesto a las bolsas plásticas (ICBPER): va en la entrega siguiente, porque las bodegas lo necesitan.
+- Venta sin internet con boleta: por ahora la venta sin conexión da un ticket interno y la boleta se emite al sincronizar.
+- Registrarnos como PSE.
