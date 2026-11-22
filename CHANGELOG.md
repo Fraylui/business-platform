@@ -6,6 +6,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.14.0] - 2026-11-21
+
+Loop 14: boutiques.
+
+### Agregado
+
+- **Tallas y colores** en el formulario del producto: se escriben una vez como fichas, con tallas listas de un toque (XS a XL, calzado 35 a 42, niños, jean) y colores comunes; el sistema arma cada combinación ("M · Negro") y una cuadrícula permite quitar las que no se venden.
+- **Cuadrícula de stock** por talla y color en la ficha, con totales por fila y columna y las combinaciones agotadas en rojo.
+- **Mostrador:** se elige la talla y el color de un toque cada uno; lo que no existe con la otra elección no aparece y lo agotado se ve como tal.
+- **Etiquetas** con nombre del negocio, producto, talla y color, precio y código de barras, en hoja A4 de 24 o en rollo de 50 × 25 mm. Las variantes sin código reciben uno propio EAN-13 con el prefijo 20 de GS1, que nunca choca con uno de fábrica.
+- **Reportes comparados:** cada gráfico muestra el período anterior como sombra, una línea de promedio y la diferencia al pasar el cursor; las cifras principales cuentan al cargar y Lo más vendido muestra la parte del total y si subió o bajó.
+
 ## [0.13.0] - 2026-11-20
 
 Loop 13: perder menos plata.

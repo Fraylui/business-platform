@@ -2,16 +2,13 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo (2026-11-20, al apagar)
+## Dónde quedó el trabajo (2026-11-21)
 
-- **Versión estable:** `main` está en `v0.13.0` (perder menos plata y ajustes de escala).
-- **Rama abierta:** `boutiques` (Loop 14, plan en `docs/loops/14-boutiques.md`). Hecho y probado: la pieza 1 en el servidor (ejes de variante, Talla y Color, con su nombre armado solo; detalle y catálogo de venta los llevan).
-- **Falta en el Loop 14:**
-  1. Formulario del producto: escribir tallas y colores y generar las combinaciones.
-  2. Cuadrícula de stock por talla y color en la ficha.
-  3. Mostrador: elegir talla y color de un toque.
-  4. Etiquetas con precio y código de barras (generar el código si no tiene).
-  5. Revisión de código y de seguridad, `quality.cmd`, recorridos y cerrar `v0.14.0`.
+- **Loop 14 (boutiques) terminado en la rama `boutiques`**, para cerrar como `v0.14.0`: tallas y colores en el formulario, cuadrícula de stock, talla y color de un toque en el mostrador y etiquetas con código de barras (EAN-13 propio con prefijo 20, o Code 128 para códigos escritos a mano). También se mejoraron los gráficos de Reportes: comparación con el período anterior, promedio, animación y cifras que cuentan.
+- **Falta para cerrar:** ver en el navegador el formulario, la ficha, el mostrador y una hoja de etiquetas impresa en PDF; revisar código y seguridad; unir a `main`.
+- **Sucursales (pedido del dueño el 2026-11-21):** el sistema ya tiene sucursales, cada una con su stock, caja y reportes. La ficha suma el stock de las sucursales que la persona puede ver. Falta: ver la cuadrícula de talla y color por sucursal y los traspasos entre sedes (punto 7 de la lista).
+- **Librerías:** instalar JsBarcode necesitaba un permiso que no se dio; el codificador de barras se escribió en `frontend/src/domain/barcode.ts` con pruebas.
+- **Pantalla:** el 2026-11-21, a pedido del dueño, se puso en "nunca" el apagado de pantalla y la suspensión. Antes eran 5 minutos con cargador y 3 con batería (`powercfg /change monitor-timeout-ac 5`, `monitor-timeout-dc 3`, `standby-timeout-ac 5`, `standby-timeout-dc 3` para volver).
 - **Nada está publicado.** Git es solo local.
 - **Pruebas:** en cada cambio, solo las del módulo tocado; `quality.cmd` y los recorridos, una vez por versión. Cerrar Edge antes.
 
@@ -41,7 +38,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 ## Siguiente trabajo, en este orden
 
-1. **Boutiques:** cuadrícula de talla por color y etiquetas (`docs/notes/boutique-research.md`).
+1. **Boutiques:** terminado en `v0.14.0`. Sigue: cuadrícula por sucursal, fotos y catálogo para compartir.
 2. **Base de plataforma** (`docs/loops/15-platform-foundation.md`): eventos, reglas automáticas, campos propios, API y webhooks, y tiempo real.
 3. Facturación electrónica SUNAT (extra pagado).
 4. Citas y agenda.
