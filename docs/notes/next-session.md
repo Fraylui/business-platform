@@ -2,7 +2,19 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo (2026-11-22, `v0.17.0` cerrada; sigue el Loop 16b)
+## Dónde quedó el trabajo (2026-11-22, `v0.18.0` cerrada)
+
+- **`v0.18.0` cerrada en `main`** (Loop 16b, `docs/loops/16b-invoicing-improvements.md`):
+  - Factura a crédito con cuotas, aceptada por SUNAT beta.
+  - Cliente de la lista en el comprobante, y datos del cliente según cada negocio.
+  - Descarga del XML y de la constancia de SUNAT.
+  - RUC completado desde el padrón de SUNAT, en el módulo `taxregistry`.
+  - `quality.cmd` en verde: 422 pruebas del servidor y 142 del frontend, sin vulnerabilidades, con 92.4 % de cobertura de líneas y 75.4 % de ramas.
+  - Recorrido `invoicing-journey.mjs`: 17 de 17.
+- **Pendiente:** las detracciones esperan a que el contador confirme los códigos y la tasa del transporte (`docs/notes/ruc-registry-research.md`).
+- **Producción:** el padrón ocupa de 1.5 a 2 GB en la base central y se recarga los domingos a las 03:00 (Lima). En la laptop y en las pruebas está apagado.
+
+## Dónde quedó el trabajo (2026-11-22, `v0.17.0` cerrada)
 
 - **`v0.17.0` cerrada en `main`** (era la rama `loop-16-electronic-invoicing`). `quality.cmd` en verde: 412 pruebas del servidor y 141 del frontend, sin vulnerabilidades, con 92.7 % de cobertura de líneas y 75.5 % de ramas. El recorrido `invoicing-journey.mjs` pasó 15 de 15. **Sigue el Loop 16b** (`docs/loops/16b-invoicing-improvements.md`), empezando por la factura a crédito con cuotas, que hoy no cumple la norma.
 - **Qué es:** facturación electrónica 100 % propia, directo a SUNAT, sin PSE ni OSE (decisión del dueño, ADR 0010). Plan en `docs/loops/16-electronic-invoicing.md` y estudio en `docs/notes/einvoice-research.md`.

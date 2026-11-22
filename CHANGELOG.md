@@ -6,6 +6,28 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.18.0] - 2026-11-22
+
+Loop 16b: lo que faltaba mejorar en la facturación.
+
+### Agregado
+
+- **Factura a crédito:** una venta fiada con factura lleva "Crédito", el monto pendiente y la cuota con su fecha, como exige SUNAT. El plazo lo elige cada negocio (15 días por defecto). Aceptada por el ambiente de pruebas de SUNAT.
+- **Cliente en el comprobante:** en la caja, la boleta o factura se emite a un cliente de la lista, buscado o creado ahí mismo con nombres y apellidos separados. Una venta fiada nombra a quien debe.
+- **Datos del cliente según cada negocio** (Ajustes): el celular, el documento y la dirección se piden nunca, al fiar, al facturar o siempre. Lo de SUNAT solo aparece para quien factura. La ficha del cliente guarda su dirección.
+- **Descargas:** el XML firmado y la constancia de SUNAT de cada comprobante, desde Ventas.
+- **RUC completado solo:** el padrón público de SUNAT se carga cada semana. Al escribir un RUC se completan la razón social y la dirección, o se avisa si no está activo.
+
+### Seguridad
+
+- Las descargas piden permiso en la sucursal del comprobante. Si el comprobante es de otra sucursal, responde como si no existiera.
+- La carga del padrón usa una dirección fija y solo reemplaza el padrón vivo cuando la descarga parece completa.
+
+### Cambios internos
+
+- Una responsabilidad por clase en la facturación: configuración, impuestos de producto, consultas, resumen diario y revisión diaria.
+- Pruebas separadas por tema, con un SUNAT falso compartido.
+
 ## [0.17.0] - 2026-11-22
 
 Loop 16: facturación electrónica propia, directo a SUNAT y sin PSE ni OSE.
