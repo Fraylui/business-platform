@@ -2,6 +2,15 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-22, `v0.22.0` cerrada)
+
+- **`v0.22.0` cerrada en `main`** (Loop 20, `docs/loops/20-appointments.md`):
+  - Agenda por profesional sin cruces, nueva cita con horas libres, recordatorio por WhatsApp, llegó, no vino o cancelada, cobro con comisiones y horario en Ajustes.
+  - `quality.cmd` en verde: 457 pruebas del servidor y 150 del frontend, sin vulnerabilidades, con 92.5 % de cobertura de líneas y 75.8 % de ramas.
+  - Recorrido `agenda-journey.mjs`: 9 de 9.
+- **Siguiente parte de la agenda (pendiente):** adelanto por Yape al reservar, página pública de reservas, y días libres y horarios por profesional.
+- **Siguientes en la lista:** mayoristas, comida y traspasos con guía de remisión.
+
 ## Dónde quedó el trabajo (2026-11-22, `v0.21.0` cerrada)
 
 - **`v0.21.0` cerrada en `main`** (Loop 19, `docs/loops/19-compare-with-sunat.md`):
