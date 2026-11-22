@@ -151,7 +151,7 @@ public class Ubl21Writer implements UblWriter {
     private static void line(Xml x, Element root, boolean note, int position, ReceiptDocument.Line line, LineAmounts amounts) {
         var element = x.child(root, CAC, note ? "cac:CreditNoteLine" : "cac:InvoiceLine");
         x.text(element, "ID", Integer.toString(position));
-        x.text(element, note ? "CreditedQuantity" : "InvoicedQuantity", Long.toString(amounts.quantity())).setAttribute("unitCode", line.unitCode());
+        x.text(element, note ? "CreditedQuantity" : "InvoicedQuantity", quantity(amounts.quantityThousandths())).setAttribute("unitCode", line.unitCode());
         x.money(element, "LineExtensionAmount", amounts.valueCents());
 
         var alternative = x.child(x.child(element, CAC, "cac:PricingReference"), CAC, "cac:AlternativeConditionPrice");
@@ -174,9 +174,13 @@ public class Ubl21Writer implements UblWriter {
             x.text(x.child(item, CAC, "cac:SellersItemIdentification"), "ID", line.code());
         }
         // The unit value without tax, with the precision the tax office allows, so quantity times value meets the line.
-        var unitValue = BigDecimal.valueOf(amounts.valueCents(), 2).divide(BigDecimal.valueOf(amounts.quantity()), 10, RoundingMode.HALF_UP).stripTrailingZeros();
+        var unitValue = BigDecimal.valueOf(amounts.valueCents(), 2).divide(BigDecimal.valueOf(amounts.quantityThousandths(), 3), 10, RoundingMode.HALF_UP).stripTrailingZeros();
         x.text(x.child(element, CAC, "cac:Price"), "PriceAmount", unitValue.scale() < 2 ? unitValue.setScale(2).toPlainString() : unitValue.toPlainString())
                 .setAttribute("currencyID", CURRENCY);
+    }
+
+    private static String quantity(long thousandths) {
+        return BigDecimal.valueOf(thousandths, 3).stripTrailingZeros().toPlainString();
     }
 
     private static void taxScheme(Xml x, Element category, TaxTreatment treatment) {

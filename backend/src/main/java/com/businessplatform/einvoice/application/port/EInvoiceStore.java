@@ -1,0 +1,89 @@
+package com.businessplatform.einvoice.application.port;
+
+import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/** The business's tax profile, its sealed credentials, its series and its receipts, all in the business database. */
+public interface EInvoiceStore {
+
+    <T> T inTransaction(UUID businessId, Supplier<T> work);
+
+    boolean extraEnabled(UUID businessId);
+
+    record TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument) {
+
+        public boolean complete() {
+            return ruc != null && legalName != null && address != null && ubigeo != null;
+        }
+    }
+
+    TaxProfile profile(UUID businessId);
+
+    void saveProfile(UUID businessId, TaxProfile profile, UUID actorId);
+
+    /** Sealed secrets stay sealed here; only the application opens them, and only to sign or to send. */
+    record Credential(String environment, String solUser, byte[] solPasswordSealed, byte[] certificateSealed, byte[] certificatePasswordSealed,
+                      String certificateSubject, LocalDate certificateValidUntil, Instant testedAt) {
+
+        public boolean hasCertificate() {
+            return certificateSealed != null;
+        }
+
+        public boolean hasSol() {
+            return solUser != null;
+        }
+    }
+
+    Credential credential(UUID businessId);
+
+    void saveCertificate(UUID businessId, byte[] sealed, byte[] passwordSealed, String subject, LocalDate validUntil, UUID actorId);
+
+    void saveSol(UUID businessId, String user, byte[] passwordSealed, UUID actorId);
+
+    void saveEnvironment(UUID businessId, String environment, UUID actorId);
+
+    record Series(UUID id, UUID branchId, String branchName, ReceiptKind kind, String series, long lastNumber) {
+    }
+
+    List<Series> series(UUID businessId);
+
+    /** Gives every branch the four series it needs (receipts, invoices and a credit note series for each), keeping existing ones. */
+    void ensureSeries(UUID businessId);
+
+    record Taken(String series, long number) {
+    }
+
+    /** Takes the next number inside the caller's transaction: rolled back with it, never shared by two counters. */
+    Optional<Taken> nextNumber(UUID businessId, UUID branchId, ReceiptKind kind, char letter);
+
+    record ProductTax(TaxTreatment treatment, Integer rateBasisPoints, String unitCode, String code) {
+    }
+
+    Map<UUID, ProductTax> productTaxes(UUID businessId, Collection<UUID> productIds);
+
+    record NewReceipt(UUID id, ReceiptKind kind, String series, long number, String sourceType, UUID sourceId, UUID branchId, UUID correctsId,
+                      Instant issuedAt, LocalDate issueDay, String buyerDocType, String buyerDocNumber, String buyerName,
+                      long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
+                      String digest, byte[] signedXml, UUID issuedBy) {
+    }
+
+    void insert(UUID businessId, NewReceipt receipt);
+
+    record StoredReceipt(UUID id, ReceiptKind kind, String series, long number, UUID sourceId, UUID branchId, Instant issuedAt, LocalDate issueDay,
+                         String buyerDocType, String buyerDocNumber, String buyerName, long taxedCents, long exemptCents, long unaffectedCents,
+                         long taxCents, long payableCents, String digest, String status, String responseCode, String responseNote) {
+    }
+
+    Optional<StoredReceipt> find(UUID businessId, UUID receiptId);
+
+    Optional<StoredReceipt> findBySource(UUID businessId, UUID sourceId);
+}

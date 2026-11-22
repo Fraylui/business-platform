@@ -1,0 +1,214 @@
+package com.businessplatform.einvoice.adapter.out;
+
+import com.businessplatform.audit.AuditLog;
+import com.businessplatform.einvoice.application.port.EInvoiceStore;
+import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import com.businessplatform.tenancy.TenancyService;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcEInvoiceStore implements EInvoiceStore {
+
+    private static final String RECEIPT_COLUMNS = """
+            id, kind, series, number, source_id, branch_id, issued_at, issue_day, buyer_doc_type, buyer_doc_number, buyer_name,
+            taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents, digest, status, response_code, response_note""";
+
+    private final TenancyService tenancy;
+    private final AuditLog audit;
+
+    JdbcEInvoiceStore(TenancyService tenancy, AuditLog audit) {
+        this.tenancy = tenancy;
+        this.audit = audit;
+    }
+
+    private void audited(UUID businessId, UUID actorId, String action) {
+        audit.recordByUser(jdbc(businessId), actorId, action, "business", businessId.toString());
+    }
+
+    private JdbcTemplate jdbc(UUID businessId) {
+        return tenancy.open(businessId).jdbc();
+    }
+
+    @Override
+    public <T> T inTransaction(UUID businessId, Supplier<T> work) {
+        return tenancy.open(businessId).transaction().execute(status -> work.get());
+    }
+
+    @Override
+    public boolean extraEnabled(UUID businessId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM business_capability WHERE capability = 'ELECTRONIC_INVOICING')", Boolean.class));
+    }
+
+    @Override
+    public TaxProfile profile(UUID businessId) {
+        return jdbc(businessId).queryForObject(
+                "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document FROM tax_profile",
+                (row, i) -> new TaxProfile(TaxRegime.valueOf(row.getString("regime")), row.getString("ruc"), row.getString("legal_name"),
+                        row.getString("trade_name"), row.getString("address"), row.getString("ubigeo"), row.getString("default_document")));
+    }
+
+    @Override
+    public void saveProfile(UUID businessId, TaxProfile profile, UUID actorId) {
+        jdbc(businessId).update("""
+                UPDATE tax_profile SET regime = ?, ruc = ?, legal_name = ?, trade_name = ?, address = ?, ubigeo = ?, default_document = ?, updated_at = now()
+                """, profile.regime().name(), profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo(),
+                profile.defaultDocument());
+        audited(businessId, actorId, "einvoice.profile_changed");
+    }
+
+    @Override
+    public Credential credential(UUID businessId) {
+        return jdbc(businessId).queryForObject("""
+                SELECT environment, sol_user, sol_password_sealed, certificate_sealed, certificate_password_sealed,
+                       certificate_subject, certificate_valid_until, tested_at
+                FROM einvoice_credential
+                """, (row, i) -> new Credential(row.getString("environment"), row.getString("sol_user"), row.getBytes("sol_password_sealed"),
+                row.getBytes("certificate_sealed"), row.getBytes("certificate_password_sealed"), row.getString("certificate_subject"),
+                row.getObject("certificate_valid_until", java.time.LocalDate.class),
+                Optional.ofNullable(row.getTimestamp("tested_at")).map(Timestamp::toInstant).orElse(null)));
+    }
+
+    @Override
+    public void saveCertificate(UUID businessId, byte[] sealed, byte[] passwordSealed, String subject, java.time.LocalDate validUntil, UUID actorId) {
+        jdbc(businessId).update("""
+                UPDATE einvoice_credential SET certificate_sealed = ?, certificate_password_sealed = ?, certificate_subject = ?,
+                       certificate_valid_until = ?, tested_at = NULL, updated_by = ?, updated_at = now()
+                """, sealed, passwordSealed, subject, Date.valueOf(validUntil), actorId);
+        audited(businessId, actorId, "einvoice.certificate_changed");
+    }
+
+    @Override
+    public void saveSol(UUID businessId, String user, byte[] passwordSealed, UUID actorId) {
+        jdbc(businessId).update("""
+                UPDATE einvoice_credential SET sol_user = ?, sol_password_sealed = ?, tested_at = NULL, updated_by = ?, updated_at = now()
+                """, user, passwordSealed, actorId);
+        audited(businessId, actorId, "einvoice.sol_changed");
+    }
+
+    @Override
+    public void saveEnvironment(UUID businessId, String environment, UUID actorId) {
+        jdbc(businessId).update("UPDATE einvoice_credential SET environment = ?, updated_by = ?, updated_at = now()", environment, actorId);
+        audited(businessId, actorId, "einvoice.environment_changed");
+    }
+
+    @Override
+    public List<Series> series(UUID businessId) {
+        return jdbc(businessId).query("""
+                SELECT s.id, s.branch_id, b.name, s.kind, s.series, s.last_number
+                FROM einvoice_series s JOIN branch b ON b.id = s.branch_id
+                ORDER BY b.is_main DESC, b.created_at, s.series
+                """, (row, i) -> new Series(row.getObject("id", UUID.class), row.getObject("branch_id", UUID.class), row.getString("name"),
+                ReceiptKind.valueOf(row.getString("kind")), row.getString("series"), row.getLong("last_number")));
+    }
+
+    @Override
+    public void ensureSeries(UUID businessId) {
+        var jdbc = jdbc(businessId);
+        var branches = jdbc.queryForList("SELECT id FROM branch ORDER BY is_main DESC, created_at, id", UUID.class);
+        // Each branch gets the next free sequence: branch 1 uses B001, F001, BC01 and FC01; branch 2, B002 and so on.
+        for (var branchId : branches) {
+            var has = jdbc.queryForObject("SELECT count(*) FROM einvoice_series WHERE branch_id = ?", Integer.class, branchId);
+            if (has != null && has > 0) {
+                continue;
+            }
+            for (var n = 1; n <= 99; n++) {
+                var receipt = "B%03d".formatted(n);
+                var invoice = "F%03d".formatted(n);
+                var noteB = "BC%02d".formatted(n);
+                var noteF = "FC%02d".formatted(n);
+                var taken = jdbc.queryForObject("SELECT count(*) FROM einvoice_series WHERE series IN (?, ?, ?, ?)", Integer.class,
+                        receipt, invoice, noteB, noteF);
+                if (taken != null && taken == 0) {
+                    jdbc.update("""
+                            INSERT INTO einvoice_series (branch_id, kind, series) VALUES
+                                (?, 'RECEIPT', ?), (?, 'INVOICE', ?), (?, 'CREDIT_NOTE', ?), (?, 'CREDIT_NOTE', ?)
+                            """, branchId, receipt, branchId, invoice, branchId, noteB, branchId, noteF);
+                    break;
+                }
+            }
+        }
+    }
+
+    @Override
+    public Optional<Taken> nextNumber(UUID businessId, UUID branchId, ReceiptKind kind, char letter) {
+        // The row lock of UPDATE makes a second counter wait for this transaction; a rollback gives the number back.
+        return jdbc(businessId).query("""
+                UPDATE einvoice_series SET last_number = last_number + 1
+                WHERE id = (SELECT id FROM einvoice_series WHERE branch_id = ? AND kind = ? AND left(series, 1) = ? ORDER BY series LIMIT 1)
+                RETURNING series, last_number
+                """, (row, i) -> new Taken(row.getString("series"), row.getLong("last_number")), branchId, kind.name(), String.valueOf(letter))
+                .stream().findFirst();
+    }
+
+    @Override
+    public Map<UUID, ProductTax> productTaxes(UUID businessId, Collection<UUID> productIds) {
+        var result = new HashMap<UUID, ProductTax>();
+        if (productIds.isEmpty()) {
+            return result;
+        }
+        jdbc(businessId).query("""
+                SELECT id, kind, unit, tax_treatment, tax_rate_bp, sunat_unit FROM product WHERE id = ANY (?)
+                """, (ResultSet row) -> {
+            var unit = row.getString("sunat_unit");
+            if (unit == null) {
+                unit = "SERVICE".equals(row.getString("kind")) ? "ZZ" : switch (row.getString("unit")) {
+                    case "KILOGRAM" -> "KGM";
+                    case "LITER" -> "LTR";
+                    case "METER" -> "MTR";
+                    default -> "NIU";
+                };
+            }
+            var id = row.getObject("id", UUID.class);
+            result.put(id, new ProductTax(TaxTreatment.valueOf(row.getString("tax_treatment")), row.getObject("tax_rate_bp", Integer.class), unit, null));
+        }, (Object) productIds.toArray(UUID[]::new));
+        return result;
+    }
+
+    @Override
+    public void insert(UUID businessId, NewReceipt r) {
+        jdbc(businessId).update("""
+                INSERT INTO einvoice_receipt (id, kind, series, number, source_type, source_id, branch_id, corrects_id, issued_at, issue_day,
+                    buyer_doc_type, buyer_doc_number, buyer_name, taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents,
+                    digest, signed_xml, issued_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, r.id(), r.kind().name(), r.series(), r.number(), r.sourceType(), r.sourceId(), r.branchId(), r.correctsId(),
+                Timestamp.from(r.issuedAt()), Date.valueOf(r.issueDay()), r.buyerDocType(), r.buyerDocNumber(), r.buyerName(),
+                r.taxedCents(), r.exemptCents(), r.unaffectedCents(), r.taxCents(), r.payableCents(), r.digest(), r.signedXml(), r.issuedBy());
+    }
+
+    @Override
+    public Optional<StoredReceipt> find(UUID businessId, UUID receiptId) {
+        return jdbc(businessId).query("SELECT " + RECEIPT_COLUMNS + " FROM einvoice_receipt WHERE id = ?", JdbcEInvoiceStore::receipt, receiptId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public Optional<StoredReceipt> findBySource(UUID businessId, UUID sourceId) {
+        return jdbc(businessId).query("SELECT " + RECEIPT_COLUMNS + " FROM einvoice_receipt WHERE source_id = ? ORDER BY issued_at LIMIT 1",
+                JdbcEInvoiceStore::receipt, sourceId).stream().findFirst();
+    }
+
+    private static StoredReceipt receipt(ResultSet row, int i) throws SQLException {
+        return new StoredReceipt(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
+                row.getLong("number"), row.getObject("source_id", UUID.class), row.getObject("branch_id", UUID.class),
+                row.getTimestamp("issued_at").toInstant(), row.getObject("issue_day", java.time.LocalDate.class), row.getString("buyer_doc_type"),
+                row.getString("buyer_doc_number"), row.getString("buyer_name"), row.getLong("taxed_cents"), row.getLong("exempt_cents"),
+                row.getLong("unaffected_cents"), row.getLong("tax_cents"), row.getLong("payable_cents"), row.getString("digest"),
+                row.getString("status"), row.getString("response_code"), row.getString("response_note"));
+    }
+}

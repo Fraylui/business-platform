@@ -71,7 +71,7 @@ class SignedReceiptTests {
 
     @Test
     void aCreditNotePointsToWhatItCorrects() throws Exception {
-        var totals = EInvoiceRules.totals(List.of(new LineInput(1, 590, TaxTreatment.TAXED, 1_800)));
+        var totals = EInvoiceRules.totals(List.of(new LineInput(1000, 590, 590, TaxTreatment.TAXED, 1_800)));
         var note = new ReceiptDocument(ISSUER, ReceiptKind.CREDIT_NOTE, "FC01", 1, LocalDate.of(2026, 11, 24), LocalTime.NOON,
                 new Buyer(DocumentType.RUC, "10467793549", "Juan Pérez"), List.of(new ReceiptDocument.Line("P2", "Leche", "NIU")),
                 totals, new ReceiptDocument.Correction(ReceiptKind.INVOICE, "F001", 7, "07", "Devolución de un producto"));
@@ -106,9 +106,9 @@ class SignedReceiptTests {
 
     private static ReceiptDocument invoice() {
         var totals = EInvoiceRules.totals(List.of(
-                new LineInput(2, 1_000, TaxTreatment.TAXED, 1_800),
-                new LineInput(1, 590, TaxTreatment.TAXED, 1_800),
-                new LineInput(3, 250, TaxTreatment.EXEMPT, 0)));
+                new LineInput(2000, 1_000, 2000, TaxTreatment.TAXED, 1_800),
+                new LineInput(1000, 590, 590, TaxTreatment.TAXED, 1_800),
+                new LineInput(3000, 250, 750, TaxTreatment.EXEMPT, 0)));
         return new ReceiptDocument(ISSUER, ReceiptKind.INVOICE, "F001", 7, LocalDate.of(2026, 11, 23), LocalTime.of(10, 15),
                 new Buyer(DocumentType.RUC, "10467793549", "Juan Pérez"),
                 List.of(new ReceiptDocument.Line("P1", "Arroz 1 kg", "NIU"), new ReceiptDocument.Line("P2", "Leche", "NIU"),
@@ -117,7 +117,7 @@ class SignedReceiptTests {
     }
 
     private static ReceiptDocument receipt(Buyer buyer) {
-        var totals = EInvoiceRules.totals(List.of(new LineInput(1, 1_000, TaxTreatment.TAXED, 1_800)));
+        var totals = EInvoiceRules.totals(List.of(new LineInput(1000, 1_000, 1000, TaxTreatment.TAXED, 1_800)));
         return new ReceiptDocument(ISSUER, ReceiptKind.RECEIPT, "B001", 1, LocalDate.of(2026, 11, 23), LocalTime.NOON,
                 buyer, List.of(new ReceiptDocument.Line("P1", "Arroz", "NIU")), totals, null);
     }

@@ -18,5 +18,7 @@ public enum BusinessCapability {
     COMBOS,
     MISC_ITEMS,
     CUSTOMER_CREDIT,
-    WORK_ORDERS
+    WORK_ORDERS,
+    /** Paid extra: receipts, invoices and credit notes sent to the tax office. */
+    ELECTRONIC_INVOICING
 }

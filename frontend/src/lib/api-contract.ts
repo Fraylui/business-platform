@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/einvoice/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways": {
         parameters: {
             query?: never;
@@ -1150,6 +1166,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["pay_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/einvoice/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveCertificate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/einvoice/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/einvoice/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/einvoice/sol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveSol"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2324,6 +2404,13 @@ export interface components {
             roleId: string;
             roleName: string;
         };
+        Availability: {
+            blockedReason: string;
+            defaultDocument: string;
+            enabled: boolean;
+            invoice: boolean;
+            receipt: boolean;
+        };
         BranchName: {
             /** Format: uuid */
             id: string;
@@ -2343,7 +2430,7 @@ export interface components {
             tradeName: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -2405,6 +2492,10 @@ export interface components {
             group: string;
             keywords: string[];
             name: string;
+        };
+        CertificateRequest: {
+            fileBase64: string;
+            password?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -2791,7 +2882,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING")[];
         };
         EnabledRequest: {
             enabled?: boolean;
@@ -2891,6 +2982,28 @@ export interface components {
             products: number;
             /** Format: int64 */
             stockValueCents: number;
+        };
+        InvoicingCredential: {
+            certificateExpired: boolean;
+            certificateSubject: string;
+            /** Format: date */
+            certificateValidUntil: string;
+            environment: string;
+            solSaved: boolean;
+            solUser: string;
+            testedRecently: boolean;
+        };
+        InvoicingSetup: {
+            credential: components["schemas"]["InvoicingCredential"];
+            extraEnabled: boolean;
+            profile: components["schemas"]["TaxProfile"];
+            ready: boolean;
+            series: components["schemas"]["Series"][];
+            steps: components["schemas"]["InvoicingStep"][];
+        };
+        InvoicingStep: {
+            done: boolean;
+            key: string;
         };
         Item: {
             alternatives: components["schemas"]["Alternative"][];
@@ -3374,6 +3487,16 @@ export interface components {
             product: components["schemas"]["ProductRequest"];
             /** Format: int32 */
             version?: number;
+        };
+        ProfileRequest: {
+            address?: string;
+            defaultDocument: string;
+            legalName?: string;
+            /** @enum {string} */
+            regime: "NONE" | "NRUS" | "RER" | "RMT" | "GENERAL";
+            ruc?: string;
+            tradeName?: string;
+            ubigeo?: string;
         };
         PurchaseDetail: {
             /** Format: uuid */
@@ -4033,6 +4156,18 @@ export interface components {
             /** Format: uuid */
             variantId: string;
         };
+        Series: {
+            /** Format: uuid */
+            branchId: string;
+            branchName: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "INVOICE" | "RECEIPT" | "CREDIT_NOTE";
+            /** Format: int64 */
+            lastNumber: number;
+            series: string;
+        };
         SessionView: {
             /** Format: uuid */
             branchId: string;
@@ -4101,6 +4236,10 @@ export interface components {
             saleCode: string;
             unit: string;
             variantName: string;
+        };
+        SolRequest: {
+            password: string;
+            user: string;
         };
         SseEmitter: {
             /** Format: int64 */
@@ -4259,6 +4398,16 @@ export interface components {
             supplier: components["schemas"]["SupplierRequest"];
             /** Format: int32 */
             version?: number;
+        };
+        TaxProfile: {
+            address: string;
+            defaultDocument: string;
+            legalName: string;
+            /** @enum {string} */
+            regime: "NONE" | "NRUS" | "RER" | "RMT" | "GENERAL";
+            ruc: string;
+            tradeName: string;
+            ubigeo: string;
         };
         TemporaryPassword: {
             temporaryPassword: string;
@@ -5425,6 +5574,29 @@ export interface operations {
             };
         };
     };
+    availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Availability"];
+                };
+            };
+        };
+    };
     branchLayaways: {
         parameters: {
             query?: never;
@@ -6504,6 +6676,106 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentResult"];
+                };
+            };
+        };
+    };
+    saveCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoicingCredential"];
+                };
+            };
+        };
+    };
+    saveProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoicingSetup"];
+                };
+            };
+        };
+    };
+    view_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoicingSetup"];
+                };
+            };
+        };
+    };
+    saveSol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SolRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoicingCredential"];
                 };
             };
         };

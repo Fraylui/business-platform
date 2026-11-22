@@ -152,12 +152,15 @@ public final class EInvoiceModels {
         }
     }
 
-    /** One line as the sale left it: the quantity and the final unit price, tax included, in cents. */
-    public record LineInput(long quantity, long unitPriceCents, TaxTreatment treatment, int taxRateBasisPoints) {
+    /**
+     * One line as the sale left it: the quantity in thousandths (so goods sold by weight fit), the final unit price and
+     * the line total the buyer paid, both tax included, in cents.
+     */
+    public record LineInput(long quantityThousandths, long unitPriceCents, long totalCents, TaxTreatment treatment, int taxRateBasisPoints) {
     }
 
     /** One line with the tax taken out: value without tax, the tax, and what the buyer pays. */
-    public record LineAmounts(long quantity, long unitPriceCents, TaxTreatment treatment, int taxRateBasisPoints,
+    public record LineAmounts(long quantityThousandths, long unitPriceCents, TaxTreatment treatment, int taxRateBasisPoints,
                               long valueCents, long taxCents, long totalCents) {
     }
 

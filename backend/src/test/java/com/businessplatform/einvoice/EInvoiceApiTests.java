@@ -1,0 +1,199 @@
+package com.businessplatform.einvoice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.businessplatform.PlatformIntegrationTest;
+import com.businessplatform.common.DomainException;
+import com.businessplatform.einvoice.ElectronicReceipts.Buyer;
+import com.businessplatform.einvoice.ElectronicReceipts.IssueRequest;
+import com.businessplatform.einvoice.ElectronicReceipts.Kind;
+import com.businessplatform.einvoice.ElectronicReceipts.Line;
+import com.businessplatform.einvoice.application.port.EInvoiceStore;
+import com.businessplatform.tenancy.TenancyService;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+
+class EInvoiceApiTests extends PlatformIntegrationTest {
+
+    @Autowired
+    ElectronicReceipts receipts;
+
+    @Autowired
+    EInvoiceStore store;
+
+    @Autowired
+    TenancyService tenancy;
+
+    @Test
+    void theRegimeIsInternalControlButIssuingNeedsTheExtra() throws Exception {
+        var owner = registerBusiness();
+        var branch = branch(owner);
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/profile", owner.businessId()), owner.session())
+                        .content(profile("NRUS", "10467793549")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.extraEnabled").value(false))
+                .andExpect(jsonPath("$.profile.regime").value("NRUS"))
+                .andExpect(jsonPath("$.ready").value(false));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", owner.businessId()), owner.session())
+                        .content(certificate("prueba123")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EXTRA_REQUIRED"));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/availability", owner.businessId(), branch).cookie(owner.session()))
+                .andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/profile", owner.businessId()), owner.session())
+                        .content(profile("GENERAL", "20100070971")))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_RUC"));
+    }
+
+    @Test
+    void aReadyBusinessIssuesNumberedSignedReceiptsThatNeverChange() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+
+        mvc.perform(get("/api/v1/businesses/{id}/einvoice/setup", businessId).cookie(owner.session()))
+                .andExpect(jsonPath("$.ready").value(true))
+                .andExpect(jsonPath("$.credential.solUser").value("FACTURA1"))
+                .andExpect(jsonPath("$.credential.solSaved").value(true))
+                .andExpect(jsonPath("$.credential.certificateValidUntil").exists())
+                .andExpect(jsonPath("$.series[?(@.series == 'B001')]").exists())
+                .andExpect(jsonPath("$.series[?(@.series == 'FC01')]").exists());
+        var setup = mvc.perform(get("/api/v1/businesses/{id}/einvoice/setup", businessId).cookie(owner.session())).andReturn().getResponse().getContentAsString();
+        assertThat(setup).doesNotContain("prueba123").doesNotContain("clave-sol").doesNotContainIgnoringCase("sealed");
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/availability", businessId, branch).cookie(owner.session()))
+                .andExpect(jsonPath("$.receipt").value(true))
+                .andExpect(jsonPath("$.invoice").value(true));
+
+        var first = issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous());
+        var second = issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous());
+        assertThat(first.code()).isEqualTo("B001-1");
+        assertThat(second.code()).isEqualTo("B001-2");
+        assertThat(first.taxCents()).isEqualTo(305);
+        assertThat(first.qr()).startsWith("20100070970|03|B001|1|3.05|20.00|").endsWith(first.digest() + "|");
+        assertThat(first.status()).isEqualTo("SIGNED");
+
+        // A sale that is rolled back gives its number back.
+        assertThatThrownBy(() -> store.inTransaction(businessId, () -> {
+            receipts.issue(businessId, request(Kind.RECEIPT, branch, Buyer.anonymous()));
+            throw new IllegalStateException("the sale failed");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous()).code()).isEqualTo("B001-3");
+
+        assertThatThrownBy(() -> issue(businessId, branch, Kind.INVOICE, new Buyer("DNI", "46779354", "Rosa Quispe")))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("INVOICE_NEEDS_RUC");
+        var invoice = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        assertThat(invoice.code()).isEqualTo("F001-1");
+
+        var note = store.inTransaction(businessId, () -> receipts.issue(businessId, new IssueRequest(Kind.CREDIT_NOTE, "RETURN", UUID.randomUUID(), branch,
+                owner.businessId(), null, null, List.of(new Line(UUID.randomUUID(), "Arroz", 1_000, 1_000, 1_000)), invoice.id(), "07", null)));
+        assertThat(note.code()).isEqualTo("FC01-1");
+        assertThat(note.buyer().documentNumber()).isEqualTo("10467793549");
+
+        var jdbc = tenancy.open(businessId).jdbc();
+        assertThatThrownBy(() -> jdbc.update("UPDATE einvoice_receipt SET signed_xml = '\\x00' WHERE id = ?", first.id()))
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM einvoice_receipt WHERE id = ?", first.id()))
+                .isInstanceOf(DataAccessException.class);
+        jdbc.update("UPDATE einvoice_receipt SET status = 'ACCEPTED' WHERE id = ?", first.id());
+        assertThatThrownBy(() -> jdbc.update("UPDATE einvoice_receipt SET status = 'SIGNED' WHERE id = ?", first.id()))
+                .isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void twoCountersNeverTakeTheSameNumber() throws Exception {
+        var owner = readyBusiness("RMT");
+        var branch = UUID.fromString(branch(owner));
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            Callable<String> task = () -> issue(owner.businessId(), branch, Kind.RECEIPT, Buyer.anonymous()).code();
+            var codes = pool.invokeAll(List.of(task, task, task, task, task, task, task, task)).stream().map(future -> {
+                try {
+                    return future.get();
+                } catch (Exception exception) {
+                    throw new IllegalStateException(exception);
+                }
+            }).toList();
+            assertThat(codes).doesNotHaveDuplicates().hasSize(8)
+                    .containsExactlyInAnyOrder("B001-1", "B001-2", "B001-3", "B001-4", "B001-5", "B001-6", "B001-7", "B001-8");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void theNuevoRusNeverIssuesInvoices() throws Exception {
+        var owner = readyBusiness("NRUS");
+        var branch = UUID.fromString(branch(owner));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/availability", owner.businessId(), branch).cookie(owner.session()))
+                .andExpect(jsonPath("$.receipt").value(true))
+                .andExpect(jsonPath("$.invoice").value(false));
+        assertThatThrownBy(() -> issue(owner.businessId(), branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez")))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("REGIME_FORBIDS");
+        assertThat(issue(owner.businessId(), branch, Kind.RECEIPT, Buyer.anonymous()).code()).isEqualTo("B001-1");
+    }
+
+    @Test
+    void aWrongCertificatePasswordIsExplained() throws Exception {
+        var owner = registerBusiness();
+        enableExtra(owner);
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", owner.businessId()), owner.session())
+                        .content(certificate("otra")))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CERTIFICATE_UNUSABLE"));
+    }
+
+    private Owner readyBusiness(String regime) throws Exception {
+        var owner = registerBusiness();
+        enableExtra(owner);
+        var ruc = "NRUS".equals(regime) ? "10467793549" : "20100070970";
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/profile", owner.businessId()), owner.session()).content(profile(regime, ruc)))
+                .andExpect(status().isOk());
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", owner.businessId()), owner.session()).content(certificate("prueba123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.certificateSubject").value(org.hamcrest.Matchers.containsString("Negocio de Prueba")));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/sol", owner.businessId()), owner.session())
+                        .content("{\"user\":\"factura1\",\"password\":\"clave-sol\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solUser").value("FACTURA1"));
+        return owner;
+    }
+
+    private void enableExtra(Owner owner) throws Exception {
+        mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", owner.businessId()), owner.session()).content("{\"enabled\":[\"ELECTRONIC_INVOICING\"]}"))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    private ElectronicReceipts.IssuedReceipt issue(UUID businessId, UUID branch, Kind kind, Buyer buyer) {
+        return store.inTransaction(businessId, () -> receipts.issue(businessId, request(kind, branch, buyer)));
+    }
+
+    private static IssueRequest request(Kind kind, UUID branch, Buyer buyer) {
+        return new IssueRequest(kind, "SALE", UUID.randomUUID(), branch, UUID.randomUUID(), null, buyer,
+                List.of(new Line(UUID.randomUUID(), "Arroz 1 kg", 2_000, 1_000, 2_000)), null, null, null);
+    }
+
+    private static String profile(String regime, String ruc) {
+        return """
+                {"regime":"%s","ruc":"%s","legalName":"Bodega Rosita E.I.R.L.","tradeName":"Bodega Rosita",
+                 "address":"Jr. Callao 123, Huamanga","ubigeo":"050101","defaultDocument":"RECEIPT"}
+                """.formatted(regime, ruc);
+    }
+
+    private static String certificate(String password) throws Exception {
+        try (var in = EInvoiceApiTests.class.getResourceAsStream("/einvoice/test-certificate.p12")) {
+            return "{\"fileBase64\":\"%s\",\"password\":\"%s\"}".formatted(Base64.getEncoder().encodeToString(in.readAllBytes()), password);
+        }
+    }
+}

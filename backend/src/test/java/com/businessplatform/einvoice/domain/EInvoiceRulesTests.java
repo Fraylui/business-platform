@@ -31,9 +31,9 @@ class EInvoiceRulesTests {
     @Test
     void takesTheTaxOutOfPricesThatIncludeIt() {
         var totals = EInvoiceRules.totals(List.of(
-                new LineInput(2, 1_000, TaxTreatment.TAXED, 1_800),
-                new LineInput(1, 590, TaxTreatment.TAXED, 1_800),
-                new LineInput(3, 250, TaxTreatment.EXEMPT, 0)));
+                new LineInput(2000, 1_000, 2000, TaxTreatment.TAXED, 1_800),
+                new LineInput(1000, 590, 590, TaxTreatment.TAXED, 1_800),
+                new LineInput(3000, 250, 750, TaxTreatment.EXEMPT, 0)));
 
         var first = totals.lines().get(0);
         assertThat(first.valueCents()).isEqualTo(1_695);
@@ -51,8 +51,8 @@ class EInvoiceRulesTests {
     @Test
     void refusesLinesThatMakeNoSense() {
         assertThatThrownBy(() -> EInvoiceRules.totals(List.of())).isInstanceOf(DomainException.class);
-        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(0, 100, TaxTreatment.TAXED, 1_800)))).isInstanceOf(DomainException.class);
-        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1, 100, TaxTreatment.EXEMPT, 1_800)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(0, 100, 0, TaxTreatment.TAXED, 1_800)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1000, 100, 100, TaxTreatment.EXEMPT, 1_800)))).isInstanceOf(DomainException.class);
     }
 
     @Test

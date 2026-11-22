@@ -1272,6 +1272,41 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/einvoice/availability" : {
+      "get" : {
+        "operationId" : "availability",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways" : {
       "get" : {
         "operationId" : "branchLayaways",
@@ -3149,6 +3184,144 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/certificate" : {
+      "put" : {
+        "operationId" : "saveCertificate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CertificateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingCredential"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/profile" : {
+      "put" : {
+        "operationId" : "saveProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/setup" : {
+      "get" : {
+        "operationId" : "view_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/sol" : {
+      "put" : {
+        "operationId" : "saveSol",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SolRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingCredential"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/export" : {
@@ -6393,6 +6566,27 @@
         },
         "required" : [ "branchId", "roleId", "roleName" ]
       },
+      "Availability" : {
+        "type" : "object",
+        "properties" : {
+          "blockedReason" : {
+            "type" : "string"
+          },
+          "defaultDocument" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "invoice" : {
+            "type" : "boolean"
+          },
+          "receipt" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blockedReason", "defaultDocument", "enabled", "invoice", "receipt" ]
+      },
       "BranchName" : {
         "type" : "object",
         "properties" : {
@@ -6448,7 +6642,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING" ]
             },
             "uniqueItems" : true
           }
@@ -6623,6 +6817,22 @@
           }
         },
         "required" : [ "code", "group", "keywords", "name" ]
+      },
+      "CertificateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fileBase64" : {
+            "type" : "string",
+            "maxLength" : 90000,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "fileBase64" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -7607,7 +7817,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING" ]
             },
             "uniqueItems" : true
           }
@@ -7876,6 +8086,76 @@
           }
         },
         "required" : [ "expiring", "expiryAlertDays", "lowStock", "products", "stockValueCents" ]
+      },
+      "InvoicingCredential" : {
+        "type" : "object",
+        "properties" : {
+          "certificateExpired" : {
+            "type" : "boolean"
+          },
+          "certificateSubject" : {
+            "type" : "string"
+          },
+          "certificateValidUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "environment" : {
+            "type" : "string"
+          },
+          "solSaved" : {
+            "type" : "boolean"
+          },
+          "solUser" : {
+            "type" : "string"
+          },
+          "testedRecently" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "certificateExpired", "certificateSubject", "certificateValidUntil", "environment", "solSaved", "solUser", "testedRecently" ]
+      },
+      "InvoicingSetup" : {
+        "type" : "object",
+        "properties" : {
+          "credential" : {
+            "$ref" : "#/components/schemas/InvoicingCredential"
+          },
+          "extraEnabled" : {
+            "type" : "boolean"
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/TaxProfile"
+          },
+          "ready" : {
+            "type" : "boolean"
+          },
+          "series" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Series"
+            }
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoicingStep"
+            }
+          }
+        },
+        "required" : [ "credential", "extraEnabled", "profile", "ready", "series", "steps" ]
+      },
+      "InvoicingStep" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "key" ]
       },
       "Item" : {
         "type" : "object",
@@ -9205,6 +9485,46 @@
           }
         },
         "required" : [ "product" ]
+      },
+      "ProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "defaultDocument" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "legalName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "regime" : {
+            "type" : "string",
+            "enum" : [ "NONE", "NRUS", "RER", "RMT", "GENERAL" ]
+          },
+          "ruc" : {
+            "type" : "string",
+            "maxLength" : 11,
+            "minLength" : 0
+          },
+          "tradeName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "ubigeo" : {
+            "type" : "string",
+            "maxLength" : 6,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "defaultDocument", "regime" ]
       },
       "PurchaseDetail" : {
         "type" : "object",
@@ -10993,6 +11313,34 @@
         },
         "required" : [ "id", "serial", "variantId" ]
       },
+      "Series" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "branchName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INVOICE", "RECEIPT", "CREDIT_NOTE" ]
+          },
+          "lastNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "series" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "branchId", "branchName", "id", "kind", "lastNumber", "series" ]
+      },
       "SessionView" : {
         "type" : "object",
         "properties" : {
@@ -11162,6 +11510,22 @@
           }
         },
         "required" : [ "createdAt", "id", "productId", "productName", "quantity", "saleCode", "unit", "variantName" ]
+      },
+      "SolRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "user" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password", "user" ]
       },
       "SseEmitter" : {
         "type" : "object",
@@ -11604,6 +11968,34 @@
           }
         },
         "required" : [ "supplier" ]
+      },
+      "TaxProfile" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "defaultDocument" : {
+            "type" : "string"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "regime" : {
+            "type" : "string",
+            "enum" : [ "NONE", "NRUS", "RER", "RMT", "GENERAL" ]
+          },
+          "ruc" : {
+            "type" : "string"
+          },
+          "tradeName" : {
+            "type" : "string"
+          },
+          "ubigeo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "defaultDocument", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
       },
       "TemporaryPassword" : {
         "type" : "object",

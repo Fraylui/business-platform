@@ -1,0 +1,179 @@
+package com.businessplatform.einvoice.application;
+
+import com.businessplatform.common.DomainException;
+import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.einvoice.application.port.EInvoiceStore;
+import com.businessplatform.einvoice.application.port.EInvoiceStore.Series;
+import com.businessplatform.einvoice.application.port.EInvoiceStore.TaxProfile;
+import com.businessplatform.einvoice.application.port.ReceiptSigner;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
+import com.businessplatform.einvoice.domain.EInvoiceRules;
+import com.businessplatform.team.AccessContext;
+import com.businessplatform.team.Permission;
+import com.businessplatform.tenancy.SecretSealer;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+/**
+ * The owner tells the platform who the business is for the tax office and hands over what it needs to issue in its
+ * name. The regime is internal control and open to every business; certificates and access belong to the paid extra.
+ */
+@Service
+public class EInvoiceSetupUseCases {
+
+    static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Lima");
+    private static final int MAX_CERTIFICATE_BYTES = 64 * 1024;
+    private static final Set<String> DOCUMENTS = Set.of("TICKET", "RECEIPT", "ASK");
+
+    private final EInvoiceStore store;
+    private final ReceiptSigner signer;
+    private final SecretSealer sealer;
+    private final Clock clock;
+
+    public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock) {
+        this.store = store;
+        this.signer = signer;
+        this.sealer = sealer;
+        this.clock = clock;
+    }
+
+    /** One step of the setup guide, done or not. */
+    public record InvoicingStep(String key, boolean done) {}
+
+    public record InvoicingCredential(String environment, String solUser, boolean solSaved, String certificateSubject, LocalDate certificateValidUntil,
+                                 boolean certificateExpired, boolean testedRecently) {}
+
+    public record InvoicingSetup(boolean extraEnabled, TaxProfile profile, InvoicingCredential credential, List<Series> series, List<InvoicingStep> steps, boolean ready) {}
+
+    public InvoicingSetup view(AccessContext context) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        var profile = store.profile(businessId);
+        var extra = store.extraEnabled(businessId);
+        var credential = store.credential(businessId);
+        var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
+        var expired = credential.certificateValidUntil() != null && credential.certificateValidUntil().isBefore(today);
+        var view = new InvoicingCredential(credential.environment(), credential.solUser(), credential.hasSol(), credential.certificateSubject(),
+                credential.certificateValidUntil(), expired, credential.testedAt() != null);
+        var steps = List.of(
+                new InvoicingStep("PROFILE", profile.regime() != TaxRegime.NONE && profile.complete()),
+                new InvoicingStep("CERTIFICATE", credential.hasCertificate() && !expired),
+                new InvoicingStep("SOL", credential.hasSol()));
+        var ready = extra && steps.stream().allMatch(InvoicingStep::done);
+        return new InvoicingSetup(extra, profile, view, extra ? store.series(businessId) : List.of(), steps, ready);
+    }
+
+    /** The regime and the default document are internal control; the issuer data matters once the extra is on. */
+    public void saveProfile(AccessContext context, TaxProfile requested) {
+        requireConfigure(context);
+        var regime = requested.regime() == null ? TaxRegime.NONE : requested.regime();
+        var ruc = blankToNull(requested.ruc());
+        if (regime == TaxRegime.NONE && ruc != null) {
+            throw invalid("REGIME_REQUIRED", "Si el negocio tiene RUC, elige también su régimen.");
+        }
+        if (ruc != null && !EInvoiceRules.isValidRuc(ruc)) {
+            throw invalid("INVALID_RUC", "El RUC no es válido. Revisa los 11 números.");
+        }
+        var ubigeo = blankToNull(requested.ubigeo());
+        if (ubigeo != null && !ubigeo.matches("\\d{6}")) {
+            throw invalid("INVALID_UBIGEO", "El ubigeo son 6 números, por ejemplo 050101 para Ayacucho, Huamanga.");
+        }
+        var document = requested.defaultDocument() == null ? "TICKET" : requested.defaultDocument();
+        if (!DOCUMENTS.contains(document)) {
+            throw invalid("INVALID_DEFAULT_DOCUMENT", "Elige ticket, boleta o preguntar en cada venta.");
+        }
+        var clean = new TaxProfile(regime, ruc, limited(requested.legalName(), "la razón social"), limited(requested.tradeName(), "el nombre comercial"),
+                limited(requested.address(), "la dirección"), ubigeo, regime == TaxRegime.NONE ? "TICKET" : document);
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            store.saveProfile(businessId, clean, context.personId());
+            if (store.extraEnabled(businessId)) {
+                store.ensureSeries(businessId);
+            }
+            return null;
+        });
+    }
+
+    /** The certificate is checked before it is kept: it must open with the password and still be valid. */
+    public InvoicingCredential uploadCertificate(AccessContext context, byte[] pkcs12, String password) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        requireExtra(businessId);
+        if (pkcs12 == null || pkcs12.length == 0 || pkcs12.length > MAX_CERTIFICATE_BYTES) {
+            throw invalid("CERTIFICATE_UNUSABLE", "Sube el archivo .pfx o .p12 de tu certificado (hasta 64 KB).");
+        }
+        var secret = password == null ? "" : password;
+        var facts = signer.inspect(pkcs12, secret.toCharArray());
+        var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
+        if (facts.validUntil().isBefore(today) || facts.validFrom().isAfter(today)) {
+            throw invalid("CERTIFICATE_EXPIRED", "Ese certificado venció el %s. Pide uno nuevo en SUNAT.".formatted(facts.validUntil()));
+        }
+        store.saveCertificate(businessId,
+                sealer.seal(Base64.getEncoder().encodeToString(pkcs12), certificateContext(businessId)),
+                sealer.seal(secret, certificatePasswordContext(businessId)),
+                facts.subject().length() > 300 ? facts.subject().substring(0, 300) : facts.subject(), facts.validUntil(), context.personId());
+        return view(context).credential();
+    }
+
+    /** A secondary SOL user, created by the owner in SUNAT only for issuing. Its password is sealed and never shown again. */
+    public InvoicingCredential saveSol(AccessContext context, String user, String password) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        requireExtra(businessId);
+        var cleanUser = user == null ? "" : user.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!cleanUser.matches("[A-Z0-9]{3,20}")) {
+            throw invalid("INVALID_SOL_USER", "El usuario SOL secundario tiene de 3 a 20 letras o números.");
+        }
+        if (password == null || password.isBlank() || password.length() > 100) {
+            throw invalid("INVALID_SOL_PASSWORD", "Escribe la clave del usuario SOL secundario.");
+        }
+        store.saveSol(businessId, cleanUser, sealer.seal(password, solContext(businessId)), context.personId());
+        return view(context).credential();
+    }
+
+    static String certificateContext(UUID businessId) {
+        return "einvoice.certificate:" + businessId;
+    }
+
+    static String certificatePasswordContext(UUID businessId) {
+        return "einvoice.certificate-password:" + businessId;
+    }
+
+    static String solContext(UUID businessId) {
+        return "einvoice.sol:" + businessId;
+    }
+
+    private void requireExtra(UUID businessId) {
+        if (!store.extraEnabled(businessId)) {
+            throw new DomainException(Kind.FORBIDDEN, "EXTRA_REQUIRED", "La facturación electrónica es un extra. Actívala en tu plan para usarla.");
+        }
+    }
+
+    private static void requireConfigure(AccessContext context) {
+        if (!context.owner() && !context.has(Permission.BUSINESS_CONFIGURE)) {
+            throw DomainException.forbidden();
+        }
+    }
+
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+
+    private static String limited(String text, String what) {
+        var clean = blankToNull(text);
+        if (clean != null && clean.length() > 200) {
+            throw invalid("TEXT_TOO_LONG", "Acorta " + what + " a 200 caracteres.");
+        }
+        return clean;
+    }
+
+    private static DomainException invalid(String code, String message) {
+        return new DomainException(Kind.UNPROCESSABLE, code, message);
+    }
+}

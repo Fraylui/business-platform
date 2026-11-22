@@ -60,17 +60,17 @@ public final class EInvoiceRules {
         long unaffected = 0;
         long tax = 0;
         for (var input : inputs) {
-            if (input.quantity() <= 0 || input.unitPriceCents() < 0) {
+            if (input.quantityThousandths() <= 0 || input.unitPriceCents() < 0 || input.totalCents() < 0) {
                 throw invalid("INVALID_RECEIPT_LINES", "Cada producto debe tener una cantidad y un precio válidos.");
             }
             var taxable = input.treatment() == TaxTreatment.TAXED;
             if (taxable ? input.taxRateBasisPoints() <= 0 || input.taxRateBasisPoints() > 10_000 : input.taxRateBasisPoints() != 0) {
                 throw invalid("INVALID_TAX_RATE", "La tasa de IGV del producto no corresponde a su tipo.");
             }
-            var total = Math.multiplyExact(input.quantity(), input.unitPriceCents());
+            var total = input.totalCents();
             var value = taxable ? divideHalfUp(Math.multiplyExact(total, 10_000L), 10_000L + input.taxRateBasisPoints()) : total;
             var lineTax = total - value;
-            lines.add(new LineAmounts(input.quantity(), input.unitPriceCents(), input.treatment(), input.taxRateBasisPoints(), value, lineTax, total));
+            lines.add(new LineAmounts(input.quantityThousandths(), input.unitPriceCents(), input.treatment(), input.taxRateBasisPoints(), value, lineTax, total));
             switch (input.treatment()) {
                 case TAXED -> taxed += value;
                 case EXEMPT -> exempt += value;
