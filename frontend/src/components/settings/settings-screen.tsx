@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
+import { ApiKeysSettings } from "./api-keys-settings";
 import { AutomationRules } from "./automation-rules";
 import { WebhooksSettings } from "./webhooks-settings";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "@/components/shell/theme";
@@ -197,6 +198,12 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
       {canChange && (
         <SettingsBlock title="Conexiones" note="Avisa a otros sistemas (tu contabilidad, tu tienda en línea) cuando pasa algo en tu negocio. Cada aviso va firmado para que sepan que es tuyo.">
           <WebhooksSettings businessId={businessId} />
+        </SettingsBlock>
+      )}
+
+      {canChange && (
+        <SettingsBlock title="Llaves de la API" note="Para que otro sistema, como el de tu contador, lea tus ventas o tus productos sin usar tu contraseña. Puedes revocarlas cuando quieras.">
+          <ApiKeysSettings businessId={businessId} />
         </SettingsBlock>
       )}
 
