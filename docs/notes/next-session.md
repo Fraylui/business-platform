@@ -2,6 +2,16 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-22, `v0.21.0` cerrada)
+
+- **`v0.21.0` cerrada en `main`** (Loop 19, `docs/loops/19-compare-with-sunat.md`):
+  - Comparar con SUNAT: el dueño sube la propuesta del SIRE y ve las diferencias con lo registrado (extra pagado `SUNAT_CHECK`).
+  - Límite de 8 MB para toda petición.
+  - `quality.cmd` en verde: 451 pruebas del servidor y 147 del frontend, sin vulnerabilidades, con 92.3 % de cobertura de líneas y 75.5 % de ramas.
+- **Pendiente:** confirmar las posiciones de los campos con un archivo real del SIRE de un cliente piloto.
+- **La cobertura de ramas está justa:** sumar pruebas en cada loop.
+- **Siguientes en la lista:** citas y agenda, mayoristas, comida y traspasos con guía de remisión.
+
 ## Dónde quedó el trabajo (2026-11-22, `v0.20.0` cerrada)
 
 - **`v0.20.0` cerrada en `main`** (Loop 18, `docs/loops/18-internal-panel.md`):
@@ -11,7 +21,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
   - Recorrido `panel-journey.mjs`: 12 de 12.
 - **Para usar el panel en producción:** cuenta con verificación en dos pasos y su celular en `PLATFORM_OPERATORS`.
 - **Sin pasarelas de pago** (decisión del 2026-11-22): la suscripción se cobra a mano desde el panel.
-- **Siguientes en la lista:** archivo del SIRE, citas, mayoristas, comida y traspasos con guía de remisión.
+- **Siguientes en la lista** (al cerrar `v0.20.0`): archivo del SIRE, citas, mayoristas, comida y traspasos con guía de remisión.
 
 ## Dónde quedó el trabajo (2026-11-22, `v0.19.0` cerrada)
 
