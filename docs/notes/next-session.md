@@ -5,11 +5,17 @@ Actualizado el 2026-11-20, al pausar la sesión.
 ## Dónde quedó el trabajo (2026-11-22, Loop 16 en curso)
 
 - **Rama `loop-16-electronic-invoicing`:** facturación electrónica 100 % propia, directo a SUNAT, sin PSE ni OSE (decisión del dueño, ADR 0010). Plan en `docs/loops/16-electronic-invoicing.md` y estudio en `docs/notes/einvoice-research.md`.
-- **Hecho:**
-  - Entrega 1, el dominio: RUC, DNI, IGV, series, estados, plazos y QR.
-  - Entrega 2, XML UBL 2.1 y firma: XMLDSig con el certificado del negocio y certificado de prueba en `src/test/resources/einvoice`.
-  - 15 pruebas en verde.
-- **Sigue:** entrega 3, datos y emisión en la transacción de la venta.
+- **Hecho (2026-11-22):**
+  - Entregas 1 y 2: el dominio, y el XML UBL 2.1 firmado.
+  - Entrega 3, la emisión:
+    - Perfil tributario con el régimen (sirve para el control interno de todos), y certificado y clave SOL cifrados.
+    - Series por sucursal y numeración sin huecos, probada con 8 cobros a la vez.
+    - La venta pide boleta o factura (`receipt` en `POST /sales`) y recibe el comprobante firmado con su QR.
+    - El Nuevo RUS nunca emite facturas.
+- **Sigue:**
+  - Entrega 4: enviar a SUNAT, con reintentos y la constancia de recepción.
+  - Entrega 5: resumen diario, bajas y notas de crédito desde las devoluciones.
+  - Entrega 6: las pantallas (guía de 3 pasos, selector al cobrar y ticket con QR).
 - **Pedidos del dueño:**
   - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
   - Debe ser intuitivo: guía de 3 pasos y un selector Ticket · Boleta · Factura al cobrar.
