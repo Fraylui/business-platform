@@ -126,6 +126,68 @@ class AppointmentApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.code").value("APPOINTMENTS_NOT_ENABLED"));
     }
 
+    @Test
+    void wrongBookingsAndMovesAreRefused() throws Exception {
+        var shop = shop();
+        var owner = shop.owner();
+        var url = "/api/v1/businesses/{id}/branches/{b}/appointments";
+        for (var body : new String[] {
+                "{\"customerName\":\" \",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}",
+                "{\"customerName\":\"Ana\",\"customerPhone\":\"12345\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}",
+                "{\"customerName\":\"Ana\",\"startsAt\":\"%sT08:00:00\",\"serviceIds\":[\"%s\"]}",
+                "{\"customerName\":\"Ana\",\"customerId\":\"" + UUID.randomUUID() + "\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}",
+                "{\"customerName\":\"Ana\",\"staffId\":\"" + UUID.randomUUID() + "\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}",
+                "{\"customerName\":\"Ana\",\"note\":\"" + "x".repeat(301) + "\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}"}) {
+            mvc.perform(signed(post(url, owner.businessId(), shop.branch()), owner.session()).content(body.formatted(MONDAY, shop.cut())))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(signed(post(url, owner.businessId(), shop.branch()), owner.session())
+                        .content("{\"customerName\":\"Ana\",\"serviceIds\":[\"%s\"]}".formatted(shop.cut())))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(post(url, owner.businessId(), shop.branch()), owner.session())
+                        .content("{\"customerName\":\"Ana\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}".formatted(MONDAY, UUID.randomUUID())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SERVICE_NOT_FOUND"));
+
+        // A booking with nobody assigned never clashes; once the customer arrives it cannot be moved.
+        var id = JsonPath.<String>read(mvc.perform(signed(post(url, owner.businessId(), shop.branch()), owner.session())
+                        .content("{\"customerName\":\"Ana\",\"startsAt\":\"%sT11:00:00\",\"serviceIds\":[\"%s\"]}".formatted(MONDAY, shop.cut())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.staffId").doesNotExist())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        var move = "/api/v1/businesses/{id}/appointments/{a}";
+        mvc.perform(signed(put(move, owner.businessId(), id), owner.session()).content("{\"startsAt\":\"%sT12:00:00\",\"version\":9}".formatted(MONDAY)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPOINTMENT_CHANGED"));
+        mvc.perform(signed(put(move, owner.businessId(), id), owner.session()).content("{\"version\":1}")).andExpect(status().isBadRequest());
+        var status = "/api/v1/businesses/{id}/appointments/{a}/status";
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"CHARGED\"}")).andExpect(status().isBadRequest());
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"ARRIVED\",\"note\":\"" + "x".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"ARRIVED\"}")).andExpect(status().isOk());
+        mvc.perform(signed(put(move, owner.businessId(), id), owner.session()).content("{\"startsAt\":\"%sT12:00:00\"}".formatted(MONDAY)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPOINTMENT_STARTED"));
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"NO_SHOW\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"CANCELLED\",\"note\":\"Se fue\"}"))
+                .andExpect(jsonPath("$.statusNote").value("Se fue"));
+        mvc.perform(signed(post(status, owner.businessId(), id), owner.session()).content("{\"status\":\"CANCELLED\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPOINTMENT_CLOSED"));
+        mvc.perform(get(move, owner.businessId(), id).cookie(owner.session())).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(get(move, owner.businessId(), UUID.randomUUID()).cookie(owner.session())).andExpect(status().isNotFound());
+
+        var settings = "/api/v1/businesses/{id}/appointment-settings";
+        mvc.perform(get(settings, owner.businessId()).cookie(owner.session())).andExpect(jsonPath("$.slotMinutes").value(15));
+        for (var body : new String[] {
+                "{\"opensAt\":\"09:00\",\"closesAt\":\"19:00\",\"closedDays\":[],\"slotMinutes\":25,\"services\":[]}",
+                "{\"opensAt\":\"09:00\",\"closesAt\":\"19:00\",\"closedDays\":[8],\"slotMinutes\":15,\"services\":[]}",
+                "{\"opensAt\":\"09:00\",\"closesAt\":\"19:00\",\"closedDays\":[],\"slotMinutes\":15,\"services\":[{\"productId\":\"%s\",\"minutes\":2}]}".formatted(shop.cut())}) {
+            mvc.perform(signed(put(settings, owner.businessId()), owner.session()).content(body)).andExpect(status().isBadRequest());
+        }
+    }
+
     private ResultActions book(Shop shop, String time, String service, String secondService, String name, String phone) throws Exception {
         var services = secondService == null ? "\"%s\"".formatted(service) : "\"%s\",\"%s\"".formatted(service, secondService);
         var body = "{\"customerName\":\"%s\",%s\"staffId\":\"%s\",\"startsAt\":\"%sT%s:00\",\"serviceIds\":[%s]}"

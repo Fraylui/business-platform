@@ -6,6 +6,21 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.22.0] - 2026-11-22
+
+Loop 20: Citas y agenda.
+
+### Agregado
+
+- **Agenda** (Operación), para barberías, salones y talleres:
+  - El día con una columna por profesional; en el celular, una lista por profesional.
+  - **Nueva cita:** cliente de la lista o nuevo, uno o varios servicios, con quién y una hora libre.
+  - **Sin cruces:** un profesional no puede tener dos citas a la vez.
+  - **Recordatorio por WhatsApp** con el mensaje listo.
+  - Llegó, no vino o cancelada; se avisa si el cliente faltó antes.
+  - **Cobrar la cita** en un toque: la venta lleva los servicios al precio de hoy y al profesional como quién atendió, para sus comisiones.
+- **Ajustes de la agenda:** horario, días que no atiende, tamaño del turno y duración de cada servicio.
+
 ## [0.21.0] - 2026-11-22
 
 Loop 19: Comparar con SUNAT (SIRE).

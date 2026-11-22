@@ -79,3 +79,25 @@ Nuestra ventaja es que la agenda, la caja, el stock y las comisiones ya están e
 | 2 | Rutas: agendar, reprogramar, estados, cobrar y ajustes, con pruebas de integración |
 | 3 | Pantalla de agenda, nueva cita, recordatorio y cobro |
 | 4 | Cierre: recorrido en navegador, `quality.cmd`, revisión de código y de seguridad, `v0.22.0` |
+
+## Resultado (2026-11-22)
+
+Las 4 entregas están hechas. Recorrido `e2e/agenda-journey.mjs`: 9 de 9 pasos, en computadora y celular.
+
+**Decisiones tomadas al construir:**
+- **El cobro reutiliza la cotización y `recordAgreed`** de las órdenes de trabajo: los servicios se cobran al precio de hoy, con el profesional en "quién atendió" (comisiones) y en la misma transacción que cierra la cita.
+- **Sin cruces:**
+  - Un candado de base de datos por profesional y por día (`pg_advisory_xact_lock`) evita que dos personas agenden la misma hora a la vez.
+  - Las citas canceladas o de "no vino" liberan la hora.
+- **Sin profesional asignado,** la cita nunca choca y aparece en la columna "Sin asignar".
+- **El nombre y el celular** de un cliente de la lista los pone el servidor, no el navegador.
+- **Las inasistencias anteriores** se cuentan por cliente o, si no está en la lista, por celular.
+- **Al agendar para otro día,** la agenda salta a ese día.
+- **`DayStepper`** ahora puede mirar días futuros (opción `future`); los reportes siguen mirando solo hacia atrás.
+- **La función `APPOINTMENTS`** viene encendida al registrar una barbería, un salón de belleza o un taller. Los negocios ya registrados la encienden en Ajustes.
+
+**Revisión de seguridad:**
+- Todas las rutas pasan por `BusinessAccess.enter` y piden vender en la sucursal de la cita. Una cita de otra sucursal responde 404.
+- Solo el dueño, o quien configura el negocio, cambia el horario (probado: un cajero recibe 403).
+- Agendar y cobrar aceptan la llave de idempotencia, así que un doble toque no duplica la cita ni la venta.
+- No hay datos de terceros ni secretos. El recordatorio es un enlace `wa.me`, sin enviar nada desde el servidor.
