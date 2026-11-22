@@ -118,6 +118,8 @@ export type CustomerInput = Schemas["CustomerRequest"];
 export type CustomerRequirements = Schemas["CustomerRequirements"];
 export type Taxpayer = Schemas["Taxpayer"];
 export type TaxMonth = Schemas["TaxMonth"];
+export type SunatCheck = Schemas["SunatCheck"];
+export type SunatLine = Schemas["SunatLine"];
 export type SubscriptionNotice = Schemas["SubscriptionNotice"];
 export type PlatformOverview = Schemas["PlatformOverview"];
 export type PanelBusiness = Schemas["PanelBusiness"];
@@ -451,6 +453,8 @@ export const api = {
   panelRelease: (businessId: string) => request<PanelBusinessDetail>("DELETE", `/backoffice/businesses/${businessId}/hold`),
   panelSettings: () => request<PlatformSettings>("GET", "/backoffice/settings"),
   savePanelSettings: (settings: PlatformSettings) => request<PlatformSettings>("PUT", "/backoffice/settings", settings),
+  sunatCheck: (businessId: string, fileName: string, contentBase64: string) =>
+    request<SunatCheck>("POST", `${business(businessId)}/tax-month/sunat-check`, { fileName, contentBase64 }),
   taxMonth: (businessId: string, month?: string) => request<TaxMonth>("GET", `${business(businessId)}/tax-month${month ? `?month=${month}` : ""}`),
   rucLookup: (businessId: string, ruc: string) => request<Taxpayer>("GET", `${business(businessId)}/ruc/${ruc}`),
   customerRequirements: (businessId: string) => request<CustomerRequirements>("GET", `${business(businessId)}/customer-requirements`),

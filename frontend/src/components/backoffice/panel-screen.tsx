@@ -29,6 +29,11 @@ import {
   type PlatformSettings,
 } from "@/lib/api";
 
+const EXTRA_LABELS: Record<string, string> = {
+  ELECTRONIC_INVOICING: "Facturación electrónica",
+  SUNAT_CHECK: "Comparar con SUNAT (SIRE)",
+};
+
 type Tab = "overview" | "businesses" | "settings";
 const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Resumen" },
@@ -484,16 +489,12 @@ function Detail({ businessId }: { businessId: string }) {
                   key={extra}
                   className="flex items-center justify-between gap-4 rounded-lg border border-rule px-3 py-2.5"
                 >
-                  <span className="font-medium">
-                    {extra === "ELECTRONIC_INVOICING"
-                      ? "Facturación electrónica"
-                      : extra}
-                  </span>
+                  <span className="font-medium">{EXTRA_LABELS[extra] ?? extra}</span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={on}
-                    aria-label={`Facturación electrónica ${on ? "activada" : "desactivada"}`}
+                    aria-label={`${EXTRA_LABELS[extra] ?? extra} ${on ? "activado" : "desactivado"}`}
                     onClick={() =>
                       void run(
                         () => api.panelExtra(businessId, extra, !on),

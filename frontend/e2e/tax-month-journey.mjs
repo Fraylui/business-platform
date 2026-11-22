@@ -3,6 +3,7 @@
 import { api, BASE, check, journey, overflow, shots, suffix, watch } from "./support.mjs";
 
 const PASSWORD = "mi mes con la sunat";
+const PLATFORM = process.env.PLATFORM_URL ?? "http://localhost:8080";
 
 await journey(async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -52,6 +53,19 @@ await journey(async (browser) => {
   check("it says it is an estimate", await owed.getByText(/No reemplaza tu declaración/).isVisible());
   check("the next month cannot be opened yet", await page.getByRole("button", { name: "Mes siguiente" }).isDisabled());
   await page.screenshot({ path: shots + "170-tax-month.png", fullPage: true });
+
+  // Comparing with SUNAT is a paid extra: first a word on what it does, then the comparison itself.
+  check("without the extra, comparing is explained", await page.getByText(/Pídelo a la plataforma para activarlo/).isVisible());
+  const granted = await fetch(`${PLATFORM}/local/businesses/${registered.businessId}/extras/SUNAT_CHECK`, { method: "POST" });
+  check("the platform turns the comparison on", granted.status === 204, String(granted.status));
+  await page.reload();
+  const row = ["20100070970", "BODEGA DON LUCHO", "202610", "CAR1", "15/10/2026", "", "01", "F009", "", "77", "", "6", "20600000001",
+    "PROVEEDOR DESCONOCIDO SAC", "500.00", "90.00", "", "", "", "", "", "", "", "", "590.00", "PEN"].join("|");
+  await page.getByLabel("Archivo del SIRE").setInputFiles({ name: "LE20100070970202610000804000011.txt", mimeType: "text/plain", buffer: Buffer.from(`${row}\n`) });
+  const unregistered = page.getByRole("region", { name: "Facturas a tu RUC que no registraste" });
+  await unregistered.getByText(/PROVEEDOR DESCONOCIDO SAC/).waitFor();
+  check("an invoice to the RUC that was never recorded is found", await unregistered.getByText("S/ 590.00").isVisible());
+  await page.screenshot({ path: shots + "172-sunat-check.png", fullPage: true });
 
   const phone = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const small = await phone.newPage();

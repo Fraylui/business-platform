@@ -29,6 +29,7 @@ import {
   shiftPeriod,
 } from "@/domain/tax-month";
 import { api, ApiError, errorMessage, type TaxMonth } from "@/lib/api";
+import { SunatCheck } from "@/components/tax-month/sunat-check";
 import { useActiveBusiness } from "@/state/active-business";
 
 export function TaxMonthScreen() {
@@ -158,7 +159,14 @@ function MonthWithSunat({ businessId }: { businessId: string }) {
           <FormProblem message={shown.problem.message} />
         </div>
       ) : (
-        <Month month={shown.month} />
+        <>
+          <Month month={shown.month} />
+          {["RER", "RMT", "GENERAL"].includes(shown.month.regime) && (
+            <div className="mt-12">
+              <SunatCheck businessId={businessId} />
+            </div>
+          )}
+        </>
       )}
     </Page>
   );
