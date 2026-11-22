@@ -145,6 +145,65 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void aSaleAsksForItsReceiptAndGetsItSignedInTheSameAnswer() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var line = serviceLine(owner, "Corte de cabello", 2_000);
+
+        var sold = sale(owner, line, "{\"kind\":\"INVOICE\",\"buyer\":{\"documentType\":\"RUC\",\"documentNumber\":\"10467793549\",\"name\":\"Juan Pérez\"}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.series").value("F001"))
+                .andExpect(jsonPath("$.receipt.number").value(1))
+                .andExpect(jsonPath("$.receipt.taxCents").value(305))
+                .andExpect(jsonPath("$.receipt.buyer.name").value("Juan Pérez"))
+                .andExpect(jsonPath("$.receipt.qr").value(org.hamcrest.Matchers.startsWith("20100070970|01|F001|1|3.05|20.00|")))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/v1/businesses/{id}/sales/{sale}", owner.businessId(), com.jayway.jsonpath.JsonPath.<String>read(sold, "$.id")).cookie(owner.session()))
+                .andExpect(jsonPath("$.receipt.series").value("F001"));
+
+        // Without a buyer, a receipt of up to S/ 700 goes to "Cliente varios"; a plain sale still gives only the ticket.
+        sale(owner, line, "{\"kind\":\"RECEIPT\"}").andExpect(jsonPath("$.receipt.series").value("B001"));
+        sale(owner, line, null).andExpect(status().isCreated()).andExpect(jsonPath("$.receipt").doesNotExist());
+    }
+
+    @Test
+    void aReceiptThatCannotBeIssuedStopsTheSaleWholly() throws Exception {
+        var owner = registerBusiness();
+        var line = serviceLine(owner, "Corte de cabello", 2_000);
+        sale(owner, line, "{\"kind\":\"RECEIPT\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EXTRA_REQUIRED"));
+        enableExtra(owner);
+        sale(owner, line, "{\"kind\":\"RECEIPT\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EINVOICE_NOT_READY"));
+        assertThat(tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT count(*) FROM sale", Long.class)).isZero();
+    }
+
+    private String serviceLine(Owner owner, String name, int priceCents) throws Exception {
+        var created = mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/products", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("""
+                                {"kind":"SERVICE","name":"%s","unit":"UNIT","tracking":"NONE","requiresPrescription":false,
+                                 "presentations":[{"name":"Servicio","factor":1000,"priceCents":%d}]}
+                                """.formatted(name, priceCents)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var id = com.jayway.jsonpath.JsonPath.<String>read(created, "$.id");
+        var detail = mvc.perform(get("/api/v1/businesses/{id}/products/{p}", owner.businessId(), id).cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+        return "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":1000,\"seenPriceCents\":%d}"
+                .formatted(id, com.jayway.jsonpath.JsonPath.<String>read(detail, "$.presentations[0].id"), priceCents);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions sale(Owner owner, String line, String receipt) throws Exception {
+        var body = "{\"branchId\":\"%s\",\"payment\":{\"method\":\"CASH\"},\"lines\":[%s]%s}"
+                .formatted(branch(owner), line, receipt == null ? "" : ",\"receipt\":" + receipt);
+        return mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .content(body));
+    }
+
+    @Test
     void aWrongCertificatePasswordIsExplained() throws Exception {
         var owner = registerBusiness();
         enableExtra(owner);

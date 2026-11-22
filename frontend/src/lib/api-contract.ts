@@ -2429,6 +2429,11 @@ export interface components {
             status: string;
             tradeName: string;
         };
+        Buyer: {
+            documentNumber: string;
+            documentType: string;
+            name: string;
+        };
         CapabilitiesRequest: {
             enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING")[];
         };
@@ -3005,6 +3010,34 @@ export interface components {
             done: boolean;
             key: string;
         };
+        IssuedReceipt: {
+            buyer: components["schemas"]["Buyer"];
+            digest: string;
+            /** Format: int64 */
+            exemptCents: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            issuedAt: string;
+            issuerAddress: string;
+            issuerName: string;
+            issuerRuc: string;
+            /** @enum {string} */
+            kind: "RECEIPT" | "INVOICE" | "CREDIT_NOTE";
+            /** Format: int64 */
+            number: number;
+            /** Format: int64 */
+            payableCents: number;
+            qr: string;
+            series: string;
+            status: string;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int64 */
+            taxedCents: number;
+            /** Format: int64 */
+            unaffectedCents: number;
+        };
         Item: {
             alternatives: components["schemas"]["Alternative"][];
             /** @enum {string} */
@@ -3274,6 +3307,7 @@ export interface components {
             lines: components["schemas"]["SaleLineRequest"][];
             offline?: components["schemas"]["OfflineRequest"];
             payment: components["schemas"]["SalePaymentRequest"];
+            receipt?: components["schemas"]["ReceiptRequest"];
         };
         NewWorkOrderRequest: {
             /** Format: uuid */
@@ -3647,6 +3681,16 @@ export interface components {
             endpoint: string;
             keys: components["schemas"]["PushKeysRequest"];
         };
+        ReceiptBuyerRequest: {
+            documentNumber?: string;
+            documentType: string;
+            name?: string;
+        };
+        ReceiptRequest: {
+            buyer?: components["schemas"]["ReceiptBuyerRequest"];
+            /** @enum {string} */
+            kind: "RECEIPT" | "INVOICE" | "CREDIT_NOTE";
+        };
         ReceivedItem: {
             accessories: string;
             brand: string;
@@ -4016,6 +4060,7 @@ export interface components {
             offlineRef: string;
             payment: components["schemas"]["SalePaymentView"];
             priceChanged: boolean;
+            receipt: components["schemas"]["IssuedReceipt"];
             /** Format: int64 */
             returnedCents: number;
             returns: components["schemas"]["ReturnView"][];

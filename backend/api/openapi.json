@@ -6635,6 +6635,21 @@
         },
         "required" : [ "id", "status", "tradeName" ]
       },
+      "Buyer" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documentNumber", "documentType", "name" ]
+      },
       "CapabilitiesRequest" : {
         "type" : "object",
         "properties" : {
@@ -8157,6 +8172,72 @@
         },
         "required" : [ "done", "key" ]
       },
+      "IssuedReceipt" : {
+        "type" : "object",
+        "properties" : {
+          "buyer" : {
+            "$ref" : "#/components/schemas/Buyer"
+          },
+          "digest" : {
+            "type" : "string"
+          },
+          "exemptCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "issuerAddress" : {
+            "type" : "string"
+          },
+          "issuerName" : {
+            "type" : "string"
+          },
+          "issuerRuc" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECEIPT", "INVOICE", "CREDIT_NOTE" ]
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payableCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qr" : {
+            "type" : "string"
+          },
+          "series" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "taxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taxedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unaffectedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "buyer", "digest", "exemptCents", "id", "issuedAt", "issuerAddress", "issuerName", "issuerRuc", "kind", "number", "payableCents", "qr", "series", "status", "taxCents", "taxedCents", "unaffectedCents" ]
+      },
       "Item" : {
         "type" : "object",
         "properties" : {
@@ -8908,6 +8989,9 @@
           },
           "payment" : {
             "$ref" : "#/components/schemas/SalePaymentRequest"
+          },
+          "receipt" : {
+            "$ref" : "#/components/schemas/ReceiptRequest"
           }
         },
         "required" : [ "branchId", "lines", "payment" ]
@@ -9935,6 +10019,39 @@
         },
         "required" : [ "endpoint", "keys" ]
       },
+      "ReceiptBuyerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string",
+            "maxLength" : 15,
+            "minLength" : 0
+          },
+          "documentType" : {
+            "type" : "string",
+            "pattern" : "NONE|DNI|RUC|FOREIGNER_CARD|PASSPORT"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "documentType" ]
+      },
+      "ReceiptRequest" : {
+        "type" : "object",
+        "properties" : {
+          "buyer" : {
+            "$ref" : "#/components/schemas/ReceiptBuyerRequest"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECEIPT", "INVOICE", "CREDIT_NOTE" ]
+          }
+        },
+        "required" : [ "kind" ]
+      },
       "ReceivedItem" : {
         "type" : "object",
         "properties" : {
@@ -10944,6 +11061,9 @@
           "priceChanged" : {
             "type" : "boolean"
           },
+          "receipt" : {
+            "$ref" : "#/components/schemas/IssuedReceipt"
+          },
           "returnedCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -10977,7 +11097,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "offlineRef", "payment", "priceChanged", "returnedCents", "returns", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents", "voided" ]
+        "required" : [ "branchId", "code", "credit", "discountCents", "id", "lines", "number", "offlineRef", "payment", "priceChanged", "receipt", "returnedCents", "returns", "soldAt", "soldBy", "soldByName", "subtotalCents", "totalCents", "voided" ]
       },
       "SaleLineRequest" : {
         "type" : "object",

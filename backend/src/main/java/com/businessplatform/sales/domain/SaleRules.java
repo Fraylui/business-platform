@@ -27,6 +27,18 @@ public final class SaleRules {
     }
 
     /** A quarter kilo at S/ 3.50 rounds to the nearest cent. */
+    /** How a line reads on an electronic receipt: the product, plus the variant and the pack when they add something. */
+    public static String receiptDescription(String productName, String variantName, String presentationName, long factor) {
+        var text = new StringBuilder(productName);
+        if (variantName != null && !variantName.isBlank() && !"Única".equals(variantName)) {
+            text.append(' ').append(variantName);
+        }
+        if (factor > 1 && presentationName != null && !presentationName.isBlank()) {
+            text.append(" (").append(presentationName).append(')');
+        }
+        return text.toString();
+    }
+
     public static long lineTotal(long unitPriceCents, long quantity) {
         var total = BigDecimal.valueOf(unitPriceCents).multiply(BigDecimal.valueOf(quantity)).divide(BigDecimal.valueOf(ONE), 0, RoundingMode.HALF_UP);
         if (total.compareTo(BigDecimal.valueOf(MAX_LINE_CENTS)) > 0) {

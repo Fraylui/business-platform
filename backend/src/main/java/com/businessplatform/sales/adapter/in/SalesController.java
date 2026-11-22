@@ -19,6 +19,8 @@ import com.businessplatform.sales.domain.SaleModels.ReturnLineRequest;
 import com.businessplatform.sales.domain.SaleModels.ReturnRequest;
 import com.businessplatform.sales.domain.SaleModels.ReturnView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
+import com.businessplatform.einvoice.ElectronicReceipts;
+import com.businessplatform.sales.domain.SaleModels.ReceiptChoice;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
@@ -131,10 +133,11 @@ class SalesController {
             @NotEmpty @Size(max = 200) List<@Valid SaleLineRequest> lines,
             @NotNull @Valid SalePaymentRequest payment,
             @Valid SaleCreditRequest credit,
-            @Valid OfflineRequest offline) {
+            @Valid OfflineRequest offline,
+            @Valid ReceiptRequest receipt) {
 
         NewSaleRequest withoutOffline() {
-            return new NewSaleRequest(branchId, lines, payment, credit, null);
+            return new NewSaleRequest(branchId, lines, payment, credit, null, receipt);
         }
 
         SaleRequest toSale() {
@@ -143,9 +146,17 @@ class SalesController {
                     lines.stream().map(SaleLineRequest::toLine).toList(),
                     new SalePayment(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed())),
                     credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()),
-                    offline == null ? null : new OfflineOrigin(offline.ref(), offline.soldAt()));
+                    offline == null ? null : new OfflineOrigin(offline.ref(), offline.soldAt()),
+                    receipt == null ? null : new ReceiptChoice(receipt.kind(), receipt.buyer() == null ? null
+                            : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name())));
         }
     }
+
+    record ReceiptBuyerRequest(@NotNull @Pattern(regexp = "NONE|DNI|RUC|FOREIGNER_CARD|PASSPORT") String documentType,
+                               @Size(max = 15) String documentNumber, @Size(max = 200) String name) {}
+
+    /** Asked only when the business has electronic invoicing; otherwise the sale gives the internal ticket. */
+    record ReceiptRequest(@NotNull ElectronicReceipts.Kind kind, @Valid ReceiptBuyerRequest buyer) {}
 
     @PostMapping("/sales")
     @ResponseStatus(HttpStatus.CREATED)

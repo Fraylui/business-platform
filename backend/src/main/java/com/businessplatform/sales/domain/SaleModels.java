@@ -1,5 +1,6 @@
 package com.businessplatform.sales.domain;
 
+import com.businessplatform.einvoice.ElectronicReceipts;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -46,7 +47,10 @@ public final class SaleModels {
     /** The part of the total a customer owes. The rest is paid with {@link SalePayment}. */
     public record CreditRequest(UUID customerId, long amountCents) {}
 
-    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline) {}
+    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt) {}
+
+    /** The electronic document the buyer asked for. Without it the sale gives only the internal ticket. */
+    public record ReceiptChoice(ElectronicReceipts.Kind kind, ElectronicReceipts.Buyer buyer) {}
 
     /** A sale made on a device without internet: the reference on its ticket and when it really happened. */
     public record OfflineOrigin(String ref, Instant soldAt) {}
@@ -97,7 +101,14 @@ public final class SaleModels {
             long returnedCents,
             List<ReturnView> returns,
             String offlineRef,
-            boolean priceChanged) {}
+            boolean priceChanged,
+            ElectronicReceipts.IssuedReceipt receipt) {
+
+        public SaleDetail withReceipt(ElectronicReceipts.IssuedReceipt issued) {
+            return new SaleDetail(id, number, code, soldAt, branchId, soldBy, soldByName, subtotalCents, discountCents, totalCents, payment, lines,
+                    credit, voided, returnedCents, returns, offlineRef, priceChanged, issued);
+        }
+    }
 
     /** A void undoes a whole sale the same day; a return takes back some lines later. */
     public enum ReturnKind {

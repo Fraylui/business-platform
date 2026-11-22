@@ -298,7 +298,8 @@ class JdbcSaleStore implements SaleStore {
                                 returns.stream().mapToLong(ReturnView::totalCents).sum(),
                                 returns,
                                 row.getString("offline_ref"),
-                                row.getBoolean("price_changed")),
+                                row.getBoolean("price_changed"),
+                                null),
                         saleId)
                 .stream()
                 .findFirst();

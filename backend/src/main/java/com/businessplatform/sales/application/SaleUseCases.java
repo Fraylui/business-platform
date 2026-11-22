@@ -8,6 +8,7 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
 import com.businessplatform.customer.CustomerCredit.Charge;
+import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.event.BusinessEvents;
 import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.inventory.SaleCatalog;
@@ -28,6 +29,7 @@ import com.businessplatform.sales.domain.SaleModels.OfflineOrigin;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SalePayment;
+import com.businessplatform.sales.domain.SaleModels.ReceiptChoice;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
@@ -75,10 +77,13 @@ public class SaleUseCases {
     private final SaleCommissions commissions;
     private final Clock clock;
     private final BusinessEvents events;
+    private final ElectronicReceipts receipts;
 
     public SaleUseCases(
-            SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events) {
+            SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events,
+            ElectronicReceipts receipts) {
         this.events = events;
+        this.receipts = receipts;
         this.store = store;
         this.stock = stock;
         this.cash = cash;
@@ -161,8 +166,20 @@ public class SaleUseCases {
             events.publish(businessId, new NewEvent(
                     "sale.completed", "sale", checkout.saleId(), context.personId(), request.branchId(),
                     Map.of("totalCents", total, "lines", lines.size(), "method", payment.method().name(), "creditCents", lent, "offline", offline != null)));
-            return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
+            // Issued last, inside the same transaction: if anything above fails, no number is taken.
+            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines);
+            return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound).withReceipt(issued);
         });
+    }
+
+    private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines) {
+        if (choice.kind() == null || choice.kind() == ElectronicReceipts.Kind.CREDIT_NOTE) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_RECEIPT_KIND", "Elige boleta o factura.");
+        }
+        var receiptLines = lines.stream().map(line -> new ElectronicReceipts.Line(line.productId(), SaleRules.receiptDescription(
+                line.productName(), line.variantName(), line.presentationName(), line.factor()), line.quantity(), line.unitPriceCents(), line.totalCents())).toList();
+        return receipts.issue(checkout.businessId(), new ElectronicReceipts.IssueRequest(choice.kind(), "SALE", checkout.saleId(), checkout.branchId(),
+                checkout.context().personId(), soldAt, choice.buyer(), receiptLines, null, null, null));
     }
 
     /** When a sale made without internet happened. A device ahead of time never records a sale in the future. */
@@ -301,7 +318,7 @@ public class SaleUseCases {
         if (!visible) {
             throw DomainException.notFound();
         }
-        return sale;
+        return sale.withReceipt(receipts.forSource(context.businessId(), saleId).orElse(null));
     }
 
     /** Before anyone types, the counter shows what sells most. */
