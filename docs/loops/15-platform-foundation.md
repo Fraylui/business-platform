@@ -6,7 +6,7 @@ Pasar de un sistema de gestión (nivel 1) a una plataforma: que el negocio **con
 
 Pedido por el dueño el 2026-11-20 ("moderniza todo"; "no un simple sistema web"). El estudio que lo sustenta está en `docs/notes/platform-benchmark.md`.
 
-Versión al cerrar este loop: `v0.13.0`. El panel interno pasa a ser el Loop 14, y la producción segura el 15.
+Versión al cerrar este loop: `v0.15.0`. Se hace después de boutiques (Loop 14), como se acordó el 2026-11-20.
 
 ## Las cuatro piezas
 
@@ -47,6 +47,16 @@ Además, en el frontend:
 - Tienda de aplicaciones de terceros.
 - Predicciones (reposición, demanda).
 
-## Antes de empezar
+## Diseño de la entrega 1: eventos
 
-Cerrar el Loop 12 (arranque rápido): faltan sus recorridos, las revisiones y `quality.cmd`.
+Escrito el 2026-11-21, antes de programar.
+
+- **Dónde viven:** tabla `business_event` en la base de cada negocio, nunca en la central. Columnas: `id` (uuidv7), `type` (por ejemplo `sale.completed`), `occurred_at`, `subject_type` y `subject_id`, `payload` (jsonb pequeño, sin datos personales de más), `actor_id`, `branch_id`.
+- **Misma transacción:** el evento se escribe con el mismo `JdbcTemplate` y dentro de la misma transacción que el cambio. Si la venta se deshace, el evento también. Nunca se publica algo que no pasó.
+- **Entrega a los consumidores:** cada consumidor (reglas, webhooks, tiempo real) guarda hasta qué evento leyó (`event_cursor`: consumidor y último id). Así una falla de webhooks no detiene las reglas, y cada uno procesa cada evento una sola vez por consumidor (al menos una vez, con id para descartar repetidos).
+- **Despertar sin encuesta costosa:** al confirmar la transacción se avisa en memoria que ese negocio tiene eventos. Un barrido cada 5 minutos atiende solo a los negocios con pools abiertos, por si un aviso se perdió en un reinicio. Los negocios quietos no se despiertan.
+- **Reintentos:** un consumidor que falla deja su cursor donde estaba y reintenta con espera creciente (1 min, 5, 30, 2 h). Tras 10 fallas seguidas se marca en pausa y avisa al dueño.
+- **Limpieza:** los eventos se guardan 90 días; el reporte y la auditoría no dependen de ellos.
+- **Primeros eventos:** `sale.completed`, `sale.voided`, `return.recorded`, `stock.low`, `cash.closed`.
+- **Medible:** el atraso de cada consumidor (eventos pendientes y antigüedad del más viejo) se ve en el panel interno.
+- **Pruebas:** evento escrito y deshecho con la venta, cursor que avanza una vez, reintento tras falla, aislamiento entre negocios.
