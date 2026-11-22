@@ -10,7 +10,8 @@ Actualizado el 2026-11-20, al pausar la sesión.
   - `quality.cmd` en verde: 440 pruebas del servidor y 147 del frontend, sin vulnerabilidades, con 92.3 % de cobertura de líneas y 75.1 % de ramas.
   - Recorrido `panel-journey.mjs`: 12 de 12.
 - **Para usar el panel en producción:** cuenta con verificación en dos pasos y su celular en `PLATFORM_OPERATORS`.
-- **Siguientes en la lista:** cobro automático (Culqi o Yape), archivo del SIRE, citas, mayoristas, comida y traspasos con guía de remisión.
+- **Sin pasarelas de pago** (decisión del 2026-11-22): la suscripción se cobra a mano desde el panel.
+- **Siguientes en la lista:** archivo del SIRE, citas, mayoristas, comida y traspasos con guía de remisión.
 
 ## Dónde quedó el trabajo (2026-11-22, `v0.19.0` cerrada)
 

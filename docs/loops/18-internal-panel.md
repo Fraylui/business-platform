@@ -14,7 +14,7 @@ Hoy los extras solo se activan con una herramienta de prueba, así que sin este 
 
 - Los negocios MYPE pagan sobre todo por **Yape, Plin o transferencia**.
 - El cobro automático con tarjeta existe (Culqi tiene suscripciones por API, con una comisión de alrededor de 3.99 % más IGV por cobro). [Yape recurrente](https://www.canva.com/es_es/help/pay-yape/) recién se está habilitando y solo para algunos comercios.
-- **Decisión:** en esta versión los pagos **se registran a mano** desde el panel. El cobro automático será un loop aparte, cuando haya clientes que lo pidan.
+- **Decisión:** en esta versión los pagos **se registran a mano** desde el panel. No se usarán pasarelas de pago (decisión del 2026-11-22).
 
 Fuentes: [manual de suscripciones de Culqi](https://culqi.com/static/files/manuals/manual-suscripciones.pdf), [guía de pagos recurrentes de kom.pe](https://kom.pe/como-configurar-suscripciones-y-pagos-recurrentes-en-woocommerce/).
 
@@ -65,7 +65,7 @@ Fuentes: [manual de suscripciones de Culqi](https://culqi.com/static/files/manua
 
 ## Fuera de este loop
 
-- Cobro automático (Culqi, Yape recurrente).
+- **Pasarelas de pago (Culqi, Mercado Pago, Yape recurrente): descartadas** por decisión del dueño de la plataforma (2026-11-22). La suscripción se cobra a mano.
 - Comprobante electrónico por la suscripción. Cuando haya RUC de la plataforma, se emitirá con nuestra propia facturación.
 - Planes por familia con módulos incluidos: por ahora, precio por negocio más extras.
 - Métricas de uso dentro de cada negocio.
@@ -100,4 +100,4 @@ Para quitar a un operador hay que borrarlo de `platform_operator` en la base cen
 **Límites conocidos:**
 - El dueño de un negocio se toma como quien lo registró, es decir, su primera membresía.
 - El resumen arma la lista en memoria. Con miles de negocios convendrá paginar y sumar en SQL.
-- Sin cobro automático ni comprobante por la suscripción (fuera de este loop).
+- Sin comprobante por la suscripción (fuera de este loop). Sin pasarelas de pago, por decisión.
