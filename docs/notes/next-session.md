@@ -8,7 +8,8 @@ Actualizado el 2026-11-20, al pausar la sesión.
 - **Loop 15 en curso** en la rama `platform-foundation`, trabajada en una copia aparte: `Desktop/bp-platform` (git worktree). Hecho:
   - Entrega 1, eventos del negocio (venta, anulación, devolución y cierre de caja; cursor por consumidor, reintentos y pausa).
   - Entrega 2, reglas automáticas que solo avisan: cinco plantillas en Ajustes, bandeja en Avisos, notificación al celular sin montos, tope de 50 avisos por día y por regla. Falta un armador libre de reglas (por ahora, solo plantillas).
-  - Falta: evento `stock.low`, campos propios, API y webhooks, tiempo real, y el cierre (recorridos, `quality.cmd`, revisiones).
+  - También hechos: evento `stock.low`; tiempo real (Inicio, Ventas y Caja se recargan solas); campos propios de productos y clientes (Ajustes y fichas); webhooks firmados con protección contra SSRF (Ajustes › Conexiones).
+  - Falta: llaves de la API pública, campos propios en tablas, filtros e importación, y el cierre: `quality.cmd` (el 2026-11-21 el sistema lo detuvo por falta de memoria; correrlo con el equipo descansado y nada más abierto), el recorrido `e2e/platform-journey.mjs` (escrito, sin correr), revisión de código y de seguridad, y unir a `main` como `v0.15.0`.
   - El frontend de la copia usa las dependencias del proyecto principal mediante un enlace (`frontend/node_modules`).
 - **Sucursales (pedido del dueño el 2026-11-21):** el sistema ya tiene sucursales, cada una con su stock, caja y reportes. La ficha suma el stock de las sucursales que la persona puede ver. Falta: ver la cuadrícula de talla y color por sucursal y los traspasos entre sedes (punto 7 de la lista).
 - **Librerías:** instalar JsBarcode necesitaba un permiso que no se dio; el codificador de barras se escribió en `frontend/src/domain/barcode.ts` con pruebas.
