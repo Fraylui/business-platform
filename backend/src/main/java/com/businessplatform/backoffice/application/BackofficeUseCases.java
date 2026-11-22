@@ -60,6 +60,13 @@ public class BackofficeUseCases {
         return person.personId();
     }
 
+    public record OperatorCheck(boolean operator) {}
+
+    /** Tells a person only about themselves whether they may open the panel, so their account screen can link to it. */
+    public OperatorCheck check(AuthenticatedPerson person) {
+        return new OperatorCheck(!person.mustChangePassword() && store.isOperator(person.personId()) && twoStep.isActive(person.personId()));
+    }
+
     public record PanelBusiness(UUID id, String tradeName, String districtCode, LocalDate createdOn, SubscriptionStatus status,
                                LocalDate coveredUntil, long priceCents, boolean customPrice, String ownerName, String ownerPhone) {}
 

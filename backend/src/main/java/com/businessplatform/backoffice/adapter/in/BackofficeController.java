@@ -36,6 +36,11 @@ class BackofficeController {
 
     record BusinessHoldRequest(String reason) {}
 
+    @GetMapping("/me")
+    BackofficeUseCases.OperatorCheck me(@AuthenticationPrincipal AuthenticatedPerson person) {
+        return backoffice.check(person);
+    }
+
     @GetMapping("/overview")
     PlatformOverview overview(@AuthenticationPrincipal AuthenticatedPerson person) {
         return backoffice.overview(person);

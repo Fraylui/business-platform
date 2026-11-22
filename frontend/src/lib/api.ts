@@ -436,6 +436,7 @@ export const api = {
       `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
     ),
   subscription: (businessId: string) => request<SubscriptionNotice | undefined>("GET", `${business(businessId)}/subscription`),
+  panelCheck: () => request<{ operator: boolean }>("GET", "/backoffice/me"),
   panelOverview: () => request<PlatformOverview>("GET", "/backoffice/overview"),
   panelBusinesses: (query: string, status: SubscriptionStatus | null) =>
     request<PanelBusiness[]>("GET", `/backoffice/businesses?${new URLSearchParams({ query, ...(status ? { status } : {}) })}`),

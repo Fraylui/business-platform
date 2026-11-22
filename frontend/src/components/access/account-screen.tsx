@@ -23,8 +23,8 @@ export function AccountScreen({ me }: { me: Me }) {
 
   useEffect(() => {
     let active = true;
-    api.panelOverview().then(
-      () => active && setOperator(true),
+    api.panelCheck().then(
+      (check) => active && setOperator(check.operator),
       () => undefined,
     );
     return () => {

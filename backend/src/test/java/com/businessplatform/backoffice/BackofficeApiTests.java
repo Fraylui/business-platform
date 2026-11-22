@@ -34,6 +34,7 @@ class BackofficeApiTests extends PlatformIntegrationTest {
     void thePanelDoesNotExistForAnyoneElse() throws Exception {
         var owner = registerBusiness();
         mvc.perform(get("/api/v1/backoffice/overview").cookie(owner.session())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/backoffice/me").cookie(owner.session())).andExpect(jsonPath("$.operator").value(false));
         // An operator without two-step verification is not let in either.
         var personId = control.queryForObject("SELECT id FROM person WHERE phone = ?", UUID.class, owner.phone());
         control.update("INSERT INTO platform_operator (person_id) VALUES (?)", personId);
@@ -44,6 +45,7 @@ class BackofficeApiTests extends PlatformIntegrationTest {
     @Test
     void anOperatorRecordsAPaymentOnceAndTheBusinessIsUpToDate() throws Exception {
         var operator = operator();
+        mvc.perform(get("/api/v1/backoffice/me").cookie(operator.session())).andExpect(jsonPath("$.operator").value(true));
         var shop = registerBusiness();
         var today = LocalDate.now(ZoneId.of("America/Lima"));
         mvc.perform(get("/api/v1/backoffice/businesses/{id}", shop.businessId()).cookie(operator.session()))

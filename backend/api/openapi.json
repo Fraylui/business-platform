@@ -643,6 +643,24 @@
         "tags" : [ "backoffice-controller" ]
       }
     },
+    "/api/v1/backoffice/me" : {
+      "get" : {
+        "operationId" : "me_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OperatorCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
     "/api/v1/backoffice/overview" : {
       "get" : {
         "operationId" : "overview",
@@ -9939,6 +9957,15 @@
             "format" : "uuid"
           }
         }
+      },
+      "OperatorCheck" : {
+        "type" : "object",
+        "properties" : {
+          "operator" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "operator" ]
       },
       "PanelBusiness" : {
         "type" : "object",

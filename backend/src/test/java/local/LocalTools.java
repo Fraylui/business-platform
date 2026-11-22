@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * What the internal panel will do once it exists, available only in the local server that browser journeys use. It
+ * Shortcuts for browser journeys, available only in the local server that browser journeys use. It
  * lives in the test sources, outside the scanned packages, so it never ships, never shows in tests, and it answers only
  * to this same computer.
  */
@@ -23,17 +24,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class LocalTools {
 
     private final PaidExtras extras;
+    private final JdbcTemplate control;
 
-    public LocalTools(PaidExtras extras) {
+    public LocalTools(PaidExtras extras, JdbcTemplate control) {
         this.extras = extras;
+        this.control = control;
+    }
+
+    /** Makes a platform operator of a registered phone, with two-step verification counted as on, for the panel journey. */
+    @PostMapping("/local/operators/{phone}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void operator(@PathVariable String phone, HttpServletRequest request) {
+        requireLocal(request);
+        var personId = control.queryForObject("SELECT id FROM person WHERE phone = ?", UUID.class, phone);
+        control.update("INSERT INTO platform_operator (person_id) VALUES (?) ON CONFLICT DO NOTHING", personId);
+        control.update("INSERT INTO two_step_secret (person_id, encrypted_secret, confirmed_at) VALUES (?, '\\x00'::bytea, now()) ON CONFLICT DO NOTHING", personId);
+    }
+
+    private static void requireLocal(HttpServletRequest request) {
+        if (!"127.0.0.1".equals(request.getRemoteAddr()) && !"0:0:0:0:0:0:0:1".equals(request.getRemoteAddr())) {
+            throw new IllegalStateException("Local tools answer only to this computer");
+        }
     }
 
     @PostMapping("/local/businesses/{businessId}/extras/{extra}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void grant(@PathVariable UUID businessId, @PathVariable PaidExtra extra, HttpServletRequest request) {
-        if (!"127.0.0.1".equals(request.getRemoteAddr()) && !"0:0:0:0:0:0:0:1".equals(request.getRemoteAddr())) {
-            throw new IllegalStateException("Local tools answer only to this computer");
-        }
+        requireLocal(request);
         extras.grant(businessId, extra, UUID.randomUUID());
     }
 
