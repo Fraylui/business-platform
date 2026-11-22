@@ -66,6 +66,10 @@ Actualizado el 2026-11-20, al pausar la sesión.
 5. Mayoristas.
 6. Comida.
 7. Traspasos y fidelización.
+   - El traspaso entre sucursales y el reparto usan un documento interno de traslado, como control interno para todos.
+   - La guía de remisión electrónica (GRE) es un extra pagado, apagado por defecto, emitido desde el mismo traspaso.
+   - Usa la misma base del Loop 16: certificado, firma y envío automático. SUNAT la recibe por otra API.
+   - Lo pidió el dueño el 2026-11-22: "algunos no quieren facturación electrónica, solamente control interno".
 8. Panel interno.
 9. Producción segura, con PgBouncer, prueba de carga con 1 000 negocios y simulacro de recuperación.
 10. Piloto con 5 negocios de Huamanga durante 30 días.
