@@ -375,6 +375,336 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/backoffice/businesses" : {
+      "get" : {
+        "operationId" : "businesses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TRIAL", "ACTIVE", "DUE_SOON", "GRACE", "OVERDUE", "SUSPENDED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PanelBusiness"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}" : {
+      "get" : {
+        "operationId" : "business",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}/extras/{extra}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ELECTRONIC_INVOICING" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      },
+      "put" : {
+        "operationId" : "grant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ELECTRONIC_INVOICING" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}/hold" : {
+      "delete" : {
+        "operationId" : "release",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      },
+      "put" : {
+        "operationId" : "hold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BusinessHoldRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}/payments" : {
+      "post" : {
+        "operationId" : "pay_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubscriptionPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}/terms" : {
+      "put" : {
+        "operationId" : "terms",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubscriptionTermsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/overview" : {
+      "get" : {
+        "operationId" : "overview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/settings" : {
+      "get" : {
+        "operationId" : "settings_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlatformSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
     "/api/v1/business-categories" : {
       "get" : {
         "operationId" : "categories",
@@ -611,7 +941,7 @@
     },
     "/api/v1/businesses/{businessId}/api-keys/{keyId}" : {
       "delete" : {
-        "operationId" : "revoke",
+        "operationId" : "revoke_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5817,6 +6147,33 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/subscription" : {
+      "get" : {
+        "operationId" : "notice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubscriptionNotice"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "subscription-notice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/suppliers" : {
       "get" : {
         "operationId" : "search",
@@ -6998,6 +7355,14 @@
           }
         },
         "required" : [ "id", "main", "name" ]
+      },
+      "BusinessHoldRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "BusinessSummary" : {
         "type" : "object",
@@ -9575,6 +9940,87 @@
           }
         }
       },
+      "PanelBusiness" : {
+        "type" : "object",
+        "properties" : {
+          "coveredUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "customPrice" : {
+            "type" : "boolean"
+          },
+          "districtCode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "ownerPhone" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIAL", "ACTIVE", "DUE_SOON", "GRACE", "OVERDUE", "SUSPENDED" ]
+          },
+          "tradeName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "coveredUntil", "createdOn", "customPrice", "districtCode", "id", "ownerName", "ownerPhone", "priceCents", "status", "tradeName" ]
+      },
+      "PanelBusinessDetail" : {
+        "type" : "object",
+        "properties" : {
+          "availableExtras" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELECTRONIC_INVOICING" ]
+            }
+          },
+          "business" : {
+            "$ref" : "#/components/schemas/PanelBusiness"
+          },
+          "extras" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELECTRONIC_INVOICING" ]
+            },
+            "uniqueItems" : true
+          },
+          "holdReason" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SubscriptionPayment"
+            }
+          },
+          "trialEnd" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "availableExtras", "business", "extras", "holdReason", "note", "payments", "trialEnd" ]
+      },
       "Payable" : {
         "type" : "object",
         "properties" : {
@@ -9699,6 +10145,61 @@
           }
         },
         "required" : [ "firstNames", "id", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "PlatformOverview" : {
+        "type" : "object",
+        "properties" : {
+          "businesses" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "byStatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "collectedThisMonthCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expectedMonthlyCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "needAttention" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PanelBusiness"
+            }
+          },
+          "newThisMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "businesses", "byStatus", "collectedThisMonthCents", "expectedMonthlyCents", "needAttention", "newThisMonth" ]
+      },
+      "PlatformSettings" : {
+        "type" : "object",
+        "properties" : {
+          "defaultPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "graceDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paymentInstructions" : {
+            "type" : "string"
+          },
+          "trialDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "Presentation" : {
         "type" : "object",
@@ -12527,6 +13028,105 @@
         "required" : [ "movements", "operationId", "productId", "stock" ]
       },
       "StreamingResponseBody" : { },
+      "SubscriptionNotice" : {
+        "type" : "object",
+        "properties" : {
+          "coveredUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paymentInstructions" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIAL", "ACTIVE", "DUE_SOON", "GRACE", "OVERDUE", "SUSPENDED" ]
+          }
+        },
+        "required" : [ "coveredUntil", "daysLeft", "paymentInstructions", "priceCents", "status" ]
+      },
+      "SubscriptionPayment" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "coversUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "paidOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedBy" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountCents", "coversUntil", "id", "method", "paidOn", "recordedAt", "recordedBy", "reference" ]
+      },
+      "SubscriptionPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "SubscriptionTermsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "SunatTestResult" : {
         "type" : "object",
         "properties" : {

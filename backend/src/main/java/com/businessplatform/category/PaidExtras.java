@@ -1,5 +1,6 @@
 package com.businessplatform.category;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -11,4 +12,7 @@ public interface PaidExtras {
     void grant(UUID businessId, PaidExtra extra, UUID actorId);
 
     void revoke(UUID businessId, PaidExtra extra, UUID actorId);
+
+    /** The extras the business has on now. */
+    Set<PaidExtra> granted(UUID businessId);
 }

@@ -228,6 +228,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backoffice/businesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["businesses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["business"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}/extras/{extra}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["grant"];
+        post?: never;
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["hold"];
+        post?: never;
+        delete: operations["release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["terms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_5"];
+        put: operations["saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/business-categories": {
         parameters: {
             query?: never;
@@ -334,7 +462,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["revoke"];
+        delete: operations["revoke_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2116,6 +2244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/suppliers": {
         parameters: {
             query?: never;
@@ -2566,6 +2710,9 @@ export interface components {
             id: string;
             main: boolean;
             name: string;
+        };
+        BusinessHoldRequest: {
+            reason?: string;
         };
         BusinessSummary: {
             /** Format: uuid */
@@ -3534,6 +3681,33 @@ export interface components {
             /** Format: uuid */
             registerId?: string;
         };
+        PanelBusiness: {
+            /** Format: date */
+            coveredUntil: string;
+            /** Format: date */
+            createdOn: string;
+            customPrice: boolean;
+            districtCode: string;
+            /** Format: uuid */
+            id: string;
+            ownerName: string;
+            ownerPhone: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** @enum {string} */
+            status: "TRIAL" | "ACTIVE" | "DUE_SOON" | "GRACE" | "OVERDUE" | "SUSPENDED";
+            tradeName: string;
+        };
+        PanelBusinessDetail: {
+            availableExtras: "ELECTRONIC_INVOICING"[];
+            business: components["schemas"]["PanelBusiness"];
+            extras: "ELECTRONIC_INVOICING"[];
+            holdReason: string;
+            note: string;
+            payments: components["schemas"]["SubscriptionPayment"][];
+            /** Format: date */
+            trialEnd: string;
+        };
         Payable: {
             /** Format: uuid */
             branchId: string;
@@ -3584,6 +3758,29 @@ export interface components {
             maternalSurname: string;
             paternalSurname: string;
             phone: string;
+        };
+        PlatformOverview: {
+            /** Format: int32 */
+            businesses: number;
+            byStatus: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            collectedThisMonthCents: number;
+            /** Format: int64 */
+            expectedMonthlyCents: number;
+            needAttention: components["schemas"]["PanelBusiness"][];
+            /** Format: int32 */
+            newThisMonth: number;
+        };
+        PlatformSettings: {
+            /** Format: int64 */
+            defaultPriceCents?: number;
+            /** Format: int32 */
+            graceDays?: number;
+            paymentInstructions?: string;
+            /** Format: int32 */
+            trialDays?: number;
         };
         Presentation: {
             barcode: string;
@@ -4625,6 +4822,49 @@ export interface components {
             stock: number;
         };
         StreamingResponseBody: unknown;
+        SubscriptionNotice: {
+            /** Format: date */
+            coveredUntil: string;
+            /** Format: int64 */
+            daysLeft: number;
+            paymentInstructions: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** @enum {string} */
+            status: "TRIAL" | "ACTIVE" | "DUE_SOON" | "GRACE" | "OVERDUE" | "SUSPENDED";
+        };
+        SubscriptionPayment: {
+            /** Format: int64 */
+            amountCents: number;
+            /** Format: date */
+            coversUntil: string;
+            /** Format: uuid */
+            id: string;
+            method: string;
+            /** Format: date */
+            paidOn: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedBy: string;
+            reference: string;
+        };
+        SubscriptionPaymentRequest: {
+            /** Format: int64 */
+            amountCents?: number;
+            method?: string;
+            /** Format: int32 */
+            months?: number;
+            /** Format: date */
+            paidOn?: string;
+            reference?: string;
+            /** Format: uuid */
+            requestId?: string;
+        };
+        SubscriptionTermsRequest: {
+            note?: string;
+            /** Format: int64 */
+            priceCents?: number;
+        };
         SunatTestResult: {
             message: string;
             passed: boolean;
@@ -5291,6 +5531,261 @@ export interface operations {
             };
         };
     };
+    businesses: {
+        parameters: {
+            query?: {
+                query?: string;
+                status?: "TRIAL" | "ACTIVE" | "DUE_SOON" | "GRACE" | "OVERDUE" | "SUSPENDED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusiness"][];
+                };
+            };
+        };
+    };
+    business: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                extra: "ELECTRONIC_INVOICING";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                extra: "ELECTRONIC_INVOICING";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    hold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    pay_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformOverview"];
+                };
+            };
+        };
+    };
+    settings_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
+    saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
     categories: {
         parameters: {
             query?: never;
@@ -5475,7 +5970,7 @@ export interface operations {
             };
         };
     };
-    revoke: {
+    revoke_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8761,6 +9256,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockResult"];
+                };
+            };
+        };
+    };
+    notice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionNotice"];
                 };
             };
         };

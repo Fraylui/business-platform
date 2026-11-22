@@ -78,6 +78,18 @@ public class CategoryUseCases implements BusinessCategories, PaidExtras {
     }
 
     @Override
+    public Set<PaidExtra> granted(UUID businessId) {
+        var enabled = store.enabled(businessId);
+        var granted = EnumSet.noneOf(PaidExtra.class);
+        for (var extra : PaidExtra.values()) {
+            if (enabled.contains(capabilityOf(extra))) {
+                granted.add(extra);
+            }
+        }
+        return granted;
+    }
+
+    @Override
     public void revoke(UUID businessId, PaidExtra extra, UUID actorId) {
         var next = EnumSet.noneOf(BusinessCapability.class);
         next.addAll(store.enabled(businessId));

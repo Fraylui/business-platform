@@ -240,6 +240,46 @@ public class TenancyService {
                 personId);
     }
 
+    /** Keeps a business's data and database but stops its team from working, until {@link #release}. */
+    public void hold(UUID businessId, String reason) {
+        if (control.update("UPDATE tenant SET held_at = now(), hold_reason = ? WHERE id = ? AND held_at IS NULL", reason, businessId) == 0) {
+            requireKnown(businessId);
+        }
+    }
+
+    public void release(UUID businessId) {
+        if (control.update("UPDATE tenant SET held_at = NULL, hold_reason = NULL WHERE id = ? AND held_at IS NOT NULL", businessId) == 0) {
+            requireKnown(businessId);
+        }
+    }
+
+    public enum Membership { NONE, HELD, OPEN }
+
+    /** Membership and hold in one read, for the check made on every request. */
+    public Membership membership(UUID businessId, UUID personId) {
+        var held = control.query(
+                """
+                SELECT t.held_at IS NOT NULL AS held FROM membership m JOIN tenant t ON t.id = m.tenant_id
+                WHERE m.tenant_id = ? AND m.person_id = ? AND m.status = 'active' AND t.status = 'active'
+                """,
+                (row, index) -> row.getBoolean("held"), businessId, personId);
+        if (held.isEmpty()) {
+            return Membership.NONE;
+        }
+        return held.getFirst() ? Membership.HELD : Membership.OPEN;
+    }
+
+    public boolean isHeld(UUID businessId) {
+        return Boolean.TRUE.equals(control.queryForObject("SELECT held_at IS NOT NULL FROM tenant WHERE id = ?", Boolean.class, businessId));
+    }
+
+    private void requireKnown(UUID businessId) {
+        var count = control.queryForObject("SELECT count(*) FROM tenant WHERE id = ?", Integer.class, businessId);
+        if (count == null || count == 0) {
+            throw DomainException.notFound();
+        }
+    }
+
     @PreDestroy
     synchronized void closePools() {
         pools.values().forEach(HikariDataSource::close);

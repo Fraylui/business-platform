@@ -42,8 +42,13 @@ public class AccessUseCases implements BusinessAccess {
             throw new DomainException(
                     DomainException.Kind.FORBIDDEN, "PASSWORD_CHANGE_REQUIRED", "Cambia tu contraseña temporal para continuar.");
         }
-        if (!tenancy.isActiveMember(businessId, person.personId())) {
+        var membership = tenancy.membership(businessId, person.personId());
+        if (membership == TenancyService.Membership.NONE) {
             throw DomainException.notFound();
+        }
+        if (membership == TenancyService.Membership.HELD) {
+            throw new DomainException(DomainException.Kind.FORBIDDEN, "BUSINESS_ON_HOLD",
+                    "La suscripción de este negocio está suspendida. Tus datos están guardados: se reactiva al registrar el pago.");
         }
         var assignments = store.activeAssignments(businessId, person.personId());
         if (assignments.isEmpty()) {
