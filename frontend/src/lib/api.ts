@@ -117,6 +117,7 @@ export type CustomerDetail = Schemas["CustomerDetail"];
 export type CustomerInput = Schemas["CustomerRequest"];
 export type CustomerRequirements = Schemas["CustomerRequirements"];
 export type Taxpayer = Schemas["Taxpayer"];
+export type TaxMonth = Schemas["TaxMonth"];
 export type CreditStatement = Schemas["CreditStatement"];
 export type CreditMovement = Schemas["CreditMovementView"];
 export type CreditWalletPending = Schemas["CreditWalletPending"];
@@ -427,6 +428,7 @@ export const api = {
       "GET",
       `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
     ),
+  taxMonth: (businessId: string, month?: string) => request<TaxMonth>("GET", `${business(businessId)}/tax-month${month ? `?month=${month}` : ""}`),
   rucLookup: (businessId: string, ruc: string) => request<Taxpayer>("GET", `${business(businessId)}/ruc/${ruc}`),
   customerRequirements: (businessId: string) => request<CustomerRequirements>("GET", `${business(businessId)}/customer-requirements`),
   changeCustomerRequirements: (businessId: string, requirements: CustomerRequirements) =>

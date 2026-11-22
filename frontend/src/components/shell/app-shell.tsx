@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, House, BookUser, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, HandCoins, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, House, BookUser, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -159,6 +159,16 @@ function sectionsFor({ commissions, workOrders, configure, overview }: Modules):
           icon: ChartColumn,
           keywords: "ganancia mas vendido excel",
         },
+        ...(configure
+          ? [
+              {
+                href: "/mi-mes-sunat",
+                label: "Tu mes con SUNAT",
+                icon: Landmark,
+                keywords: "impuestos igv renta declarar contador vencimiento",
+              },
+            ]
+          : []),
         {
           href: "/avisos",
           label: "Avisos",
