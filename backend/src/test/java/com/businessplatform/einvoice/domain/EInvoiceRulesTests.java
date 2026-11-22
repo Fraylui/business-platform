@@ -107,6 +107,16 @@ class EInvoiceRulesTests {
     }
 
     @Test
+    void theRegimeDecidesWhatCanBeIssued() {
+        assertThat(EInvoiceModels.TaxRegime.NRUS.allows(ReceiptKind.RECEIPT)).isTrue();
+        assertThat(EInvoiceModels.TaxRegime.NRUS.allows(ReceiptKind.INVOICE)).isFalse();
+        assertThat(EInvoiceModels.TaxRegime.NONE.allows(ReceiptKind.RECEIPT)).isFalse();
+        for (var regime : List.of(EInvoiceModels.TaxRegime.RER, EInvoiceModels.TaxRegime.RMT, EInvoiceModels.TaxRegime.GENERAL)) {
+            assertThat(regime.allows(ReceiptKind.INVOICE)).as(regime.name()).isTrue();
+        }
+    }
+
+    @Test
     void knowsTheLastDayToSend() {
         var deadlines = Deadlines.standard();
         var monday = LocalDate.of(2026, 11, 23);

@@ -15,6 +15,23 @@ Decidido por el dueño el 2026-11-22: "quiero propio, ya no depender de otro" y 
 - **Quien la enciende decide cómo usarla:** en Ajustes elige qué se emite por defecto al cobrar (ticket interno, boleta o preguntar en cada venta) y puede cambiarlo en cada venta.
 - **Si la apaga o deja de pagarla,** sus comprobantes se pueden ver y descargar, pero no se emiten nuevos (regla 7 de la decisión 0009).
 
+## Régimen tributario (pedido del dueño: "hay varios regímenes")
+
+El régimen es un dato del negocio y es parte del control interno, no del extra: los avisos de tope sirven también a quien no factura.
+
+| Régimen | Emite | Tope (datos configurables) | El sistema |
+|---|---|---|---|
+| Sin RUC | Nada ante SUNAT | — | Solo ticket interno |
+| Nuevo RUS | Boletas y tickets, nunca facturas | S/ 8 000 al mes y S/ 96 000 al año en ingresos y compras; categoría 1 hasta S/ 5 000 | Oculta "Factura" y avisa al 80 % del tope y al pasar de categoría |
+| RER | Boletas y facturas | S/ 525 000 al año | Aviso al 80 % |
+| RMT | Todo | 1 700 UIT al año | Aviso al 80 % |
+| General | Todo | — | — |
+
+Fuentes: [SUNAT, Nuevo RUS](https://emprender.sunat.gob.pe/ruc/regimenes-tributarios-mype/nuevo-regimen-unico-simplificado-nuevo-rus), [categorías](https://cpesunat.com/nuevo-rus/), [tabla 2026](https://tramitesperu.com/comparadores/regimenes-tributarios/).
+
+- Los topes, las categorías y la UIT son datos, porque el MEF propone fusionar regímenes.
+- Falta confirmar si el Nuevo RUS puede emitir boletas desde un sistema propio; mientras tanto, se queda con el ticket interno.
+
 ## Cómo lo vive el negocio ("intuitivo", pedido del dueño)
 
 1. **Sin el extra:** vende como hoy, con su ticket "CONTROL INTERNO", y no ve nada de SUNAT.

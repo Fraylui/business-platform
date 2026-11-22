@@ -34,6 +34,25 @@ public final class EInvoiceModels {
         }
     }
 
+    /** The business's tax regime decides which documents it may issue. Revenue caps live in settings, not here. */
+    public enum TaxRegime {
+        /** No RUC yet: internal tickets only. */
+        NONE,
+        /** Nuevo RUS: receipts and tickets, never invoices. */
+        NRUS,
+        RER,
+        RMT,
+        GENERAL;
+
+        public boolean allows(ReceiptKind kind) {
+            return switch (this) {
+                case NONE -> false;
+                case NRUS -> kind == ReceiptKind.RECEIPT || kind == ReceiptKind.CREDIT_NOTE;
+                case RER, RMT, GENERAL -> true;
+            };
+        }
+    }
+
     /** Catalog 06: the buyer's identity document. */
     public enum DocumentType {
         NONE("0"),
