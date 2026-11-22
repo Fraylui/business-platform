@@ -59,4 +59,13 @@ public interface ProductStore {
     void changeExpiryAlertDays(UUID businessId, int days);
 
     void recordEvent(UUID businessId, UUID actorId, String action, UUID productId);
+
+    /** The next number of the business's own label codes. */
+    long nextInternalBarcodeNumber(UUID businessId);
+
+    /** Gives the variant this code unless the code is already taken; says whether it was given. */
+    boolean addVariantBarcodeIfFree(UUID businessId, String code, UUID productId, UUID variantId);
+
+    /** Moves the product's version on, so a form opened before a change cannot overwrite it. */
+    void touch(UUID businessId, UUID productId);
 }

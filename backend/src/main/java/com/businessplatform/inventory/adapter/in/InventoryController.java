@@ -241,6 +241,14 @@ class InventoryController {
         products.update(access.require(person, businessId, Permission.PRODUCT_MANAGE), productId, request.version(), request.product().toDraft());
     }
 
+    /** Codes for the labels: every variant without one gets an in-store EAN-13. */
+    @PostMapping("/products/{productId}/barcodes")
+    AssignedBarcodes assignBarcodes(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
+        return new AssignedBarcodes(products.assignInternalBarcodes(access.require(person, businessId, Permission.PRODUCT_MANAGE), productId));
+    }
+
+    record AssignedBarcodes(int assigned) {}
+
     @PostMapping("/products/{productId}/archive")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void archive(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {

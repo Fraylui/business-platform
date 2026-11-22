@@ -49,4 +49,30 @@ class VariantAxesApiTests extends PlatformIntegrationTest {
                                 """))
                 .andExpect(status().isUnprocessableContent());
     }
+
+    @Test
+    void everyCombinationWithoutACodeGetsALabelCodeOnce() throws Exception {
+        var owner = registerBusiness();
+        var created = mvc.perform(signed(post("/api/v1/businesses/{id}/products", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("""
+                                {"kind":"PRODUCT","name":"Casaca","unit":"UNIT","tracking":"NONE","requiresPrescription":false,
+                                 "variantAxes":["Talla"],
+                                 "variants":[{"values":["S"]},{"values":["M"],"barcode":"7750000000001"}],
+                                 "presentations":[{"name":"Unidad","factor":1000,"priceCents":9000}]}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        var id = JsonPath.<String>read(created, "$.id");
+
+        mvc.perform(signed(post("/api/v1/businesses/{id}/products/{p}/barcodes", owner.businessId(), id), owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assigned").value(1));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/products/{p}/barcodes", owner.businessId(), id), owner.session()))
+                .andExpect(jsonPath("$.assigned").value(0));
+
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", owner.businessId(), id).cookie(owner.session()))
+                .andExpect(jsonPath("$.variants[0].barcode").value(org.hamcrest.Matchers.matchesPattern("20[0-9]{11}")))
+                .andExpect(jsonPath("$.variants[1].barcode").value("7750000000001"));
+    }
 }

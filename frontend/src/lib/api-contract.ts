@@ -1188,6 +1188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/products/{productId}/barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignBarcodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/products/{productId}/commission-rules": {
         parameters: {
             query?: never;
@@ -1984,6 +2000,10 @@ export interface components {
         AppearanceView: {
             /** @enum {string} */
             accent: "PLATFORM" | "ORANGE" | "RED" | "ROSE" | "VIOLET" | "BLUE" | "TEAL" | "GREEN" | "AMBER" | "GRAPHITE";
+        };
+        AssignedBarcodes: {
+            /** Format: int32 */
+            assigned: number;
         };
         AssignmentRequest: {
             branchIds: string[];
@@ -6029,6 +6049,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    assignBarcodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignedBarcodes"];
+                };
             };
         };
     };

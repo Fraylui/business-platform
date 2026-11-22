@@ -3180,6 +3180,41 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/products/{productId}/barcodes" : {
+      "post" : {
+        "operationId" : "assignBarcodes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssignedBarcodes"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/products/{productId}/commission-rules" : {
       "get" : {
         "operationId" : "rules",
@@ -5402,6 +5437,16 @@
           }
         },
         "required" : [ "accent" ]
+      },
+      "AssignedBarcodes" : {
+        "type" : "object",
+        "properties" : {
+          "assigned" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "assigned" ]
       },
       "AssignmentRequest" : {
         "type" : "object",

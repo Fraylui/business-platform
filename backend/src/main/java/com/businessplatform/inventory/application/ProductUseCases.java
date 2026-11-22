@@ -14,6 +14,7 @@ import com.businessplatform.inventory.domain.InventoryModels.ProductPage;
 import com.businessplatform.inventory.domain.InventoryModels.ProductQuery;
 import com.businessplatform.inventory.domain.InventoryModels.ProductSort;
 import com.businessplatform.inventory.domain.InventoryModels.ProductStatus;
+import com.businessplatform.inventory.domain.InternalBarcode;
 import com.businessplatform.inventory.domain.InventoryModels.VariantDraft;
 import com.businessplatform.inventory.domain.ProductRules;
 import com.businessplatform.team.AccessContext;
@@ -80,6 +81,41 @@ public class ProductUseCases {
             store.replacePresentations(businessId, productId, clean.presentations());
             store.recordEvent(businessId, context.personId(), "product.updated", productId);
             return null;
+        });
+    }
+
+    /**
+     * Gives a label code to every variant that has none, so the whole product can be labelled and scanned. A simple
+     * product whose package already carries a code keeps it. Running it again changes nothing.
+     */
+    public int assignInternalBarcodes(AccessContext context, UUID productId) {
+        var businessId = context.businessId();
+        return store.inTransaction(businessId, () -> {
+            if (!store.lock(businessId, productId)) {
+                throw DomainException.notFound();
+            }
+            var current = store.find(businessId, productId, new BranchView(true, java.util.Set.of())).orElseThrow(DomainException::notFound);
+            if (current.kind() == com.businessplatform.inventory.domain.InventoryModels.ProductKind.SERVICE) {
+                throw new DomainException(Kind.UNPROCESSABLE, "SERVICE_HAS_NO_LABEL", "Un servicio no lleva etiqueta.");
+            }
+            var single = current.variants().size() == 1;
+            var packaged = current.presentations().stream().anyMatch(item -> item.barcode() != null);
+            var assigned = 0;
+            for (var variant : current.variants()) {
+                if (variant.barcode() != null || (single && packaged)) {
+                    continue;
+                }
+                // A factory code in the same range is possible but rare: skip it and take the next number.
+                while (!store.addVariantBarcodeIfFree(businessId, InternalBarcode.ean13(store.nextInternalBarcodeNumber(businessId)), productId, variant.id())) {
+                    // try the next number
+                }
+                assigned++;
+            }
+            if (assigned > 0) {
+                store.touch(businessId, productId);
+                store.recordEvent(businessId, context.personId(), "product.barcodes-assigned", productId);
+            }
+            return assigned;
         });
     }
 

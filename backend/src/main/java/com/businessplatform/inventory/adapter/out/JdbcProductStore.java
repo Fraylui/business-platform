@@ -215,6 +215,23 @@ class JdbcProductStore implements ProductStore {
         }
     }
 
+    @Override
+    public long nextInternalBarcodeNumber(UUID businessId) {
+        return jdbc(businessId).queryForObject("SELECT nextval('internal_barcode_seq')", Long.class);
+    }
+
+    @Override
+    public boolean addVariantBarcodeIfFree(UUID businessId, String code, UUID productId, UUID variantId) {
+        return jdbc(businessId).update(
+                "INSERT INTO product_barcode (code, product_id, variant_id) VALUES (?, ?, ?) ON CONFLICT (code) DO NOTHING",
+                code, productId, variantId) == 1;
+    }
+
+    @Override
+    public void touch(UUID businessId, UUID productId) {
+        jdbc(businessId).update("UPDATE product SET version = version + 1, updated_at = now() WHERE id = ?", productId);
+    }
+
     private static void insertBarcode(JdbcTemplate jdbc, String code, UUID productId, UUID variantId, UUID presentationId) {
         try {
             jdbc.update(
