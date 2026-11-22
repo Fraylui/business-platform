@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { encode } from "uqr";
+import { useState, type FormEvent } from "react";
+import { QrCode } from "@/components/ui/qr-code";
 import { api, ApiError, errorMessage, type TwoStepEnrollment } from "@/lib/api";
 import { SettingsBlock } from "@/components/ui/settings";
 import { Field, FormError, PasswordField, SubmitButton } from "./fields";
@@ -13,16 +13,7 @@ const mainButton = "h-11 w-fit rounded-xl bg-ink px-5 font-semibold text-counter
 
 /** Scanners need dark squares on white, so these colors do not follow the theme. */
 function SetupQr({ value }: { value: string }) {
-  const { path, size } = useMemo(() => {
-    const { data, size: modules } = encode(value, { border: 2 });
-    const squares = data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? [`M${x} ${y}h1v1h-1z`] : [])));
-    return { path: squares.join(""), size: modules };
-  }, [value]);
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Código para agregar tu cuenta" className="mx-auto hidden size-48 rounded-lg bg-white sm:block">
-      <path d={path} fill="#000" />
-    </svg>
-  );
+  return <QrCode value={value} label="Código para agregar tu cuenta" className="mx-auto hidden size-48 rounded-lg sm:block" />;
 }
 
 export function TwoStepPanel({ initiallyEnabled }: { initiallyEnabled: boolean }) {

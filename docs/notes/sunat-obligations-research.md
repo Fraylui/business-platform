@@ -76,7 +76,20 @@ Regla del dueño: el control interno va para todos y lo que se envía a SUNAT es
 2. Después un loop propio, "Tu mes con SUNAT", con los puntos 3, 4, 6 y 7.
 3. El punto 5 como extra cuando se pida.
 
+## Tipos de RUC
+
+Pregunta del dueño del 2026-11-22. Lo dicen los 2 primeros números:
+
+- **10:** persona natural con negocio; después suele venir su DNI. Es el caso más común en las bodegas.
+- **15:** persona natural sin DNI peruano.
+- **16 y 17:** casos especiales o antiguos de personas naturales.
+- **20:** empresa (EIRL, SAC, SRL, SA, asociación).
+
+El sistema valida esos 5 prefijos y el dígito de control (`EInvoiceRules.isValidRuc` y `domain/einvoice.ts`). Tanto un RUC 10 como un RUC 20 pueden emitir y recibir facturas.
+
 ## Por confirmar con un contador
+
+- Si una EIRL (RUC 20) puede acogerse al Nuevo RUS.
 
 - La tasa exacta de restaurantes en 2026 (10.5 % o 10 %) y cómo se informa el IPM.
 - Los montos mínimos de la retención de IGV y del 8 % de honorarios en 2026.
