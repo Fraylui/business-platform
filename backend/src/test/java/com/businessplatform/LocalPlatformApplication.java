@@ -34,6 +34,8 @@ public final class LocalPlatformApplication {
         System.setProperty("TWO_STEP_SECRET_KEY", Base64.getEncoder().encodeToString(twoStepKey));
         System.setProperty("CLIENT_IP_HEADER", "X-Forwarded-For");
         System.setProperty("RATE_LIMIT_SENSITIVE_PER_MINUTE", "1000");
+        // A computer that is not a real shop never sends to SUNAT's real service: both roads go to its test service.
+        System.setProperty("platform.einvoice.production-url", "https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService");
 
         var application = new SpringApplication(PlatformApplication.class);
         application.addInitializers(context -> ((GenericApplicationContext) context).registerBean(
@@ -41,6 +43,11 @@ public final class LocalPlatformApplication {
                 MailSender.class,
                 () -> mail -> System.out.printf("%n[CORREO LOCAL] Para: %s | %s%n%s%n%n", mail.to(), mail.subject(), mail.text()),
                 definition -> definition.setPrimary(true)));
+        // Local only: opens /local/** (LocalTools) so browser journeys can turn on a paid extra, as the internal panel will.
+        application.addInitializers(context -> {
+            ((GenericApplicationContext) context).registerBean("localOpenPaths", org.springframework.security.web.SecurityFilterChain.class,
+                    LocalTools.OpenLocalPaths::new);
+        });
         application.run(args);
     }
 }
