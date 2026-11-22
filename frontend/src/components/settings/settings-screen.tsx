@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomFieldsSettings } from "@/components/fields/custom-fields-settings";
 import { SaveStatus, SettingsBlock } from "@/components/ui/settings";
 import { Loading, Page, PageHeader } from "@/components/ui/page";
 import { Check, Download, Monitor, Moon, Sun } from "lucide-react";
@@ -179,6 +180,12 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </SettingsBlock>
+
+      {canChange && (
+        <SettingsBlock title="Datos propios" note="Agrega a tus productos y clientes los datos que el sistema no trae, como la temporada de una prenda o el cumpleaños de un cliente.">
+          <CustomFieldsSettings businessId={businessId} />
+        </SettingsBlock>
+      )}
 
       {canChange && (
         <SettingsBlock title="Reglas automáticas" note="Que el sistema te avise solo cuando pase algo que te importa. Las reglas solo avisan: nunca cobran, borran ni mueven dinero.">

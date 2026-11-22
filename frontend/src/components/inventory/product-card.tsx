@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordFields } from "@/components/fields/record-fields";
 import { Loading } from "@/components/ui/page";
 import { CommissionRules } from "@/components/commissions/commission-rules";
 import { Archive, ArchiveRestore, ArrowLeftRight, Pencil, Tag } from "lucide-react";
@@ -166,6 +167,8 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           ))}
         </ul>
       </section>
+
+      <RecordFields businessId={businessId} entity="products" recordId={product.id} canEdit={canManage && !archived} />
 
       {commissions && <CommissionRules businessId={businessId} productId={product.id} canManage={commissions.canManage && !archived} />}
 

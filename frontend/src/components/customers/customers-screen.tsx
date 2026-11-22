@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordFields } from "@/components/fields/record-fields";
 import { Empty, Loading, Notice, Page, Toolbar } from "@/components/ui/page";
 import { MessageCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -307,6 +308,8 @@ function CustomerCard({ businessId, customerId, tradeName, branchId, canReceive,
           onPaid={(balance) => onPaid(balance === 0 ? "Deuda pagada" : `Abono registrado. Debe ${formatMoney(balance)}`)}
         />
       )}
+
+      <RecordFields businessId={businessId} entity="customers" recordId={customerId} canEdit={canEdit} />
 
       <section aria-label="Movimientos" className="paper-shadow">
         <div className="torn-paper px-4 pt-5 pb-6">

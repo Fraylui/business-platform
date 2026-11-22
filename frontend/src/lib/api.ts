@@ -54,6 +54,10 @@ export type Layaway = Schemas["LayawayView"];
 export type LayawayRow = Schemas["LayawayRow"];
 export type CommissionSettings = Schemas["CommissionSettings"];
 export type WorkOrder = Schemas["WorkOrderView"];
+export type CustomField = Schemas["FieldView"];
+export type CustomFieldRequest = Schemas["FieldRequest"];
+export type RecordFields = Schemas["RecordFields"];
+export type FieldEntity = "products" | "customers";
 export type AutomationRule = Schemas["RuleView"];
 export type AutomationRuleRequest = Schemas["RuleRequest"];
 export type AutomationNotice = Schemas["NoticeView"];
@@ -193,6 +197,15 @@ export const api = {
     request<{ id: string }>("POST", `${business(businessId)}/roles`, input, { "Idempotency-Key": idempotencyKey }),
   updateRole: (businessId: string, roleId: string, input: RoleInput) =>
     request<void>("PUT", `${business(businessId)}/roles/${roleId}`, input),
+  customFields: (businessId: string, entity: FieldEntity) => request<CustomField[]>("GET", `${business(businessId)}/custom-fields/${entity}`),
+  addCustomField: (businessId: string, entity: FieldEntity, field: CustomFieldRequest) => request<CustomField[]>("POST", `${business(businessId)}/custom-fields/${entity}`, field),
+  changeCustomField: (businessId: string, entity: FieldEntity, fieldId: string, field: CustomFieldRequest) =>
+    request<CustomField[]>("PUT", `${business(businessId)}/custom-fields/${entity}/${fieldId}`, field),
+  archiveCustomField: (businessId: string, entity: FieldEntity, fieldId: string, archived: boolean) =>
+    request<CustomField[]>("PUT", `${business(businessId)}/custom-fields/${entity}/${fieldId}/archived`, { archived }),
+  recordFields: (businessId: string, entity: FieldEntity, recordId: string) => request<RecordFields>("GET", `${business(businessId)}/custom-values/${entity}/${recordId}`),
+  saveRecordFields: (businessId: string, entity: FieldEntity, recordId: string, values: Record<string, string>) =>
+    request<RecordFields>("PUT", `${business(businessId)}/custom-values/${entity}/${recordId}`, { values }),
   automationRules: (businessId: string) => request<AutomationRule[]>("GET", `${business(businessId)}/automation-rules`),
   createAutomationRule: (businessId: string, rule: AutomationRuleRequest) => request<AutomationRule>("POST", `${business(businessId)}/automation-rules`, rule),
   updateAutomationRule: (businessId: string, ruleId: string, version: number, rule: AutomationRuleRequest) =>
