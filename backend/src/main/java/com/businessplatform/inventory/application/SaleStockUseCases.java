@@ -4,6 +4,8 @@ import static com.businessplatform.inventory.domain.InventoryModels.ONE_UNIT;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.event.BusinessEvents;
+import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.application.port.StockStore;
 import com.businessplatform.inventory.application.port.StockStore.Balance;
@@ -12,6 +14,7 @@ import com.businessplatform.inventory.domain.InventoryModels.MovementType;
 import com.businessplatform.inventory.domain.StockRules;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -21,9 +24,11 @@ import org.springframework.stereotype.Service;
 public class SaleStockUseCases implements SaleStock {
 
     private final StockStore store;
+    private final BusinessEvents events;
 
-    public SaleStockUseCases(StockStore store) {
+    public SaleStockUseCases(StockStore store, BusinessEvents events) {
         this.store = store;
+        this.events = events;
     }
 
     @Override
@@ -40,11 +45,20 @@ public class SaleStockUseCases implements SaleStock {
     public Withdrawn withdraw(UUID businessId, Withdrawal withdrawal) {
         var product = store.lockProduct(businessId, withdrawal.productId()).orElseThrow(DomainException::notFound);
         var locationId = store.defaultLocation(businessId, withdrawal.branchId()).orElseThrow(DomainException::notFound);
-        return switch (product.tracking()) {
+        var before = store.branchLevel(businessId, withdrawal.productId(), withdrawal.branchId());
+        var withdrawn = switch (product.tracking()) {
             case NONE -> withdrawPlain(businessId, withdrawal, locationId);
             case LOT -> withdrawLots(businessId, withdrawal, locationId);
             case SERIAL -> withdrawSerials(businessId, withdrawal, locationId);
         };
+        var after = store.branchLevel(businessId, withdrawal.productId(), withdrawal.branchId());
+        // Once, when the sale crosses the line: not again for every sale while it stays low.
+        if (after.minimum() > 0 && before.stock() > after.minimum() && after.stock() <= after.minimum()) {
+            events.publish(businessId, new NewEvent(
+                    "stock.low", "product", withdrawal.productId(), withdrawal.actorId(), withdrawal.branchId(),
+                    Map.of("stock", after.stock(), "minimum", after.minimum())));
+        }
+        return withdrawn;
     }
 
     /** Plain goods may be on the shelf without being registered, so the owner decides what happens. */

@@ -129,13 +129,29 @@ class BusinessEventsApiTests extends PlatformIntegrationTest {
         assertThat(recorder.seen.get(1).payload()).containsEntry("refundCents", 350);
     }
 
+    @Test
+    void stockGoingDownToTheMinimumIsToldOnce() throws Exception {
+        var owner = registerBusiness();
+        sellBread(owner, 4000);
+        var recorder = new Recorder();
+        var processor = new EventProcessor(store, List.of(recorder), clock);
+        processor.drain(owner.businessId());
+        // The stock moves while the sale is being made, so its event comes first.
+        assertThat(recorder.seen).extracting(BusinessEvent::type).containsExactly("stock.low", "sale.completed");
+        assertThat(recorder.seen.get(0).payload()).containsEntry("stock", 4000).containsEntry("minimum", 4000);
+    }
+
     private String sellBread(Owner owner) throws Exception {
+        return sellBread(owner, 0);
+    }
+
+    private String sellBread(Owner owner, long minimum) throws Exception {
         var product = mvc.perform(signed(post("/api/v1/businesses/{id}/products", owner.businessId()), owner.session())
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .content("""
-                                {"kind":"PRODUCT","name":"Pan","unit":"UNIT","tracking":"NONE","requiresPrescription":false,
+                                {"kind":"PRODUCT","name":"Pan","unit":"UNIT","tracking":"NONE","requiresPrescription":false,"minimumStock":%d,
                                  "presentations":[{"name":"Unidad","factor":1000,"priceCents":350}]}
-                                """))
+                                """.formatted(minimum)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         var productId = JsonPath.<String>read(product, "$.id");

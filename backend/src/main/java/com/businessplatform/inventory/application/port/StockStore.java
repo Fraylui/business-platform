@@ -45,6 +45,11 @@ public interface StockStore {
     /** Serializes every stock change of one product, so its balance can never be raced. */
     Optional<StockProduct> lockProduct(UUID businessId, UUID productId);
 
+    /** How much of the product the branch has, every variant together, next to the minimum the owner set. */
+    record BranchLevel(long stock, long minimum) {}
+
+    BranchLevel branchLevel(UUID businessId, UUID productId, UUID branchId);
+
     /** Locks the product and returns what a sale needs to know about it. */
     Optional<SaleStock.Sellable> lockSellable(UUID businessId, UUID productId);
 

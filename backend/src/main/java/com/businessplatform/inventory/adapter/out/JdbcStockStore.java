@@ -46,6 +46,19 @@ class JdbcStockStore implements StockStore {
     }
 
     @Override
+    public BranchLevel branchLevel(UUID businessId, UUID productId, UUID branchId) {
+        return jdbc(businessId).queryForObject(
+                """
+                SELECT p.minimum_stock,
+                       COALESCE((SELECT sum(b.quantity) FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id
+                                 WHERE b.product_id = p.id AND loc.branch_id = ?), 0) AS stock
+                FROM product p WHERE p.id = ?
+                """,
+                (row, index) -> new BranchLevel(row.getLong("stock"), row.getLong("minimum_stock")),
+                branchId, productId);
+    }
+
+    @Override
     public Optional<StockProduct> lockProduct(UUID businessId, UUID productId) {
         var jdbc = jdbc(businessId);
         var variants = jdbc.queryForList("SELECT id FROM product_variant WHERE product_id = ? ORDER BY position", UUID.class, productId);
