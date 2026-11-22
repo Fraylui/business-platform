@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
+import { isValidRuc } from "@/domain/einvoice";
 import { centsToText, toCents } from "@/domain/inventory";
 import { api, errorMessage, newIdempotencyKey, type CustomerDetail, type CustomerInput } from "@/lib/api";
 
@@ -35,9 +36,28 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, sta
   const [limit, setLimit] = useState(customer?.creditLimitCents != null ? centsToText(customer.creditLimitCents) : "");
   const [note, setNote] = useState(customer?.note ?? "");
   const [address, setAddress] = useState(customer?.address ?? "");
+  const [sunat, setSunat] = useState<{ ruc: string; text: string; found: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
+
+  /** A valid RUC is looked up in SUNAT's registry: the legal name and the address fill themselves when still empty. */
+  const changeDocument = (value: string) => {
+    setDocumentNumber(value);
+    const ruc = value.trim();
+    if (documentType !== "RUC" || !isValidRuc(ruc)) {
+      setSunat(null);
+      return;
+    }
+    api.rucLookup(businessId, ruc).then(
+      (taxpayer) => {
+        setSunat({ ruc, text: `${taxpayer.name}${taxpayer.domicile && taxpayer.domicile !== "HABIDO" ? ` · domicilio ${taxpayer.domicile.toLowerCase()}` : ""}`, found: true });
+        if (kind === "COMPANY") setLegalName((current) => current || taxpayer.name);
+        if (taxpayer.address) setAddress((current) => current || taxpayer.address || "");
+      },
+      () => setSunat({ ruc, text: "Ese RUC no está activo en SUNAT o no existe. Revisa los números.", found: false }),
+    );
+  };
 
   const submit = async () => {
     const limitCents = limit.trim() ? toCents(limit) : null;
@@ -125,8 +145,13 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, sta
           value={documentType}
           onChange={setDocumentType}
         />
-        <TextField label={`Número de ${documentType === "CE" ? "carné" : documentType}`} value={documentNumber} onChange={(event) => setDocumentNumber(event.target.value)} maxLength={12} autoComplete="off" />
+        <TextField label={`Número de ${documentType === "CE" ? "carné" : documentType}`} value={documentNumber} onChange={(event) => changeDocument(event.target.value)} maxLength={12} autoComplete="off" />
       </div>
+      {sunat && sunat.ruc === documentNumber.trim() && (
+        <p role="status" className={`text-sm font-semibold ${sunat.found ? "text-stamp" : "text-warn"}`}>
+          {sunat.found ? `SUNAT: ${sunat.text}` : sunat.text}
+        </p>
+      )}
       {canSetLimit && (
         <TextField
           label="Límite de fiado (S/, opcional)"

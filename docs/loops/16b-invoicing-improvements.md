@@ -65,7 +65,17 @@ Escrito el 2026-11-22, al cerrar `v0.17.0`, a pedido del dueño ("continúa lo q
 - Una factura de servicios por más de S/ 700 lleva la leyenda, el porcentaje y el monto. Los porcentajes se guardan como datos.
 - **Antes de construirla:** confirmar los códigos vigentes con el contador, porque varían entre fuentes (`docs/notes/sunat-obligations-research.md`).
 
-### 6. RUC completado solo
+### 6. RUC completado solo (hecho el 2026-11-22)
+
+**Hecho:**
+- **Módulo `taxregistry`:**
+  - El padrón de SUNAT se guarda en la base central, en una tabla sin registro de cambios (`ruc_registry`) y solo con los RUC activos.
+  - Se recarga cada domingo a las 03:00, y también al arrancar si la tabla está vacía.
+  - La descarga se lee en flujo como ISO-8859-1 y se carga de 5 000 filas por sentencia.
+  - El padrón vivo se cambia por el nuevo de golpe, y solo si la carga parece completa: al menos un millón de RUC.
+- **`GET /ruc/{ruc}`** y la ficha del cliente completan la razón social y la dirección, o avisan si el RUC no está activo.
+- **Apagado** en las pruebas y en la laptop (`platform.ruc-registry.enabled`). Estudio en `docs/notes/ruc-registry-research.md`.
+
 
 - SUNAT publica cada día el padrón reducido de RUC. La plataforma lo baja a la base central y se consulta sin depender de nadie.
 - **Antes de construirlo:** investigar su tamaño, cada cuánto se actualiza y su formato.

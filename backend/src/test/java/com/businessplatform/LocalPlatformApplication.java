@@ -42,6 +42,8 @@ public final class LocalPlatformApplication {
         System.setProperty("platform.einvoice.send-after-sale", "true");
         System.setProperty("platform.einvoice.retry-every", "PT1M");
         System.setProperty("platform.einvoice.sweep-every", "PT30M");
+        // A laptop with 8 GB never downloads the 1.6 GB registry by itself.
+        System.setProperty("platform.ruc-registry.enabled", "false");
 
         var application = new SpringApplication(PlatformApplication.class);
         application.addInitializers(context -> ((GenericApplicationContext) context).registerBean(

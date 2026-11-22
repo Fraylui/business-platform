@@ -1796,6 +1796,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/ruc/{ruc}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/sale-settings": {
         parameters: {
             query?: never;
@@ -4642,6 +4658,13 @@ export interface components {
             regime: "NONE" | "NRUS" | "RER" | "RMT" | "GENERAL";
             ruc: string;
             tradeName: string;
+            ubigeo: string;
+        };
+        Taxpayer: {
+            address: string;
+            domicile: string;
+            name: string;
+            ruc: string;
             ubigeo: string;
         };
         TemporaryPassword: {
@@ -8087,6 +8110,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                ruc: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Taxpayer"];
+                };
             };
         };
     };

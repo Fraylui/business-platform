@@ -4958,6 +4958,40 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/ruc/{ruc}" : {
+      "get" : {
+        "operationId" : "find",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "ruc",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Taxpayer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ruc-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/sale-settings" : {
       "get" : {
         "operationId" : "settings_1",
@@ -12619,6 +12653,27 @@
           }
         },
         "required" : [ "address", "creditDays", "defaultDocument", "igvPlan", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
+      },
+      "Taxpayer" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "domicile" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ruc" : {
+            "type" : "string"
+          },
+          "ubigeo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "domicile", "name", "ruc", "ubigeo" ]
       },
       "TemporaryPassword" : {
         "type" : "object",
