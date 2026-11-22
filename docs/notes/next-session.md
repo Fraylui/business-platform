@@ -2,6 +2,18 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-22, Loop 16 en curso)
+
+- **Rama `loop-16-electronic-invoicing`:** facturación electrónica 100 % propia, directo a SUNAT, sin PSE ni OSE (decisión del dueño, ADR 0010). Plan en `docs/loops/16-electronic-invoicing.md` y estudio en `docs/notes/einvoice-research.md`.
+- **Hecho:**
+  - Entrega 1, el dominio: RUC, DNI, IGV, series, estados, plazos y QR.
+  - Entrega 2, XML UBL 2.1 y firma: XMLDSig con el certificado del negocio y certificado de prueba en `src/test/resources/einvoice`.
+  - 15 pruebas en verde.
+- **Sigue:** entrega 3, datos y emisión en la transacción de la venta.
+- **Pedidos del dueño:**
+  - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
+  - Debe ser intuitivo: guía de 3 pasos y un selector Ticket · Boleta · Factura al cobrar.
+
 ## Dónde quedó el trabajo (2026-11-21, cierre de `v0.16.0`)
 
 - **`v0.16.0` cerrada en `main`:** llaves de la API pública de solo lectura (productos sin costos, sucursales y ventas por día) en `/api/public/v1`, administradas en Ajustes. `quality.cmd` en verde (368 pruebas del servidor, 136 del frontend, sin vulnerabilidades) y `e2e/platform-journey.mjs` en verde (7 de 7).
