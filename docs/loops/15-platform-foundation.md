@@ -60,3 +60,16 @@ Escrito el 2026-11-21, antes de programar.
 - **Primeros eventos:** `sale.completed`, `sale.voided`, `return.recorded`, `stock.low`, `cash.closed`.
 - **Medible:** el atraso de cada consumidor (eventos pendientes y antigüedad del más viejo) se ve en el panel interno.
 - **Pruebas:** evento escrito y deshecho con la venta, cursor que avanza una vez, reintento tras falla, aislamiento entre negocios.
+
+## Diseño de la entrega 2: reglas automáticas
+
+Escrito el 2026-11-21, antes de programar.
+
+- **Forma:** "Cuando pase *esto*, si se cumple *aquello*, avísame". Una regla tiene un nombre, un disparador (un tipo de evento), hasta 3 condiciones y una acción.
+- **Disparadores de la primera versión:** venta hecha, venta anulada, devolución y caja cerrada.
+- **Condiciones:** sobre datos del evento que el sistema conoce y nombra en palabras simples (monto, medio de pago, diferencia de caja, venta sin internet), con comparaciones mayor, menor, igual o distinto. Lista cerrada por disparador: nada de fórmulas libres.
+- **Acción de la primera versión:** avisar. El aviso queda en una bandeja dentro de Avisos y llega como notificación a los dueños con notificaciones activas. Las acciones de webhook llegan con la entrega 4.
+- **Seguro por defecto:** no hay acciones que borren, cobren ni muevan dinero. Cada regla tiene un tope de 50 avisos por día; si lo pasa, deja de avisar ese día y lo anota.
+- **Explicable:** cada ejecución guarda qué evento la disparó, si se cumplieron las condiciones y qué hizo. Una ejecución por regla y evento (no se repite si el evento llega dos veces).
+- **Plantillas por rubro:** "Avísame si la caja cierra con diferencia", "Avísame de cada venta mayor a S/ 500", "Avísame de cada anulación" y "Avísame cuando se venda sin internet".
+- **Permiso:** crear y cambiar reglas es del dueño o de quien configura el negocio (`BUSINESS_CONFIGURE`).
