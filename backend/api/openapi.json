@@ -5969,6 +5969,40 @@
         "tags" : [ "supplier-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/tax-month" : {
+      "get" : {
+        "operationId" : "month",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaxMonth"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tax-month-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution" : {
       "post" : {
         "operationId" : "resolveUnregistered",
@@ -7120,6 +7154,35 @@
           }
         },
         "required" : [ "mode" ]
+      },
+      "CashPurchase" : {
+        "type" : "object",
+        "properties" : {
+          "cashCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "purchasedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "cashCents", "id", "number", "purchasedOn", "supplierName", "totalCents" ]
       },
       "CashStatus" : {
         "type" : "object",
@@ -8443,6 +8506,23 @@
         },
         "required" : [ "brand", "line", "message", "name", "openingStock", "priceCents", "status", "unit" ]
       },
+      "IncomeAdvance" : {
+        "type" : "object",
+        "properties" : {
+          "cents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "confirmWithAccountant" : {
+            "type" : "boolean"
+          },
+          "rateBasisPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cents", "confirmWithAccountant", "rateBasisPoints" ]
+      },
       "InventorySettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -9435,6 +9515,37 @@
         },
         "required" : [ "body", "createdAt", "id", "ruleId", "title" ]
       },
+      "NuevoRus" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "enum" : [ "ONE", "TWO", "OVER" ]
+          },
+          "feeCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "monthAmountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nearMonthCap" : {
+            "type" : "boolean"
+          },
+          "nearYearCap" : {
+            "type" : "boolean"
+          },
+          "overYearCap" : {
+            "type" : "boolean"
+          },
+          "yearAmountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "category", "feeCents", "monthAmountCents", "nearMonthCap", "nearYearCap", "overYearCap", "yearAmountCents" ]
+      },
       "OfflineRequest" : {
         "type" : "object",
         "properties" : {
@@ -10418,6 +10529,20 @@
           }
         },
         "required" : [ "code", "dueOn", "id", "owedCents", "purchasedOn", "supplierName", "totalCents", "withoutDocument" ]
+      },
+      "Purchases" : {
+        "type" : "object",
+        "properties" : {
+          "taxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "taxCents", "totalCents" ]
       },
       "PushKey" : {
         "type" : "object",
@@ -11930,6 +12055,32 @@
         },
         "required" : [ "defaultPaymentMethod" ]
       },
+      "Sales" : {
+        "type" : "object",
+        "properties" : {
+          "exemptCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taxedValueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unaffectedCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "exemptCents", "taxCents", "taxedValueCents", "totalCents", "unaffectedCents" ]
+      },
       "SerialView" : {
         "type" : "object",
         "properties" : {
@@ -12617,6 +12768,48 @@
           }
         },
         "required" : [ "supplier" ]
+      },
+      "TaxMonth" : {
+        "type" : "object",
+        "properties" : {
+          "cashPurchases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashPurchase"
+            }
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "igvBalanceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "income" : {
+            "$ref" : "#/components/schemas/IncomeAdvance"
+          },
+          "nuevoRus" : {
+            "$ref" : "#/components/schemas/NuevoRus"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "purchases" : {
+            "$ref" : "#/components/schemas/Purchases"
+          },
+          "regime" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "$ref" : "#/components/schemas/Sales"
+          }
+        },
+        "required" : [ "cashPurchases", "daysLeft", "dueDate", "igvBalanceCents", "income", "nuevoRus", "period", "purchases", "regime", "sales" ]
       },
       "TaxProfile" : {
         "type" : "object",

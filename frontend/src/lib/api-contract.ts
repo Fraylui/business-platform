@@ -2148,6 +2148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/tax-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution": {
         parameters: {
             query?: never;
@@ -2608,6 +2624,19 @@ export interface components {
         CashModeRequest: {
             /** @enum {string} */
             mode: "INCOME_ONLY" | "SHARED" | "PER_USER" | "MULTIPLE";
+        };
+        CashPurchase: {
+            /** Format: int64 */
+            cashCents: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            /** Format: date */
+            purchasedOn: string;
+            supplierName: string;
+            /** Format: int64 */
+            totalCents: number;
         };
         CashStatus: {
             currentSession: components["schemas"]["SessionView"];
@@ -3112,6 +3141,13 @@ export interface components {
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
         };
+        IncomeAdvance: {
+            /** Format: int64 */
+            cents: number;
+            confirmWithAccountant: boolean;
+            /** Format: int32 */
+            rateBasisPoints: number;
+        };
         InventorySettingsRequest: {
             /** Format: int32 */
             expiryAlertDays?: number;
@@ -3474,6 +3510,19 @@ export interface components {
             ruleId: string;
             title: string;
         };
+        NuevoRus: {
+            /** @enum {string} */
+            category: "ONE" | "TWO" | "OVER";
+            /** Format: int64 */
+            feeCents: number;
+            /** Format: int64 */
+            monthAmountCents: number;
+            nearMonthCap: boolean;
+            nearYearCap: boolean;
+            overYearCap: boolean;
+            /** Format: int64 */
+            yearAmountCents: number;
+        };
         OfflineRequest: {
             ref: string;
             /** Format: date-time */
@@ -3835,6 +3884,12 @@ export interface components {
             /** Format: int64 */
             totalCents: number;
             withoutDocument: boolean;
+        };
+        Purchases: {
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int64 */
+            totalCents: number;
         };
         PushKey: {
             publicKey: string;
@@ -4391,6 +4446,18 @@ export interface components {
             /** @enum {string} */
             defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
         };
+        Sales: {
+            /** Format: int64 */
+            exemptCents: number;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int64 */
+            taxedValueCents: number;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unaffectedCents: number;
+        };
         SerialView: {
             /** Format: uuid */
             id: string;
@@ -4645,6 +4712,21 @@ export interface components {
             supplier: components["schemas"]["SupplierRequest"];
             /** Format: int32 */
             version?: number;
+        };
+        TaxMonth: {
+            cashPurchases: components["schemas"]["CashPurchase"][];
+            /** Format: int64 */
+            daysLeft: number;
+            /** Format: date */
+            dueDate: string;
+            /** Format: int64 */
+            igvBalanceCents: number;
+            income: components["schemas"]["IncomeAdvance"];
+            nuevoRus: components["schemas"]["NuevoRus"];
+            period: string;
+            purchases: components["schemas"]["Purchases"];
+            regime: string;
+            sales: components["schemas"]["Sales"];
         };
         TaxProfile: {
             address: string;
@@ -8780,6 +8862,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    month: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxMonth"];
+                };
             };
         };
     };

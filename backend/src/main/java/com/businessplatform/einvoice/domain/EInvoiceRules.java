@@ -2,6 +2,7 @@ package com.businessplatform.einvoice.domain;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.einvoice.IgvRates;
 import com.businessplatform.einvoice.domain.EInvoiceModels.Buyer;
 import com.businessplatform.einvoice.domain.EInvoiceModels.DocumentType;
 import com.businessplatform.einvoice.domain.EInvoiceModels.LineAmounts;
@@ -102,21 +103,9 @@ public final class EInvoiceRules {
         return new EInvoiceModels.Totals(List.copyOf(lines), taxed, exempt, unaffected, tax, taxed + exempt + unaffected + tax + bagTax, bagTax, rate);
     }
 
-    /**
-     * The IGV rate (IGV plus municipal promotion tax) on a day. The reduced MYPE rate for restaurants and hotels
-     * (Ley 31556 and its extension) is 10.5 % in 2026 and 15 % in 2027, then ends. To be confirmed with an accountant;
-     * a change of law changes this table only.
-     */
+    /** The IGV rate on a day for the business's plan; the table lives in {@link IgvRates}. */
     public static int igvRate(EInvoiceModels.IgvPlan plan, LocalDate day) {
-        if (plan == EInvoiceModels.IgvPlan.MYPE_REDUCED) {
-            if (day.getYear() == 2026) {
-                return 1_050;
-            }
-            if (day.getYear() == 2027) {
-                return 1_500;
-            }
-        }
-        return 1_800;
+        return IgvRates.basisPoints(plan.name(), day);
     }
 
     /** The tax on each plastic bag (ICBPER): S/ 0.50 from 2023 on (Ley 30884). */
