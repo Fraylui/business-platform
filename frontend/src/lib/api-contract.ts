@@ -299,7 +299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post: operations["create_4"];
         delete?: never;
@@ -948,6 +948,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/custom-fields/{entity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/custom-fields/{entity}/{fieldId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/custom-fields/{entity}/{fieldId}/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["archive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/custom-values/{entity}/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["values"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/customers": {
         parameters: {
             query?: never;
@@ -1261,7 +1325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["archive"];
+        post: operations["archive_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2081,6 +2145,9 @@ export interface components {
             /** @enum {string} */
             accent: "PLATFORM" | "ORANGE" | "RED" | "ROSE" | "VIOLET" | "BLUE" | "TEAL" | "GREEN" | "AMBER" | "GRAPHITE";
         };
+        ArchiveRequest: {
+            archived?: boolean;
+        };
         AssignedBarcodes: {
             /** Format: int32 */
             assigned: number;
@@ -2538,6 +2605,27 @@ export interface components {
         Enrollment: {
             secret: string;
             setupUri: string;
+        };
+        FieldRequest: {
+            label: string;
+            options?: string[];
+            required?: boolean;
+            /** @enum {string} */
+            type: "TEXT" | "NUMBER" | "DATE" | "CHOICE" | "YES_NO";
+        };
+        FieldView: {
+            archived: boolean;
+            /** @enum {string} */
+            entity: "PRODUCT" | "CUSTOMER";
+            /** Format: uuid */
+            id: string;
+            label: string;
+            options: string[];
+            /** Format: int32 */
+            position: number;
+            required: boolean;
+            /** @enum {string} */
+            type: "TEXT" | "NUMBER" | "DATE" | "CHOICE" | "YES_NO";
         };
         GrantRequest: {
             /** @enum {string} */
@@ -3237,6 +3325,12 @@ export interface components {
             model?: string;
             plate?: string;
             serial?: string;
+        };
+        RecordFields: {
+            fields: components["schemas"]["FieldView"][];
+            values: {
+                [key: string]: string;
+            };
         };
         Recorded: {
             recorded: boolean;
@@ -3985,6 +4079,11 @@ export interface components {
             /** Format: uuid */
             productId?: string;
         };
+        ValuesRequest: {
+            values: {
+                [key: string]: string;
+            };
+        };
         Variant: {
             /** Format: int64 */
             available: number;
@@ -4609,7 +4708,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5730,6 +5829,164 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FieldView"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FieldView"][];
+                };
+            };
+        };
+    };
+    change_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FieldView"][];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FieldView"][];
+                };
+            };
+        };
+    };
+    values: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordFields"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                entity: string;
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecordFields"];
+                };
+            };
+        };
+    };
     search_2: {
         parameters: {
             query?: {
@@ -6337,7 +6594,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
