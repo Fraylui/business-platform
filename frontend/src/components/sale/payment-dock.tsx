@@ -1,7 +1,7 @@
 "use client";
 
 import { BookUser, LoaderCircle, PackageCheck, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { billsFor, creditSplit, limitWarning, methodLabel, PAYMENT_METHODS, type CreditChoice, type PaymentChoice } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
 import type { PaymentMethod } from "@/lib/api";
@@ -23,11 +23,15 @@ interface PaymentDockProps {
   /** Offered only when everything on the counter can be held. */
   onHold?: () => void;
   onCredit?: (credit: CreditChoice | null) => void;
+  /** The receipt choice, shown right above the charge button when the business invoices. */
+  receiptSlot?: ReactNode;
+  /** Set while the chosen receipt still misses something, so nothing is charged half-done. */
+  receiptBlocked?: boolean;
 }
 
 /** Everything needed to charge stays in one place, with the usual payment already chosen. */
 export function PaymentDock(props: PaymentDockProps) {
-  const { payment, typed, busy, onPayment, onTyped, onCharge, canLend, credit, onStartCredit, onCredit, onHold } = props;
+  const { payment, typed, busy, onPayment, onTyped, onCharge, canLend, credit, onStartCredit, onCredit, onHold, receiptSlot, receiptBlocked } = props;
   const [othersOpen, setOthersOpen] = useState(false);
   const [paidNowText, setPaidNowText] = useState(credit && credit.paidNowCents > 0 ? (credit.paidNowCents / 100).toFixed(2) : "");
   const split = credit ? creditSplit(props.totalCents, credit.paidNowCents) : null;
@@ -206,10 +210,12 @@ export function PaymentDock(props: PaymentDockProps) {
         </label>
       )}
 
+      {receiptSlot}
+
       <button
         type="button"
         onClick={onCharge}
-        disabled={busy || totalCents < 0 || short || invalid}
+        disabled={busy || totalCents < 0 || short || invalid || receiptBlocked}
         className="mt-2 flex h-16 w-full items-center justify-between gap-3 rounded-xl bg-sign px-5 font-display text-lg font-semibold text-on-sign transition-colors hover:bg-sign-pressed active:bg-sign-pressed disabled:bg-well disabled:text-ink-faint"
       >
         <span className="flex items-center gap-2">

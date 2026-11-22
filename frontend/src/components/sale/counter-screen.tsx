@@ -40,6 +40,9 @@ import { MiscItem } from "./misc-item";
 import { OfflineStrip } from "./offline-strip";
 import { OpenRegister } from "./open-register";
 import { PaymentDock } from "./payment-dock";
+import { ReceiptChoice } from "./receipt-choice";
+import { receiptProblem, startingPick, toReceiptRequest, type ReceiptPick } from "@/domain/einvoice";
+import type { ReceiptAvailability } from "@/lib/api";
 import { PrintableTicket, SaleDone, SaleDoneBar } from "./sale-done";
 import { SaleTape } from "./sale-tape";
 
@@ -357,6 +360,28 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     setLines((current) => refreshPrices(current, results.flatMap((result) => result.items)));
   }, [businessId, branchId, lines]);
 
+  // Electronic receipts appear only for a business with the extra and its setup complete.
+  const [availability, setAvailability] = useState<ReceiptAvailability | null>(null);
+  useEffect(() => {
+    let active = true;
+    api.receiptAvailability(businessId, branchId).then(
+      (loaded) => active && setAvailability(loaded),
+      () => active && setAvailability(null),
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, branchId]);
+  const receiptAvailable = Boolean(availability?.enabled && (availability.receipt || availability.invoice));
+  const startingReceipt = useMemo(
+    () => startingPick(availability?.defaultDocument, { receipt: Boolean(availability?.receipt), invoice: Boolean(availability?.invoice) }),
+    [availability],
+  );
+  // The pick starts from the business default and resets when that default changes.
+  const [picked, setPicked] = useState<{ from: ReceiptPick; pick: ReceiptPick }>({ from: startingReceipt, pick: startingReceipt });
+  const receiptPick = picked.from === startingReceipt ? picked.pick : startingReceipt;
+  const setReceiptPick = useCallback((pick: ReceiptPick) => setPicked({ from: startingReceipt, pick }), [startingReceipt]);
+
   const charge = useCallback(async () => {
     if (busy || lines.length === 0) return;
     if (needsRegister) {
@@ -369,11 +394,16 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       setNotice("El monto recibido no alcanza.");
       return;
     }
+    const missing = receiptAvailable ? receiptProblem(receiptPick, total) : null;
+    if (missing) {
+      setNotice(missing);
+      return;
+    }
     setBusy(true);
     saleKey.current ??= newIdempotencyKey();
     try {
       const owed = credit ? { customerId: credit.customerId, amountCents: split.creditCents } : null;
-      const input = toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed);
+      const input = { ...toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed), receipt: receiptAvailable ? toReceiptRequest(receiptPick) : undefined };
       const sale = await api.sell(businessId, input, saleKey.current).catch(async (failure: unknown) => {
         if (!isUnreachable(failure) || !settings.allowOfflineSale) throw failure;
         setReachable(false);
@@ -399,6 +429,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       setLines([]);
       setCredit(null);
       setPayment(startingPayment);
+      setReceiptPick(startingReceipt);
       setTyped("");
       setViewingSale(false);
       setCatalogVersion((version) => version + 1);
@@ -416,7 +447,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     } finally {
       setBusy(false);
     }
-  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, personId, settings.allowOfflineSale, startingPayment, total, typed, updatePrices]);
+  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, personId, receiptAvailable, receiptPick, setReceiptPick, settings.allowOfflineSale, startingPayment,
+    startingReceipt, total, typed, updatePrices]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -464,6 +496,12 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       onStartCredit={() => setPickingCustomer(true)}
       onCredit={setCredit}
       onHold={holdBlocker(lines) === null ? () => setHolding(true) : undefined}
+      receiptBlocked={receiptAvailable && receiptProblem(receiptPick, total) !== null}
+      receiptSlot={
+        receiptAvailable && availability ? (
+          <ReceiptChoice pick={receiptPick} totalCents={total} allowReceipt={availability.receipt} allowInvoice={availability.invoice} onChange={setReceiptPick} />
+        ) : undefined
+      }
     />
   );
   const units = lines.length;

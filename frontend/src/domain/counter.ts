@@ -294,16 +294,19 @@ export function ticketText(sale: Sale, tradeName: string): string {
         `Saldo de ${sale.credit.customerName}: ${formatMoney(sale.credit.balanceAfterCents)}`,
       ]
     : [`Pago: ${methodLabel(sale.payment.method)}`];
+  const receipt = sale.receipt;
+  const title = receipt ? `${receipt.kind === "INVOICE" ? "FACTURA" : receipt.kind === "RECEIPT" ? "BOLETA" : "NOTA DE CRÉDITO"} ELECTRÓNICA ${receipt.series}-${receipt.number}` : `CONTROL INTERNO ${sale.code}`;
   return [
     tradeName,
-    `CONTROL INTERNO ${sale.code}`,
+    ...(receipt ? [`RUC ${receipt.issuerRuc}`] : []),
+    title,
     "",
     ...rows,
     "",
     `Total: ${formatMoney(sale.totalCents)}`,
     ...credit,
     "",
-    "No es comprobante de pago.",
+    receipt ? "Representación impresa del comprobante electrónico. Consúltalo en sunat.gob.pe." : "No es comprobante de pago.",
   ].join("\n");
 }
 

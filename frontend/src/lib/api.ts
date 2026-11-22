@@ -90,6 +90,15 @@ export type CommissionPaymentInput = Schemas["CommissionPaymentRequest"];
 export type LayawayInput = Schemas["NewLayawayRequest"];
 export type LayawayCancelInput = Schemas["LayawayCancelRequest"];
 export type SaleInput = Schemas["NewSaleRequest"];
+export type InvoicingSetup = Schemas["InvoicingSetup"];
+export type InvoicingCredential = Schemas["InvoicingCredential"];
+export type TaxProfileInput = Schemas["ProfileRequest"];
+export type SunatTestResult = Schemas["SunatTestResult"];
+export type ReceiptAvailability = Schemas["Availability"];
+export type IssuedReceipt = Schemas["IssuedReceipt"];
+export type ProductTax = Schemas["ProductTaxView"];
+/** The person's own password again, and a code when they use two steps: asked before any tax secret changes. */
+export type Proof = { password: string; code?: string };
 export type SaleSettings = Schemas["SaleSettings"];
 export type PaymentMethod = Schemas["SalePaymentRequest"]["method"];
 export type CashStatus = Schemas["CashStatus"];
@@ -300,6 +309,19 @@ export const api = {
     if (filter.everything) query.set("everything", "true");
     return request<SaleCatalogPage>("GET", `${business(businessId)}/branches/${branchId}/sale-catalog?${query}`);
   },
+  invoicingSetup: (businessId: string) => request<InvoicingSetup>("GET", `${business(businessId)}/einvoice/setup`),
+  saveTaxProfile: (businessId: string, profile: TaxProfileInput) => request<InvoicingSetup>("PUT", `${business(businessId)}/einvoice/profile`, profile),
+  uploadCertificate: (businessId: string, fileBase64: string, password: string, proof: Proof) =>
+    request<InvoicingCredential>("PUT", `${business(businessId)}/einvoice/certificate`, { fileBase64, password, proof }),
+  saveSol: (businessId: string, user: string, password: string, proof: Proof) =>
+    request<InvoicingCredential>("PUT", `${business(businessId)}/einvoice/sol`, { user, password, proof }),
+  testSunat: (businessId: string) => request<SunatTestResult>("POST", `${business(businessId)}/einvoice/test`),
+  goLive: (businessId: string) => request<InvoicingSetup>("POST", `${business(businessId)}/einvoice/go-live`),
+  receiptAvailability: (businessId: string, branchId: string) =>
+    request<ReceiptAvailability>("GET", `${business(businessId)}/branches/${branchId}/einvoice/availability`),
+  productTax: (businessId: string, productId: string) => request<ProductTax>("GET", `${business(businessId)}/products/${productId}/tax`),
+  changeProductTax: (businessId: string, productId: string, tax: ProductTax) =>
+    request<ProductTax>("PUT", `${business(businessId)}/products/${productId}/tax`, tax),
   sell: (businessId: string, input: SaleInput, idempotencyKey: string) =>
     request<Sale>("POST", `${business(businessId)}/sales`, input, { "Idempotency-Key": idempotencyKey }),
   unregisteredItems: (businessId: string, branchId: string) =>

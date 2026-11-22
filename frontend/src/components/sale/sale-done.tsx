@@ -3,7 +3,70 @@
 import { Printer, Share2, X } from "lucide-react";
 import { methodLabel, ONE, ticketText } from "@/domain/counter";
 import { formatMoney } from "@/domain/money";
-import type { Sale } from "@/lib/api";
+import { QrCode } from "@/components/ui/qr-code";
+import { DOCUMENT_TITLES, receiptStatus } from "@/domain/einvoice";
+import type { IssuedReceipt, Sale } from "@/lib/api";
+
+const DOCUMENT_NAMES: Record<string, string> = { DNI: "DNI", RUC: "RUC", FOREIGNER_CARD: "C.E.", PASSPORT: "Pasaporte" };
+
+/** What the electronic receipt adds to the paper: who issues it, what it is, and its tax breakdown. */
+function ReceiptHeader({ receipt, tradeName }: { receipt: IssuedReceipt; tradeName: string }) {
+  const title = DOCUMENT_TITLES[receipt.kind] ?? "Comprobante electrónico";
+  return (
+    <div className="text-center">
+      <p className="font-sans text-base font-semibold">{tradeName}</p>
+      {receipt.issuerName && receipt.issuerName !== tradeName && <p className="text-xs">{receipt.issuerName}</p>}
+      <p className="text-xs">RUC {receipt.issuerRuc}</p>
+      {receipt.issuerAddress && <p className="text-xs text-paper-ink-soft">{receipt.issuerAddress}</p>}
+      <p className="mt-2 text-sm font-semibold uppercase">{title}</p>
+      <p className="text-sm font-semibold">{receipt.series}-{String(receipt.number).padStart(8, "0")}</p>
+    </div>
+  );
+}
+
+function ReceiptBuyer({ receipt }: { receipt: IssuedReceipt }) {
+  if (receipt.buyer.documentType === "NONE") return null;
+  return (
+    <p className="text-paper-ink-soft">
+      Cliente: {receipt.buyer.name} · {DOCUMENT_NAMES[receipt.buyer.documentType] ?? "Doc."} {receipt.buyer.documentNumber}
+    </p>
+  );
+}
+
+function ReceiptTaxes({ receipt }: { receipt: IssuedReceipt }) {
+  const rows: [string, number][] = [
+    ["Op. gravada", receipt.taxedCents],
+    ["Op. exonerada", receipt.exemptCents],
+    ["Op. inafecta", receipt.unaffectedCents],
+    ["IGV", receipt.taxCents],
+    ["ICBPER (bolsas)", receipt.bagTaxCents],
+  ];
+  return (
+    <div className="mb-1.5 space-y-0.5 text-paper-ink-soft">
+      {rows
+        .filter(([label, cents]) => cents > 0 || label === "IGV")
+        .map(([label, cents]) => (
+          <p key={label} className="flex justify-between">
+            <span>{label}</span>
+            <span className="tabular">{formatMoney(cents)}</span>
+          </p>
+        ))}
+    </div>
+  );
+}
+
+function ReceiptFooter({ receipt }: { receipt: IssuedReceipt }) {
+  const title = (DOCUMENT_TITLES[receipt.kind] ?? "comprobante electrónico").toLowerCase();
+  return (
+    <div className="flex items-center gap-3">
+      <QrCode value={receipt.qr} label={`Código QR de ${receipt.series}-${receipt.number}`} className="size-24 shrink-0" />
+      <p className="min-w-0 text-[11px] leading-snug text-paper-ink-soft">
+        Representación impresa de la {title}. Consúltala en sunat.gob.pe.
+        <span className="mt-1 block break-all">Resumen: {receipt.digest}</span>
+      </p>
+    </div>
+  );
+}
 
 const dateFormat = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 
@@ -27,8 +90,14 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
   const stamp = waiting ? "Por confirmar" : credit ? (paidNow ? "Pago parcial" : "Fiado") : "Pagado";
   return (
     <div id={printable ? "printable-receipt" : undefined} className={`torn-paper px-4 pt-6 pb-7 font-mono text-[0.8125rem] ${animated ? "printing" : ""}`}>
-      <p className="text-center font-sans text-base font-semibold">{tradeName}</p>
-      <p className="mt-1 text-center text-sm font-semibold">CONTROL INTERNO</p>
+      {sale.receipt ? (
+        <ReceiptHeader receipt={sale.receipt} tradeName={tradeName} />
+      ) : (
+        <>
+          <p className="text-center font-sans text-base font-semibold">{tradeName}</p>
+          <p className="mt-1 text-center text-sm font-semibold">CONTROL INTERNO</p>
+        </>
+      )}
       {sale.number === 0 && <p className="mt-0.5 text-center text-xs text-paper-ink-soft">Guardada sin internet · sube sola al volver la conexión</p>}
       <div className="dashed-rule my-2.5" />
       <div className="flex justify-between gap-3 text-paper-ink-soft">
@@ -36,6 +105,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
         <span>{dateFormat.format(new Date(sale.soldAt))}</span>
       </div>
       {sale.soldByName && <p className="text-paper-ink-soft">Atendió: {sale.soldByName}</p>}
+      {sale.receipt && <ReceiptBuyer receipt={sale.receipt} />}
       <div className="dashed-rule my-2.5" />
       <ul className="space-y-1.5">
         {sale.lines.map((line) => (
@@ -57,6 +127,7 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
           <span className="tabular">-{formatMoney(sale.discountCents)}</span>
         </p>
       )}
+      {sale.receipt && <ReceiptTaxes receipt={sale.receipt} />}
       <div className="flex items-end justify-between">
         <span className="font-semibold">TOTAL</span>
         <span className="font-display text-[2rem] leading-none font-semibold">{formatMoney(sale.totalCents)}</span>
@@ -94,9 +165,16 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
         </span>
       </div>
       <div className="dashed-rule my-2.5" />
-      <p className="text-center text-xs text-paper-ink-soft">No es comprobante de pago</p>
+      {sale.receipt ? <ReceiptFooter receipt={sale.receipt} /> : <p className="text-center text-xs text-paper-ink-soft">No es comprobante de pago</p>}
     </div>
   );
+}
+
+/** Where the receipt stands with SUNAT, for whoever reprints it. */
+function ReceiptState({ receipt }: { receipt: IssuedReceipt }) {
+  const state = receiptStatus(receipt.status);
+  const tone = state.tone === "stamp" ? "bg-stamp-wash text-stamp" : state.tone === "danger" ? "bg-danger/10 text-danger" : "bg-notebook-wash text-notebook";
+  return <p className={`rounded-lg px-3 py-2 text-sm font-semibold ${tone}`}>{state.label}</p>;
 }
 
 function Actions({ sale, tradeName }: { sale: Sale; tradeName: string }) {
@@ -176,6 +254,7 @@ export function SaleTicket({ sale, tradeName }: { sale: Sale; tradeName: string 
       <div className="paper-shadow">
         <Receipt sale={sale} tradeName={tradeName} />
       </div>
+      {sale.receipt && <ReceiptState receipt={sale.receipt} />}
       <Actions sale={sale} tradeName={tradeName} />
     </div>
   );

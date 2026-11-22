@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { ApiKeysSettings } from "./api-keys-settings";
+import { InvoicingSettings } from "./invoicing-settings";
 import { AutomationRules } from "./automation-rules";
 import { WebhooksSettings } from "./webhooks-settings";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "@/components/shell/theme";
@@ -182,6 +183,8 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
           })}
         </div>
       </SettingsBlock>
+
+      {canChange && <InvoicingSettings businessId={businessId} />}
 
       {canChange && (
         <SettingsBlock title="Datos propios" note="Agrega a tus productos y clientes los datos que el sistema no trae, como la temporada de una prenda o el cumpleaños de un cliente.">
