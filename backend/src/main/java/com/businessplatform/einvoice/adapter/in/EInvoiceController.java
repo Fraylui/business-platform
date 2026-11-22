@@ -45,9 +45,12 @@ class EInvoiceController {
                           @Size(max = 200) String address, @Size(max = 6) String ubigeo, @NotBlank @Size(max = 10) String defaultDocument) {}
 
     /** The certificate file travels as base64 inside JSON: small (at most 64 KB) and over the same protected channel as the rest. */
-    record CertificateRequest(@NotBlank @Size(max = 90_000) String fileBase64, @Size(max = 100) String password) {}
+    /** The person's own password again, and a code when they use two steps: asked before any secret changes. */
+    record ProofRequest(@NotBlank @Size(max = 128) String password, @Size(max = 40) String code) {}
 
-    record SolRequest(@NotBlank @Size(max = 20) String user, @NotBlank @Size(max = 100) String password) {}
+    record CertificateRequest(@NotBlank @Size(max = 90_000) String fileBase64, @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
+
+    record SolRequest(@NotBlank @Size(max = 20) String user, @NotBlank @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
 
     @GetMapping("/einvoice/setup")
     InvoicingSetup view(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
@@ -71,12 +74,14 @@ class EInvoiceController {
         } catch (IllegalArgumentException exception) {
             throw new DomainException(DomainException.Kind.UNPROCESSABLE, "CERTIFICATE_UNUSABLE", "No pudimos leer el archivo. Súbelo otra vez.");
         }
-        return setup.uploadCertificate(access.enter(person, businessId), file, request.password());
+        return setup.uploadCertificate(access.enter(person, businessId), file, request.password(),
+                new EInvoiceSetupUseCases.Proof(request.proof().password(), request.proof().code()));
     }
 
     @PutMapping("/einvoice/sol")
     InvoicingCredential saveSol(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SolRequest request) {
-        return setup.saveSol(access.enter(person, businessId), request.user(), request.password());
+        return setup.saveSol(access.enter(person, businessId), request.user(), request.password(),
+                new EInvoiceSetupUseCases.Proof(request.proof().password(), request.proof().code()));
     }
 
     @PostMapping("/einvoice/test")

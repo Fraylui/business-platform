@@ -23,4 +23,7 @@ public interface TwoStepService {
     List<String> confirmSetup(AuthenticatedPerson person, String code);
 
     void disable(AuthenticatedPerson person, String currentPassword, String code);
+
+    /** For a person with two steps on, checks a fresh code before something sensitive. Without two steps it does nothing. */
+    void confirmCode(UUID personId, String code);
 }

@@ -6899,9 +6899,12 @@
             "type" : "string",
             "maxLength" : 100,
             "minLength" : 0
+          },
+          "proof" : {
+            "$ref" : "#/components/schemas/ProofRequest"
           }
         },
-        "required" : [ "fileBase64" ]
+        "required" : [ "fileBase64", "proof" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -9664,6 +9667,22 @@
         },
         "required" : [ "defaultDocument", "regime" ]
       },
+      "ProofRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password" ]
+      },
       "PurchaseDetail" : {
         "type" : "object",
         "properties" : {
@@ -11693,13 +11712,16 @@
             "maxLength" : 100,
             "minLength" : 0
           },
+          "proof" : {
+            "$ref" : "#/components/schemas/ProofRequest"
+          },
           "user" : {
             "type" : "string",
             "maxLength" : 20,
             "minLength" : 0
           }
         },
-        "required" : [ "password", "user" ]
+        "required" : [ "password", "proof", "user" ]
       },
       "SseEmitter" : {
         "type" : "object",

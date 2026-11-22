@@ -264,6 +264,27 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
     java.time.Clock clock;
 
     @Test
+    void secretsChangeOnlyAfterThePersonConfirmsWhoTheyAre() throws Exception {
+        var owner = registerBusiness();
+        enableExtra(owner);
+        try (var in = EInvoiceApiTests.class.getResourceAsStream("/einvoice/test-certificate.p12")) {
+            var file = Base64.getEncoder().encodeToString(in.readAllBytes());
+            mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", owner.businessId()), owner.session())
+                            .content("{\"fileBase64\":\"%s\",\"password\":\"prueba123\",\"proof\":{\"password\":\"no es mi clave\"}}".formatted(file)))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+            mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", owner.businessId()), owner.session())
+                            .content("{\"fileBase64\":\"%s\",\"password\":\"prueba123\"}".formatted(file)))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/sol", owner.businessId()), owner.session())
+                        .content("{\"user\":\"factura1\",\"password\":\"clave-sol\",\"proof\":{\"password\":\"no es mi clave\"}}"))
+                .andExpect(status().isUnauthorized());
+        assertThat(store.credential(owner.businessId()).hasCertificate()).isFalse();
+        assertThat(store.credential(owner.businessId()).hasSol()).isFalse();
+    }
+
+    @Test
     void aWrongCertificatePasswordIsExplained() throws Exception {
         var owner = registerBusiness();
         enableExtra(owner);
@@ -283,7 +304,7 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.certificateSubject").value(org.hamcrest.Matchers.containsString("Negocio de Prueba")));
         mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/sol", owner.businessId()), owner.session())
-                        .content("{\"user\":\"factura1\",\"password\":\"clave-sol\"}"))
+                        .content("{\"user\":\"factura1\",\"password\":\"clave-sol\",\"proof\":{\"password\":\"%s\"}}".formatted(PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.solUser").value("FACTURA1"));
         // The real test reaches SUNAT; here the passed test is recorded directly, then the business goes live.
@@ -320,7 +341,8 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
 
     private static String certificate(String password) throws Exception {
         try (var in = EInvoiceApiTests.class.getResourceAsStream("/einvoice/test-certificate.p12")) {
-            return "{\"fileBase64\":\"%s\",\"password\":\"%s\"}".formatted(Base64.getEncoder().encodeToString(in.readAllBytes()), password);
+            return "{\"fileBase64\":\"%s\",\"password\":\"%s\",\"proof\":{\"password\":\"%s\"}}"
+                    .formatted(Base64.getEncoder().encodeToString(in.readAllBytes()), password, PASSWORD);
         }
     }
 }

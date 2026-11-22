@@ -16,6 +16,9 @@ import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
 import com.businessplatform.einvoice.domain.ReceiptDocument;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
 import com.businessplatform.einvoice.domain.EInvoiceRules;
+import com.businessplatform.alert.OwnerNotices;
+import com.businessplatform.identity.IdentityService;
+import com.businessplatform.identity.TwoStepService;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
 import com.businessplatform.tenancy.SecretSealer;
@@ -45,9 +48,16 @@ public class EInvoiceSetupUseCases {
     private final Clock clock;
     private final UblWriter writer;
     private final ElectronicReceiptChannel channel;
+    private final IdentityService identity;
+    private final TwoStepService twoStep;
+    private final OwnerNotices notices;
+    private final java.util.Map<UUID, java.time.Instant> lastTest = new java.util.concurrent.ConcurrentHashMap<>();
 
     public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock, UblWriter writer,
-                                 ElectronicReceiptChannel channel) {
+                                 ElectronicReceiptChannel channel, IdentityService identity, TwoStepService twoStep, OwnerNotices notices) {
+        this.identity = identity;
+        this.twoStep = twoStep;
+        this.notices = notices;
         this.writer = writer;
         this.channel = channel;
         this.store = store;
@@ -116,10 +126,11 @@ public class EInvoiceSetupUseCases {
     }
 
     /** The certificate is checked before it is kept: it must open with the password and still be valid. */
-    public InvoicingCredential uploadCertificate(AccessContext context, byte[] pkcs12, String password) {
+    public InvoicingCredential uploadCertificate(AccessContext context, byte[] pkcs12, String password, Proof proof) {
         requireConfigure(context);
         var businessId = context.businessId();
         requireExtra(businessId);
+        confirm(context, proof);
         if (pkcs12 == null || pkcs12.length == 0 || pkcs12.length > MAX_CERTIFICATE_BYTES) {
             throw invalid("CERTIFICATE_UNUSABLE", "Sube el archivo .pfx o .p12 de tu certificado (hasta 64 KB).");
         }
@@ -133,14 +144,16 @@ public class EInvoiceSetupUseCases {
                 sealer.seal(Base64.getEncoder().encodeToString(pkcs12), certificateContext(businessId)),
                 sealer.seal(secret, certificatePasswordContext(businessId)),
                 facts.subject().length() > 300 ? facts.subject().substring(0, 300) : facts.subject(), facts.validUntil(), context.personId());
+        notices.tellOwners(businessId, "Se cambió el certificado digital", "Si no fuiste tú, cambia tu contraseña y revisa tu equipo en Ajustes.", "/ajustes");
         return view(context).credential();
     }
 
     /** A secondary SOL user, created by the owner in SUNAT only for issuing. Its password is sealed and never shown again. */
-    public InvoicingCredential saveSol(AccessContext context, String user, String password) {
+    public InvoicingCredential saveSol(AccessContext context, String user, String password, Proof proof) {
         requireConfigure(context);
         var businessId = context.businessId();
         requireExtra(businessId);
+        confirm(context, proof);
         var cleanUser = user == null ? "" : user.strip().toUpperCase(java.util.Locale.ROOT);
         if (!cleanUser.matches("[A-Z0-9]{3,20}")) {
             throw invalid("INVALID_SOL_USER", "El usuario SOL secundario tiene de 3 a 20 letras o números.");
@@ -149,6 +162,7 @@ public class EInvoiceSetupUseCases {
             throw invalid("INVALID_SOL_PASSWORD", "Escribe la clave del usuario SOL secundario.");
         }
         store.saveSol(businessId, cleanUser, sealer.seal(password, solContext(businessId)), context.personId());
+        notices.tellOwners(businessId, "Se cambió el usuario SOL de facturación", "Si no fuiste tú, cambia tu contraseña y revisa tu equipo en Ajustes.", "/ajustes");
         return view(context).credential();
     }
 
@@ -162,6 +176,12 @@ public class EInvoiceSetupUseCases {
         requireConfigure(context);
         var businessId = context.businessId();
         requireExtra(businessId);
+        // One test every 30 seconds per business, so nobody can use the platform to flood the tax office.
+        var requestedAt = clock.instant();
+        var previous = lastTest.put(businessId, requestedAt);
+        if (previous != null && previous.plusSeconds(30).isAfter(requestedAt)) {
+            throw new DomainException(Kind.TOO_MANY_REQUESTS, "TEST_TOO_SOON", "Espera unos segundos antes de volver a probar.");
+        }
         var profile = store.profile(businessId);
         var credential = store.credential(businessId);
         if (profile.regime() == TaxRegime.NONE || !profile.complete() || !credential.hasCertificate()) {
@@ -206,8 +226,17 @@ public class EInvoiceSetupUseCases {
         }
         if (!"PRODUCTION".equals(credential.environment())) {
             store.saveEnvironment(businessId, "PRODUCTION", context.personId());
+            notices.tellOwners(businessId, "Se activó la facturación electrónica", "Desde ahora las boletas y facturas se envían a SUNAT.", "/ajustes");
         }
         return view(context);
+    }
+
+    /** The password again, and a fresh code when the person uses two steps. */
+    public record Proof(String password, String code) {}
+
+    private void confirm(AccessContext context, Proof proof) {
+        identity.confirmPassword(context.personId(), proof == null ? null : proof.password());
+        twoStep.confirmCode(context.personId(), proof == null ? null : proof.code());
     }
 
     static String certificateContext(UUID businessId) {

@@ -97,6 +97,24 @@ public class IdentityUseCases implements IdentityService {
         store.recordAccountEvent(person.personId(), "auth.password_changed");
     }
 
+    @Override
+    public void confirmPassword(UUID personId, String password) {
+        var candidate = store.findLoginCandidate(profile(personId).phone()).orElseThrow(IdentityUseCases::wrongPassword);
+        if (candidate.lockedUntil() != null && candidate.lockedUntil().isAfter(Instant.now())) {
+            throw new DomainException(DomainException.Kind.TOO_MANY_REQUESTS, "ACCOUNT_LOCKED", "Hiciste demasiados intentos. Espera unos minutos.");
+        }
+        if (!hasher.matches(password == null ? "" : password, candidate.passwordHash())) {
+            recordFailure(candidate);
+            store.recordAccountEvent(personId, "auth.confirmation_failed");
+            throw wrongPassword();
+        }
+        store.clearLoginFailures(personId);
+    }
+
+    private static DomainException wrongPassword() {
+        return new DomainException(DomainException.Kind.UNAUTHORIZED, "INVALID_CREDENTIALS", "La contraseña no es correcta.");
+    }
+
     private void recordFailure(LoginCandidate person) {
         var failures = person.failedAttempts() + 1;
         if (failures >= properties.maximumFailedAttempts()) {

@@ -24,4 +24,10 @@ public interface IdentityService {
     UUID authenticate(String phone, String password);
 
     void changePassword(AuthenticatedPerson person, String currentPassword, String newPassword);
+
+    /**
+     * Asks for the password again before something sensitive, such as handing over a tax certificate. Failures count
+     * toward the same lock as signing in, so it cannot be used to guess a password.
+     */
+    void confirmPassword(UUID personId, String password);
 }

@@ -2533,6 +2533,7 @@ export interface components {
         CertificateRequest: {
             fileBase64: string;
             password?: string;
+            proof: components["schemas"]["ProofRequest"];
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -3564,6 +3565,10 @@ export interface components {
             tradeName?: string;
             ubigeo?: string;
         };
+        ProofRequest: {
+            code?: string;
+            password: string;
+        };
         PurchaseDetail: {
             /** Format: uuid */
             branchId: string;
@@ -4316,6 +4321,7 @@ export interface components {
         };
         SolRequest: {
             password: string;
+            proof: components["schemas"]["ProofRequest"];
             user: string;
         };
         SseEmitter: {
@@ -4392,6 +4398,10 @@ export interface components {
             stock: number;
         };
         StreamingResponseBody: unknown;
+        SunatTestResult: {
+            message: string;
+            passed: boolean;
+        };
         SupplierDetail: {
             /** Format: date-time */
             createdAt: string;
@@ -6896,7 +6906,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TestResult"];
+                    "*/*": components["schemas"]["SunatTestResult"];
                 };
             };
         };

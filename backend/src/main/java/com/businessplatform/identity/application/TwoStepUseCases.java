@@ -151,6 +151,17 @@ public class TwoStepUseCases implements TwoStepService {
         notifyChange(personId, "Desactivaste la verificación en dos pasos");
     }
 
+    @Override
+    public void confirmCode(UUID personId, String code) {
+        if (!isActive(personId)) {
+            return;
+        }
+        if (code == null || code.isBlank()) {
+            throw new DomainException(Kind.UNAUTHORIZED, "TWO_STEP_REQUIRED", "Escribe el código de tu aplicación de verificación.");
+        }
+        requireAccepted(transaction.execute(status -> verify(personId, code)));
+    }
+
     /** Runs inside a transaction that also saves failed attempts, so they are never lost. */
     private Outcome verify(UUID personId, String code) {
         var record = store.lock(personId).filter(TwoStepRecord::confirmed).orElseThrow(TwoStepUseCases::invalidCode);
