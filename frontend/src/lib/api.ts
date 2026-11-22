@@ -238,6 +238,7 @@ export const api = {
     request<{ id: string }>("POST", `${business(businessId)}/products`, input, { "Idempotency-Key": idempotencyKey }),
   updateProduct: (businessId: string, productId: string, input: ProductUpdate) =>
     request<void>("PUT", `${business(businessId)}/products/${productId}`, input),
+  assignBarcodes: (businessId: string, productId: string) => request<{ assigned: number }>("POST", `${business(businessId)}/products/${productId}/barcodes`),
   archiveProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/archive`),
   restoreProduct: (businessId: string, productId: string) => request<void>("POST", `${business(businessId)}/products/${productId}/restore`),
   productAlternatives: (businessId: string, productId: string) =>

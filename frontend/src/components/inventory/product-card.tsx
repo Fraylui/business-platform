@@ -2,7 +2,7 @@
 
 import { Loading } from "@/components/ui/page";
 import { CommissionRules } from "@/components/commissions/commission-rules";
-import { Archive, ArchiveRestore, ArrowLeftRight, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeftRight, Pencil, Tag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
@@ -121,6 +121,15 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
             <ArrowLeftRight className="size-5" aria-hidden />
             Registrar entrada o salida
           </button>
+        )}
+        {!isService && !archived && (
+          <a
+            href={`/etiquetas?producto=${product.id}`}
+            className="col-span-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-rule-strong font-semibold hover:border-ink"
+          >
+            <Tag className="size-4" aria-hidden />
+            Imprimir etiquetas
+          </a>
         )}
         {canManage && !archived && (
           <button type="button" onClick={() => onEdit(product)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-rule-strong font-semibold hover:border-ink">

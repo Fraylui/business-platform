@@ -188,8 +188,28 @@ button:not(:disabled) {
   }
 
   #printable-receipt,
-  #printable-receipt * {
+  #printable-receipt *,
+  #printable-labels,
+  #printable-labels * {
     visibility: visible;
+  }
+
+  #printable-labels {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+  .label-sheet {
+    page: label-sheet;
+  }
+  .label-roll {
+    page: label-roll;
+  }
+  .label-roll .label {
+    break-after: page;
+    box-shadow: none;
+  }
+  .label {
+    box-shadow: none !important;
   }
 
   #printable-receipt {
@@ -301,4 +321,97 @@ h3 {
   .chart-rise {
     animation: none;
   }
+}
+
+@page label-sheet {
+  size: A4;
+  margin: 0;
+}
+@page label-roll {
+  size: 50mm 25mm;
+  margin: 0;
+}
+
+/* Labels are printed in black on white whatever the screen theme, sized in millimetres for the paper. */
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 70mm);
+  grid-auto-rows: 37mm;
+  width: 210mm;
+  background: #fff;
+}
+.label-roll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm;
+}
+.label {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: var(--font-sans, system-ui), sans-serif;
+  box-shadow: inset 0 0 0 0.2mm #d0d3d9;
+}
+.label-sheet .label {
+  padding: 3mm 4mm 2mm;
+}
+.label-roll .label {
+  width: 50mm;
+  height: 25mm;
+  padding: 1.5mm 2.5mm 1mm;
+}
+.label-shop {
+  font-size: 6.5pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #444;
+}
+.label-name {
+  font-size: 8.5pt;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.label-variant {
+  font-size: 11pt;
+  font-weight: 700;
+}
+.label-price {
+  margin-left: auto;
+  font-size: 13pt;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.label-roll .label-variant {
+  font-size: 9pt;
+}
+.label-roll .label-price {
+  font-size: 10pt;
+}
+.label-barcode {
+  margin-top: auto;
+}
+.label-barcode svg {
+  display: block;
+  width: 100%;
+  height: 9mm;
+}
+.label-roll .label-barcode svg {
+  height: 7mm;
+}
+.label-code {
+  text-align: center;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 6.5pt;
+  letter-spacing: 0.08em;
 }
