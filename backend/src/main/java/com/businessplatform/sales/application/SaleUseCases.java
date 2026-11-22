@@ -346,6 +346,14 @@ public class SaleUseCases {
      * Whoever sells sees the sales of their branch, so a ticket can be handed out again later. A role limited to its own
      * records only sees its own sales.
      */
+    /** The branches, for a system reading sales through the public API. */
+    public List<SaleStore.BranchName> branches(AccessContext context) {
+        if (!context.has(Permission.REPORT_VIEW) && !context.has(Permission.SALES_SELL)) {
+            throw DomainException.forbidden();
+        }
+        return store.branchNames(context.businessId());
+    }
+
     public DaySales daySales(AccessContext context, UUID branchId, LocalDate requestedDay) {
         var me = context.personId();
         var sees = context.allows(Permission.SALES_SELL, branchId, me) || context.allows(Permission.REPORT_VIEW, branchId, me);

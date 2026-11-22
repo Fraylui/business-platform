@@ -11,6 +11,104 @@
     "session" : [ ]
   } ],
   "paths" : {
+    "/api/public/v1/branches" : {
+      "get" : {
+        "operationId" : "branches_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BranchName"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-sales-controller" ]
+      }
+    },
+    "/api/public/v1/branches/{branchId}/sales" : {
+      "get" : {
+        "operationId" : "daySales_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "day",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DaySales"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-sales-controller" ]
+      }
+    },
+    "/api/public/v1/products" : {
+      "get" : {
+        "operationId" : "products",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-product-controller" ]
+      }
+    },
     "/api/v1/auth/email" : {
       "post" : {
         "operationId" : "changeEmail",
@@ -435,6 +533,99 @@
           }
         },
         "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/api-keys" : {
+      "get" : {
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KeyView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "api-key-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedKey"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "api-key-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/api-keys/{keyId}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "keyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "api-key-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/appearance" : {
@@ -6193,6 +6384,22 @@
         },
         "required" : [ "branchId", "roleId", "roleName" ]
       },
+      "BranchName" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "main" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "main", "name" ]
+      },
       "BranchView" : {
         "type" : "object",
         "properties" : {
@@ -6908,6 +7115,18 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "CreatedKey" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "$ref" : "#/components/schemas/KeyView"
+          },
+          "secret" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "secret" ]
       },
       "CreatedProduct" : {
         "type" : "object",
@@ -7724,6 +7943,62 @@
           }
         },
         "required" : [ "alternatives", "availability", "available", "brand", "compatibility", "id", "lineName", "name", "nearestExpiry", "presentations", "requiresPrescription", "service", "tracking", "unit", "variantAxes", "variants", "warrantyMonths" ]
+      },
+      "KeyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PRODUCTS_READ", "SALES_READ" ]
+            },
+            "maxItems" : 5,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "name", "scopes" ]
+      },
+      "KeyView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "prefix" : {
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PRODUCTS_READ", "SALES_READ" ]
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "createdAt", "id", "lastUsedAt", "name", "prefix", "revokedAt", "scopes" ]
       },
       "LayawayCancelRequest" : {
         "type" : "object",

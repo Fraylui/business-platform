@@ -48,6 +48,13 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
+    public List<BranchName> branchNames(UUID businessId) {
+        return jdbc(businessId).query(
+                "SELECT id, name, is_main FROM branch ORDER BY is_main DESC, name",
+                (row, index) -> new BranchName(row.getObject("id", UUID.class), row.getString("name"), row.getBoolean("is_main")));
+    }
+
+    @Override
     public boolean branchExists(UUID businessId, UUID branchId) {
         return Boolean.TRUE.equals(jdbc(businessId).queryForObject("SELECT EXISTS (SELECT 1 FROM branch WHERE id = ?)", Boolean.class, branchId));
     }

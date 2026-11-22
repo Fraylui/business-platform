@@ -68,6 +68,10 @@ public interface SaleStore {
 
     boolean branchExists(UUID businessId, UUID branchId);
 
+    record BranchName(UUID id, String name, boolean main) {}
+
+    List<BranchName> branchNames(UUID businessId);
+
     boolean activeStaff(UUID businessId, UUID personId);
 
     /** What this branch sold most during the last 30 days. */

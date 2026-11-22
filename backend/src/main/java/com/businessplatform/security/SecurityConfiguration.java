@@ -1,11 +1,13 @@
 package com.businessplatform.security;
 
+import com.businessplatform.apikey.ApiKeyAuthenticator;
 import com.businessplatform.identity.SessionAuthenticationFilter;
 import com.businessplatform.identity.SessionService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -20,7 +22,33 @@ import org.springframework.security.web.csrf.CsrfException;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
+    /**
+     * The public API is a separate door: only a key in the Authorization header opens it. No cookies are read, so there
+     * is no session to steal and no cross-site form to forge; it only reads, and only with GET.
+     */
     @Bean
+    @Order(1)
+    SecurityFilterChain publicApiChain(HttpSecurity http, ApiKeyAuthenticator keys) throws Exception {
+        return http
+                .securityMatcher("/api/public/**")
+                .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/v1/**").authenticated()
+                        .anyRequest().denyAll())
+                .addFilterBefore(new ApiKeyFilter(keys), UsernamePasswordAuthenticationFilter.class)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, failure) ->
+                                ProblemResponse.write(response, 401, "API_KEY_INVALID", "La llave no es válida o fue revocada."))
+                        .accessDeniedHandler((request, response, failure) ->
+                                ProblemResponse.write(response, 403, "FORBIDDEN", "Esta llave no puede hacer eso.")))
+                .headers(Customizer.withDefaults())
+                .build();
+    }
+
+    @Bean
+    @Order(2)
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, SessionService sessions, @Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled)
             throws Exception {
