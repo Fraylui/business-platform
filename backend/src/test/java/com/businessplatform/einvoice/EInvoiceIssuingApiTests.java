@@ -28,6 +28,56 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 class EInvoiceIssuingApiTests extends EInvoiceTestSupport {
 
     @Test
+    void aCustomerOfTheListIsNamedOnTheReceiptAndEachBusinessDecidesWhatItAsks() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var id = owner.businessId();
+        mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", id), owner.session()).content("{\"enabled\":[\"CUSTOMER_CREDIT\"]}"))
+                .andExpect(status().is2xxSuccessful());
+        // This business asks for the address only when invoicing, and the phone only when lending.
+        mvc.perform(signed(put("/api/v1/businesses/{id}/customer-requirements", id), owner.session())
+                        .content("{\"phone\":\"ON_CREDIT\",\"document\":\"NEVER\",\"address\":\"ON_INVOICE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.address").value("ON_INVOICE"));
+        var company = customer(owner, "{\"kind\":\"COMPANY\",\"name\":{\"legalName\":\"Ferretería Los Andes S.A.C.\"},\"documentType\":\"RUC\",\"documentNumber\":\"20100070970\"}");
+        var person = customer(owner, "{\"name\":{\"firstNames\":\"Rosa María\",\"paternalSurname\":\"Quispe\",\"maternalSurname\":\"Huamán\"},"
+                + "\"documentType\":\"DNI\",\"documentNumber\":\"46779354\",\"creditLimitCents\":50000}");
+        var line = serviceLine(owner, "Lavado de auto", 2_000);
+
+        sale(owner, line, "{\"kind\":\"RECEIPT\",\"customerId\":\"%s\"}".formatted(person))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.buyer.documentType").value("DNI"))
+                .andExpect(jsonPath("$.receipt.buyer.name").value("Rosa María Quispe Huamán"));
+        sale(owner, line, "{\"kind\":\"INVOICE\",\"customerId\":\"%s\"}".formatted(company))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_DATA_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("la dirección")));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/customers/{c}", id, company), owner.session())
+                        .content("{\"version\":1,\"customer\":{\"kind\":\"COMPANY\",\"name\":{\"legalName\":\"Ferretería Los Andes S.A.C.\"},"
+                                + "\"documentType\":\"RUC\",\"documentNumber\":\"20100070970\",\"address\":\"Av. Cusco 450, Huamanga\"}}"))
+                .andExpect(status().is2xxSuccessful());
+        sale(owner, line, "{\"kind\":\"INVOICE\",\"customerId\":\"%s\"}".formatted(company))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.buyer.documentNumber").value("20100070970"))
+                .andExpect(jsonPath("$.receipt.buyer.name").value("Ferretería Los Andes S.A.C."));
+
+        // Lending to her needs her phone, by this business's own rule.
+        var onCredit = "{\"branchId\":\"%s\",\"payment\":{\"method\":\"CASH\"},\"lines\":[%s],\"credit\":{\"customerId\":\"%s\",\"amountCents\":2000}}"
+                .formatted(branch(owner), line, person);
+        mvc.perform(signed(MockMvcRequestBuilders.post("/api/v1/businesses/{id}/sales", id), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString()).content(onCredit))
+                .andExpect(jsonPath("$.code").value("CUSTOMER_DATA_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("el celular")));
+    }
+
+    private String customer(Owner owner, String body) throws Exception {
+        var created = mvc.perform(signed(MockMvcRequestBuilders.post("/api/v1/businesses/{id}/customers", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(created, "$.id");
+    }
+
+    @Test
     void aSaleLeftOnCreditGivesAnInvoiceOnCreditDueInTheBusinessTerm() throws Exception {
         var owner = readyBusiness("GENERAL");
         var profileUrl = "/api/v1/businesses/{id}/einvoice/profile";

@@ -10,8 +10,10 @@ import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
 import com.businessplatform.customer.domain.CustomerModels.CustomerName;
+import com.businessplatform.customer.domain.CustomerModels.CustomerRequirements;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
 import com.businessplatform.customer.domain.CustomerModels.DocumentType;
+import com.businessplatform.customer.domain.CustomerModels.Requirement;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -61,8 +63,8 @@ class JdbcCustomerStore implements CustomerStore {
             return Optional.ofNullable(jdbc(businessId).queryForObject(
                     """
                     INSERT INTO customer (kind, first_names, paternal_surname, maternal_surname, legal_name, trade_name, phone, document_type,
-                                          document_number, note, credit_limit_cents, created_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                          document_number, note, credit_limit_cents, address, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                     """,
                     UUID.class,
                     values(draft, createdBy)));
@@ -77,7 +79,7 @@ class JdbcCustomerStore implements CustomerStore {
             jdbc(businessId).update(
                     """
                     UPDATE customer SET kind = ?, first_names = ?, paternal_surname = ?, maternal_surname = ?, legal_name = ?, trade_name = ?, phone = ?,
-                                        document_type = ?, document_number = ?, note = ?, credit_limit_cents = ?, version = version + 1, updated_at = now()
+                                        document_type = ?, document_number = ?, note = ?, credit_limit_cents = ?, address = ?, version = version + 1, updated_at = now()
                     WHERE id = ?
                     """,
                     values(draft, customerId));
@@ -92,7 +94,7 @@ class JdbcCustomerStore implements CustomerStore {
         var name = draft.name();
         return new Object[] {
             draft.kind().name(), name.firstNames(), name.paternalSurname(), name.maternalSurname(), name.legalName(), name.tradeName(), draft.phone(),
-            draft.documentType() == null ? null : draft.documentType().name(), draft.documentNumber(), draft.note(), draft.creditLimitCents(), last
+            draft.documentType() == null ? null : draft.documentType().name(), draft.documentNumber(), draft.note(), draft.creditLimitCents(), draft.address(), last
         };
     }
 
@@ -119,7 +121,8 @@ class JdbcCustomerStore implements CustomerStore {
                                     row.getString("note"),
                                     row.getObject("credit_limit_cents", Long.class),
                                     row.getLong("balance_cents"),
-                                    row.getTimestamp("created_at").toInstant());
+                                    row.getTimestamp("created_at").toInstant(),
+                                    row.getString("address"));
                         },
                         customerId)
                 .stream()
@@ -156,7 +159,8 @@ class JdbcCustomerStore implements CustomerStore {
                             documentType(row),
                             row.getString("document_number"),
                             row.getObject("credit_limit_cents", Long.class),
-                            row.getLong("balance_cents"));
+                            row.getLong("balance_cents"),
+                            row.getString("address"));
                 },
                 values.toArray());
     }
@@ -304,5 +308,20 @@ class JdbcCustomerStore implements CustomerStore {
 
     private static String escape(String text) {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    @Override
+    public CustomerRequirements requirements(UUID businessId) {
+        return jdbc(businessId).queryForObject("SELECT phone, document, address FROM customer_requirement",
+                (row, i) -> new CustomerRequirements(Requirement.valueOf(row.getString("phone")), Requirement.valueOf(row.getString("document")),
+                        Requirement.valueOf(row.getString("address"))));
+    }
+
+    @Override
+    public void saveRequirements(UUID businessId, CustomerRequirements requirements, UUID actorId) {
+        var jdbc = jdbc(businessId);
+        jdbc.update("UPDATE customer_requirement SET phone = ?, document = ?, address = ?, updated_by = ?, updated_at = now()",
+                requirements.phone().name(), requirements.document().name(), requirements.address().name(), actorId);
+        audit.recordByUser(jdbc, actorId, "customer.requirements_changed", "business", businessId.toString());
     }
 }

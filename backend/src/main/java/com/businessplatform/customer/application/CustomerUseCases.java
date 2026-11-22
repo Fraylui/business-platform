@@ -1,11 +1,15 @@
 package com.businessplatform.customer.application;
 
-import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.common.DomainException;
+import com.businessplatform.customer.CustomerDirectory;
 import com.businessplatform.customer.application.port.CustomerStore;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
+import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
+import com.businessplatform.customer.domain.CustomerModels.CustomerRequirements;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
+import com.businessplatform.customer.domain.CustomerModels.Moment;
 import com.businessplatform.customer.domain.CustomerRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
@@ -18,7 +22,7 @@ import org.springframework.stereotype.Service;
  * only whoever authorizes credit sets a limit or changes a customer's details.
  */
 @Service
-public class CustomerUseCases {
+public class CustomerUseCases implements CustomerDirectory {
 
     private static final int SEARCH_LIMIT = 100;
 
@@ -41,6 +45,7 @@ public class CustomerUseCases {
     public UUID create(AccessContext context, CustomerDraft draft) {
         requireAny(context, Permission.SALES_SELL, Permission.CREDIT_AUTHORIZE);
         var clean = CustomerRules.validated(draft);
+        CustomerRules.requireComplete(store.requirements(context.businessId()), Moment.SAVE, clean.phone(), clean.documentNumber(), clean.address());
         if (clean.creditLimitCents() != null && !context.has(Permission.CREDIT_AUTHORIZE)) {
             throw DomainException.forbidden();
         }
@@ -57,6 +62,7 @@ public class CustomerUseCases {
             throw DomainException.forbidden();
         }
         var clean = CustomerRules.validated(draft);
+        CustomerRules.requireComplete(store.requirements(context.businessId()), Moment.SAVE, clean.phone(), clean.documentNumber(), clean.address());
         var businessId = context.businessId();
         store.inTransaction(businessId, () -> {
             if (!store.lock(businessId, customerId)) {
@@ -85,5 +91,42 @@ public class CustomerUseCases {
 
     private static DomainException documentTaken() {
         return new DomainException(Kind.CONFLICT, "CUSTOMER_DOCUMENT_TAKEN", "Ya hay un cliente con ese documento.");
+    }
+
+    public CustomerRequirements requirements(AccessContext context) {
+        requireAny(context, Permission.SALES_SELL, Permission.CREDIT_AUTHORIZE, Permission.BUSINESS_CONFIGURE);
+        return store.requirements(context.businessId());
+    }
+
+    public CustomerRequirements changeRequirements(AccessContext context, CustomerRequirements requirements) {
+        if (!context.owner() && !context.has(Permission.BUSINESS_CONFIGURE)) {
+            throw DomainException.forbidden();
+        }
+        if (requirements.phone() == null || requirements.document() == null || requirements.address() == null) {
+            throw new DomainException(Kind.UNPROCESSABLE, "INVALID_REQUIREMENTS", "Elige cuándo pedir cada dato.");
+        }
+        store.saveRequirements(context.businessId(), requirements, context.personId());
+        return requirements;
+    }
+
+    @Override
+    public Buyer buyer(UUID businessId, UUID customerId, boolean invoice) {
+        var customer = store.find(businessId, customerId).orElseThrow(DomainException::notFound);
+        if (invoice) {
+            CustomerRules.requireComplete(store.requirements(businessId), Moment.INVOICE, customer.phone(), customer.documentNumber(), customer.address());
+        }
+        var type = customer.documentType() == null ? "NONE" : switch (customer.documentType()) {
+            case DNI -> "DNI";
+            case RUC -> "RUC";
+            case CE -> "FOREIGNER_CARD";
+        };
+        var name = customer.kind() == CustomerKind.COMPANY ? customer.name().legalName() : customer.name().display();
+        return new Buyer(customer.id(), type, customer.documentNumber(), name);
+    }
+
+    @Override
+    public void requireForCredit(UUID businessId, UUID customerId) {
+        var customer = store.find(businessId, customerId).orElseThrow(DomainException::notFound);
+        CustomerRules.requireComplete(store.requirements(businessId), Moment.CREDIT, customer.phone(), customer.documentNumber(), customer.address());
     }
 }

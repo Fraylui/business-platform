@@ -78,7 +78,14 @@ public final class CustomerModels {
 
     /** A missing limit means nothing may be lent beyond what a role allows. */
     public record CustomerDraft(
-            CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents) {}
+            CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents,
+            String address) {
+
+        public CustomerDraft(
+                CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents) {
+            this(kind, name, phone, documentType, documentNumber, note, creditLimitCents, null);
+        }
+    }
 
     public record CustomerSummary(
             UUID id,
@@ -89,7 +96,8 @@ public final class CustomerModels {
             DocumentType documentType,
             String documentNumber,
             Long creditLimitCents,
-            long balanceCents) {}
+            long balanceCents,
+            String address) {}
 
     public record CustomerDetail(
             UUID id,
@@ -103,5 +111,33 @@ public final class CustomerModels {
             String note,
             Long creditLimitCents,
             long balanceCents,
-            Instant createdAt) {}
+            Instant createdAt,
+            String address) {}
+
+    /** When a business asks for a piece of customer data: never, when lending, when invoicing, or always. */
+    public enum Requirement {
+        NEVER,
+        ON_CREDIT,
+        ON_INVOICE,
+        ALWAYS;
+
+        public boolean asksWhen(Moment moment) {
+            return this == ALWAYS || (this == ON_CREDIT && moment == Moment.CREDIT) || (this == ON_INVOICE && moment == Moment.INVOICE);
+        }
+    }
+
+    /** The moments a customer's data is checked: when saved, when lent to, and when named on an invoice. */
+    public enum Moment {
+        SAVE,
+        CREDIT,
+        INVOICE
+    }
+
+    /** Each business decides these; the name is always asked, because a customer without one cannot be found again. */
+    public record CustomerRequirements(Requirement phone, Requirement document, Requirement address) {
+
+        public static CustomerRequirements none() {
+            return new CustomerRequirements(Requirement.NEVER, Requirement.NEVER, Requirement.NEVER);
+        }
+    }
 }

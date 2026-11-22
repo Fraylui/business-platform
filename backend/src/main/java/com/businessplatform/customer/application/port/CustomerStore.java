@@ -6,6 +6,7 @@ import com.businessplatform.customer.domain.CustomerModels.CreditMovementView;
 import com.businessplatform.customer.domain.CustomerModels.CreditWalletPending;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
+import com.businessplatform.customer.domain.CustomerModels.CustomerRequirements;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
 import java.util.List;
 import java.util.Optional;
@@ -65,4 +66,8 @@ public interface CustomerStore {
     List<CreditMovementView> movements(UUID businessId, UUID customerId);
 
     void recordEvent(UUID businessId, UUID actorId, String action, UUID customerId);
+
+    CustomerRequirements requirements(UUID businessId);
+
+    void saveRequirements(UUID businessId, CustomerRequirements requirements, UUID actorId);
 }

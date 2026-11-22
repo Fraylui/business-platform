@@ -148,7 +148,8 @@ class SalesController {
                     credit == null ? null : new CreditRequest(credit.customerId(), credit.amountCents()),
                     offline == null ? null : new OfflineOrigin(offline.ref(), offline.soldAt()),
                     receipt == null ? null : new ReceiptChoice(receipt.kind(), receipt.buyer() == null ? null
-                            : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name())));
+                            : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name()),
+                            receipt.customerId()));
         }
     }
 
@@ -156,7 +157,8 @@ class SalesController {
                                @Size(max = 15) String documentNumber, @Size(max = 200) String name) {}
 
     /** Asked only when the business has electronic invoicing; otherwise the sale gives the internal ticket. */
-    record ReceiptRequest(@NotNull ElectronicReceipts.Kind kind, @Valid ReceiptBuyerRequest buyer) {}
+    /** The buyer is a customer of the list ({@code customerId}) or typed at the counter ({@code buyer}). */
+    record ReceiptRequest(@NotNull ElectronicReceipts.Kind kind, @Valid ReceiptBuyerRequest buyer, UUID customerId) {}
 
     @PostMapping("/sales")
     @ResponseStatus(HttpStatus.CREATED)

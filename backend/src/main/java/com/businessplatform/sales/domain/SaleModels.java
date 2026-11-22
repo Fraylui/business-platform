@@ -50,7 +50,12 @@ public final class SaleModels {
     public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt) {}
 
     /** The electronic document the buyer asked for. Without it the sale gives only the internal ticket. */
-    public record ReceiptChoice(ElectronicReceipts.Kind kind, ElectronicReceipts.Buyer buyer) {}
+    public record ReceiptChoice(ElectronicReceipts.Kind kind, ElectronicReceipts.Buyer buyer, UUID customerId) {
+
+        public ReceiptChoice(ElectronicReceipts.Kind kind, ElectronicReceipts.Buyer buyer) {
+            this(kind, buyer, null);
+        }
+    }
 
     /** A sale made on a device without internet: the reference on its ticket and when it really happened. */
     public record OfflineOrigin(String ref, Instant soldAt) {}

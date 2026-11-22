@@ -8,6 +8,7 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
 import com.businessplatform.customer.CustomerCredit.Charge;
+import com.businessplatform.customer.CustomerDirectory;
 import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.event.BusinessEvents;
 import com.businessplatform.event.BusinessEvents.NewEvent;
@@ -74,6 +75,7 @@ public class SaleUseCases {
     private final SaleCash cash;
     private final SaleCatalog catalog;
     private final CustomerCredit credit;
+    private final CustomerDirectory customers;
     private final SaleCommissions commissions;
     private final Clock clock;
     private final BusinessEvents events;
@@ -81,7 +83,8 @@ public class SaleUseCases {
 
     public SaleUseCases(
             SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events,
-            ElectronicReceipts receipts) {
+            ElectronicReceipts receipts, CustomerDirectory customers) {
+        this.customers = customers;
         this.events = events;
         this.receipts = receipts;
         this.store = store;
@@ -167,19 +170,27 @@ public class SaleUseCases {
                     "sale.completed", "sale", checkout.saleId(), context.personId(), request.branchId(),
                     Map.of("totalCents", total, "lines", lines.size(), "method", payment.method().name(), "creditCents", lent, "offline", offline != null)));
             // Issued last, inside the same transaction: if anything above fails, no number is taken.
-            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines, lent);
+            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines, lent, lent > 0 ? request.credit().customerId() : null);
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound).withReceipt(issued);
         });
     }
 
-    private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines, long lentCents) {
+    private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines, long lentCents,
+                                                          UUID creditCustomerId) {
         if (choice.kind() == null || choice.kind() == ElectronicReceipts.Kind.CREDIT_NOTE) {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_RECEIPT_KIND", "Elige boleta o factura.");
+        }
+        // A customer of the list is named as the list knows them; a sale on credit names the customer who owes, unless another buyer was typed.
+        var customerId = choice.customerId() != null ? choice.customerId() : choice.buyer() == null ? creditCustomerId : null;
+        var buyer = choice.buyer();
+        if (customerId != null) {
+            var known = customers.buyer(checkout.businessId(), customerId, choice.kind() == ElectronicReceipts.Kind.INVOICE);
+            buyer = new ElectronicReceipts.Buyer(known.documentType(), known.documentNumber(), known.name());
         }
         var receiptLines = lines.stream().map(line -> new ElectronicReceipts.Line(line.productId(), SaleRules.receiptDescription(
                 line.productName(), line.variantName(), line.presentationName(), line.factor()), line.quantity(), line.unitPriceCents(), line.totalCents())).toList();
         return receipts.issue(checkout.businessId(), new ElectronicReceipts.IssueRequest(choice.kind(), "SALE", checkout.saleId(), checkout.branchId(),
-                checkout.context().personId(), soldAt, choice.buyer(), receiptLines, null, null, null, lentCents));
+                checkout.context().personId(), soldAt, buyer, receiptLines, null, null, null, lentCents));
     }
 
     /** When a sale made without internet happened. A device ahead of time never records a sale in the future. */
@@ -495,6 +506,7 @@ public class SaleUseCases {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_CREDIT", "Lo fiado debe ser mayor que cero y no pasar el total.");
         }
         var account = credit.lockAccount(businessId, request.customerId()).orElseThrow(DomainException::notFound);
+        customers.requireForCredit(businessId, request.customerId());
         var limit = account.limitCents() == null ? 0 : account.limitCents();
         var after = account.balanceCents() + request.amountCents();
         var beyond = Math.min(request.amountCents(), Math.max(0, after - limit));

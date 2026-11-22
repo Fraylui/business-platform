@@ -2976,6 +2976,68 @@
         "tags" : [ "field-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/customer-requirements" : {
+      "get" : {
+        "operationId" : "requirements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerRequirements"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeRequirements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequirementsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerRequirements"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/customers" : {
       "get" : {
         "operationId" : "search_2",
@@ -7763,6 +7825,9 @@
       "CustomerDetail" : {
         "type" : "object",
         "properties" : {
+          "address" : {
+            "type" : "string"
+          },
           "balanceCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -7807,7 +7872,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "balanceCents", "createdAt", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "phone", "version" ]
+        "required" : [ "address", "balanceCents", "createdAt", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "phone", "version" ]
       },
       "CustomerName" : {
         "type" : "object",
@@ -7833,6 +7898,11 @@
       "CustomerRequest" : {
         "type" : "object",
         "properties" : {
+          "address" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
           "creditLimitCents" : {
             "type" : "integer",
             "format" : "int64",
@@ -7868,9 +7938,30 @@
         },
         "required" : [ "name" ]
       },
+      "CustomerRequirements" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          },
+          "document" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          },
+          "phone" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          }
+        },
+        "required" : [ "address", "document", "phone" ]
+      },
       "CustomerSummary" : {
         "type" : "object",
         "properties" : {
+          "address" : {
+            "type" : "string"
+          },
           "balanceCents" : {
             "type" : "integer",
             "format" : "int64"
@@ -7904,7 +7995,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "balanceCents", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "phone" ]
+        "required" : [ "address", "balanceCents", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "phone" ]
       },
       "CustomerUpdateRequest" : {
         "type" : "object",
@@ -10370,6 +10461,10 @@
           "buyer" : {
             "$ref" : "#/components/schemas/ReceiptBuyerRequest"
           },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "kind" : {
             "type" : "string",
             "enum" : [ "RECEIPT", "INVOICE", "CREDIT_NOTE" ]
@@ -11068,6 +11163,24 @@
           }
         },
         "required" : [ "days", "hours" ]
+      },
+      "RequirementsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          },
+          "document" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          },
+          "phone" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "ON_CREDIT", "ON_INVOICE", "ALWAYS" ]
+          }
+        },
+        "required" : [ "address", "document", "phone" ]
       },
       "ResetConfirmation" : {
         "type" : "object",

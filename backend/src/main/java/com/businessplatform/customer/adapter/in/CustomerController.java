@@ -1,7 +1,7 @@
 package com.businessplatform.customer.adapter.in;
 
-import com.businessplatform.common.DomainException;
 import com.businessplatform.cash.SaleCash.Method;
+import com.businessplatform.common.DomainException;
 import com.businessplatform.customer.application.CreditUseCases;
 import com.businessplatform.customer.application.CustomerUseCases;
 import com.businessplatform.customer.domain.CustomerModels.CreditStatement;
@@ -10,10 +10,12 @@ import com.businessplatform.customer.domain.CustomerModels.CustomerDetail;
 import com.businessplatform.customer.domain.CustomerModels.CustomerDraft;
 import com.businessplatform.customer.domain.CustomerModels.CustomerKind;
 import com.businessplatform.customer.domain.CustomerModels.CustomerName;
+import com.businessplatform.customer.domain.CustomerModels.CustomerRequirements;
 import com.businessplatform.customer.domain.CustomerModels.CustomerSummary;
 import com.businessplatform.customer.domain.CustomerModels.DocumentType;
 import com.businessplatform.customer.domain.CustomerModels.PaymentDraft;
 import com.businessplatform.customer.domain.CustomerModels.PaymentResult;
+import com.businessplatform.customer.domain.CustomerModels.Requirement;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.team.BusinessAccess;
@@ -80,12 +82,13 @@ class CustomerController {
             DocumentType documentType,
             @Size(max = 20) String documentNumber,
             @Size(max = 200) String note,
-            @PositiveOrZero @Max(100_000_000L) Long creditLimitCents) {
+            @PositiveOrZero @Max(100_000_000L) Long creditLimitCents,
+            @Size(max = 200) String address) {
 
         CustomerDraft toDraft() {
             return new CustomerDraft(
                     kind, new CustomerName(name.firstNames(), name.paternalSurname(), name.maternalSurname(), name.legalName(), name.tradeName()), phone,
-                    documentType, documentNumber, note, creditLimitCents);
+                    documentType, documentNumber, note, creditLimitCents, address);
         }
     }
 
@@ -116,6 +119,20 @@ class CustomerController {
         var context = access.enter(person, businessId);
         return idempotency.run(businessId, person.personId(), key, "customer.create", request, CreatedCustomer.class,
                 () -> new CreatedCustomer(customers.create(context, request.toDraft())));
+    }
+
+    record RequirementsRequest(@NotNull Requirement phone, @NotNull Requirement document, @NotNull Requirement address) {}
+
+    @GetMapping("/customer-requirements")
+    CustomerRequirements requirements(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        return customers.requirements(access.enter(person, businessId));
+    }
+
+    @PutMapping("/customer-requirements")
+    CustomerRequirements changeRequirements(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
+                                            @Valid @RequestBody RequirementsRequest request) {
+        return customers.changeRequirements(access.enter(person, businessId),
+                new CustomerRequirements(request.phone(), request.document(), request.address()));
     }
 
     @GetMapping("/customers/{customerId}")
