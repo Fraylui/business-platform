@@ -101,9 +101,21 @@ Escrito el 2026-11-21, antes de programar. Las llaves de la API pública van en 
 
 ## Pendientes conocidos al 2026-11-21
 
-- **Llaves de la API pública** (entrega 4b): aún no se hacen.
+- **Llaves de la API pública** (entrega 4b): se hacen en `v0.16.0`, ver su diseño abajo.
 - **Campos propios** como columnas, filtros e importación desde Excel: aún no.
 - **Armador libre de reglas:** por ahora solo plantillas.
 - **Riesgo residual de webhooks:** entre la revisión del nombre y la conexión, el nombre podría cambiar de dirección (DNS rebinding). Se mitiga revisando justo antes de cada envío; fijar la IP resuelta queda para producción.
 - **Tiempo real con varias instancias del servidor:** hoy cada instancia avisa solo a sus pantallas; con más de una hará falta un canal compartido.
 - **Limpieza:** los eventos se borran a los 90 días; el historial de reglas y de webhooks todavía no tiene límite de antigüedad.
+
+## Diseño de la entrega 4b: llaves de la API pública
+
+Escrito el 2026-11-21, antes de programar. Va como `v0.16.0`.
+
+- **Qué es:** el dueño crea una llave para que otro sistema lea datos del negocio sin usar la contraseña de nadie.
+- **Formato:** `dk_<prefijo de 8>_<secreto de 43>`. Se muestra una sola vez. Se guarda solo el prefijo y el SHA-256 de la llave entera, en la base central, porque hay que saber de qué negocio es antes de abrir su base. La comparación es de tiempo constante.
+- **Alcances de la primera versión, solo lectura:** `PRODUCTS_READ` (productos, precios y stock, sin costos) y `SALES_READ` (sucursales y ventas por día). Nada de escritura todavía.
+- **Uso:** cabecera `Authorization: Bearer dk_…` sobre rutas propias `/api/public/v1/…`, separadas de las del navegador: sin cookies, sin CSRF, sin sesión.
+- **Límites:** 120 peticiones por minuto por llave y hasta 10 llaves activas por negocio. Se anota la última vez que se usó cada llave.
+- **Revocar** es inmediato y no se deshace. Una llave de un negocio suspendido o archivado no entra.
+- **Permiso:** crear, ver y revocar llaves es del dueño o de quien configura el negocio.
