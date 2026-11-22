@@ -2,6 +2,16 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-22, `v0.19.0` cerrada)
+
+- **`v0.19.0` cerrada en `main`** (Loop 17, `docs/loops/17-your-month-with-sunat.md`):
+  - Tu mes con SUNAT, en el módulo `taxmonth`: fecha de declaración según el cronograma oficial 2026, IGV y renta estimados por régimen, Nuevo RUS con sus topes, y aviso de compras en efectivo desde S/ 2 000.
+  - Recordatorio al celular 3 días antes y el día que vence.
+  - `quality.cmd` en verde: 432 pruebas del servidor y 145 del frontend, sin vulnerabilidades, con 92.3 % de cobertura de líneas y 75.5 % de ramas.
+  - Recorrido `tax-month-journey.mjs`: 9 de 9.
+- **Al publicarse el cronograma 2027:** agregar `backend/src/main/resources/tax-calendar/2027.json`, con el mismo formato que el de 2026.
+- **Siguientes en la lista:** el archivo del SIRE (extra pagado), citas, mayoristas, comida, traspasos con guía de remisión y el panel interno.
+
 ## Dónde quedó el trabajo (2026-11-22, `v0.18.0` cerrada)
 
 - **`v0.18.0` cerrada en `main`** (Loop 16b, `docs/loops/16b-invoicing-improvements.md`):
