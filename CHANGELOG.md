@@ -6,6 +6,29 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.20.0] - 2026-11-22
+
+Loop 18: Panel interno.
+
+### Agregado
+
+- **Panel interno** (`/panel`), solo para operadores de la plataforma con verificación en dos pasos:
+  - **Resumen:** negocios, ingreso mensual esperado, cobrado en el mes, por cobrar y quiénes necesitan atención.
+  - **Negocios:** buscador por nombre, dueño o celular, con filtro por estado (prueba, al día, por vencer, en gracia, vencido o suspendido).
+  - **Detalle de cada negocio:**
+    - Registrar pagos (Yape, Plin, transferencia o efectivo), que no se editan ni se borran.
+    - Precio acordado y nota interna.
+    - Activar o quitar la facturación electrónica.
+    - Suspender y reactivar.
+  - **Ajustes:** días de prueba, días de gracia, precio general e instrucciones de pago.
+- **Aviso de cobro para el dueño** en cada pantalla: cuando termina la prueba, cuando vence, en gracia o vencido, con las instrucciones de pago.
+- **Suspensión sin perder nada:** el equipo ve cómo pagar, los datos se conservan y un pago que pone al día reactiva el negocio.
+
+### Seguridad
+
+- Los operadores solo se dan de alta por configuración (`platform.operators`), nunca desde la web. Si no eres operador, el panel responde como si no existiera.
+- Cada acción del panel queda auditada.
+
 ## [0.19.0] - 2026-11-22
 
 Loop 17: Tu mes con SUNAT.

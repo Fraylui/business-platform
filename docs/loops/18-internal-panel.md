@@ -69,3 +69,35 @@ Fuentes: [manual de suscripciones de Culqi](https://culqi.com/static/files/manua
 - Comprobante electrónico por la suscripción. Cuando haya RUC de la plataforma, se emitirá con nuestra propia facturación.
 - Planes por familia con módulos incluidos: por ahora, precio por negocio más extras.
 - Métricas de uso dentro de cada negocio.
+
+## Resultado (2026-11-22)
+
+Las 4 entregas están hechas. Recorrido `e2e/panel-journey.mjs`: 12 de 12 pasos, en computadora y celular.
+
+**Cómo darse de alta como operador en producción:**
+1. Crear la cuenta normal y activar la verificación en dos pasos (Cuenta).
+2. Poner el celular en `PLATFORM_OPERATORS` (propiedad `platform.operators`, separada por comas) y reiniciar.
+3. En Cuenta aparece "Panel interno".
+
+Para quitar a un operador hay que borrarlo de `platform_operator` en la base central: no hay forma desde la web, a propósito.
+
+**Decisiones tomadas al construir:**
+- **Retención (`tenant.held_at`) y no `status`:** un negocio suspendido sigue recibiendo migraciones y conserva sus datos.
+- **Membresía y retención en una sola consulta:** `TenancyService.membership`, porque se revisa en cada petición.
+- **Pago sin duplicados:** el navegador genera el id del pago, así que un doble clic guarda uno solo.
+- **Pago que pone al día:** si el negocio estaba suspendido, lo reactiva.
+- **Quién ve el aviso de cobro:** el dueño ve el aviso en cada pantalla. Los demás solo lo ven mientras el negocio está suspendido, porque entonces necesitan saber cómo pagar.
+- **Enlace al panel en Cuenta:** `/backoffice/me` responde a cada persona solo sobre sí misma y siempre con 200, así no aparecen 404 en la consola.
+
+**Revisión de seguridad:**
+- Panel: si no eres operador, si no tienes la verificación en dos pasos activa o si debes cambiar tu contraseña, responde 404 (probado).
+- Sin sesión, 401.
+- Todas las acciones se auditan en `audit_event` con el operador como actor.
+- Las rutas de cambio pasan por la protección CSRF general.
+- El panel no lee la base de cada negocio: no ve ventas, certificados ni la clave SOL.
+- La herramienta local que crea operadores vive solo en el código de pruebas y solo responde a la misma computadora.
+
+**Límites conocidos:**
+- El dueño de un negocio se toma como quien lo registró, es decir, su primera membresía.
+- El resumen arma la lista en memoria. Con miles de negocios convendrá paginar y sumar en SQL.
+- Sin cobro automático ni comprobante por la suscripción (fuera de este loop).
