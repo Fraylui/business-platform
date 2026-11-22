@@ -3223,6 +3223,33 @@
         "tags" : [ "e-invoice-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/einvoice/go-live" : {
+      "post" : {
+        "operationId" : "goLive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoicingSetup"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/einvoice/profile" : {
       "put" : {
         "operationId" : "saveProfile",
@@ -3315,6 +3342,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InvoicingCredential"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/einvoice/test" : {
+      "post" : {
+        "operationId" : "test_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestResult"
                 }
               }
             },

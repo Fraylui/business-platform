@@ -211,4 +211,66 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 row.getLong("unaffected_cents"), row.getLong("tax_cents"), row.getLong("payable_cents"), row.getString("digest"),
                 row.getString("status"), row.getString("response_code"), row.getString("response_note"));
     }
+
+    private static final String PENDING_KIND = "einvoice";
+
+    @Override
+    public List<DueReceipt> claimDue(UUID businessId, java.time.Instant now, java.time.Duration lease, int limit) {
+        return inTransaction(businessId, () -> jdbc(businessId).query("""
+                WITH due AS (
+                    SELECT id FROM einvoice_receipt
+                    WHERE status = 'SIGNED' AND next_attempt_at <= ? AND (kind = 'INVOICE' OR (kind = 'CREDIT_NOTE' AND series LIKE 'F%%'))
+                    ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
+                UPDATE einvoice_receipt r SET next_attempt_at = ? FROM due WHERE r.id = due.id
+                RETURNING r.id, r.kind, r.series, r.number, r.issue_day, r.signed_xml, r.attempts
+                """.replace("%%", "%"), (row, i) -> new DueReceipt(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")),
+                row.getString("series"), row.getLong("number"), row.getObject("issue_day", java.time.LocalDate.class), row.getBytes("signed_xml"),
+                row.getInt("attempts")), Timestamp.from(now), limit, Timestamp.from(now.plus(lease))));
+    }
+
+    @Override
+    public void recordAnswer(UUID businessId, UUID receiptId, String status, String code, String note, byte[] cdr) {
+        jdbc(businessId).update("""
+                UPDATE einvoice_receipt SET status = ?, response_code = ?, response_note = ?, cdr = coalesce(?, cdr), attempts = attempts + 1
+                WHERE id = ?
+                """, status, code, limit(note), cdr, receiptId);
+    }
+
+    @Override
+    public void retryLater(UUID businessId, UUID receiptId, int attempts, java.time.Instant nextAttempt, String note) {
+        jdbc(businessId).update("UPDATE einvoice_receipt SET attempts = ?, next_attempt_at = ?, response_note = ? WHERE id = ? AND status = 'SIGNED'",
+                attempts, Timestamp.from(nextAttempt), limit(note), receiptId);
+    }
+
+    @Override
+    public boolean hasPendingWork(UUID businessId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM einvoice_receipt WHERE status IN ('SIGNED', 'IN_SUMMARY', 'VOID_REQUESTED'))
+                    OR EXISTS (SELECT 1 FROM einvoice_batch WHERE status IN ('SIGNED', 'SENT'))
+                """, Boolean.class));
+    }
+
+    @Override
+    public void notePendingWork(UUID businessId) {
+        tenancy.notePendingWork(businessId, PENDING_KIND);
+    }
+
+    @Override
+    public void clearPendingWork(UUID businessId) {
+        tenancy.clearPendingWork(businessId, PENDING_KIND);
+    }
+
+    @Override
+    public List<UUID> businessesWithPendingWork() {
+        return tenancy.businessesWithPendingWork(PENDING_KIND);
+    }
+
+    @Override
+    public void markTested(UUID businessId) {
+        jdbc(businessId).update("UPDATE einvoice_credential SET tested_at = now()");
+    }
+
+    private static String limit(String note) {
+        return note == null ? null : note.length() > 1000 ? note.substring(0, 1000) : note;
+    }
 }

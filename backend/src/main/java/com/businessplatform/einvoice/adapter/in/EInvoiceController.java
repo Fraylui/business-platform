@@ -20,6 +20,7 @@ import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -76,6 +77,16 @@ class EInvoiceController {
     @PutMapping("/einvoice/sol")
     InvoicingCredential saveSol(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SolRequest request) {
         return setup.saveSol(access.enter(person, businessId), request.user(), request.password());
+    }
+
+    @PostMapping("/einvoice/test")
+    EInvoiceSetupUseCases.TestResult test(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        return setup.testConnection(access.enter(person, businessId));
+    }
+
+    @PostMapping("/einvoice/go-live")
+    InvoicingSetup goLive(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+        return setup.goLive(access.enter(person, businessId));
     }
 
     @GetMapping("/branches/{branchId}/einvoice/availability")

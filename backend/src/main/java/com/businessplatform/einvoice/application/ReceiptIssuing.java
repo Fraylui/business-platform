@@ -23,6 +23,8 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Issues a receipt inside the caller's transaction: takes the next number, writes the UBL, signs it and keeps it.
@@ -39,8 +41,10 @@ public class ReceiptIssuing implements ElectronicReceipts {
     private final ReceiptSigner signer;
     private final SecretSealer sealer;
     private final Clock clock;
+    private final ReceiptDispatcher dispatcher;
 
-    public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock) {
+    public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock, ReceiptDispatcher dispatcher) {
+        this.dispatcher = dispatcher;
         this.store = store;
         this.writer = writer;
         this.signer = signer;
@@ -122,7 +126,26 @@ public class ReceiptIssuing implements ElectronicReceipts {
                 correction == null ? null : correction.receiptId(), issuedAt, local.toLocalDate(), buyer.documentType().code(), buyer.documentNumber(),
                 buyer.name(), totals.taxedCents(), totals.exemptCents(), totals.unaffectedCents(), totals.taxCents(), totals.payableCents(),
                 signed.digest(), signed.xml(), request.actorId()));
+        // Noted outside the sale's database so the schedule finds it even if nobody opens the business again today.
+        store.notePendingWork(businessId);
+        // Invoices and their notes go out one by one as soon as the sale commits; receipts wait for the daily summary.
+        if (kind == ReceiptKind.INVOICE || (kind == ReceiptKind.CREDIT_NOTE && letter == 'F')) {
+            afterCommit(() -> dispatcher.sendSoon(businessId));
+        }
         return view(profile, store.find(businessId, id).orElseThrow());
+    }
+
+    private static void afterCommit(Runnable work) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    work.run();
+                }
+            });
+        } else {
+            work.run();
+        }
     }
 
     @Override
@@ -145,6 +168,9 @@ public class ReceiptIssuing implements ElectronicReceipts {
         }
         if (!credential.hasSol()) {
             return "Falta el usuario SOL secundario en Ajustes → Facturación electrónica.";
+        }
+        if (!"PRODUCTION".equals(credential.environment())) {
+            return "Haz la prueba con SUNAT y activa la emisión real en Ajustes → Facturación electrónica.";
         }
         return null;
     }

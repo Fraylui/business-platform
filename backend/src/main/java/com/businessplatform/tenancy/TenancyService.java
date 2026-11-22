@@ -283,6 +283,23 @@ public class TenancyService {
         return java.util.Set.copyOf(pools.keySet());
     }
 
+    /** Notes that a business has work of this kind waiting, so background jobs find it even when nobody uses it. */
+    public void notePendingWork(UUID businessId, String kind) {
+        control.update("INSERT INTO pending_work (tenant_id, kind) VALUES (?, ?) ON CONFLICT DO NOTHING", businessId, kind);
+    }
+
+    public void clearPendingWork(UUID businessId, String kind) {
+        control.update("DELETE FROM pending_work WHERE tenant_id = ? AND kind = ?", businessId, kind);
+    }
+
+    /** Active businesses with work of this kind waiting, oldest first. */
+    public java.util.List<UUID> businessesWithPendingWork(String kind) {
+        return control.queryForList("""
+                SELECT w.tenant_id FROM pending_work w JOIN tenant t ON t.id = w.tenant_id
+                WHERE w.kind = ? AND t.status = 'active' ORDER BY w.since LIMIT 500
+                """, UUID.class, kind);
+    }
+
     /** Runs work that is not a person using the business, such as sending alerts, so quiet businesses still go idle. */
     public void inBackground(Runnable work) {
         ScopedValue.where(BACKGROUND, true).run(work);

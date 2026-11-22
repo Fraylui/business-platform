@@ -5,7 +5,15 @@ import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.einvoice.application.port.EInvoiceStore;
 import com.businessplatform.einvoice.application.port.EInvoiceStore.Series;
 import com.businessplatform.einvoice.application.port.EInvoiceStore.TaxProfile;
+import com.businessplatform.einvoice.application.port.ElectronicReceiptChannel;
 import com.businessplatform.einvoice.application.port.ReceiptSigner;
+import com.businessplatform.einvoice.application.port.UblWriter;
+import com.businessplatform.einvoice.domain.EInvoiceModels.Buyer;
+import com.businessplatform.einvoice.domain.EInvoiceModels.DocumentType;
+import com.businessplatform.einvoice.domain.EInvoiceModels.LineInput;
+import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import com.businessplatform.einvoice.domain.ReceiptDocument;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
 import com.businessplatform.einvoice.domain.EInvoiceRules;
 import com.businessplatform.team.AccessContext;
@@ -35,8 +43,13 @@ public class EInvoiceSetupUseCases {
     private final ReceiptSigner signer;
     private final SecretSealer sealer;
     private final Clock clock;
+    private final UblWriter writer;
+    private final ElectronicReceiptChannel channel;
 
-    public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock) {
+    public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock, UblWriter writer,
+                                 ElectronicReceiptChannel channel) {
+        this.writer = writer;
+        this.channel = channel;
         this.store = store;
         this.signer = signer;
         this.sealer = sealer;
@@ -64,7 +77,9 @@ public class EInvoiceSetupUseCases {
         var steps = List.of(
                 new InvoicingStep("PROFILE", profile.regime() != TaxRegime.NONE && profile.complete()),
                 new InvoicingStep("CERTIFICATE", credential.hasCertificate() && !expired),
-                new InvoicingStep("SOL", credential.hasSol()));
+                new InvoicingStep("SOL", credential.hasSol()),
+                new InvoicingStep("TEST", credential.testedAt() != null),
+                new InvoicingStep("PRODUCTION", "PRODUCTION".equals(credential.environment())));
         var ready = extra && steps.stream().allMatch(InvoicingStep::done);
         return new InvoicingSetup(extra, profile, view, extra ? store.series(businessId) : List.of(), steps, ready);
     }
@@ -135,6 +150,64 @@ public class EInvoiceSetupUseCases {
         }
         store.saveSol(businessId, cleanUser, sealer.seal(password, solContext(businessId)), context.personId());
         return view(context).credential();
+    }
+
+    public record TestResult(boolean passed, String message) {}
+
+    /**
+     * Sends a sample invoice, signed with the business's own certificate, to SUNAT's test environment. It proves the
+     * certificate, the business data and the road to SUNAT before a real receipt is issued. It takes no real number.
+     */
+    public TestResult testConnection(AccessContext context) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        requireExtra(businessId);
+        var profile = store.profile(businessId);
+        var credential = store.credential(businessId);
+        if (profile.regime() == TaxRegime.NONE || !profile.complete() || !credential.hasCertificate()) {
+            throw invalid("SETUP_INCOMPLETE", "Completa los datos del negocio y sube el certificado antes de la prueba.");
+        }
+        var now = clock.instant().atZone(BUSINESS_ZONE);
+        var totals = EInvoiceRules.totals(List.of(new LineInput(1_000, 118, 118, TaxTreatment.TAXED, 1_800)));
+        var sample = new ReceiptDocument(new ReceiptDocument.Issuer(profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo()),
+                ReceiptKind.INVOICE, "F999", 1 + clock.millis() / 1000 % 99_999_998, now.toLocalDate(), now.toLocalTime().withNano(0),
+                new Buyer(DocumentType.RUC, "20100070970", "Prueba de conexion"), List.of(new ReceiptDocument.Line(null, "Prueba de conexion", "NIU")),
+                totals, null);
+        var password = sealer.open(credential.certificatePasswordSealed(), certificatePasswordContext(businessId)).toCharArray();
+        ReceiptSigner.SignedXml signed;
+        try {
+            var certificate = Base64.getDecoder().decode(sealer.open(credential.certificateSealed(), certificateContext(businessId)));
+            signed = signer.sign(writer.write(sample), certificate, password);
+        } finally {
+            java.util.Arrays.fill(password, (char) 0);
+        }
+        var answer = channel.sendBill(new ElectronicReceiptChannel.Access(false, profile.ruc(), null, null), sample.fileName(), signed.xml());
+        return switch (EInvoiceRules.outcome(answer.code())) {
+            case ACCEPTED, OBSERVED, ALREADY_RECEIVED -> {
+                store.markTested(businessId);
+                yield new TestResult(true, "SUNAT acept\u00f3 la prueba. Ya puedes activar la emisi\u00f3n real.");
+            }
+            case REJECTED -> new TestResult(false, "SUNAT rechaz\u00f3 la prueba: " + (answer.description() == null ? answer.code() : answer.description()));
+            case RETRY -> new TestResult(false, "No pudimos comunicarnos con SUNAT. Int\u00e9ntalo en unos minutos.");
+        };
+    }
+
+    /** Going live is one way: receipts issued for real are never mixed with tests again. */
+    public InvoicingSetup goLive(AccessContext context) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        requireExtra(businessId);
+        var credential = store.credential(businessId);
+        if (credential.testedAt() == null) {
+            throw invalid("TEST_REQUIRED", "Haz primero la prueba con SUNAT.");
+        }
+        if (!credential.hasSol()) {
+            throw invalid("SOL_REQUIRED", "Guarda el usuario SOL secundario antes de emitir de verdad.");
+        }
+        if (!"PRODUCTION".equals(credential.environment())) {
+            store.saveEnvironment(businessId, "PRODUCTION", context.personId());
+        }
+        return view(context);
     }
 
     static String certificateContext(UUID businessId) {

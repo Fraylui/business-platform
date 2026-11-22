@@ -86,4 +86,29 @@ public interface EInvoiceStore {
     Optional<StoredReceipt> find(UUID businessId, UUID receiptId);
 
     Optional<StoredReceipt> findBySource(UUID businessId, UUID sourceId);
+
+    /** A receipt waiting to be sent one by one (invoices and their credit notes), with what the sending needs. */
+    record DueReceipt(UUID id, ReceiptKind kind, String series, long number, LocalDate issueDay, byte[] signedXml, int attempts) {
+    }
+
+    /**
+     * Takes up to {@code limit} receipts due now and pushes their next attempt {@code lease} ahead, in a short
+     * transaction of its own: a second instance skips them, and a crash only delays them until the lease ends.
+     */
+    List<DueReceipt> claimDue(UUID businessId, Instant now, java.time.Duration lease, int limit);
+
+    void recordAnswer(UUID businessId, UUID receiptId, String status, String code, String note, byte[] cdr);
+
+    void retryLater(UUID businessId, UUID receiptId, int attempts, Instant nextAttempt, String note);
+
+    /** Whether anything still waits for the tax office: receipts not yet answered or summaries not yet closed. */
+    boolean hasPendingWork(UUID businessId);
+
+    void notePendingWork(UUID businessId);
+
+    void clearPendingWork(UUID businessId);
+
+    List<UUID> businessesWithPendingWork();
+
+    void markTested(UUID businessId);
 }

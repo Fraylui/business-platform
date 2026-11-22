@@ -204,6 +204,66 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void invoicesReachTheTaxOfficeAndWhatGetsNoAnswerIsRetried() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+        var accepted = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        var rejected = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        var boleta = issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous());
+
+        var answers = new java.util.concurrent.ConcurrentLinkedDeque<com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer>();
+        var sent = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var told = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var channel = new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel() {
+            public Answer sendBill(Access access, String fileName, byte[] xml) {
+                sent.add(fileName);
+                return answers.removeFirst();
+            }
+
+            public Answer sendSummary(Access access, String fileName, byte[] xml) {
+                throw new AssertionError("receipts go in the daily summary, not here");
+            }
+
+            public Answer status(Access access, String ticket) {
+                throw new AssertionError();
+            }
+        };
+        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, channel, sealer, (id, title, body, url) -> told.add(title), clock, false);
+
+        answers.add(com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer.nothing("timeout"));
+        answers.add(com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer.nothing("timeout"));
+        assertThat(dispatcher.send(businessId)).isZero();
+        assertThat(sent).containsExactly("20100070970-01-F001-1", "20100070970-01-F001-2");
+        assertThat(store.find(businessId, accepted.id()).orElseThrow().status()).isEqualTo("SIGNED");
+        // Nothing is due again until its wait is over, and the receipt never goes alone.
+        assertThat(dispatcher.send(businessId)).isZero();
+        assertThat(sent).hasSize(2);
+
+        tenancy.open(businessId).jdbc().update("UPDATE einvoice_receipt SET next_attempt_at = now() WHERE kind = 'INVOICE'");
+        answers.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("0", "La Factura numero F001-1, ha sido aceptada", List.of(), new byte[] {1, 2}, null));
+        answers.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("2800", "El tipo de documento no es válido", List.of(), null, null));
+        assertThat(dispatcher.send(businessId)).isEqualTo(2);
+
+        var done = store.find(businessId, accepted.id()).orElseThrow();
+        assertThat(done.status()).isEqualTo("ACCEPTED");
+        assertThat(done.responseCode()).isEqualTo("0");
+        var refused = store.find(businessId, rejected.id()).orElseThrow();
+        assertThat(refused.status()).isEqualTo("REJECTED");
+        assertThat(refused.responseNote()).contains("documento");
+        assertThat(told).containsExactly("SUNAT rechazó F001-2");
+        assertThat(store.find(businessId, boleta.id()).orElseThrow().status()).isEqualTo("SIGNED");
+        // The receipt still waits for its summary, so the business stays on the list of pending work.
+        assertThat(store.businessesWithPendingWork()).contains(businessId);
+    }
+
+    @Autowired
+    com.businessplatform.tenancy.SecretSealer sealer;
+
+    @Autowired
+    java.time.Clock clock;
+
+    @Test
     void aWrongCertificatePasswordIsExplained() throws Exception {
         var owner = registerBusiness();
         enableExtra(owner);
@@ -226,6 +286,14 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
                         .content("{\"user\":\"factura1\",\"password\":\"clave-sol\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.solUser").value("FACTURA1"));
+        // The real test reaches SUNAT; here the passed test is recorded directly, then the business goes live.
+        mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/einvoice/go-live", owner.businessId()), owner.session()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TEST_REQUIRED"));
+        store.markTested(owner.businessId());
+        mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/einvoice/go-live", owner.businessId()), owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ready").value(true));
         return owner;
     }
 
