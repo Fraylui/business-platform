@@ -362,6 +362,8 @@ export function provisionalSale(lines: CounterLine[], branchId: string, payment:
       attendedByName: "",
     })),
     credit: null as unknown as Sale["credit"],
+    // A sale kept on the device has no electronic receipt yet: it is issued when the server takes the sale.
+    receipt: null as unknown as Sale["receipt"],
     voided: false,
     returnedCents: 0,
     returns: [],
