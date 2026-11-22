@@ -54,6 +54,36 @@ class SunatBetaCheck {
         assertThat(EInvoiceRules.outcome(noteAnswer.code()).name()).isIn("ACCEPTED", "OBSERVED");
     }
 
+    @Test
+    void sunatAcceptsOurDailySummary() throws Exception {
+        var zone = ZoneId.of("America/Lima");
+        var today = LocalDate.now(zone);
+        var number = 1 + System.currentTimeMillis() / 1000 % 9_999_998;
+        var summary = new com.businessplatform.einvoice.domain.DailySummary(ISSUER, today.minusDays(1), today, (int) (number % 99_999) + 1, List.of(
+                new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.RECEIPT, "B001", number, "0", "-", 1,
+                        1_695, 0, 0, 305, 2_000, null, null, null),
+                new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.RECEIPT, "B001", number + 1, "1", "46779354", 1,
+                        1_695, 600, 0, 305, 2_600, null, null, null),
+                new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.CREDIT_NOTE, "BC01", number, "0", "-", 1,
+                        847, 0, 0, 153, 1_000, ReceiptKind.RECEIPT, "B001", number)));
+        byte[] certificate;
+        try (var in = SunatBetaCheck.class.getResourceAsStream("/einvoice/test-certificate.p12")) {
+            certificate = in.readAllBytes();
+        }
+        var signed = new XmlDsigSigner().sign(new Ubl21Writer().write(summary), certificate, "prueba123".toCharArray());
+        var access = new Access(false, ISSUER.ruc(), null, null);
+        var sent = channel.sendSummary(access, summary.fileName(), signed.xml());
+        System.out.println("Resumen enviado: " + sent.code() + " ticket " + sent.ticket() + " " + sent.description());
+        assertThat(sent.ticket()).isNotBlank();
+        var status = sent;
+        for (var i = 0; i < 10 && (status.code() == null || "98".equals(status.code()) || status == sent); i++) {
+            Thread.sleep(3_000);
+            status = channel.status(access, sent.ticket());
+        }
+        System.out.println("Resumen: " + status.code() + " " + status.description() + " " + status.notes());
+        assertThat(EInvoiceRules.outcome(status.code()).name()).isIn("ACCEPTED", "OBSERVED");
+    }
+
     private com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer send(ReceiptDocument document) throws Exception {
         byte[] certificate;
         try (var in = SunatBetaCheck.class.getResourceAsStream("/einvoice/test-certificate.p12")) {

@@ -19,6 +19,7 @@ import com.businessplatform.sales.application.port.SaleStore.ReturnableLine;
 import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
+import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.sales.domain.SaleModels.ReturnKind;
 import com.businessplatform.sales.domain.SaleModels.ReturnLineRequest;
 import com.businessplatform.sales.domain.SaleModels.ReturnRequest;
@@ -54,10 +55,13 @@ public class SaleReturnUseCases {
     private final SaleCommissions commissions;
     private final Clock clock;
     private final BusinessEvents events;
+    private final ElectronicReceipts receipts;
 
     public SaleReturnUseCases(
-            SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events) {
+            SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events,
+            ElectronicReceipts receipts) {
         this.events = events;
+        this.receipts = receipts;
         this.store = store;
         this.stock = stock;
         this.cash = cash;
@@ -174,6 +178,7 @@ public class SaleReturnUseCases {
         if (refund > 0) {
             cash.recordRefund(businessId, new Refund(returnId, sale.branchId(), context.personId(), SaleCash.Method.valueOf(method.name()), refund));
         }
+        correctReceipt(context, sale, kind, reason, takings, returnId, total, before.any());
         events.publish(businessId, new NewEvent(
                 kind == ReturnKind.VOID ? "sale.voided" : "return.recorded", "sale", sale.id(), context.personId(), sale.branchId(),
                 Map.of("returnId", returnId.toString(), "totalCents", total, "refundCents", refund, "creditBackCents", creditBack, "lines", takings.size())));
@@ -181,6 +186,30 @@ public class SaleReturnUseCases {
                 .filter(item -> item.id().equals(returnId))
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
+    }
+
+    /**
+     * A sale that gave a receipt or an invoice is corrected with a credit note, in the same transaction as the return.
+     * A business that turned invoicing off, or whose setup is broken, still takes the goods back: the note is then
+     * left for the owner, who sees the sale without it.
+     */
+    private void correctReceipt(AccessContext context, Returnable sale, ReturnKind kind, String reason, List<Taking> takings, UUID returnId,
+                                long total, boolean returnedBefore) {
+        var businessId = context.businessId();
+        var original = receipts.forSource(businessId, sale.id()).filter(receipt -> !"REJECTED".equals(receipt.status()));
+        if (original.isEmpty()) {
+            return;
+        }
+        var availability = receipts.availability(businessId, sale.branchId());
+        if (!availability.enabled() || availability.blockedReason() != null) {
+            return;
+        }
+        var whole = !returnedBefore && total == original.get().payableCents();
+        var reasonCode = kind == ReturnKind.VOID ? "01" : whole ? "06" : "07";
+        var lines = takings.stream().map(taking -> new ElectronicReceipts.Line(taking.line().productId(), taking.line().productName(),
+                taking.quantity(), Math.round(taking.amountCents() * (double) ONE / taking.quantity()), taking.amountCents())).toList();
+        receipts.issue(businessId, new ElectronicReceipts.IssueRequest(ElectronicReceipts.Kind.CREDIT_NOTE, "RETURN", returnId, sale.branchId(),
+                context.personId(), null, null, lines, original.get().id(), reasonCode, reason));
     }
 
     private static long share(long amount, long part, long whole) {

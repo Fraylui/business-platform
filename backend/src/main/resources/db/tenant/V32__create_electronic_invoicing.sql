@@ -54,7 +54,9 @@ CREATE INDEX einvoice_series_branch_idx ON einvoice_series (branch_id, kind);
 CREATE TABLE einvoice_batch (
     id           uuid        PRIMARY KEY DEFAULT uuidv7(),
     kind         text        NOT NULL CHECK (kind IN ('SUMMARY', 'VOIDING')),
-    reference_day date       NOT NULL,
+    -- The day the documents were issued, and the day the summary was generated: its name counts within the latter.
+    documents_day date       NOT NULL,
+    generated_on date        NOT NULL,
     sequence     integer     NOT NULL CHECK (sequence BETWEEN 1 AND 99999),
     status       text        NOT NULL DEFAULT 'SIGNED' CHECK (status IN ('SIGNED', 'SENT', 'ACCEPTED', 'REJECTED')),
     ticket       text        CHECK (length(ticket) <= 40),
@@ -65,7 +67,7 @@ CREATE TABLE einvoice_batch (
     attempts     integer     NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     next_attempt_at timestamptz NOT NULL DEFAULT now(),
     created_at   timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT einvoice_batch_sequence UNIQUE (kind, reference_day, sequence)
+    CONSTRAINT einvoice_batch_sequence UNIQUE (kind, generated_on, sequence)
 );
 
 CREATE INDEX einvoice_batch_due_idx ON einvoice_batch (next_attempt_at) WHERE status IN ('SIGNED', 'SENT');

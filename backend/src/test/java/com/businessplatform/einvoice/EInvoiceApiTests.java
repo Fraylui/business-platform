@@ -229,7 +229,7 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
                 throw new AssertionError();
             }
         };
-        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, channel, sealer, (id, title, body, url) -> told.add(title), clock, false);
+        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, channel, sealer, (id, title, body, url) -> told.add(title), clock, false, writer, signing);
 
         answers.add(com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer.nothing("timeout"));
         answers.add(com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer.nothing("timeout"));
@@ -256,6 +256,96 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         // The receipt still waits for its summary, so the business stays on the list of pending work.
         assertThat(store.businessesWithPendingWork()).contains(businessId);
     }
+
+    @Test
+    void receiptsOfClosedDaysGoInADailySummaryAndTheirNotesFollowOnceAccepted() throws Exception {
+        var owner = readyBusiness("NRUS");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+        var yesterday = clock.instant().minus(java.time.Duration.ofDays(1));
+        var first = store.inTransaction(businessId, () -> receipts.issue(businessId, withTime(request(Kind.RECEIPT, branch, Buyer.anonymous()), yesterday)));
+        var second = store.inTransaction(businessId, () -> receipts.issue(businessId, withTime(request(Kind.RECEIPT, branch, new Buyer("DNI", "46779354", "Rosa Quispe")), yesterday)));
+        var today = issue(businessId, branch, Kind.RECEIPT, Buyer.anonymous());
+
+        var summaries = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var statuses = new java.util.concurrent.ConcurrentLinkedDeque<String>();
+        var channel = new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel() {
+            public Answer sendBill(Access access, String fileName, byte[] xml) {
+                throw new AssertionError("receipts never go one by one");
+            }
+
+            public Answer sendSummary(Access access, String fileName, byte[] xml) {
+                summaries.add(fileName + " " + new String(xml, java.nio.charset.StandardCharsets.UTF_8));
+                return new Answer("98", "procesando", List.of(), null, "T-" + summaries.size());
+            }
+
+            public Answer status(Access access, String ticket) {
+                var code = statuses.removeFirst();
+                return new Answer(code, "98".equals(code) ? "procesando" : "El Resumen diario ha sido aceptado", List.of(), "98".equals(code) ? null : new byte[] {1}, null);
+            }
+        };
+        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, channel, sealer, (id, title, body, url) -> { }, clock, false, writer, signing);
+
+        dispatcher.send(businessId);
+        assertThat(summaries).hasSize(1);
+        var todayText = java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("America/Lima"))).toString().replace("-", "");
+        assertThat(summaries.getFirst()).startsWith("10467793549-RC-" + todayText + "-1 ")
+                .contains("<cbc:ID>" + first.code() + "</cbc:ID>").contains("<cbc:ID>" + second.code() + "</cbc:ID>")
+                .doesNotContain("<cbc:ID>" + today.code() + "</cbc:ID>")
+                .contains("<cbc:CustomerAssignedAccountID>46779354</cbc:CustomerAssignedAccountID>");
+        assertThat(store.find(businessId, first.id()).orElseThrow().status()).isEqualTo("IN_SUMMARY");
+
+        // A credit note for a receipt still in a summary waits for the receipt to be accepted.
+        var note = store.inTransaction(businessId, () -> receipts.issue(businessId, new IssueRequest(Kind.CREDIT_NOTE, "RETURN", UUID.randomUUID(), branch,
+                businessId, yesterday, null, List.of(new Line(UUID.randomUUID(), "Arroz", 1_000, 1_000, 1_000)), first.id(), "07", null)));
+        assertThat(note.code()).isEqualTo("BC01-1");
+
+        var jdbc = tenancy.open(businessId).jdbc();
+        statuses.add("98");
+        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = now()");
+        dispatcher.send(businessId);
+        assertThat(store.find(businessId, first.id()).orElseThrow().status()).isEqualTo("IN_SUMMARY");
+
+        statuses.add("0");
+        jdbc.update("UPDATE einvoice_batch SET next_attempt_at = now()");
+        dispatcher.send(businessId);
+        assertThat(store.find(businessId, first.id()).orElseThrow().status()).isEqualTo("ACCEPTED");
+        assertThat(store.find(businessId, second.id()).orElseThrow().status()).isEqualTo("ACCEPTED");
+        assertThat(store.find(businessId, today.id()).orElseThrow().status()).isEqualTo("SIGNED");
+
+        // Now the note can go, in a summary of its own that names the receipt it corrects.
+        dispatcher.send(businessId);
+        assertThat(summaries).hasSize(2);
+        assertThat(summaries.get(1)).startsWith("10467793549-RC-" + todayText + "-2 ").contains("<cbc:ID>BC01-1</cbc:ID>")
+                .contains("<cac:InvoiceDocumentReference><cbc:ID>" + first.code() + "</cbc:ID>");
+    }
+
+    @Test
+    void aReturnOfASaleWithAnInvoiceIssuesItsCreditNote() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var line = serviceLine(owner, "Corte de cabello", 2_000);
+        var sold = sale(owner, line, "{\"kind\":\"INVOICE\",\"buyer\":{\"documentType\":\"RUC\",\"documentNumber\":\"10467793549\",\"name\":\"Juan Pérez\"}}")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var saleId = com.jayway.jsonpath.JsonPath.<String>read(sold, "$.id");
+        mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/sales/{sale}/void", owner.businessId(), saleId), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"reason\":\"El cliente se arrepintió\"}"))
+                .andExpect(status().is2xxSuccessful());
+        var notes = tenancy.open(owner.businessId()).jdbc().queryForList(
+                "SELECT series || '-' || number FROM einvoice_receipt WHERE kind = 'CREDIT_NOTE'", String.class);
+        assertThat(notes).containsExactly("FC01-1");
+    }
+
+    private static IssueRequest withTime(IssueRequest request, java.time.Instant at) {
+        return new IssueRequest(request.kind(), request.sourceType(), request.sourceId(), request.branchId(), request.actorId(), at, request.buyer(),
+                request.lines(), request.corrects(), request.reasonCode(), request.reason());
+    }
+
+    @Autowired
+    com.businessplatform.einvoice.application.port.UblWriter writer;
+
+    @Autowired
+    com.businessplatform.einvoice.application.BusinessSigning signing;
 
     @Autowired
     com.businessplatform.tenancy.SecretSealer sealer;

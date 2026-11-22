@@ -42,8 +42,11 @@ public class ReceiptIssuing implements ElectronicReceipts {
     private final SecretSealer sealer;
     private final Clock clock;
     private final ReceiptDispatcher dispatcher;
+    private final BusinessSigning signing;
 
-    public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock, ReceiptDispatcher dispatcher) {
+    public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock, ReceiptDispatcher dispatcher,
+                          BusinessSigning signing) {
+        this.signing = signing;
         this.dispatcher = dispatcher;
         this.store = store;
         this.writer = writer;
@@ -84,9 +87,9 @@ public class ReceiptIssuing implements ElectronicReceipts {
                     : "Este régimen no permite emitir ese comprobante.");
         }
 
-        var taxes = store.productTaxes(businessId, request.lines().stream().map(Line::productId).toList());
+        var taxes = store.productTaxes(businessId, request.lines().stream().map(Line::productId).filter(java.util.Objects::nonNull).toList());
         var inputs = request.lines().stream().map(line -> {
-            var tax = taxes.get(line.productId());
+            var tax = line.productId() == null ? null : taxes.get(line.productId());
             var treatment = tax == null ? TaxTreatment.TAXED : tax.treatment();
             var rate = treatment != TaxTreatment.TAXED ? 0 : tax == null || tax.rateBasisPoints() == null ? STANDARD_RATE_BP : tax.rateBasisPoints();
             return new LineInput(line.quantityThousandths(), line.unitPriceCents(), line.totalCents(), treatment, rate);
@@ -105,21 +108,13 @@ public class ReceiptIssuing implements ElectronicReceipts {
         var local = issuedAt.atZone(EInvoiceSetupUseCases.BUSINESS_ZONE);
         var issuer = new ReceiptDocument.Issuer(profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo());
         var lines = request.lines().stream().map(line -> {
-            var tax = taxes.get(line.productId());
+            var tax = line.productId() == null ? null : taxes.get(line.productId());
             return new ReceiptDocument.Line(tax == null ? null : tax.code(), description(line.description()), tax == null ? "NIU" : tax.unitCode());
         }).toList();
         var document = new ReceiptDocument(issuer, kind, taken.series(), taken.number(), local.toLocalDate(), local.toLocalTime().withNano(0),
                 buyer, lines, totals, correction == null ? null : correction.reference());
 
-        var credential = store.credential(businessId);
-        var password = sealer.open(credential.certificatePasswordSealed(), EInvoiceSetupUseCases.certificatePasswordContext(businessId)).toCharArray();
-        ReceiptSigner.SignedXml signed;
-        try {
-            var certificate = Base64.getDecoder().decode(sealer.open(credential.certificateSealed(), EInvoiceSetupUseCases.certificateContext(businessId)));
-            signed = signer.sign(writer.write(document), certificate, password);
-        } finally {
-            Arrays.fill(password, '\0');
-        }
+        var signed = signing.sign(businessId, writer.write(document));
 
         var id = UUID.randomUUID();
         store.insert(businessId, new NewReceipt(id, kind, taken.series(), taken.number(), request.sourceType(), request.sourceId(), request.branchId(),

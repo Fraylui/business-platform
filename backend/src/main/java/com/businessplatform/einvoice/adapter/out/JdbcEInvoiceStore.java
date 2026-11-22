@@ -273,4 +273,89 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     private static String limit(String note) {
         return note == null ? null : note.length() > 1000 ? note.substring(0, 1000) : note;
     }
+
+    @Override
+    public List<SummaryCandidate> summaryCandidates(UUID businessId, java.time.LocalDate before, int limit) {
+        return jdbc(businessId).query("""
+                SELECT r.id, r.kind, r.series, r.number, r.issue_day, r.buyer_doc_type, r.buyer_doc_number, r.taxed_cents, r.exempt_cents,
+                       r.unaffected_cents, r.tax_cents, r.payable_cents, c.kind AS corrected_kind, c.series AS corrected_series, c.number AS corrected_number
+                FROM einvoice_receipt r
+                LEFT JOIN einvoice_receipt c ON c.id = r.corrects_id
+                WHERE r.status = 'SIGNED' AND r.issue_day < ? AND left(r.series, 1) = 'B'
+                  AND (r.kind <> 'CREDIT_NOTE' OR c.status IN ('ACCEPTED', 'OBSERVED'))
+                ORDER BY r.issue_day, r.series, r.number
+                LIMIT ?
+                FOR UPDATE OF r SKIP LOCKED
+                """, (row, i) -> new SummaryCandidate(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
+                row.getLong("number"), row.getObject("issue_day", java.time.LocalDate.class), row.getString("buyer_doc_type"),
+                row.getString("buyer_doc_number"), row.getLong("taxed_cents"), row.getLong("exempt_cents"), row.getLong("unaffected_cents"),
+                row.getLong("tax_cents"), row.getLong("payable_cents"),
+                row.getString("corrected_kind") == null ? null : ReceiptKind.valueOf(row.getString("corrected_kind")), row.getString("corrected_series"),
+                row.getObject("corrected_number", Long.class)), Date.valueOf(before), limit);
+    }
+
+    @Override
+    public int nextBatchSequence(UUID businessId, String kind, java.time.LocalDate generatedOn) {
+        var next = jdbc(businessId).queryForObject(
+                "SELECT coalesce(max(sequence), 0) + 1 FROM einvoice_batch WHERE kind = ? AND generated_on = ?", Integer.class, kind, Date.valueOf(generatedOn));
+        return next == null ? 1 : next;
+    }
+
+    @Override
+    public void insertBatch(UUID businessId, UUID batchId, String kind, java.time.LocalDate documentsDay, java.time.LocalDate generatedOn, int sequence,
+                            byte[] signedXml, Collection<UUID> receiptIds) {
+        var jdbc = jdbc(businessId);
+        jdbc.update("""
+                INSERT INTO einvoice_batch (id, kind, documents_day, generated_on, sequence, signed_xml) VALUES (?, ?, ?, ?, ?, ?)
+                """, batchId, kind, Date.valueOf(documentsDay), Date.valueOf(generatedOn), sequence, signedXml);
+        jdbc.update("UPDATE einvoice_receipt SET status = 'IN_SUMMARY', batch_id = ? WHERE id = ANY (?)", batchId, (Object) receiptIds.toArray(UUID[]::new));
+    }
+
+    @Override
+    public List<DueBatch> claimDueBatches(UUID businessId, java.time.Instant now, java.time.Duration lease, int limit) {
+        return inTransaction(businessId, () -> jdbc(businessId).query("""
+                WITH due AS (
+                    SELECT id FROM einvoice_batch WHERE status IN ('SIGNED', 'SENT') AND next_attempt_at <= ?
+                    ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
+                UPDATE einvoice_batch b SET next_attempt_at = ? FROM due WHERE b.id = due.id
+                RETURNING b.id, b.kind, b.generated_on, b.sequence, b.status, b.ticket, b.signed_xml, b.attempts
+                """, (row, i) -> new DueBatch(row.getObject("id", UUID.class), row.getString("kind"), row.getObject("generated_on", java.time.LocalDate.class),
+                row.getInt("sequence"), row.getString("status"), row.getString("ticket"), row.getBytes("signed_xml"), row.getInt("attempts")),
+                Timestamp.from(now), limit, Timestamp.from(now.plus(lease))));
+    }
+
+    @Override
+    public void batchSent(UUID businessId, UUID batchId, String ticket, java.time.Instant nextAttempt) {
+        jdbc(businessId).update("UPDATE einvoice_batch SET status = 'SENT', ticket = ?, next_attempt_at = ?, attempts = attempts + 1 WHERE id = ?",
+                ticket, Timestamp.from(nextAttempt), batchId);
+    }
+
+    @Override
+    public void batchRetry(UUID businessId, UUID batchId, int attempts, java.time.Instant nextAttempt, String note) {
+        jdbc(businessId).update("UPDATE einvoice_batch SET attempts = ?, next_attempt_at = ?, response_note = ? WHERE id = ?",
+                attempts, Timestamp.from(nextAttempt), limit(note), batchId);
+    }
+
+    @Override
+    public void batchSettled(UUID businessId, UUID batchId, boolean accepted, String code, String note, byte[] cdr, int maxSummaryAttempts) {
+        inTransaction(businessId, () -> {
+            var jdbc = jdbc(businessId);
+            jdbc.update("UPDATE einvoice_batch SET status = ?, response_code = ?, response_note = ?, cdr = ? WHERE id = ?",
+                    accepted ? "ACCEPTED" : "REJECTED", code, limit(note), cdr, batchId);
+            if (accepted) {
+                jdbc.update("""
+                        UPDATE einvoice_receipt SET status = CASE WHEN ? >= 4000 THEN 'OBSERVED' ELSE 'ACCEPTED' END, response_code = ?, response_note = ?
+                        WHERE batch_id = ? AND status = 'IN_SUMMARY'
+                        """, code == null || !code.matches("\\d{1,4}") ? 0 : Integer.parseInt(code), code, limit(note), batchId);
+            } else {
+                // A refused summary is tried again in the next one; a receipt refused too many times is given up on.
+                jdbc.update("""
+                        UPDATE einvoice_receipt SET status = CASE WHEN attempts + 1 >= ? THEN 'REJECTED' ELSE 'SIGNED' END,
+                               attempts = attempts + 1, response_code = ?, response_note = ?
+                        WHERE batch_id = ? AND status = 'IN_SUMMARY'
+                        """, maxSummaryAttempts, code, limit(note), batchId);
+            }
+            return null;
+        });
+    }
 }

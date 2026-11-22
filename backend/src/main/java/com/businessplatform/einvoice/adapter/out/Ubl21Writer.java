@@ -2,6 +2,7 @@ package com.businessplatform.einvoice.adapter.out;
 
 import com.businessplatform.einvoice.application.port.UblWriter;
 import com.businessplatform.einvoice.domain.AmountInWords;
+import com.businessplatform.einvoice.domain.DailySummary;
 import com.businessplatform.einvoice.domain.EInvoiceModels.LineAmounts;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
@@ -92,6 +93,81 @@ public class Ubl21Writer implements UblWriter {
             line(x, root, note, i + 1, receipt.lines().get(i), receipt.amounts(i));
         }
         return doc;
+    }
+
+    private static final String SUMMARY_NS = "urn:sunat:names:specification:ubl:peru:schema:xsd:SummaryDocuments-1";
+    private static final String SAC = "urn:sunat:names:specification:ubl:peru:schema:xsd:SunatAggregateComponents-1";
+
+    /** The daily summary of receipts (RC), version 1.1 of SUNAT's layout. */
+    @Override
+    public Document write(DailySummary summary) {
+        var doc = newDocument();
+        var root = doc.createElementNS(SUMMARY_NS, "SummaryDocuments");
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", SUMMARY_NS);
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:cac", CAC);
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:cbc", CBC);
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:ds", DS);
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:ext", EXT);
+        root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:sac", SAC);
+        doc.appendChild(root);
+        var x = new Xml(doc);
+        var extensions = x.child(root, EXT, "ext:UBLExtensions");
+        x.child(x.child(extensions, EXT, "ext:UBLExtension"), EXT, "ext:ExtensionContent");
+
+        x.text(root, "UBLVersionID", "2.0");
+        x.text(root, "CustomizationID", "1.1");
+        x.text(root, "ID", summary.id());
+        x.text(root, "ReferenceDate", summary.referenceDate().toString());
+        x.text(root, "IssueDate", summary.issueDate().toString());
+        signatureReference(x, root, summary.issuer());
+
+        var supplier = x.child(root, CAC, "cac:AccountingSupplierParty");
+        x.text(supplier, "CustomerAssignedAccountID", summary.issuer().ruc());
+        x.text(supplier, "AdditionalAccountID", "6");
+        x.text(x.child(x.child(supplier, CAC, "cac:Party"), CAC, "cac:PartyLegalEntity"), "RegistrationName", summary.issuer().legalName());
+
+        var position = 0;
+        for (var line : summary.lines()) {
+            var element = x.child(root, SAC, "sac:SummaryDocumentsLine");
+            x.text(element, "LineID", Integer.toString(++position));
+            x.text(element, "DocumentTypeCode", line.kind().code());
+            x.text(element, "ID", line.series() + "-" + line.number());
+            var customer = x.child(element, CAC, "cac:AccountingCustomerParty");
+            x.text(customer, "CustomerAssignedAccountID", line.buyerDocNumber());
+            x.text(customer, "AdditionalAccountID", line.buyerDocType());
+            if (line.correctedSeries() != null) {
+                var reference = x.child(x.child(element, CAC, "cac:BillingReference"), CAC, "cac:InvoiceDocumentReference");
+                x.text(reference, "ID", line.correctedSeries() + "-" + line.correctedNumber());
+                x.text(reference, "DocumentTypeCode", line.correctedKind().code());
+            }
+            x.text(x.child(element, CAC, "cac:Status"), "ConditionCode", Integer.toString(line.condition()));
+            var total = doc.createElementNS(SAC, "sac:TotalAmount");
+            total.setTextContent(EInvoiceRules.amount(line.payableCents()));
+            total.setAttribute("currencyID", CURRENCY);
+            element.appendChild(total);
+            payment(x, element, "01", line.taxedCents());
+            payment(x, element, "02", line.exemptCents());
+            payment(x, element, "03", line.unaffectedCents());
+            var taxTotal = x.child(element, CAC, "cac:TaxTotal");
+            x.money(taxTotal, "TaxAmount", line.taxCents());
+            var subtotal = x.child(taxTotal, CAC, "cac:TaxSubtotal");
+            x.money(subtotal, "TaxAmount", line.taxCents());
+            var category = x.child(subtotal, CAC, "cac:TaxCategory");
+            // SUNAT requires the rate on each line (error 2992 without it).
+            x.text(category, "Percent", "18");
+            taxScheme(x, category, TaxTreatment.TAXED);
+        }
+        return doc;
+    }
+
+    /** Catalog 11: 01 taxed, 02 exempt, 03 unaffected. Only amounts that exist are written. */
+    private static void payment(Xml x, Element line, String instruction, long cents) {
+        if (cents <= 0) {
+            return;
+        }
+        var payment = x.child(line, SAC, "sac:BillingPayment");
+        x.money(payment, "PaidAmount", cents);
+        x.text(payment, "InstructionID", instruction);
     }
 
     private static void signatureReference(Xml x, Element root, ReceiptDocument.Issuer issuer) {

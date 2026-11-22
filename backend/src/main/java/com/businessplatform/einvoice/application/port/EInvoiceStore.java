@@ -111,4 +111,33 @@ public interface EInvoiceStore {
     List<UUID> businessesWithPendingWork();
 
     void markTested(UUID businessId);
+
+    /** A receipt or its credit note waiting to go in a daily summary, with the document it corrects when it is a note. */
+    record SummaryCandidate(UUID id, ReceiptKind kind, String series, long number, LocalDate issueDay, String buyerDocType, String buyerDocNumber,
+                            long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
+                            ReceiptKind correctedKind, String correctedSeries, Long correctedNumber) {
+    }
+
+    /**
+     * Receipts issued before {@code before} and not yet summarized, oldest day first, locked for the caller's
+     * transaction. A credit note waits until the receipt it corrects was accepted.
+     */
+    List<SummaryCandidate> summaryCandidates(UUID businessId, LocalDate before, int limit);
+
+    int nextBatchSequence(UUID businessId, String kind, LocalDate generatedOn);
+
+    void insertBatch(UUID businessId, UUID batchId, String kind, LocalDate documentsDay, LocalDate generatedOn, int sequence, byte[] signedXml,
+                     Collection<UUID> receiptIds);
+
+    record DueBatch(UUID id, String kind, LocalDate generatedOn, int sequence, String status, String ticket, byte[] signedXml, int attempts) {
+    }
+
+    List<DueBatch> claimDueBatches(UUID businessId, Instant now, java.time.Duration lease, int limit);
+
+    void batchSent(UUID businessId, UUID batchId, String ticket, Instant nextAttempt);
+
+    void batchRetry(UUID businessId, UUID batchId, int attempts, Instant nextAttempt, String note);
+
+    /** Closes the batch and moves its receipts: accepted ones to their final status, refused ones back to wait or to rejected. */
+    void batchSettled(UUID businessId, UUID batchId, boolean accepted, String code, String note, byte[] cdr, int maxSummaryAttempts);
 }

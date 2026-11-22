@@ -51,10 +51,13 @@ public class EInvoiceSetupUseCases {
     private final IdentityService identity;
     private final TwoStepService twoStep;
     private final OwnerNotices notices;
+    private final BusinessSigning signing;
     private final java.util.Map<UUID, java.time.Instant> lastTest = new java.util.concurrent.ConcurrentHashMap<>();
 
     public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock, UblWriter writer,
-                                 ElectronicReceiptChannel channel, IdentityService identity, TwoStepService twoStep, OwnerNotices notices) {
+                                 ElectronicReceiptChannel channel, IdentityService identity, TwoStepService twoStep, OwnerNotices notices,
+                                 BusinessSigning signing) {
+        this.signing = signing;
         this.identity = identity;
         this.twoStep = twoStep;
         this.notices = notices;
@@ -193,14 +196,7 @@ public class EInvoiceSetupUseCases {
                 ReceiptKind.INVOICE, "F999", 1 + clock.millis() / 1000 % 99_999_998, now.toLocalDate(), now.toLocalTime().withNano(0),
                 new Buyer(DocumentType.RUC, "20100070970", "Prueba de conexion"), List.of(new ReceiptDocument.Line(null, "Prueba de conexion", "NIU")),
                 totals, null);
-        var password = sealer.open(credential.certificatePasswordSealed(), certificatePasswordContext(businessId)).toCharArray();
-        ReceiptSigner.SignedXml signed;
-        try {
-            var certificate = Base64.getDecoder().decode(sealer.open(credential.certificateSealed(), certificateContext(businessId)));
-            signed = signer.sign(writer.write(sample), certificate, password);
-        } finally {
-            java.util.Arrays.fill(password, (char) 0);
-        }
+        var signed = signing.sign(businessId, writer.write(sample));
         var answer = channel.sendBill(new ElectronicReceiptChannel.Access(false, profile.ruc(), null, null), sample.fileName(), signed.xml());
         return switch (EInvoiceRules.outcome(answer.code())) {
             case ACCEPTED, OBSERVED, ALREADY_RECEIVED -> {

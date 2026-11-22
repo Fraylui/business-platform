@@ -6,7 +6,12 @@ import com.businessplatform.einvoice.application.port.EInvoiceStore.DueReceipt;
 import com.businessplatform.einvoice.application.port.ElectronicReceiptChannel;
 import com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Access;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptStatus;
+import com.businessplatform.einvoice.application.port.UblWriter;
+import com.businessplatform.einvoice.domain.DailySummary;
+import com.businessplatform.einvoice.domain.EInvoiceModels.SunatOutcome;
 import com.businessplatform.einvoice.domain.EInvoiceRules;
+import com.businessplatform.einvoice.domain.ReceiptDocument;
+import java.time.LocalDate;
 import com.businessplatform.tenancy.SecretSealer;
 import java.time.Clock;
 import java.time.Duration;
@@ -42,9 +47,13 @@ public class ReceiptDispatcher {
     private final ExecutorService soon = Executors.newVirtualThreadPerTaskExecutor();
 
     private final boolean sendAfterSale;
+    private final UblWriter writer;
+    private final BusinessSigning signing;
 
     public ReceiptDispatcher(EInvoiceStore store, ElectronicReceiptChannel channel, SecretSealer sealer, OwnerNotices notices, Clock clock,
-                             @Value("${platform.einvoice.send-after-sale:true}") boolean sendAfterSale) {
+                             @Value("${platform.einvoice.send-after-sale:true}") boolean sendAfterSale, UblWriter writer, BusinessSigning signing) {
+        this.writer = writer;
+        this.signing = signing;
         this.sendAfterSale = sendAfterSale;
         this.store = store;
         this.channel = channel;
@@ -83,6 +92,7 @@ public class ReceiptDispatcher {
                 }
             }
         } while (due.size() == BATCH);
+        answered += summarize(businessId);
         if (!store.hasPendingWork(businessId)) {
             store.clearPendingWork(businessId);
         }
@@ -118,6 +128,84 @@ public class ReceiptDispatcher {
             }
         }
         return true;
+    }
+
+    /** How many times a receipt may ride in a refused summary before it is given up and the owner told. */
+    static final int MAX_SUMMARY_ATTEMPTS = 3;
+
+    /**
+     * Receipts go to the tax office in daily summaries: those of days already closed are grouped by issue day (500 at
+     * most per summary), signed and sent; SUNAT answers with a ticket, and the result is asked for on later runs.
+     */
+    int summarize(UUID businessId) {
+        var today = LocalDate.now(clock.withZone(EInvoiceSetupUseCases.BUSINESS_ZONE));
+        var profile = store.profile(businessId);
+        if (!profile.complete() || !store.credential(businessId).hasCertificate()) {
+            return 0;
+        }
+        var issuer = new ReceiptDocument.Issuer(profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo());
+        // Prepare: one transaction per summary, so a crash leaves no receipt half-summarized.
+        boolean more;
+        do {
+            more = store.inTransaction(businessId, () -> {
+                var candidates = store.summaryCandidates(businessId, today, DailySummary.MAX_LINES);
+                if (candidates.isEmpty()) {
+                    return false;
+                }
+                var day = candidates.getFirst().issueDay();
+                var sameDay = candidates.stream().filter(candidate -> candidate.issueDay().equals(day)).toList();
+                var sequence = store.nextBatchSequence(businessId, "SUMMARY", today);
+                var summary = new DailySummary(issuer, day, today, sequence, sameDay.stream().map(candidate -> new DailySummary.SummaryLine(
+                        candidate.kind(), candidate.series(), candidate.number(), candidate.buyerDocType(), candidate.buyerDocNumber(), 1,
+                        candidate.taxedCents(), candidate.exemptCents(), candidate.unaffectedCents(), candidate.taxCents(), candidate.payableCents(),
+                        candidate.correctedKind(), candidate.correctedSeries(), candidate.correctedNumber())).toList());
+                var signed = signing.sign(businessId, writer.write(summary));
+                store.insertBatch(businessId, UUID.randomUUID(), "SUMMARY", day, today, sequence, signed.xml(),
+                        sameDay.stream().map(EInvoiceStore.SummaryCandidate::id).toList());
+                return candidates.size() == DailySummary.MAX_LINES || sameDay.size() < candidates.size();
+            });
+        } while (more);
+
+        var settled = 0;
+        var access = access(businessId);
+        for (var batch : store.claimDueBatches(businessId, clock.instant(), LEASE, BATCH)) {
+            var fileName = profile.ruc() + "-RC-" + batch.generatedOn().toString().replace("-", "") + "-" + batch.sequence();
+            if ("SIGNED".equals(batch.status())) {
+                var answer = channel.sendSummary(access, fileName, batch.signedXml());
+                if (answer.ticket() != null) {
+                    store.batchSent(businessId, batch.id(), answer.ticket(), clock.instant().plus(Duration.ofMinutes(1)));
+                } else if (EInvoiceRules.outcome(answer.code()) == SunatOutcome.REJECTED) {
+                    settled += refused(businessId, batch, fileName, answer);
+                } else {
+                    retry(businessId, batch, answer);
+                }
+                continue;
+            }
+            var answer = channel.status(access, batch.ticket());
+            switch (EInvoiceRules.outcome(answer.code())) {
+                case ACCEPTED, OBSERVED, ALREADY_RECEIVED -> {
+                    store.batchSettled(businessId, batch.id(), true, answer.code(), note(answer), answer.cdr(), MAX_SUMMARY_ATTEMPTS);
+                    settled++;
+                }
+                case REJECTED -> settled += refused(businessId, batch, fileName, answer);
+                // 98 means SUNAT is still working on it; no answer means we ask again later.
+                case RETRY -> retry(businessId, batch, answer);
+            }
+        }
+        return settled;
+    }
+
+    private int refused(UUID businessId, EInvoiceStore.DueBatch batch, String fileName, ElectronicReceiptChannel.Answer answer) {
+        store.batchSettled(businessId, batch.id(), false, answer.code(), note(answer), answer.cdr(), MAX_SUMMARY_ATTEMPTS);
+        LOG.warn("SUNAT refused summary {} with code {}", fileName, answer.code());
+        notices.tellOwners(businessId, "SUNAT rechaz\u00f3 un resumen de boletas",
+                "Motivo: %s. Volveremos a enviar esas boletas en el siguiente resumen.".formatted(shorten(answer.description())), "/ventas");
+        return 1;
+    }
+
+    private void retry(UUID businessId, EInvoiceStore.DueBatch batch, ElectronicReceiptChannel.Answer answer) {
+        var attempts = batch.attempts() + 1;
+        store.batchRetry(businessId, batch.id(), attempts, clock.instant().plus(RETRIES.get(Math.min(attempts, RETRIES.size()) - 1)), note(answer));
     }
 
     private Access access(UUID businessId) {

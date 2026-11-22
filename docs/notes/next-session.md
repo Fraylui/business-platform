@@ -14,7 +14,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
     - El Nuevo RUS nunca emite facturas.
   - Entrega 4: envío directo a SUNAT por SOAP, con constancia, reintentos (1 min, 5 min, 30 min, 2 h y luego cada 6 h), avisos al dueño y la lista central `pending_work` para negocios que nadie abre. **SUNAT beta aceptó nuestra factura y nuestra nota de crédito (código 0)**; la prueba se repite con `-DsunatBeta=true -Dtest=SunatBetaCheck`. La caja solo emite tras pasar la prueba y activar producción.
 - **Sigue:**
-  - Entrega 5: resumen diario, bajas y notas de crédito desde las devoluciones.
+  - Entrega 5 hecha: resumen diario y notas de crédito al anular o devolver. Además: confirmar la identidad antes de cambiar el certificado o la clave SOL, avisos a los dueños y límite de pruebas con SUNAT. Sus pendientes están en el plan del Loop 16.
   - Entrega 6: las pantallas (guía de 3 pasos, selector al cobrar y ticket con QR).
 - **Pedidos del dueño:**
   - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
