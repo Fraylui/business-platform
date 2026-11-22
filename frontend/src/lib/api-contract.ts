@@ -276,6 +276,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/automation-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/automation-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/automation-rules/{ruleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_3"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/automation-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches": {
         parameters: {
             query?: never;
@@ -2227,6 +2291,13 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        Condition: {
+            /** @enum {string} */
+            fact?: "TOTAL" | "REFUND" | "CREDIT" | "DIFFERENCE" | "COUNTED" | "METHOD" | "OFFLINE";
+            /** @enum {string} */
+            operator?: "GREATER_THAN" | "LESS_THAN" | "EQUALS" | "NOT_EQUALS" | "AT_LEAST_ABSOLUTE";
+            value?: string;
+        };
         ConfirmRequest: {
             /** Format: int32 */
             reviewedLines?: number;
@@ -2775,6 +2846,16 @@ export interface components {
             problem?: string;
             /** Format: date */
             promisedOn?: string;
+        };
+        NoticeView: {
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            title: string;
         };
         OfflineRequest: {
             ref: string;
@@ -3408,6 +3489,49 @@ export interface components {
             owner: boolean;
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
+        };
+        RuleRequest: {
+            /** @enum {string} */
+            action?: "NOTIFY";
+            conditions?: components["schemas"]["Condition"][];
+            enabled?: boolean;
+            name: string;
+            /** @enum {string} */
+            trigger: "SALE_COMPLETED" | "SALE_VOIDED" | "RETURN_RECORDED" | "CASH_CLOSED";
+        };
+        RuleUpdateRequest: {
+            rule: components["schemas"]["RuleRequest"];
+            /** Format: int32 */
+            version?: number;
+        };
+        RuleView: {
+            /** @enum {string} */
+            action: "NOTIFY";
+            conditions: components["schemas"]["Condition"][];
+            enabled: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            summary: string;
+            /** @enum {string} */
+            trigger: "SALE_COMPLETED" | "SALE_VOIDED" | "RETURN_RECORDED" | "CASH_CLOSED";
+            /** Format: int32 */
+            version: number;
+        };
+        RunView: {
+            detail: string;
+            /** Format: uuid */
+            eventId: string;
+            eventType: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            outcome: "NOTIFIED" | "NOT_MATCHED" | "OVER_DAILY_LIMIT";
+            /** Format: date-time */
+            ranAt: string;
+            /** Format: uuid */
+            ruleId: string;
+            ruleName: string;
         };
         SaleCreditRequest: {
             /** Format: int64 */
@@ -4440,6 +4564,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    notices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoticeView"][];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleView"][];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleView"];
+                };
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunView"][];
+                };
             };
         };
     };

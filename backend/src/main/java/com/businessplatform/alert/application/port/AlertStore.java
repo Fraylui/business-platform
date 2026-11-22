@@ -14,6 +14,9 @@ public interface AlertStore {
 
     boolean branchExists(UUID businessId, UUID branchId);
 
+    /** The active people with the owner role, who hear what the business's rules say. */
+    List<UUID> owners(UUID businessId);
+
     boolean usesWorkOrders(UUID businessId);
 
     AlertSettings settings(UUID businessId);

@@ -221,6 +221,18 @@ class JdbcAlertStore implements AlertStore {
     }
 
     @Override
+    public List<UUID> owners(UUID businessId) {
+        return jdbc(businessId).queryForList(
+                """
+                SELECT DISTINCT m.person_id FROM staff_member m
+                JOIN staff_assignment a ON a.person_id = m.person_id
+                JOIN role r ON r.id = a.role_id
+                WHERE r.is_owner AND m.status = 'active'
+                """,
+                UUID.class);
+    }
+
+    @Override
     public List<Membership> businessesOf(UUID personId) {
         return tenancy.businessesOf(personId).stream()
                 .filter(business -> "ACTIVE".equalsIgnoreCase(business.status()))

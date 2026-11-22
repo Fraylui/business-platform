@@ -492,6 +492,202 @@
         "tags" : [ "category-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/automation-notices" : {
+      "get" : {
+        "operationId" : "notices",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/NoticeView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/automation-rules" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RuleView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/automation-rules/{ruleId}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "ruleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "ruleId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/automation-runs" : {
+      "get" : {
+        "operationId" : "runs",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RunView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches" : {
       "get" : {
         "operationId" : "branches",
@@ -6041,6 +6237,22 @@
         },
         "required" : [ "canManage", "from", "people", "recordPayments", "to" ]
       },
+      "Condition" : {
+        "type" : "object",
+        "properties" : {
+          "fact" : {
+            "type" : "string",
+            "enum" : [ "TOTAL", "REFUND", "CREDIT", "DIFFERENCE", "COUNTED", "METHOD", "OFFLINE" ]
+          },
+          "operator" : {
+            "type" : "string",
+            "enum" : [ "GREATER_THAN", "LESS_THAN", "EQUALS", "NOT_EQUALS", "AT_LEAST_ABSOLUTE" ]
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
       "ConfirmRequest" : {
         "type" : "object",
         "properties" : {
@@ -7497,6 +7709,30 @@
           }
         },
         "required" : [ "branchId", "customer", "item" ]
+      },
+      "NoticeView" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "body", "createdAt", "id", "ruleId", "title" ]
       },
       "OfflineRequest" : {
         "type" : "object",
@@ -9230,6 +9466,121 @@
           }
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
+      },
+      "RuleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "NOTIFY" ]
+          },
+          "conditions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Condition"
+            },
+            "maxItems" : 3,
+            "minItems" : 0
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "trigger" : {
+            "type" : "string",
+            "enum" : [ "SALE_COMPLETED", "SALE_VOIDED", "RETURN_RECORDED", "CASH_CLOSED" ]
+          }
+        },
+        "required" : [ "name", "trigger" ]
+      },
+      "RuleUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "rule" : {
+            "$ref" : "#/components/schemas/RuleRequest"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "rule" ]
+      },
+      "RuleView" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "NOTIFY" ]
+          },
+          "conditions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Condition"
+            }
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "trigger" : {
+            "type" : "string",
+            "enum" : [ "SALE_COMPLETED", "SALE_VOIDED", "RETURN_RECORDED", "CASH_CLOSED" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "action", "conditions", "enabled", "id", "name", "summary", "trigger", "version" ]
+      },
+      "RunView" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "eventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "NOTIFIED", "NOT_MATCHED", "OVER_DAILY_LIMIT" ]
+          },
+          "ranAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "ruleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "detail", "eventId", "eventType", "id", "outcome", "ranAt", "ruleId", "ruleName" ]
       },
       "SaleCreditRequest" : {
         "type" : "object",
