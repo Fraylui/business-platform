@@ -6,6 +6,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.16.0] - 2026-11-21
+
+Loop 15, entrega 4b: llaves de la API pública.
+
+### Agregado
+
+- **Llaves de la API** (Ajustes): el dueño crea una llave de solo lectura para otro sistema, como el de su contador, eligiendo qué podrá leer: productos (nombres, precios y stock, nunca costos) o ventas (sucursales y ventas de cada día). La llave se muestra una sola vez y se revoca en un toque.
+- **API pública** en `/api/public/v1`: `GET /products`, `GET /branches` y `GET /branches/{id}/sales?day=`, con la cabecera `Authorization: Bearer dk_…`.
+
+### Seguridad
+
+- Las llaves se guardan solo como SHA-256 en la base central y se comparan en tiempo constante. La API pública es una puerta aparte: no lee cookies, solo acepta GET, limita a 120 consultas por minuto por llave y rechaza igual una llave mala, revocada o de un negocio suspendido.
+- El contrato de la API declara que esas rutas se abren con llave y no con la sesión.
+
 ## [0.15.0] - 2026-11-21
 
 Loop 15: base de plataforma.

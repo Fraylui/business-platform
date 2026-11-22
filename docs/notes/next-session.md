@@ -2,13 +2,13 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
-## Dónde quedó el trabajo (2026-11-21, cierre de `v0.15.0`)
+## Dónde quedó el trabajo (2026-11-21, cierre de `v0.16.0`)
 
-- **`v0.15.0` cerrada en `main`** (Loop 15, base de plataforma): eventos del negocio, reglas automáticas desde plantillas, tiempo real en Inicio, Ventas y Caja, datos propios de productos y clientes, y webhooks firmados con protección contra SSRF.
-  - Servidor: 366 pruebas en verde. Frontend: 136 pruebas, lint, tipos y compilación en verde, sin vulnerabilidades.
-  - Recorrido `e2e/platform-journey.mjs` en verde (6 de 6). En el recorrido apareció que el proxy de Next retenía el canal en vivo comprimido; se arregló con `Cache-Control: no-transform` y `X-Accel-Buffering: no`.
-- **Pendiente del Loop 15** (en `docs/loops/15-platform-foundation.md`): llaves de la API pública, datos propios en tablas, filtros e importación, armador libre de reglas, canal en vivo con varias instancias y límite de antigüedad del historial de reglas y webhooks.
-- **Copia aparte:** `Desktop/bp-platform` (git worktree de la rama `platform-foundation`) ya no hace falta; se puede quitar con `git worktree remove ../bp-platform`. Su `frontend/node_modules` es un enlace: Turbopack no compila con él, así que la parte del frontend de `quality.cmd` se corre en el proyecto principal.
+- **`v0.16.0` cerrada en `main`:** llaves de la API pública de solo lectura (productos sin costos, sucursales y ventas por día) en `/api/public/v1`, administradas en Ajustes. `quality.cmd` en verde (368 pruebas del servidor, 136 del frontend, sin vulnerabilidades) y `e2e/platform-journey.mjs` en verde (7 de 7).
+- **`v0.15.0`** (base de plataforma): eventos, reglas automáticas, tiempo real, datos propios y webhooks.
+- **Pendiente de la base de plataforma** (en `docs/loops/15-platform-foundation.md`): datos propios en tablas, filtros e importación; armador libre de reglas; canal en vivo con varias instancias; límite de antigüedad del historial de reglas y webhooks; llaves con escritura, si algún cliente lo pide.
+- **Siguiente en la lista:** facturación electrónica SUNAT (extra pagado).
+- **Dependencias del frontend:** el 2026-11-21 se reinstalaron con `pnpm install --frozen-lockfile --force` tras un borrado accidental; si algo raro aparece en `node_modules`, ese es el arreglo.
 - **Sucursales (pedido del dueño el 2026-11-21):** el sistema ya tiene sucursales, cada una con su stock, caja y reportes. La ficha suma el stock de las sucursales que la persona puede ver. Falta: ver la cuadrícula de talla y color por sucursal y los traspasos entre sedes (punto 7 de la lista).
 - **Librerías:** instalar JsBarcode necesitaba un permiso que no se dio; el codificador de barras se escribió en `frontend/src/domain/barcode.ts` con pruebas.
 - **Pantalla:** el 2026-11-21, a pedido del dueño, se puso en "nunca" el apagado de pantalla y la suspensión. Antes eran 5 minutos con cargador y 3 con batería (`powercfg /change monitor-timeout-ac 5`, `monitor-timeout-dc 3`, `standby-timeout-ac 5`, `standby-timeout-dc 3` para volver).
