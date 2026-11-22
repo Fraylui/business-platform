@@ -55,8 +55,7 @@ public class TaxMonthUseCases {
         }
         var businessId = context.businessId();
         var today = LocalDate.now(clock.withZone(LIMA));
-        var period = requested == null ? YearMonth.from(today).minusMonths(1) : requested;
-        if (period.isAfter(YearMonth.from(today))) {
+        if (requested != null && requested.isAfter(YearMonth.from(today))) {
             throw new DomainException(DomainException.Kind.UNPROCESSABLE, "FUTURE_MONTH", "Ese mes todavía no llega.");
         }
         var profile = store.profile(businessId);
@@ -64,6 +63,7 @@ public class TaxMonthUseCases {
             throw new DomainException(DomainException.Kind.CONFLICT, "NO_RUC",
                     "Tu negocio no tiene RUC, así que no declara a SUNAT. Si tienes RUC, elige tu régimen en Ajustes.");
         }
+        var period = requested != null ? requested : nextToDeclare(today, profile.ruc());
         var from = period.atDay(1).atStartOfDay(LIMA).toInstant();
         var until = period.plusMonths(1).atDay(1).atStartOfDay(LIMA).toInstant();
         var yearFrom = period.withMonth(1).atDay(1).atStartOfDay(LIMA).toInstant();
@@ -88,6 +88,13 @@ public class TaxMonthUseCases {
         return new TaxMonth(period, profile.regime(), due, due == null ? null : ChronoUnit.DAYS.between(today, due), sales, purchases,
                 "NRUS".equals(profile.regime()) ? 0 : MonthRules.igvBalance(sales.taxCents(), purchases.taxCents()), income, nuevoRus,
                 store.cashPurchases(businessId, period.atDay(1), period.plusMonths(1).atDay(1), MonthRules.BANKING_THRESHOLD_CENTS));
+    }
+
+    /** Last month until its return is due; once that day has passed, the month in course is the next one to declare. */
+    private YearMonth nextToDeclare(LocalDate today, String ruc) {
+        var previous = YearMonth.from(today).minusMonths(1);
+        var due = calendar.get().dueDate(previous, ruc);
+        return due.isPresent() && due.get().isBefore(today) ? YearMonth.from(today) : previous;
     }
 
     /** Takes the IGV out of every taxed group at its own rate; the Nuevo RUS charges no IGV at all. */
