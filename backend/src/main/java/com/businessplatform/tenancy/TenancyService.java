@@ -116,6 +116,11 @@ public class TenancyService {
         migrate(businessId, TENANT_MIGRATIONS);
     }
 
+    /** Every business in use, for the few daily tasks that must reach all of them. */
+    public List<UUID> activeBusinesses() {
+        return control.queryForList("SELECT id FROM tenant WHERE status = 'active' ORDER BY id", UUID.class);
+    }
+
     /**
      * Applies pending changes to every active business, several at a time so thousands of databases update in minutes;
      * one failure never blocks the others.
