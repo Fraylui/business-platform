@@ -278,6 +278,11 @@ public class TenancyService {
         return pools.containsKey(businessId);
     }
 
+    /** The businesses with connections open right now: the ones in use, where background work is worth doing. */
+    public synchronized java.util.Set<UUID> openBusinesses() {
+        return java.util.Set.copyOf(pools.keySet());
+    }
+
     /** Runs work that is not a person using the business, such as sending alerts, so quiet businesses still go idle. */
     public void inBackground(Runnable work) {
         ScopedValue.where(BACKGROUND, true).run(work);

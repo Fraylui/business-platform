@@ -16,12 +16,15 @@ import com.businessplatform.cash.domain.CashModels.SessionStatus;
 import com.businessplatform.cash.domain.CashModels.SessionView;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
+import com.businessplatform.event.BusinessEvents;
+import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -33,10 +36,12 @@ public class CashUseCases implements SaleCash {
 
     private final CashStore store;
     private final Clock clock;
+    private final BusinessEvents events;
 
-    public CashUseCases(CashStore store, Clock clock) {
+    public CashUseCases(CashStore store, Clock clock, BusinessEvents events) {
         this.store = store;
         this.clock = clock;
+        this.events = events;
     }
 
     private LocalDate today() {
@@ -274,6 +279,9 @@ public class CashUseCases implements SaleCash {
                 throw new DomainException(Kind.UNPROCESSABLE, "CLOSING_NOTE_REQUIRED", "Explica por qué el dinero contado no coincide.");
             }
             store.close(businessId, new Closing(sessionId, context.personId(), expected, countedCents, cleanNote));
+            events.publish(businessId, new NewEvent(
+                    "cash.closed", "cash-session", sessionId, context.personId(), session.branchId(),
+                    Map.of("expectedCents", expected, "countedCents", countedCents, "differenceCents", countedCents - expected)));
             return toClosedView(context, store.find(businessId, sessionId).orElseThrow(DomainException::notFound));
         });
     }

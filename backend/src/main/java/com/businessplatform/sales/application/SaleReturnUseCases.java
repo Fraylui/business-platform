@@ -8,6 +8,8 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
 import com.businessplatform.customer.CustomerCredit.CreditBack;
+import com.businessplatform.event.BusinessEvents;
+import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.SaleStock.TakeBack;
 import com.businessplatform.sales.application.port.SaleStore;
@@ -31,6 +33,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -50,8 +53,11 @@ public class SaleReturnUseCases {
     private final CustomerCredit credit;
     private final SaleCommissions commissions;
     private final Clock clock;
+    private final BusinessEvents events;
 
-    public SaleReturnUseCases(SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, SaleCommissions commissions, Clock clock) {
+    public SaleReturnUseCases(
+            SaleStore store, SaleStock stock, SaleCash cash, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events) {
+        this.events = events;
         this.store = store;
         this.stock = stock;
         this.cash = cash;
@@ -168,6 +174,9 @@ public class SaleReturnUseCases {
         if (refund > 0) {
             cash.recordRefund(businessId, new Refund(returnId, sale.branchId(), context.personId(), SaleCash.Method.valueOf(method.name()), refund));
         }
+        events.publish(businessId, new NewEvent(
+                kind == ReturnKind.VOID ? "sale.voided" : "return.recorded", "sale", sale.id(), context.personId(), sale.branchId(),
+                Map.of("returnId", returnId.toString(), "totalCents", total, "refundCents", refund, "creditBackCents", creditBack, "lines", takings.size())));
         return store.find(businessId, sale.id()).orElseThrow(DomainException::notFound).returns().stream()
                 .filter(item -> item.id().equals(returnId))
                 .findFirst()

@@ -8,6 +8,8 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
 import com.businessplatform.customer.CustomerCredit.Charge;
+import com.businessplatform.event.BusinessEvents;
+import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.inventory.SaleCatalog;
 import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.SaleStock.Sellable;
@@ -24,8 +26,8 @@ import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.OfflineOrigin;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
-import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
+import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
@@ -43,6 +45,7 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
@@ -71,8 +74,11 @@ public class SaleUseCases {
     private final CustomerCredit credit;
     private final SaleCommissions commissions;
     private final Clock clock;
+    private final BusinessEvents events;
 
-    public SaleUseCases(SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock) {
+    public SaleUseCases(
+            SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events) {
+        this.events = events;
         this.store = store;
         this.stock = stock;
         this.cash = cash;
@@ -151,6 +157,10 @@ public class SaleUseCases {
                         checkout.saleId(), request.branchId(), context.personId(), SaleCash.Method.valueOf(payment.method().name()), payment.amountCents(),
                         offline == null ? null : day));
             }
+            // Amounts and counts only: a consumer that needs the customer or the lines reads them by the sale id.
+            events.publish(businessId, new NewEvent(
+                    "sale.completed", "sale", checkout.saleId(), context.personId(), request.branchId(),
+                    Map.of("totalCents", total, "lines", lines.size(), "method", payment.method().name(), "creditCents", lent, "offline", offline != null)));
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
         });
     }
