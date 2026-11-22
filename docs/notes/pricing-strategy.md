@@ -227,3 +227,16 @@ Los gastos fijos incluyen 10 % sobre sueldos por cargas de microempresa, contado
 - [Stripe: precios y empaquetado de SaaS](https://stripe.com/zh-us/resources/more/saas-pricing-and-packaging-strategy)
 - [Focus Digital: retiro de clientes por segmento](https://focus-digital.co/average-churn-rate-by-industry-saas/)
 - [Kalungi: retiro de clientes en SaaS](https://kalungi.com/blog/saas-churn-rate-benchmarks)
+
+## Costo de la facturación electrónica propia (2026-11-22)
+
+Desde el Loop 16 se envía directo a SUNAT (SEE del Contribuyente), sin PSE ni OSE.
+
+- **Por comprobante:** S/ 0. SUNAT no cobra por la recepción directa. Antes se calculaba [S/ 70 al mes por 500 documentos con Nubefact](https://www.nubefact.com/precios).
+- **Certificado digital:** lo pone el negocio. Es gratis si SUNAT le da el CDT ([hasta el 31-12-2027](https://facturaperu.com.pe/certificado-digital-tributario/)); si no, lo compra (precio por cotizar).
+- **Nuestros costos:**
+  - Espacio: unos 5 KB por documento, cerca de 1 GB al mes con 100 negocios de 2 000 documentos. Se guarda varios años, y cuántos lo confirma el contador.
+  - Respaldos.
+  - Mantenimiento cuando SUNAT cambia formatos.
+- **Ser PSE algún día** exige Régimen General, ISO 27001 y capital mínimo. No conviene por ahora.
+- **Consecuencia:** el extra de facturación es casi todo margen. Su precio se fija en el piloto.
