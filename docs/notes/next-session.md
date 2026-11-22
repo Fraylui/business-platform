@@ -4,7 +4,7 @@ Actualizado el 2026-11-20, al pausar la sesión.
 
 ## Dónde quedó el trabajo (2026-11-22, `v0.17.0` cerrada; sigue el Loop 16b)
 
-- **`v0.17.0` cerrada en `main`** (era la rama `loop-16-electronic-invoicing`). `quality.cmd` en verde: 412 pruebas del servidor y 141 del frontend, sin vulnerabilidades, con 92.6 % de cobertura de líneas y 75.6 % de ramas. El recorrido `invoicing-journey.mjs` pasó 15 de 15. **Sigue el Loop 16b** (`docs/loops/16b-invoicing-improvements.md`), empezando por la factura a crédito con cuotas, que hoy no cumple la norma.
+- **`v0.17.0` cerrada en `main`** (era la rama `loop-16-electronic-invoicing`). `quality.cmd` en verde: 412 pruebas del servidor y 141 del frontend, sin vulnerabilidades, con 92.7 % de cobertura de líneas y 75.5 % de ramas. El recorrido `invoicing-journey.mjs` pasó 15 de 15. **Sigue el Loop 16b** (`docs/loops/16b-invoicing-improvements.md`), empezando por la factura a crédito con cuotas, que hoy no cumple la norma.
 - **Qué es:** facturación electrónica 100 % propia, directo a SUNAT, sin PSE ni OSE (decisión del dueño, ADR 0010). Plan en `docs/loops/16-electronic-invoicing.md` y estudio en `docs/notes/einvoice-research.md`.
 - **Hecho (2026-11-22):**
   - Entregas 1 y 2: el dominio, y el XML UBL 2.1 firmado.
