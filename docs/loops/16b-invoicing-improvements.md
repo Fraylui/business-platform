@@ -29,7 +29,17 @@ Escrito el 2026-11-22, al cerrar `v0.17.0`, a pedido del dueño ("continúa lo q
 - Las boletas no cambian: la forma de pago solo se exige en facturas.
 - Se valida en el ambiente de pruebas de SUNAT antes de darla por terminada.
 
-### 2 y 3. El cliente en el comprobante, y qué datos se piden
+### 2 y 3. El cliente en el comprobante, y qué datos se piden (hecho el 2026-11-22)
+
+**Hecho:**
+- **Migración V34:** dirección del cliente y la tabla `customer_requirement`, donde cada dato (celular, documento y dirección) se pide Nunca, Al fiar, Al facturar o Siempre.
+- **El servidor revisa las reglas** al guardar, al fiar y al facturar, y dice en palabras simples qué falta.
+- **`CustomerDirectory`** arma el comprobante desde la ficha del cliente: nombres y apellidos separados en la ficha, y nombre completo o razón social en el comprobante.
+- **Una venta fiada nombra a quien debe.**
+- **En la caja**, el selector "Elegir cliente" busca o crea, con el formulario de cliente compartido. Ya no hay nombres escritos a mano.
+- **El ajuste "Datos del cliente"** en Ajustes muestra "Al facturar" y el candado de la ley solo a quien factura.
+- Recorrido en navegador: 17 de 17.
+
 
 - **En la caja:** al elegir Boleta o Factura, un buscador de Clientes por nombre, DNI o RUC. Si el cliente es nuevo, se crea ahí mismo con nombres y apellidos separados, o con razón social si es empresa.
 - **En Ajustes → Clientes:** cada dato tiene un "cuándo": Nunca, Al fiar, Al facturar o Siempre.
