@@ -113,6 +113,34 @@ class BackofficeApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void wrongPaymentsTermsAndHoldsAreRefused() throws Exception {
+        var operator = operator();
+        var shop = registerBusiness();
+        var url = "/api/v1/backoffice/businesses/{id}/payments";
+        var today = LocalDate.now(ZoneId.of("America/Lima"));
+        for (var body : new String[] {
+                "{\"requestId\":\"%s\",\"amountCents\":0,\"method\":\"YAPE\",\"months\":1}",
+                "{\"requestId\":\"%s\",\"amountCents\":4900,\"method\":\"BITCOIN\",\"months\":1}",
+                "{\"requestId\":\"%s\",\"amountCents\":4900,\"method\":\"YAPE\",\"months\":13}",
+                "{\"requestId\":\"%s\",\"amountCents\":4900,\"method\":\"YAPE\",\"months\":1,\"paidOn\":\"" + today.plusDays(1) + "\"}",
+                "{\"requestId\":\"%s\",\"amountCents\":4900,\"method\":\"YAPE\",\"months\":1,\"reference\":\"" + "9".repeat(61) + "\"}",
+                "{\"amountCents\":4900,\"method\":\"YAPE\",\"months\":1}%s"}) {
+            mvc.perform(signed(post(url, shop.businessId()), operator.session()).content(body.formatted(UUID.randomUUID().toString().substring(0, 36))))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/terms", shop.businessId()), operator.session()).content("{\"priceCents\":-1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/terms", shop.businessId()), operator.session())
+                        .content("{\"priceCents\":null,\"note\":\"" + "x".repeat(401) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/hold", shop.businessId()), operator.session()).content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/backoffice/businesses/{id}", UUID.randomUUID()).cookie(operator.session())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/backoffice/businesses").param("status", "TRIAL").cookie(operator.session()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void anOperatorTurnsExtrasOnAndSetsThePlatformTerms() throws Exception {
         var operator = operator();
         var shop = registerBusiness();
