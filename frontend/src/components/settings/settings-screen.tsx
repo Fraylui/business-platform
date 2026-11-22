@@ -87,7 +87,7 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
 
   return (
     <Page measure="reading">
-      <PageHeader area="Negocio" title="Ajustes" lead={`Cómo se ve ${tradeName} en cada pantalla de tu equipo.`} />
+      <PageHeader area="Negocio" title="Ajustes" lead={`Cómo se ve y cómo trabaja ${tradeName}: sus colores, sus datos, sus avisos y sus conexiones.`} />
       <div className="mt-6 border-t border-rule" />
 
       <SettingsBlock

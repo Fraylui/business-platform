@@ -1,7 +1,7 @@
 {
   "name": "business-platform-frontend",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "start": "next start -p 4173",
     "verify": "pnpm contract:check && pnpm lint && vitest run && next build && tsc --noEmit",
-    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs && node e2e/two-step-journey.mjs && node e2e/inventory-journey.mjs && node e2e/sale-journey.mjs && node e2e/cash-journey.mjs && node e2e/customers-journey.mjs && node e2e/purchases-journey.mjs && node e2e/returns-journey.mjs && node e2e/layaways-journey.mjs && node e2e/commissions-journey.mjs && node e2e/work-orders-journey.mjs && node e2e/reports-journey.mjs && node e2e/boutique-look.mjs",
+    "test:journeys": "node e2e/access-journey.mjs && node e2e/recovery-journey.mjs && node e2e/business-switch-journey.mjs && node e2e/two-step-journey.mjs && node e2e/inventory-journey.mjs && node e2e/sale-journey.mjs && node e2e/cash-journey.mjs && node e2e/customers-journey.mjs && node e2e/purchases-journey.mjs && node e2e/returns-journey.mjs && node e2e/layaways-journey.mjs && node e2e/commissions-journey.mjs && node e2e/work-orders-journey.mjs && node e2e/reports-journey.mjs && node e2e/boutique-look.mjs && node e2e/platform-journey.mjs",
     "contract:generate": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts",
     "contract:check": "openapi-typescript ../backend/api/openapi.json -o src/lib/api-contract.ts --check",
     "lint": "eslint ."

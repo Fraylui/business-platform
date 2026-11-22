@@ -23,6 +23,10 @@ Loop 15: base de plataforma.
 - Los webhooks solo van a direcciones `https` públicas en el puerto 443, sin redirecciones; cada dirección resuelta se revisa antes de cada envío para no llegar nunca a la red interna.
 - Los eventos, el canal en tiempo real y las notificaciones no llevan nombres ni datos personales.
 
+### Pruebas
+
+- Recorrido `e2e/platform-journey.mjs`: regla desde plantilla, dato propio en un producto, conexión con su clave y pantalla de ventas que se actualiza sola.
+
 ## [0.14.0] - 2026-11-21
 
 Loop 14: boutiques.
