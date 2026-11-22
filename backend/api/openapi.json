@@ -681,7 +681,7 @@
     },
     "/api/v1/backoffice/settings" : {
       "get" : {
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "responses" : {
           "200" : {
             "content" : {
@@ -697,7 +697,7 @@
         "tags" : [ "backoffice-controller" ]
       },
       "put" : {
-        "operationId" : "saveSettings",
+        "operationId" : "saveSettings_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -804,7 +804,7 @@
     },
     "/api/v1/businesses/{businessId}/alert-settings" : {
       "get" : {
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1040,6 +1040,243 @@
         "tags" : [ "category-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/appointment-settings" : {
+      "get" : {
+        "operationId" : "settings_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}" : {
+      "get" : {
+        "operationId" : "detail_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "appointmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      },
+      "put" : {
+        "operationId" : "reschedule",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "appointmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RescheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}/charge" : {
+      "post" : {
+        "operationId" : "charge_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "appointmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentChargeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}/status" : {
+      "post" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "appointmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/automation-notices" : {
       "get" : {
         "operationId" : "notices",
@@ -1266,6 +1503,165 @@
         "tags" : [ "team-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/appointments" : {
+      "get" : {
+        "operationId" : "day",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "day",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgendaDay"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      },
+      "post" : {
+        "operationId" : "book",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/appointments/free" : {
+      "get" : {
+        "operationId" : "free",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "day",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "staffId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "serviceIds",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "time-local"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "appointment-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/cash-counts" : {
       "post" : {
         "operationId" : "countDay",
@@ -1320,7 +1716,7 @@
     },
     "/api/v1/businesses/{businessId}/branches/{branchId}/cash-day" : {
       "get" : {
-        "operationId" : "day",
+        "operationId" : "day_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1549,7 +1945,7 @@
     },
     "/api/v1/businesses/{businessId}/branches/{branchId}/cash-status" : {
       "get" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2672,7 +3068,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_8",
+        "operationId" : "detail_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2953,7 +3349,7 @@
     },
     "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
       "get" : {
-        "operationId" : "detail_7",
+        "operationId" : "detail_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4036,7 +4432,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
       "get" : {
-        "operationId" : "detail_6",
+        "operationId" : "detail_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5085,7 +5481,7 @@
     },
     "/api/v1/businesses/{businessId}/purchases/{purchaseId}" : {
       "get" : {
-        "operationId" : "detail_5",
+        "operationId" : "detail_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5469,7 +5865,7 @@
     },
     "/api/v1/businesses/{businessId}/sales/{saleId}" : {
       "get" : {
-        "operationId" : "detail_4",
+        "operationId" : "detail_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -6750,7 +7146,7 @@
     },
     "/api/v1/businesses/{businessId}/work-orders/{orderId}" : {
       "get" : {
-        "operationId" : "detail_3",
+        "operationId" : "detail_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -7113,6 +7509,43 @@
         },
         "required" : [ "staff", "temporaryPassword" ]
       },
+      "AgendaDay" : {
+        "type" : "object",
+        "properties" : {
+          "appointments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AppointmentView"
+            }
+          },
+          "closesAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "opensAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "professionals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Professional"
+            }
+          },
+          "slotMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "appointments", "closesAt", "day", "open", "opensAt", "professionals", "slotMinutes" ]
+      },
       "AlertList" : {
         "type" : "object",
         "properties" : {
@@ -7306,6 +7739,164 @@
         },
         "required" : [ "accent" ]
       },
+      "AppointmentChargeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "payment" : {
+            "$ref" : "#/components/schemas/SalePaymentRequest"
+          }
+        },
+        "required" : [ "payment" ]
+      },
+      "AppointmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "serviceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "AppointmentSettings" : {
+        "type" : "object",
+        "properties" : {
+          "closedDays" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "closesAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "opensAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceMinutes"
+            }
+          },
+          "slotMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AppointmentStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BOOKED", "ARRIVED", "CHARGED", "NO_SHOW", "CANCELLED" ]
+          }
+        }
+      },
+      "AppointmentView" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : "string"
+          },
+          "earlierNoShows" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "saleCode" : {
+            "type" : "string"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookedService"
+            }
+          },
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "staffName" : {
+            "type" : "string"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "BOOKED", "ARRIVED", "CHARGED", "NO_SHOW", "CANCELLED" ]
+          },
+          "statusNote" : {
+            "type" : "string"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "branchId", "customerId", "customerName", "customerPhone", "earlierNoShows", "endsAt", "id", "note", "saleCode", "saleId", "services", "staffId", "staffName", "startsAt", "status", "statusNote", "totalCents", "version" ]
+      },
       "ArchiveRequest" : {
         "type" : "object",
         "properties" : {
@@ -7378,6 +7969,27 @@
           }
         },
         "required" : [ "blockedReason", "defaultDocument", "enabled", "invoice", "receipt" ]
+      },
+      "BookedService" : {
+        "type" : "object",
+        "properties" : {
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "minutes", "name", "priceCents", "productId" ]
       },
       "BranchName" : {
         "type" : "object",
@@ -7457,7 +8069,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             },
             "uniqueItems" : true
           }
@@ -8693,7 +9305,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             },
             "uniqueItems" : true
           }
@@ -10672,6 +11284,19 @@
         },
         "required" : [ "product" ]
       },
+      "Professional" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "name", "personId" ]
+      },
       "ProfileRequest" : {
         "type" : "object",
         "properties" : {
@@ -11906,6 +12531,23 @@
         },
         "required" : [ "address", "document", "phone" ]
       },
+      "RescheduleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ResetConfirmation" : {
         "type" : "object",
         "properties" : {
@@ -12690,6 +13332,22 @@
           }
         },
         "required" : [ "branchId", "branchName", "id", "kind", "lastNumber", "series" ]
+      },
+      "ServiceMinutes" : {
+        "type" : "object",
+        "properties" : {
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "SessionView" : {
         "type" : "object",

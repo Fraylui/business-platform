@@ -363,8 +363,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_5"];
-        put: operations["saveSettings"];
+        get: operations["settings_6"];
+        put: operations["saveSettings_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -427,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_4"];
+        get: operations["settings_5"];
         put: operations["changeSettings_5"];
         post?: never;
         delete?: never;
@@ -494,6 +494,70 @@ export interface paths {
         get: operations["appearance"];
         put: operations["changeAppearance"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/appointment-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_4"];
+        put: operations["saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_3"];
+        put: operations["reschedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["charge_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/appointments/{appointmentId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status"];
         delete?: never;
         options?: never;
         head?: never;
@@ -580,6 +644,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day"];
+        put?: never;
+        post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/appointments/free": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["free"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/cash-counts": {
         parameters: {
             query?: never;
@@ -603,7 +699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["day"];
+        get: operations["day_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -683,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status"];
+        get: operations["status_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1083,7 +1179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_8"];
+        get: operations["detail_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1179,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_7"];
+        get: operations["detail_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1547,7 +1643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_6"];
+        get: operations["detail_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1883,7 +1979,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_5"];
+        get: operations["detail_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2011,7 +2107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_4"];
+        get: operations["detail_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2475,7 +2571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_3"];
+        get: operations["detail_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2636,6 +2732,19 @@ export interface components {
             staff: components["schemas"]["StaffView"];
             temporaryPassword: string | null;
         };
+        AgendaDay: {
+            appointments: components["schemas"]["AppointmentView"][];
+            /** Format: time-local */
+            closesAt: string;
+            /** Format: date */
+            day: string;
+            open: boolean;
+            /** Format: time-local */
+            opensAt: string;
+            professionals: components["schemas"]["Professional"][];
+            /** Format: int32 */
+            slotMinutes: number;
+        };
         AlertList: {
             alerts: components["schemas"]["AlertView"][];
             muted: ("LOW_STOCK" | "EXPIRING" | "OVERDUE_CREDIT" | "WALLET_PENDING" | "SUPPLIER_DUE" | "LAYAWAY_OVERDUE" | "WORK_ORDER_LATE" | "NRUS_LIMIT")[];
@@ -2705,6 +2814,67 @@ export interface components {
             /** @enum {string} */
             accent: "PLATFORM" | "ORANGE" | "RED" | "ROSE" | "VIOLET" | "BLUE" | "TEAL" | "GREEN" | "AMBER" | "GRAPHITE";
         };
+        AppointmentChargeRequest: {
+            payment: components["schemas"]["SalePaymentRequest"];
+        };
+        AppointmentRequest: {
+            /** Format: uuid */
+            customerId?: string;
+            customerName?: string;
+            customerPhone?: string;
+            note?: string;
+            serviceIds?: string[];
+            /** Format: uuid */
+            staffId?: string;
+            /** Format: date-time */
+            startsAt?: string;
+        };
+        AppointmentSettings: {
+            closedDays?: number[];
+            /** Format: time-local */
+            closesAt?: string;
+            /** Format: time-local */
+            opensAt?: string;
+            services?: components["schemas"]["ServiceMinutes"][];
+            /** Format: int32 */
+            slotMinutes?: number;
+        };
+        AppointmentStatusRequest: {
+            note?: string;
+            /** @enum {string} */
+            status?: "BOOKED" | "ARRIVED" | "CHARGED" | "NO_SHOW" | "CANCELLED";
+        };
+        AppointmentView: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            customerPhone: string;
+            /** Format: int32 */
+            earlierNoShows: number;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            id: string;
+            note: string;
+            saleCode: string;
+            /** Format: uuid */
+            saleId: string;
+            services: components["schemas"]["BookedService"][];
+            /** Format: uuid */
+            staffId: string;
+            staffName: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** @enum {string} */
+            status: "BOOKED" | "ARRIVED" | "CHARGED" | "NO_SHOW" | "CANCELLED";
+            statusNote: string;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int32 */
+            version: number;
+        };
         ArchiveRequest: {
             archived?: boolean;
         };
@@ -2730,6 +2900,15 @@ export interface components {
             enabled: boolean;
             invoice: boolean;
             receipt: boolean;
+        };
+        BookedService: {
+            /** Format: int32 */
+            minutes: number;
+            name: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** Format: uuid */
+            productId: string;
         };
         BranchName: {
             /** Format: uuid */
@@ -2758,7 +2937,7 @@ export interface components {
             name: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -3235,7 +3414,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
         };
         EnabledRequest: {
             enabled?: boolean;
@@ -3964,6 +4143,11 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        Professional: {
+            name: string;
+            /** Format: uuid */
+            personId: string;
+        };
         ProfileRequest: {
             address?: string;
             /** Format: int32 */
@@ -4412,6 +4596,14 @@ export interface components {
             /** @enum {string} */
             phone: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
         };
+        RescheduleRequest: {
+            /** Format: uuid */
+            staffId?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: int32 */
+            version?: number;
+        };
         ResetConfirmation: {
             newPassword: string;
             token: string;
@@ -4708,6 +4900,13 @@ export interface components {
             /** Format: int64 */
             lastNumber: number;
             series: string;
+        };
+        ServiceMinutes: {
+            /** Format: int32 */
+            minutes?: number;
+            name?: string;
+            /** Format: uuid */
+            productId?: string;
         };
         SessionView: {
             /** Format: uuid */
@@ -5847,7 +6046,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5867,7 +6066,7 @@ export interface operations {
             };
         };
     };
-    saveSettings: {
+    saveSettings_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5957,7 +6156,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -6142,6 +6341,160 @@ export interface operations {
             };
         };
     };
+    settings_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentSettings"];
+                };
+            };
+        };
+    };
+    saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentSettings"];
+                };
+            };
+        };
+    };
+    detail_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    reschedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    charge_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
     notices: {
         parameters: {
             query?: never;
@@ -6304,6 +6657,87 @@ export interface operations {
             };
         };
     };
+    day: {
+        parameters: {
+            query: {
+                day: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgendaDay"];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
+    free: {
+        parameters: {
+            query: {
+                day: string;
+                staffId?: string;
+                serviceIds: string[];
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
     countDay: {
         parameters: {
             query?: never;
@@ -6333,7 +6767,7 @@ export interface operations {
             };
         };
     };
-    day: {
+    day_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6468,7 +6902,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7102,7 +7536,7 @@ export interface operations {
             };
         };
     };
-    detail_8: {
+    detail_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -7282,7 +7716,7 @@ export interface operations {
             };
         };
     };
-    detail_7: {
+    detail_8: {
         parameters: {
             query: {
                 from: string;
@@ -7979,7 +8413,7 @@ export interface operations {
             };
         };
     };
-    detail_6: {
+    detail_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -8647,7 +9081,7 @@ export interface operations {
             };
         };
     };
-    detail_5: {
+    detail_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -8913,7 +9347,7 @@ export interface operations {
             };
         };
     };
-    detail_4: {
+    detail_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -9775,7 +10209,7 @@ export interface operations {
             };
         };
     };
-    detail_3: {
+    detail_4: {
         parameters: {
             query?: never;
             header?: never;
