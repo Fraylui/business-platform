@@ -19,6 +19,8 @@ public enum BusinessCapability {
     MISC_ITEMS,
     CUSTOMER_CREDIT,
     WORK_ORDERS,
+    /** Booking customers with a professional at a time, and charging the appointment. */
+    APPOINTMENTS,
     /** Paid extra: receipts, invoices and credit notes sent to the tax office. */
     ELECTRONIC_INVOICING,
     /** Paid extra: comparing the month with the SIRE records SUNAT keeps. */

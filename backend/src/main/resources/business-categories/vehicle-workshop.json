@@ -9,6 +9,7 @@
     "autos"
   ],
   "capabilities": [
+    "APPOINTMENTS",
     "SERVICES",
     "STAFF_COMMISSIONS",
     "VEHICLE_COMPATIBILITY",

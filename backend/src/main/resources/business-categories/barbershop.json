@@ -9,6 +9,7 @@
     "tintes"
   ],
   "capabilities": [
+    "APPOINTMENTS",
     "SERVICES",
     "STAFF_COMMISSIONS",
     "COMBOS",

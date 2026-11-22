@@ -17,6 +17,7 @@ const CAPABILITIES: { value: BusinessCapability; label: string; example: string 
   { value: "MISC_ITEMS", label: "Productos varios", example: "Vender algo que aún no registraste" },
   { value: "CUSTOMER_CREDIT", label: "Fiado", example: "Anotar lo que cada cliente debe y sus abonos" },
   { value: "STAFF_COMMISSIONS", label: "Comisiones", example: "Lo que gana cada persona por lo que atiende" },
+  { value: "APPOINTMENTS", label: "Citas y agenda", example: "Agendar clientes con su barbero o técnico y cobrar la cita en un toque" },
   { value: "WORK_ORDERS", label: "Órdenes de trabajo", example: "Recibir motos o equipos, presupuestar y cobrar lo aprobado" },
 ];
 
