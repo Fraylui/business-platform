@@ -12,8 +12,8 @@ Actualizado el 2026-11-20, al pausar la sesión.
     - Series por sucursal y numeración sin huecos, probada con 8 cobros a la vez.
     - La venta pide boleta o factura (`receipt` en `POST /sales`) y recibe el comprobante firmado con su QR.
     - El Nuevo RUS nunca emite facturas.
+  - Entrega 4: envío directo a SUNAT por SOAP, con constancia, reintentos (1 min, 5 min, 30 min, 2 h y luego cada 6 h), avisos al dueño y la lista central `pending_work` para negocios que nadie abre. **SUNAT beta aceptó nuestra factura y nuestra nota de crédito (código 0)**; la prueba se repite con `-DsunatBeta=true -Dtest=SunatBetaCheck`. La caja solo emite tras pasar la prueba y activar producción.
 - **Sigue:**
-  - Entrega 4: enviar a SUNAT, con reintentos y la constancia de recepción.
   - Entrega 5: resumen diario, bajas y notas de crédito desde las devoluciones.
   - Entrega 6: las pantallas (guía de 3 pasos, selector al cobrar y ticket con QR).
 - **Pedidos del dueño:**
