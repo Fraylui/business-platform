@@ -2324,6 +2324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/tax-month/sunat-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution": {
         parameters: {
             query?: never;
@@ -2742,7 +2758,7 @@ export interface components {
             name: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -3219,7 +3235,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
         };
         EnabledRequest: {
             enabled?: boolean;
@@ -3718,9 +3734,9 @@ export interface components {
             tradeName: string;
         };
         PanelBusinessDetail: {
-            availableExtras: "ELECTRONIC_INVOICING"[];
+            availableExtras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
             business: components["schemas"]["PanelBusiness"];
-            extras: "ELECTRONIC_INVOICING"[];
+            extras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
             holdReason: string;
             note: string;
             payments: components["schemas"]["SubscriptionPayment"][];
@@ -4884,6 +4900,56 @@ export interface components {
             /** Format: int64 */
             priceCents?: number;
         };
+        SunatCheck: {
+            /** @enum {string} */
+            book: "RCE" | "RVIE";
+            period: string;
+            result: components["schemas"]["SunatComparisonResult"];
+        };
+        SunatCheckRequest: {
+            contentBase64?: string;
+            fileName?: string;
+        };
+        SunatComparisonResult: {
+            differentTotals: components["schemas"]["SunatDifference"][];
+            /** Format: int32 */
+            matched: number;
+            onlyInSunat: components["schemas"]["SunatLine"][];
+            /** Format: int32 */
+            onlyInSunatCount: number;
+            onlyRecorded: components["schemas"]["SunatLine"][];
+            /** Format: int32 */
+            onlyRecordedCount: number;
+            /** Format: int32 */
+            otherCurrencyCount: number;
+            /** Format: int32 */
+            recordedCount: number;
+            /** Format: int64 */
+            recordedTotalCents: number;
+            /** Format: int32 */
+            sunatCount: number;
+            /** Format: int64 */
+            sunatTotalCents: number;
+        };
+        SunatDifference: {
+            /** Format: int64 */
+            recordedTotalCents: number;
+            sunat: components["schemas"]["SunatLine"];
+        };
+        SunatLine: {
+            counterpartDoc: string;
+            counterpartName: string;
+            docType: string;
+            /** Format: date */
+            issued: string;
+            /** Format: int64 */
+            number: number;
+            series: string;
+            /** Format: int64 */
+            taxCents: number;
+            /** Format: int64 */
+            totalCents: number;
+        };
         SunatTestResult: {
             message: string;
             passed: boolean;
@@ -5601,7 +5667,7 @@ export interface operations {
             header?: never;
             path: {
                 businessId: string;
-                extra: "ELECTRONIC_INVOICING";
+                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK";
             };
             cookie?: never;
         };
@@ -5624,7 +5690,7 @@ export interface operations {
             header?: never;
             path: {
                 businessId: string;
-                extra: "ELECTRONIC_INVOICING";
+                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK";
             };
             cookie?: never;
         };
@@ -9441,6 +9507,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TaxMonth"];
+                };
+            };
+        };
+    };
+    compare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SunatCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SunatCheck"];
                 };
             };
         };

@@ -47,6 +47,21 @@ class DueRemindersTests {
             public List<CashPurchase> cashPurchases(UUID businessId, LocalDate from, LocalDate until, long thresholdCents) {
                 return List.of();
             }
+
+            @Override
+            public boolean sunatCheckEnabled(UUID businessId) {
+                return false;
+            }
+
+            @Override
+            public List<com.businessplatform.taxmonth.domain.SunatComparison.RecordedReceipt> purchaseReceipts(UUID businessId, LocalDate from, LocalDate until) {
+                return List.of();
+            }
+
+            @Override
+            public List<com.businessplatform.taxmonth.domain.SunatComparison.RecordedReceipt> issuedReceipts(UUID businessId, LocalDate from, LocalDate until) {
+                return List.of();
+            }
         };
         return new DueReminders(store, () -> CALENDAR, (businessId, title, body, url) -> told.add(title + " | " + body + " | " + url), clock);
     }

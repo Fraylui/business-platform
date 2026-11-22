@@ -7,6 +7,8 @@ import com.businessplatform.taxmonth.application.port.TaxMonthStore.CashPurchase
 import com.businessplatform.taxmonth.domain.MonthRules;
 import com.businessplatform.taxmonth.domain.MonthRules.IncomeAdvance;
 import com.businessplatform.taxmonth.domain.MonthRules.NrusCategory;
+import com.businessplatform.taxmonth.domain.SireFile;
+import com.businessplatform.taxmonth.domain.SunatComparison;
 import com.businessplatform.taxmonth.domain.TaxCalendar;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
@@ -15,6 +17,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.List;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
@@ -122,5 +125,49 @@ public class TaxMonthUseCases {
             }
         }
         return new Sales(total, taxedValue, tax, exempt, unaffected);
+    }
+
+    public record SunatCheckRequest(String fileName, String contentBase64) {}
+
+    public record SunatCheck(SireFile.Book book, YearMonth period, SunatComparison.SunatComparisonResult result) {}
+
+    /**
+     * Compares a SIRE proposal the owner downloaded from SUNAT with what the business recorded that month. The file is
+     * read in memory and dropped: nothing of it is kept.
+     */
+    public SunatCheck compareWithSunat(AccessContext context, SunatCheckRequest request) {
+        if (!context.owner() && !context.has(Permission.BUSINESS_CONFIGURE)) {
+            throw DomainException.forbidden();
+        }
+        var businessId = context.businessId();
+        if (!store.sunatCheckEnabled(businessId)) {
+            throw new DomainException(DomainException.Kind.FORBIDDEN, "EXTRA_REQUIRED",
+                    "Comparar con SUNAT es un extra. Pídelo a la plataforma para activarlo.");
+        }
+        var profile = store.profile(businessId);
+        if (!"RER".equals(profile.regime()) && !"RMT".equals(profile.regime()) && !"GENERAL".equals(profile.regime())) {
+            throw new DomainException(DomainException.Kind.CONFLICT, "NO_SIRE",
+                    "Tu régimen no lleva registro de ventas ni de compras en el SIRE.");
+        }
+        byte[] content;
+        try {
+            content = request.contentBase64() == null ? new byte[0] : Base64.getDecoder().decode(request.contentBase64());
+        } catch (IllegalArgumentException exception) {
+            throw new DomainException(DomainException.Kind.INVALID, "INVALID_SIRE_FILE", "No se pudo leer el archivo. Vuelve a elegirlo.");
+        }
+        var file = SireFile.read(request.fileName(), content);
+        if (!file.ruc().equals(profile.ruc())) {
+            throw new DomainException(DomainException.Kind.INVALID, "OTHER_RUC",
+                    "El archivo es del RUC %s y tu negocio es %s.".formatted(file.ruc(), profile.ruc() == null ? "sin RUC" : profile.ruc()));
+        }
+        var today = LocalDate.now(clock.withZone(LIMA));
+        if (file.period().isAfter(YearMonth.from(today))) {
+            throw new DomainException(DomainException.Kind.INVALID, "FUTURE_MONTH", "Ese mes todavía no llega.");
+        }
+        var from = file.period().atDay(1);
+        var until = file.period().plusMonths(1).atDay(1);
+        var purchases = file.book() == SireFile.Book.RCE;
+        var recorded = purchases ? store.purchaseReceipts(businessId, from, until) : store.issuedReceipts(businessId, from, until);
+        return new SunatCheck(file.book(), file.period(), SunatComparison.compare(file.entries(), recorded, purchases));
     }
 }

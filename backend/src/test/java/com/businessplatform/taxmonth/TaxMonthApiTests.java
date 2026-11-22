@@ -85,6 +85,46 @@ class TaxMonthApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void theMonthIsComparedWithWhatSunatHas() throws Exception {
+        var owner = registerBusiness();
+        becomes(owner, "RMT", "20100070970");
+        var jdbc = tenancy.open(owner.businessId()).jdbc();
+        var supplier = UUID.randomUUID();
+        jdbc.update("INSERT INTO supplier (id, kind, legal_name, document_type, document_number, created_by) VALUES (?, 'COMPANY', 'DISTRIBUIDORA SAC', 'RUC', '20512345678', ?)",
+                supplier, UUID.randomUUID());
+        var branch = UUID.fromString(branch(owner));
+        jdbc.update("""
+                INSERT INTO purchase (id, number, supplier_id, branch_id, purchased_on, document_type, document_series, document_number, total_cents, tax_cents, recorded_by)
+                VALUES (?, 1, ?, ?, '2026-10-05', 'INVOICE', 'F001', '123', 11800, 1800, ?), (?, 2, ?, ?, '2026-10-06', 'INVOICE', 'F001', '124', 5000, 763, ?)
+                """, UUID.randomUUID(), supplier, branch, UUID.randomUUID(), UUID.randomUUID(), supplier, branch, UUID.randomUUID());
+        var proposal = String.join("\n",
+                com.businessplatform.taxmonth.domain.SireFileTests.purchase("F001", "00000123", "20512345678", "DISTRIBUIDORA SAC", "18.00", "118.00"),
+                com.businessplatform.taxmonth.domain.SireFileTests.purchase("F009", "77", "20600000001", "QUIEN SABE SAC", "90.00", "590.00"));
+        var body = "{\"fileName\":\"LE20100070970202610000804000011.txt\",\"contentBase64\":\"%s\"}"
+                .formatted(java.util.Base64.getEncoder().encodeToString(proposal.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        check(owner, body).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EXTRA_REQUIRED"));
+        jdbc.update("INSERT INTO business_capability (capability) VALUES ('SUNAT_CHECK')");
+        check(owner, body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.book").value("RCE"))
+                .andExpect(jsonPath("$.period").value("2026-10"))
+                .andExpect(jsonPath("$.result.matched").value(1))
+                .andExpect(jsonPath("$.result.onlyInSunat[0].counterpartName").value("QUIEN SABE SAC"))
+                .andExpect(jsonPath("$.result.onlyRecorded[0].number").value(124));
+        check(owner, body.replace(java.util.Base64.getEncoder().encodeToString(proposal.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                java.util.Base64.getEncoder().encodeToString(proposal.replace("20100070970", "20999999999").getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("OTHER_RUC"));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/tax-month/sunat-check", owner.businessId()), worker(owner, "CASHIER")).content(body))
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions check(Owner owner, String body) throws Exception {
+        return mvc.perform(signed(post("/api/v1/businesses/{id}/tax-month/sunat-check", owner.businessId()), owner.session()).content(body));
+    }
+
     private void becomes(Owner owner, String regime, String ruc) {
         tenancy.open(owner.businessId()).jdbc().update("UPDATE tax_profile SET regime = ?, ruc = ?", regime, ruc);
     }

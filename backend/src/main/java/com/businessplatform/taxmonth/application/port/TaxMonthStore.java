@@ -1,5 +1,6 @@
 package com.businessplatform.taxmonth.application.port;
 
+import com.businessplatform.taxmonth.domain.SunatComparison;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,4 +29,13 @@ public interface TaxMonthStore {
     record CashPurchase(UUID id, long number, LocalDate purchasedOn, String supplierName, long totalCents, long cashCents) {}
 
     List<CashPurchase> cashPurchases(UUID businessId, LocalDate from, LocalDate until, long thresholdCents);
+
+    /** Whether the business pays for comparing its month with SUNAT. */
+    boolean sunatCheckEnabled(UUID businessId);
+
+    /** Purchases with an invoice or a receipt and its number, as SUNAT would list them. */
+    List<SunatComparison.RecordedReceipt> purchaseReceipts(UUID businessId, LocalDate from, LocalDate until);
+
+    /** Electronic receipts the business issued, without those rejected or voided. */
+    List<SunatComparison.RecordedReceipt> issuedReceipts(UUID businessId, LocalDate from, LocalDate until);
 }

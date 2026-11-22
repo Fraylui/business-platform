@@ -1,6 +1,7 @@
 package com.businessplatform.taxmonth.adapter.out;
 
 import com.businessplatform.taxmonth.application.port.TaxMonthStore;
+import com.businessplatform.taxmonth.domain.SunatComparison;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -83,5 +84,37 @@ class JdbcTaxMonthStore implements TaxMonthStore {
                 ORDER BY pu.purchased_on, pu.number
                 """, (row, i) -> new CashPurchase(row.getObject("id", UUID.class), row.getLong("number"), row.getObject("purchased_on", LocalDate.class),
                 row.getString("supplier"), row.getLong("total_cents"), row.getLong("cash")), Date.valueOf(from), Date.valueOf(until), thresholdCents);
+    }
+
+    @Override
+    public boolean sunatCheckEnabled(UUID businessId) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM business_capability WHERE capability = 'SUNAT_CHECK')", Boolean.class));
+    }
+
+    @Override
+    public List<SunatComparison.RecordedReceipt> purchaseReceipts(UUID businessId, LocalDate from, LocalDate until) {
+        return jdbc(businessId).query("""
+                SELECT CASE pu.document_type WHEN 'INVOICE' THEN '01' ELSE '03' END AS doc_type, coalesce(pu.document_series, '') AS series,
+                       pu.document_number::bigint AS number, pu.purchased_on, pu.tax_cents, pu.total_cents,
+                       CASE WHEN su.document_type = 'RUC' THEN su.document_number ELSE '' END AS supplier_doc,
+                       coalesce(su.trade_name, su.legal_name, concat_ws(' ', su.first_names, su.paternal_surname), '') AS supplier
+                FROM purchase pu LEFT JOIN supplier su ON su.id = pu.supplier_id
+                WHERE pu.purchased_on >= ? AND pu.purchased_on < ? AND pu.document_type IN ('INVOICE', 'RECEIPT') AND pu.document_number IS NOT NULL
+                """, (row, i) -> new SunatComparison.RecordedReceipt(row.getString("doc_type"), row.getString("series"), row.getLong("number"),
+                row.getObject("purchased_on", LocalDate.class), row.getString("supplier_doc"), row.getString("supplier"), row.getLong("tax_cents"),
+                row.getLong("total_cents")), Date.valueOf(from), Date.valueOf(until));
+    }
+
+    @Override
+    public List<SunatComparison.RecordedReceipt> issuedReceipts(UUID businessId, LocalDate from, LocalDate until) {
+        return jdbc(businessId).query("""
+                SELECT CASE kind WHEN 'INVOICE' THEN '01' WHEN 'RECEIPT' THEN '03' ELSE '07' END AS doc_type, series, number, issue_day,
+                       buyer_doc_number, buyer_name, tax_cents, payable_cents
+                FROM einvoice_receipt
+                WHERE issue_day >= ? AND issue_day < ? AND status NOT IN ('REJECTED', 'VOIDED')
+                """, (row, i) -> new SunatComparison.RecordedReceipt(row.getString("doc_type"), row.getString("series"), row.getLong("number"),
+                row.getObject("issue_day", LocalDate.class), row.getString("buyer_doc_number"), row.getString("buyer_name"), row.getLong("tax_cents"),
+                row.getLong("payable_cents")), Date.valueOf(from), Date.valueOf(until));
     }
 }

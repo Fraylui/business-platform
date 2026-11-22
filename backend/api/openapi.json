@@ -456,7 +456,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "ELECTRONIC_INVOICING" ]
+            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
           }
         } ],
         "responses" : {
@@ -489,7 +489,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "ELECTRONIC_INVOICING" ]
+            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
           }
         } ],
         "responses" : {
@@ -6378,6 +6378,43 @@
         "tags" : [ "tax-month-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/tax-month/sunat-check" : {
+      "post" : {
+        "operationId" : "compare",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SunatCheckRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SunatCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tax-month-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution" : {
       "post" : {
         "operationId" : "resolveUnregistered",
@@ -7420,7 +7457,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             },
             "uniqueItems" : true
           }
@@ -8656,7 +8693,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             },
             "uniqueItems" : true
           }
@@ -10015,7 +10052,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "ELECTRONIC_INVOICING" ]
+              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             }
           },
           "business" : {
@@ -10025,7 +10062,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "ELECTRONIC_INVOICING" ]
+              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
             },
             "uniqueItems" : true
           },
@@ -13153,6 +13190,136 @@
             "format" : "int64"
           }
         }
+      },
+      "SunatCheck" : {
+        "type" : "object",
+        "properties" : {
+          "book" : {
+            "type" : "string",
+            "enum" : [ "RCE", "RVIE" ]
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/SunatComparisonResult"
+          }
+        },
+        "required" : [ "book", "period", "result" ]
+      },
+      "SunatCheckRequest" : {
+        "type" : "object",
+        "properties" : {
+          "contentBase64" : {
+            "type" : "string"
+          },
+          "fileName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SunatComparisonResult" : {
+        "type" : "object",
+        "properties" : {
+          "differentTotals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SunatDifference"
+            }
+          },
+          "matched" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "onlyInSunat" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SunatLine"
+            }
+          },
+          "onlyInSunatCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "onlyRecorded" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SunatLine"
+            }
+          },
+          "onlyRecordedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "otherCurrencyCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recordedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recordedTotalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sunatCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sunatTotalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "differentTotals", "matched", "onlyInSunat", "onlyInSunatCount", "onlyRecorded", "onlyRecordedCount", "otherCurrencyCount", "recordedCount", "recordedTotalCents", "sunatCount", "sunatTotalCents" ]
+      },
+      "SunatDifference" : {
+        "type" : "object",
+        "properties" : {
+          "recordedTotalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sunat" : {
+            "$ref" : "#/components/schemas/SunatLine"
+          }
+        },
+        "required" : [ "recordedTotalCents", "sunat" ]
+      },
+      "SunatLine" : {
+        "type" : "object",
+        "properties" : {
+          "counterpartDoc" : {
+            "type" : "string"
+          },
+          "counterpartName" : {
+            "type" : "string"
+          },
+          "docType" : {
+            "type" : "string"
+          },
+          "issued" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "series" : {
+            "type" : "string"
+          },
+          "taxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "counterpartDoc", "counterpartName", "docType", "issued", "number", "series", "taxCents", "totalCents" ]
       },
       "SunatTestResult" : {
         "type" : "object",
