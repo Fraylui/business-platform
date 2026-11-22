@@ -1307,6 +1307,52 @@
         "tags" : [ "e-invoice-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/einvoice/receipts" : {
+      "get" : {
+        "operationId" : "receipts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "day",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReceiptRow"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways" : {
       "get" : {
         "operationId" : "branchLayaways",
@@ -4405,7 +4451,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ProductTaxView"
+                "$ref" : "#/components/schemas/ProductTaxRequest"
               }
             }
           },
@@ -9695,7 +9741,7 @@
         },
         "required" : [ "brand", "expiringSoon", "id", "kind", "lineName", "lowStock", "minimumStock", "name", "nearestExpiry", "presentationName", "priceCents", "status", "stock", "stockValueCents", "tracking", "unit" ]
       },
-      "ProductTaxView" : {
+      "ProductTaxRequest" : {
         "type" : "object",
         "properties" : {
           "plasticBag" : {
@@ -9710,6 +9756,26 @@
             "enum" : [ "TAXED", "EXEMPT", "UNAFFECTED" ]
           }
         }
+      },
+      "ProductTaxView" : {
+        "type" : "object",
+        "properties" : {
+          "invoicing" : {
+            "type" : "boolean"
+          },
+          "plasticBag" : {
+            "type" : "boolean"
+          },
+          "rateBasisPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "treatment" : {
+            "type" : "string",
+            "enum" : [ "TAXED", "EXEMPT", "UNAFFECTED" ]
+          }
+        },
+        "required" : [ "invoicing", "plasticBag", "rateBasisPoints", "treatment" ]
       },
       "ProductUpdateRequest" : {
         "type" : "object",
@@ -10226,6 +10292,48 @@
           }
         },
         "required" : [ "kind" ]
+      },
+      "ReceiptRow" : {
+        "type" : "object",
+        "properties" : {
+          "buyerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INVOICE", "RECEIPT", "CREDIT_NOTE" ]
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payableCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "responseNote" : {
+            "type" : "string"
+          },
+          "series" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "buyerName", "id", "issuedAt", "kind", "number", "payableCents", "responseNote", "series", "sourceId", "status" ]
       },
       "ReceivedItem" : {
         "type" : "object",

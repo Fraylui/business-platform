@@ -580,6 +580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/einvoice/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways": {
         parameters: {
             query?: never;
@@ -3568,12 +3584,20 @@ export interface components {
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
         };
-        ProductTaxView: {
+        ProductTaxRequest: {
             plasticBag?: boolean;
             /** Format: int32 */
             rateBasisPoints?: number;
             /** @enum {string} */
             treatment?: "TAXED" | "EXEMPT" | "UNAFFECTED";
+        };
+        ProductTaxView: {
+            invoicing: boolean;
+            plasticBag: boolean;
+            /** Format: int32 */
+            rateBasisPoints: number;
+            /** @enum {string} */
+            treatment: "TAXED" | "EXEMPT" | "UNAFFECTED";
         };
         ProductUpdateRequest: {
             product: components["schemas"]["ProductRequest"];
@@ -3754,6 +3778,24 @@ export interface components {
             buyer?: components["schemas"]["ReceiptBuyerRequest"];
             /** @enum {string} */
             kind: "RECEIPT" | "INVOICE" | "CREDIT_NOTE";
+        };
+        ReceiptRow: {
+            buyerName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** @enum {string} */
+            kind: "INVOICE" | "RECEIPT" | "CREDIT_NOTE";
+            /** Format: int64 */
+            number: number;
+            /** Format: int64 */
+            payableCents: number;
+            responseNote: string;
+            series: string;
+            /** Format: uuid */
+            sourceId: string;
+            status: string;
         };
         ReceivedItem: {
             accessories: string;
@@ -5713,6 +5755,31 @@ export interface operations {
             };
         };
     };
+    receipts: {
+        parameters: {
+            query?: {
+                day?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReceiptRow"][];
+                };
+            };
+        };
+    };
     branchLayaways: {
         parameters: {
             query?: never;
@@ -7593,7 +7660,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductTaxView"];
+                "application/json": components["schemas"]["ProductTaxRequest"];
             };
         };
         responses: {

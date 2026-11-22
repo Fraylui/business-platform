@@ -155,4 +155,11 @@ public interface EInvoiceStore {
     Optional<ProductTax> productTax(UUID businessId, UUID productId);
 
     void saveProductTax(UUID businessId, UUID productId, TaxTreatment treatment, Integer rateBasisPoints, boolean plasticBag, UUID actorId);
+
+    /** One line of the day's list: what it is, for whom, how much, and where it stands with SUNAT. */
+    record ReceiptRow(UUID id, ReceiptKind kind, String series, long number, Instant issuedAt, String buyerName, long payableCents,
+                      String status, String responseNote, UUID sourceId) {
+    }
+
+    List<ReceiptRow> receiptsOfDay(UUID businessId, UUID branchId, LocalDate day);
 }

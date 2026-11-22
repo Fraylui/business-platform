@@ -9,6 +9,7 @@ import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { AlternativesEditor } from "./alternatives-editor";
+import { ProductTaxEditor } from "./product-tax-editor";
 import { FormProblem } from "./controls";
 import { StockGrid } from "./stock-grid";
 
@@ -217,6 +218,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
       )}
 
       {!archived && <AlternativesEditor key={product.id} businessId={businessId} productId={product.id} canManage={canManage} />}
+      {!archived && <ProductTaxEditor key={`tax-${product.id}`} businessId={businessId} productId={product.id} canManage={canManage} />}
 
       {!isService && (
         <section aria-label="Historial de movimientos" className="paper-shadow">

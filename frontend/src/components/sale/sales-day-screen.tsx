@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptsOfDay } from "./receipts-of-day";
 import { MONEY_CHANGES, useLiveChanges } from "@/state/live-changes";
 import { useEffect, useState } from "react";
 import { AccessBar } from "@/components/access/session-gate";
@@ -207,6 +208,8 @@ function SalesDay({ businessId, tradeName }: { businessId: string; tradeName: st
               </ul>
             )}
           </section>
+
+          {branchId && <ReceiptsOfDay businessId={businessId} branchId={branchId} day={day} revision={revision} />}
 
           {shortages.length > 0 && (
             <section aria-label="Por regularizar" className="mt-8">

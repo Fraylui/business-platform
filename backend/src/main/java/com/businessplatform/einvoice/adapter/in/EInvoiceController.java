@@ -51,6 +51,8 @@ class EInvoiceController {
 
     record CertificateRequest(@NotBlank @Size(max = 90_000) String fileBase64, @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
 
+    record ProductTaxRequest(com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment treatment, Integer rateBasisPoints, Boolean plasticBag) {}
+
     record SolRequest(@NotBlank @Size(max = 20) String user, @NotBlank @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
 
     @GetMapping("/einvoice/setup")
@@ -103,8 +105,16 @@ class EInvoiceController {
 
     @PutMapping("/products/{productId}/tax")
     EInvoiceSetupUseCases.ProductTaxView changeProductTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
-                                                          @PathVariable UUID productId, @Valid @RequestBody EInvoiceSetupUseCases.ProductTaxView request) {
-        return setup.changeProductTax(access.enter(person, businessId), productId, request);
+                                                          @PathVariable UUID productId, @Valid @RequestBody ProductTaxRequest request) {
+        return setup.changeProductTax(access.enter(person, businessId), productId,
+                new EInvoiceSetupUseCases.ProductTaxView(request.treatment(), request.rateBasisPoints(), Boolean.TRUE.equals(request.plasticBag()), false));
+    }
+
+    @GetMapping("/branches/{branchId}/einvoice/receipts")
+    java.util.List<com.businessplatform.einvoice.application.port.EInvoiceStore.ReceiptRow> receipts(@AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId, @PathVariable UUID branchId,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate day) {
+        return setup.receiptsOfDay(access.enter(person, businessId), branchId, day);
     }
 
     @GetMapping("/branches/{branchId}/einvoice/availability")

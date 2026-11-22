@@ -97,6 +97,8 @@ export type SunatTestResult = Schemas["SunatTestResult"];
 export type ReceiptAvailability = Schemas["Availability"];
 export type IssuedReceipt = Schemas["IssuedReceipt"];
 export type ProductTax = Schemas["ProductTaxView"];
+export type ProductTaxInput = Schemas["ProductTaxRequest"];
+export type ReceiptRow = Schemas["ReceiptRow"];
 /** The person's own password again, and a code when they use two steps: asked before any tax secret changes. */
 export type Proof = { password: string; code?: string };
 export type SaleSettings = Schemas["SaleSettings"];
@@ -320,7 +322,9 @@ export const api = {
   receiptAvailability: (businessId: string, branchId: string) =>
     request<ReceiptAvailability>("GET", `${business(businessId)}/branches/${branchId}/einvoice/availability`),
   productTax: (businessId: string, productId: string) => request<ProductTax>("GET", `${business(businessId)}/products/${productId}/tax`),
-  changeProductTax: (businessId: string, productId: string, tax: ProductTax) =>
+  receiptsOfDay: (businessId: string, branchId: string, day?: string) =>
+    request<ReceiptRow[]>("GET", `${business(businessId)}/branches/${branchId}/einvoice/receipts${day ? `?day=${day}` : ""}`),
+  changeProductTax: (businessId: string, productId: string, tax: ProductTaxInput) =>
     request<ProductTax>("PUT", `${business(businessId)}/products/${productId}/tax`, tax),
   sell: (businessId: string, input: SaleInput, idempotencyKey: string) =>
     request<Sale>("POST", `${business(businessId)}/sales`, input, { "Idempotency-Key": idempotencyKey }),

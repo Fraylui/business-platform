@@ -401,4 +401,14 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 treatment.name(), rateBasisPoints, plasticBag, productId);
         audit.recordByUser(jdbc, actorId, "product.tax_changed", "product", productId.toString());
     }
+
+    @Override
+    public List<ReceiptRow> receiptsOfDay(UUID businessId, UUID branchId, java.time.LocalDate day) {
+        return jdbc(businessId).query("""
+                SELECT id, kind, series, number, issued_at, buyer_name, payable_cents, status, response_note, source_id
+                FROM einvoice_receipt WHERE branch_id = ? AND issue_day = ? ORDER BY issued_at DESC LIMIT 1000
+                """, (row, i) -> new ReceiptRow(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
+                row.getLong("number"), row.getTimestamp("issued_at").toInstant(), row.getString("buyer_name"), row.getLong("payable_cents"),
+                row.getString("status"), row.getString("response_note"), row.getObject("source_id", UUID.class)), branchId, Date.valueOf(day));
+    }
 }

@@ -163,6 +163,11 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         // Without a buyer, a receipt of up to S/ 700 goes to "Cliente varios"; a plain sale still gives only the ticket.
         sale(owner, line, "{\"kind\":\"RECEIPT\"}").andExpect(jsonPath("$.receipt.series").value("B001"));
         sale(owner, line, null).andExpect(status().isCreated()).andExpect(jsonPath("$.receipt").doesNotExist());
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/receipts", owner.businessId(), branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].series").value("F001"))
+                .andExpect(jsonPath("$[1].buyerName").value("Juan Pérez"))
+                .andExpect(jsonPath("$[1].status").value("SIGNED"));
     }
 
     @Test
