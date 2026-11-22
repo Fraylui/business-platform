@@ -26,6 +26,9 @@ Actualizado el 2026-11-20, al pausar la sesión.
     - Opcional: todo lo demás.
   - **Cada dato se pide solo cuando hace falta.**
   - **Cliente conectado al comprobante:** buscarlo en Clientes al elegir Boleta o Factura, guardarlo si es nuevo y usar nombres y apellidos separados en la caja. Hoy se escribe a mano y con un solo campo "Nombre", lo que rompe `rule-separate-fields.md`.
+  - **Cómo se ve** (acordado con el dueño): en Ajustes → Clientes, cada dato tiene un "cuándo": Nunca, Al fiar, Al facturar o Siempre.
+    - **Solo control interno:** sin candado de "Por ley" y sin "Al facturar"; nada es obligatorio, salvo el nombre al fiar, para saber quién debe.
+    - **Con facturación:** se suma el candado por ley y la opción "Al facturar", sin perder lo ya marcado.
   - **Después:** consultar el RUC o el DNI para completar los datos solos (falta investigar el servicio).
 - **Pedidos del dueño:**
   - Control interno para todos; la facturación es un extra que se paga aparte y viene apagada.
