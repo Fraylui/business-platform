@@ -163,4 +163,56 @@ class EInvoiceRulesTests {
                 .isInstanceOf(DomainException.class).extracting("code").isEqualTo("BAGS_ARE_WHOLE");
         assertThat(EInvoiceRules.bagTaxPerUnitCents(LocalDate.of(2026, 11, 23))).isEqualTo(50);
     }
+
+    @Test
+    void rejectsEveryMalformedLine() {
+        assertThatThrownBy(() -> EInvoiceRules.totals(null)).isInstanceOf(DomainException.class);
+        var tooMany = java.util.Collections.nCopies(EInvoiceRules.MAX_LINES + 1, new LineInput(1_000, 100, 100, TaxTreatment.EXEMPT, 0));
+        assertThatThrownBy(() -> EInvoiceRules.totals(tooMany)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_000, -1, 100, TaxTreatment.TAXED, 1_800)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_000, 100, -1, TaxTreatment.TAXED, 1_800)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_000, 100, 100, TaxTreatment.TAXED, 0)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_000, 100, 100, TaxTreatment.TAXED, 10_001)))).isInstanceOf(DomainException.class);
+        var unaffected = EInvoiceRules.totals(List.of(new LineInput(1_000, 300, 300, TaxTreatment.UNAFFECTED, 0)));
+        assertThat(unaffected.unaffectedCents()).isEqualTo(300);
+        assertThat(unaffected.taxRateBasisPoints()).isZero();
+    }
+
+    @Test
+    void checksEveryKindOfBuyerDocument() {
+        EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, new Buyer(DocumentType.FOREIGNER_CARD, "001234567", "Ana Silva"), 80_000);
+        EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, new Buyer(DocumentType.PASSPORT, "AB123456", "John Smith"), 80_000);
+        EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, new Buyer(DocumentType.RUC, "20100070970", "Supermercados"), 80_000);
+        for (var bad : List.of(
+                new Buyer(DocumentType.FOREIGNER_CARD, "12", "Ana"),
+                new Buyer(DocumentType.PASSPORT, null, "John"),
+                new Buyer(DocumentType.DNI, "46779354", " "),
+                new Buyer(DocumentType.DNI, "46779354", null),
+                new Buyer(DocumentType.DNI, "46779354", "x".repeat(201)))) {
+            assertThatThrownBy(() -> EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, bad, 1_000)).as(bad.toString()).isInstanceOf(DomainException.class);
+        }
+        assertThatThrownBy(() -> EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, null, 1_000)).isInstanceOf(DomainException.class);
+        EInvoiceRules.checkBuyer(ReceiptKind.CREDIT_NOTE, Buyer.anonymous(), 900_000);
+        assertThat(EInvoiceRules.isValidRuc(null)).isFalse();
+        assertThat(EInvoiceRules.isValidDni(null)).isFalse();
+    }
+
+    @Test
+    void readsOddAnswersAndWritesOddAmounts() {
+        assertThat(EInvoiceRules.outcome(null)).isEqualTo(SunatOutcome.RETRY);
+        assertThat(EInvoiceRules.outcome("98")).isEqualTo(SunatOutcome.RETRY);
+        assertThat(EInvoiceRules.amount(5)).isEqualTo("0.05");
+        assertThat(EInvoiceRules.amount(-150)).isEqualTo("-1.50");
+        assertThatThrownBy(() -> EInvoiceRules.checkSeries(ReceiptKind.CREDIT_NOTE, null)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.checkSeries(ReceiptKind.CREDIT_NOTE, "XC01")).isInstanceOf(DomainException.class);
+        assertThat(EInvoiceRules.igvRate(EInvoiceModels.IgvPlan.MYPE_REDUCED, LocalDate.of(2025, 6, 1))).isEqualTo(1_800);
+        assertThat(EInvoiceRules.bagTaxPerUnitCents(LocalDate.of(2022, 6, 1))).isEqualTo(30);
+        assertThatThrownBy(() -> new Deadlines(-1, 7, 7)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Deadlines(3, -1, 7)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Deadlines(3, 7, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(Deadlines.standard().lastDayToSend(ReceiptKind.CREDIT_NOTE, LocalDate.of(2026, 11, 23))).isEqualTo(LocalDate.of(2026, 11, 26));
+        assertThat(EInvoiceModels.TaxRegime.NRUS.allows(ReceiptKind.CREDIT_NOTE)).isTrue();
+        assertThat(EInvoiceModels.ReceiptStatus.IN_SUMMARY.canMoveTo(EInvoiceModels.ReceiptStatus.SIGNED)).isTrue();
+        assertThat(EInvoiceModels.ReceiptStatus.VOID_REQUESTED.canMoveTo(EInvoiceModels.ReceiptStatus.ACCEPTED)).isTrue();
+    }
 }

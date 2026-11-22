@@ -412,6 +412,123 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.receipt.payableCents").value(120));
     }
 
+    @Test
+    void everyWrongSettingIsExplainedAndNothingIsSaved() throws Exception {
+        var owner = registerBusiness();
+        var id = owner.businessId();
+        var url = "/api/v1/businesses/{id}/einvoice/profile";
+        var post = (java.util.function.Function<String, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder>) path ->
+                signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path, id), owner.session());
+        mvc.perform(signed(put(url, id), owner.session()).content(profile("NONE", "20100070970")))
+                .andExpect(jsonPath("$.code").value("REGIME_REQUIRED"));
+        mvc.perform(signed(put(url, id), owner.session()).content(profile("RER", "20100070970").replace("050101", "05010A")))
+                .andExpect(jsonPath("$.code").value("INVALID_UBIGEO"));
+        mvc.perform(signed(put(url, id), owner.session()).content(profile("RER", "20100070970").replace("\"RECEIPT\"", "\"FAX\"")))
+                .andExpect(jsonPath("$.code").value("INVALID_DEFAULT_DOCUMENT"));
+        mvc.perform(signed(put(url, id), owner.session()).content("{\"regime\":\"NONE\",\"defaultDocument\":\"RECEIPT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.defaultDocument").value("TICKET"));
+        mvc.perform(post.apply("/api/v1/businesses/{id}/einvoice/test")).andExpect(jsonPath("$.code").value("EXTRA_REQUIRED"));
+        mvc.perform(post.apply("/api/v1/businesses/{id}/einvoice/go-live")).andExpect(jsonPath("$.code").value("EXTRA_REQUIRED"));
+        enableExtra(owner);
+        mvc.perform(post.apply("/api/v1/businesses/{id}/einvoice/test")).andExpect(jsonPath("$.code").value("SETUP_INCOMPLETE"));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", id), owner.session())
+                        .content("{\"fileBase64\":\"no es base64!!\",\"password\":\"x\",\"proof\":{\"password\":\"%s\"}}".formatted(PASSWORD)))
+                .andExpect(jsonPath("$.code").value("CERTIFICATE_UNUSABLE"));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/certificate", id), owner.session())
+                        .content("{\"fileBase64\":\"AAAA\",\"password\":\"x\",\"proof\":{\"password\":\"%s\"}}".formatted(PASSWORD)))
+                .andExpect(jsonPath("$.code").value("CERTIFICATE_UNUSABLE"));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/sol", id), owner.session())
+                        .content("{\"user\":\"a-b\",\"password\":\"clave\",\"proof\":{\"password\":\"%s\"}}".formatted(PASSWORD)))
+                .andExpect(jsonPath("$.code").value("INVALID_SOL_USER"));
+        mvc.perform(post.apply("/api/v1/businesses/{id}/einvoice/go-live")).andExpect(jsonPath("$.code").value("TEST_REQUIRED"));
+        store.markTested(id);
+        mvc.perform(post.apply("/api/v1/businesses/{id}/einvoice/go-live")).andExpect(jsonPath("$.code").value("SOL_REQUIRED"));
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/availability", id, branch(owner)).cookie(owner.session()))
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.blockedReason").exists());
+        mvc.perform(get("/api/v1/businesses/{id}/branches/{branch}/einvoice/receipts", id, branch(owner)).param("day", "2026-01-01").cookie(owner.session()))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}/tax", id, UUID.randomUUID()).cookie(owner.session()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theSunatTestIsAnsweredInPlainWordsAndCannotBeRepeatedAtOnce() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var test = "/api/v1/businesses/{id}/einvoice/test";
+        // Tests never reach SUNAT: the closed local port answers like an absent tax office.
+        mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(test, owner.businessId()), owner.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passed").value(false))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("No pudimos comunicarnos")));
+        mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(test, owner.businessId()), owner.session()))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TEST_TOO_SOON"));
+        var product = serviceLine(owner, "Lavado", 1_000);
+        var productId = com.jayway.jsonpath.JsonPath.<String>read(product, "$.productId");
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/tax", owner.businessId(), productId), owner.session())
+                        .content("{\"treatment\":\"TAXED\",\"rateBasisPoints\":0}"))
+                .andExpect(jsonPath("$.code").value("INVALID_TAX_RATE"));
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/tax", owner.businessId(), productId), owner.session())
+                        .content("{\"treatment\":\"UNAFFECTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invoicing").value(true));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}/tax", owner.businessId(), productId).cookie(owner.session()))
+                .andExpect(jsonPath("$.treatment").value("UNAFFECTED"));
+        sale(owner, product, "{\"kind\":\"RECEIPT\"}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.unaffectedCents").value(1_000))
+                .andExpect(jsonPath("$.receipt.taxCents").value(0));
+        sale(owner, product, "{\"kind\":\"CREDIT_NOTE\"}").andExpect(jsonPath("$.code").value("INVALID_RECEIPT_KIND"));
+        sale(owner, product, "{\"kind\":\"RECEIPT\",\"buyer\":{\"documentType\":\"PASSPORT\",\"documentNumber\":\"AB123456\",\"name\":\"John  Smith\"}}")
+                .andExpect(jsonPath("$.receipt.buyer.name").value("John Smith"));
+    }
+
+    @Test
+    void remarksDuplicatesAndRefusedSummariesAreEachHandled() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var businessId = owner.businessId();
+        var branch = UUID.fromString(branch(owner));
+        var observed = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        var duplicate = issue(businessId, branch, Kind.INVOICE, new Buyer("RUC", "10467793549", "Juan Pérez"));
+        var yesterday = clock.instant().minus(java.time.Duration.ofDays(1));
+        var boleta = store.inTransaction(businessId, () -> receipts.issue(businessId, withTime(request(Kind.RECEIPT, branch, Buyer.anonymous()), yesterday)));
+
+        var bills = new java.util.concurrent.ConcurrentLinkedDeque<com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer>();
+        var summaries = new java.util.concurrent.ConcurrentLinkedDeque<com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer>();
+        var told = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var channel = new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel() {
+            public Answer sendBill(Access access, String fileName, byte[] xml) {
+                return bills.removeFirst();
+            }
+
+            public Answer sendSummary(Access access, String fileName, byte[] xml) {
+                return summaries.removeFirst();
+            }
+
+            public Answer status(Access access, String ticket) {
+                return summaries.removeFirst();
+            }
+        };
+        var dispatcher = new com.businessplatform.einvoice.application.ReceiptDispatcher(store, channel, sealer, (id, title, body, url) -> told.add(title), clock, false, writer, signing);
+        bills.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("4252", "Aceptada", List.of("4252 - observación"), new byte[] {1}, null));
+        bills.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("1033", "Registrado previamente", List.of(), null, null));
+        summaries.add(com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer.nothing("SUNAT no responde"));
+
+        dispatcher.send(businessId);
+        assertThat(store.find(businessId, observed.id()).orElseThrow().status()).isEqualTo("OBSERVED");
+        assertThat(store.find(businessId, observed.id()).orElseThrow().responseNote()).contains("observación");
+        assertThat(store.find(businessId, duplicate.id()).orElseThrow().status()).isEqualTo("ACCEPTED");
+        assertThat(store.find(businessId, boleta.id()).orElseThrow().status()).isEqualTo("IN_SUMMARY");
+
+        // The summary got no answer; on the next try SUNAT refuses it, and its receipt goes back to wait.
+        tenancy.open(businessId).jdbc().update("UPDATE einvoice_batch SET next_attempt_at = '-infinity'");
+        summaries.add(new com.businessplatform.einvoice.application.port.ElectronicReceiptChannel.Answer("2072", "Formato del resumen inválido", List.of(), null, null));
+        dispatcher.send(businessId);
+        assertThat(store.find(businessId, boleta.id()).orElseThrow().status()).isEqualTo("SIGNED");
+        assertThat(told).contains("SUNAT rechazó un resumen de boletas");
+    }
+
     private static IssueRequest withTime(IssueRequest request, java.time.Instant at) {
         return new IssueRequest(request.kind(), request.sourceType(), request.sourceId(), request.branchId(), request.actorId(), at, request.buyer(),
                 request.lines(), request.corrects(), request.reasonCode(), request.reason());
