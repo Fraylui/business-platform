@@ -34,9 +34,9 @@ await journey(async (browser) => {
   // Internal control only: nothing about SUNAT anywhere.
   await page.goto(`${BASE}/ajustes`);
   await page.getByRole("region", { name: "Régimen tributario" }).waitFor();
-  check("every business sets its tax regime", await page.getByRole("radio", { name: /Sin RUC/ }).isVisible());
+  check("every business sets its tax regime", await page.getByRole("radio", { name: /Sin RUC/ }).waitFor().then(() => true, () => false));
   check("without the extra there is no invoicing guide", (await page.getByRole("region", { name: "Facturación electrónica" }).count()) === 0);
-  await page.goto(`${BASE}/vender`);
+  await page.goto(`${BASE}/`);
   await page.getByLabel(/^Buscar/).fill("arroz");
   await page.getByRole("button", { name: /Agregar Arroz Costeño/ }).click();
   await page.waitForTimeout(800);
@@ -64,10 +64,10 @@ await journey(async (browser) => {
   await guide.getByLabel("Contraseña del certificado").fill("prueba123");
   await guide.getByLabel("Tu contraseña").fill(PASSWORD);
   await guide.getByRole("button", { name: "Guardar firma" }).click();
-  await guide.getByLabel("Usuario secundario").waitFor();
+  await guide.getByLabel("Usuario secundario", { exact: true }).waitFor();
   check("the certificate is kept after confirming who you are", true);
 
-  await guide.getByLabel("Usuario secundario").fill("factura1");
+  await guide.getByLabel("Usuario secundario", { exact: true }).fill("factura1");
   await guide.getByLabel("Clave del usuario secundario").fill("clave-sol");
   await guide.getByLabel("Tu contraseña").fill(PASSWORD);
   await guide.getByRole("button", { name: "Guardar acceso" }).click();
@@ -76,7 +76,7 @@ await journey(async (browser) => {
 
   // The real test environment of SUNAT, with a RUC that belongs to nobody.
   await guide.getByRole("button", { name: "Probar con SUNAT" }).click();
-  const passed = await guide.getByText("Ya puedes activar la emisión real").waitFor({ timeout: 70000 }).then(() => true).catch(() => false);
+  const passed = await guide.getByText("SUNAT aceptó tu prueba").waitFor({ timeout: 70000 }).then(() => true).catch(() => false);
   check("SUNAT's test environment accepts the sample invoice", passed);
   if (!passed) return;
 
@@ -86,7 +86,7 @@ await journey(async (browser) => {
   check("the business goes live", true);
 
   // The counter: an invoice for a customer with RUC.
-  await page.goto(`${BASE}/vender`);
+  await page.goto(`${BASE}/`);
   await page.getByLabel(/^Buscar/).fill("arroz");
   await page.getByRole("button", { name: /Agregar Arroz Costeño/ }).click();
   const choice = page.getByRole("radiogroup", { name: "Comprobante" }).first();
@@ -109,7 +109,7 @@ await journey(async (browser) => {
 
   await page.goto(`${BASE}/productos`);
   await page.getByText("Arroz Costeño 1 kg").first().click();
-  check("the product card shows how it goes on a receipt", await page.getByRole("region", { name: "En la boleta o factura" }).isVisible());
+  check("the product card shows how it goes on a receipt", await page.getByRole("region", { name: "En la boleta o factura" }).waitFor({ timeout: 10000 }).then(() => true, () => false));
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/ajustes`);

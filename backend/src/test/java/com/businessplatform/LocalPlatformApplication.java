@@ -35,7 +35,13 @@ public final class LocalPlatformApplication {
         System.setProperty("CLIENT_IP_HEADER", "X-Forwarded-For");
         System.setProperty("RATE_LIMIT_SENSITIVE_PER_MINUTE", "1000");
         // A computer that is not a real shop never sends to SUNAT's real service: both roads go to its test service.
+        // The automated tests point both at a closed port; the local server, used by people and journeys, uses SUNAT's test service.
+        System.setProperty("platform.einvoice.test-url", "https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService");
         System.setProperty("platform.einvoice.production-url", "https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService");
+        System.setProperty("platform.einvoice.timeout", "PT40S");
+        System.setProperty("platform.einvoice.send-after-sale", "true");
+        System.setProperty("platform.einvoice.retry-every", "PT1M");
+        System.setProperty("platform.einvoice.sweep-every", "PT30M");
 
         var application = new SpringApplication(PlatformApplication.class);
         application.addInitializers(context -> ((GenericApplicationContext) context).registerBean(

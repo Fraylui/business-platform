@@ -101,8 +101,9 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
       {sale.number === 0 && <p className="mt-0.5 text-center text-xs text-paper-ink-soft">Guardada sin internet · sube sola al volver la conexión</p>}
       <div className="dashed-rule my-2.5" />
       <div className="flex justify-between gap-3 text-paper-ink-soft">
-        <span>{sale.code}</span>
-        <span>{dateFormat.format(new Date(sale.soldAt))}</span>
+        {/* An electronic receipt has its own number above; the internal code would only confuse the customer. */}
+        <span>{sale.receipt ? "Fecha de emisión" : sale.code}</span>
+        <span>{dateFormat.format(new Date(sale.receipt?.issuedAt ?? sale.soldAt))}</span>
       </div>
       {sale.soldByName && <p className="text-paper-ink-soft">Atendió: {sale.soldByName}</p>}
       {sale.receipt && <ReceiptBuyer receipt={sale.receipt} />}

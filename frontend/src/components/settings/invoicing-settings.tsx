@@ -407,6 +407,12 @@ function GoLiveStep({ businessId, setup, onDone }: { businessId: string; setup: 
       }}
       className="space-y-3"
     >
+      {setup.credential.testedRecently && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-stamp-wash px-3 py-2.5 text-sm font-semibold text-stamp">
+          <Check className="size-4" aria-hidden />
+          SUNAT aceptó tu prueba. Tu firma y tus datos están bien.
+        </p>
+      )}
       <p className="text-sm text-ink-soft">Desde aquí, cada boleta y factura que emitas va a SUNAT y tiene valor legal. No se puede volver al modo de prueba.</p>
       <label className="flex items-center gap-3 text-sm font-semibold">
         <input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} className="size-5 accent-[var(--ink)]" />
