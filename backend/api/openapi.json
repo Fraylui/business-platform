@@ -524,7 +524,7 @@
     },
     "/api/v1/businesses/{businessId}/automation-rules" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -552,7 +552,7 @@
         "tags" : [ "rule-controller" ]
       },
       "post" : {
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2413,7 +2413,7 @@
     },
     "/api/v1/businesses/{businessId}/custom-fields/{entity}" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2751,7 +2751,7 @@
         "tags" : [ "customer-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3037,7 +3037,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways" : {
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3472,7 +3472,7 @@
         "tags" : [ "inventory-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5137,7 +5137,7 @@
         "tags" : [ "supplier-controller" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "create_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5286,6 +5286,202 @@
           }
         },
         "tags" : [ "sales-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/webhook-deliveries" : {
+      "get" : {
+        "operationId" : "deliveries",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Delivery"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/webhooks" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Endpoint"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WebhookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/webhooks/{webhookId}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "webhookId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/webhooks/{webhookId}/enabled" : {
+      "put" : {
+        "operationId" : "enabled",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "webhookId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EnabledRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/webhooks/{webhookId}/test" : {
+      "post" : {
+        "operationId" : "test",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "webhookId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "webhook-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/work-order-settings" : {
@@ -6691,6 +6887,18 @@
         },
         "required" : [ "productId", "quantity" ]
       },
+      "Created" : {
+        "type" : "object",
+        "properties" : {
+          "endpoint" : {
+            "$ref" : "#/components/schemas/Endpoint"
+          },
+          "secret" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "endpoint", "secret" ]
+      },
       "CreatedCustomer" : {
         "type" : "object",
         "properties" : {
@@ -7097,6 +7305,45 @@
         },
         "required" : [ "byMethod", "collectedCents", "count", "creditCents", "grossProfitCents", "miscCents", "returnsCents", "smallSalesCents", "smallSalesCount", "totalCents" ]
       },
+      "Delivery" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endpointId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "responseCode" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "endpointId", "eventId", "eventType", "id", "lastAttemptAt", "responseCode", "status", "url" ]
+      },
       "EmailChange" : {
         "type" : "object",
         "properties" : {
@@ -7138,6 +7385,40 @@
           }
         },
         "required" : [ "enabled" ]
+      },
+      "EnabledRequest" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Endpoint" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "eventTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "enabled", "eventTypes", "id", "url" ]
       },
       "Enrollment" : {
         "type" : "object",
@@ -11049,6 +11330,22 @@
         },
         "required" : [ "temporaryPassword" ]
       },
+      "TestResult" : {
+        "type" : "object",
+        "properties" : {
+          "delivered" : {
+            "type" : "boolean"
+          },
+          "refused" : {
+            "type" : "boolean"
+          },
+          "responseCode" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "delivered", "refused", "responseCode" ]
+      },
       "TwoStepChallenge" : {
         "type" : "object",
         "properties" : {
@@ -11306,6 +11603,26 @@
             "type" : "boolean"
           }
         }
+      },
+      "WebhookRequest" : {
+        "type" : "object",
+        "properties" : {
+          "eventTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "maxItems" : 10,
+            "minItems" : 1
+          },
+          "url" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "eventTypes", "url" ]
       },
       "WorkOrderChargeRequest" : {
         "type" : "object",

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** Encrypts database passwords with AES-256-GCM; any tampering makes decryption fail. */
 @Component
-class CredentialCipher {
+class CredentialCipher implements SecretSealer {
 
     private static final int NONCE_BYTES = 12;
     private static final int TAG_BITS = 128;
@@ -52,6 +52,16 @@ class CredentialCipher {
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Could not decrypt the credential", exception);
         }
+    }
+
+    @Override
+    public byte[] seal(String secret, String context) {
+        return encrypt(secret, "sealed:" + context);
+    }
+
+    @Override
+    public String open(byte[] sealed, String context) {
+        return decrypt(sealed, "sealed:" + context);
     }
 
     /** The context binds the ciphertext to one business, so it cannot be moved to another row. */
