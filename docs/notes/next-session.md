@@ -2,6 +2,16 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-22, `v0.20.0` cerrada)
+
+- **`v0.20.0` cerrada en `main`** (Loop 18, `docs/loops/18-internal-panel.md`):
+  - Panel interno en `/panel`, módulo `backoffice`: resumen, negocios, pagos a mano, extras, suspensión con retención y ajustes de la plataforma.
+  - Aviso de cobro para el dueño.
+  - `quality.cmd` en verde: 440 pruebas del servidor y 147 del frontend, sin vulnerabilidades, con 92.3 % de cobertura de líneas y 75.1 % de ramas.
+  - Recorrido `panel-journey.mjs`: 12 de 12.
+- **Para usar el panel en producción:** cuenta con verificación en dos pasos y su celular en `PLATFORM_OPERATORS`.
+- **Siguientes en la lista:** cobro automático (Culqi o Yape), archivo del SIRE, citas, mayoristas, comida y traspasos con guía de remisión.
+
 ## Dónde quedó el trabajo (2026-11-22, `v0.19.0` cerrada)
 
 - **`v0.19.0` cerrada en `main`** (Loop 17, `docs/loops/17-your-month-with-sunat.md`):
