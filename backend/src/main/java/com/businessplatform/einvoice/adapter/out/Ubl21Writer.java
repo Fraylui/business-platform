@@ -154,8 +154,16 @@ public class Ubl21Writer implements UblWriter {
             x.money(subtotal, "TaxAmount", line.taxCents());
             var category = x.child(subtotal, CAC, "cac:TaxCategory");
             // SUNAT requires the rate on each line (error 2992 without it).
-            x.text(category, "Percent", "18");
+            x.text(category, "Percent", BigDecimal.valueOf(line.taxRateBasisPoints() == 0 ? 1_800 : line.taxRateBasisPoints(), 2)
+                    .stripTrailingZeros().toPlainString());
             taxScheme(x, category, TaxTreatment.TAXED);
+            if (line.bagTaxCents() > 0) {
+                var bagTotal = x.child(element, CAC, "cac:TaxTotal");
+                x.money(bagTotal, "TaxAmount", line.bagTaxCents());
+                var bagSubtotal = x.child(bagTotal, CAC, "cac:TaxSubtotal");
+                x.money(bagSubtotal, "TaxAmount", line.bagTaxCents());
+                bagScheme(x, x.child(bagSubtotal, CAC, "cac:TaxCategory"));
+            }
         }
         return doc;
     }
@@ -205,7 +213,7 @@ public class Ubl21Writer implements UblWriter {
     private static void taxTotal(Xml x, Element root, ReceiptDocument receipt) {
         var totals = receipt.totals();
         var taxTotal = x.child(root, CAC, "cac:TaxTotal");
-        x.money(taxTotal, "TaxAmount", totals.taxCents());
+        x.money(taxTotal, "TaxAmount", totals.taxCents() + totals.bagTaxCents());
         if (totals.taxedCents() > 0 || (totals.exemptCents() == 0 && totals.unaffectedCents() == 0)) {
             subtotal(x, taxTotal, TaxTreatment.TAXED, totals.taxedCents(), totals.taxCents());
         }
@@ -214,6 +222,11 @@ public class Ubl21Writer implements UblWriter {
         }
         if (totals.unaffectedCents() > 0) {
             subtotal(x, taxTotal, TaxTreatment.UNAFFECTED, totals.unaffectedCents(), 0);
+        }
+        if (totals.bagTaxCents() > 0) {
+            var bags = x.child(taxTotal, CAC, "cac:TaxSubtotal");
+            x.money(bags, "TaxAmount", totals.bagTaxCents());
+            bagScheme(x, x.child(bags, CAC, "cac:TaxCategory"));
         }
     }
 
@@ -235,7 +248,7 @@ public class Ubl21Writer implements UblWriter {
         x.text(alternative, "PriceTypeCode", "01");
 
         var taxTotal = x.child(element, CAC, "cac:TaxTotal");
-        x.money(taxTotal, "TaxAmount", amounts.taxCents());
+        x.money(taxTotal, "TaxAmount", amounts.taxCents() + amounts.bagTaxCents());
         var subtotal = x.child(taxTotal, CAC, "cac:TaxSubtotal");
         x.money(subtotal, "TaxableAmount", amounts.valueCents());
         x.money(subtotal, "TaxAmount", amounts.taxCents());
@@ -243,6 +256,14 @@ public class Ubl21Writer implements UblWriter {
         x.text(category, "Percent", BigDecimal.valueOf(amounts.taxRateBasisPoints(), 2).stripTrailingZeros().toPlainString());
         x.text(category, "TaxExemptionReasonCode", amounts.treatment().code());
         taxScheme(x, category, amounts.treatment());
+        if (amounts.bagTaxCents() > 0) {
+            var bags = x.child(taxTotal, CAC, "cac:TaxSubtotal");
+            x.money(bags, "TaxAmount", amounts.bagTaxCents());
+            x.text(bags, "BaseUnitMeasure", quantity(amounts.quantityThousandths())).setAttribute("unitCode", line.unitCode());
+            var bagCategory = x.child(bags, CAC, "cac:TaxCategory");
+            x.money(bagCategory, "PerUnitAmount", amounts.bagTaxPerUnitCents());
+            bagScheme(x, bagCategory);
+        }
 
         var item = x.child(element, CAC, "cac:Item");
         x.text(item, "Description", line.description());
@@ -257,6 +278,14 @@ public class Ubl21Writer implements UblWriter {
 
     private static String quantity(long thousandths) {
         return BigDecimal.valueOf(thousandths, 3).stripTrailingZeros().toPlainString();
+    }
+
+    /** Catalog 05, code 7152: the plastic bag tax. */
+    private static void bagScheme(Xml x, Element category) {
+        var scheme = x.child(category, CAC, "cac:TaxScheme");
+        x.text(scheme, "ID", "7152");
+        x.text(scheme, "Name", "ICBPER");
+        x.text(scheme, "TaxTypeCode", "OTH");
     }
 
     private static void taxScheme(Xml x, Element category, TaxTreatment treatment) {

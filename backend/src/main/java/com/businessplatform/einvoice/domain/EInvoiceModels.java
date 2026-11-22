@@ -156,15 +156,27 @@ public final class EInvoiceModels {
      * One line as the sale left it: the quantity in thousandths (so goods sold by weight fit), the final unit price and
      * the line total the buyer paid, both tax included, in cents.
      */
-    public record LineInput(long quantityThousandths, long unitPriceCents, long totalCents, TaxTreatment treatment, int taxRateBasisPoints) {
+    public record LineInput(long quantityThousandths, long unitPriceCents, long totalCents, TaxTreatment treatment, int taxRateBasisPoints,
+                            long bagTaxPerUnitCents) {
+
+        public LineInput(long quantityThousandths, long unitPriceCents, long totalCents, TaxTreatment treatment, int taxRateBasisPoints) {
+            this(quantityThousandths, unitPriceCents, totalCents, treatment, taxRateBasisPoints, 0);
+        }
     }
 
     /** One line with the tax taken out: value without tax, the tax, and what the buyer pays. */
     public record LineAmounts(long quantityThousandths, long unitPriceCents, TaxTreatment treatment, int taxRateBasisPoints,
-                              long valueCents, long taxCents, long totalCents) {
+                              long valueCents, long taxCents, long totalCents, long bagTaxCents, long bagTaxPerUnitCents) {
     }
 
+    /** {@code taxRateBasisPoints} is the one IGV rate of the taxed lines, or 0 when there are none. */
     public record Totals(List<LineAmounts> lines, long taxedCents, long exemptCents, long unaffectedCents,
-                         long taxCents, long payableCents) {
+                         long taxCents, long payableCents, long bagTaxCents, int taxRateBasisPoints) {
+    }
+
+    /** How a business charges IGV: the general rate, or the reduced rate the law gives small restaurants and hotels. */
+    public enum IgvPlan {
+        GENERAL,
+        MYPE_REDUCED
     }
 }

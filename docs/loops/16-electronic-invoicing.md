@@ -175,7 +175,9 @@ Además de lo que ya da la plataforma (todo cerrado por defecto, base por negoci
 - Si el negocio apagó la facturación o su configuración falla, la devolución igual se registra y la nota queda pendiente para el dueño.
 - **Resumen diario:** reúne las boletas de los días ya cerrados, hasta 500 por resumen y un día por resumen. La nota de una boleta espera a que esa boleta sea aceptada. Si un resumen es rechazado, sus boletas vuelven a esperar; al tercer rechazo se dan por rechazadas y se avisa al dueño.
 - **Probado en SUNAT beta:** el resumen pasó la validación inicial y recibió su ticket, después de agregar la tasa en cada línea (error 2992). La consulta del ticket en beta falla del lado de SUNAT (`Server.200`, "Failed to establish a backside connection"). **Pendiente:** repetir `SunatBetaCheck#sunatAcceptsOurDailySummary` cuando ese servicio responda.
-- **Pendiente:** el resumen siempre informa una tasa de 18 %. Los negocios con tasa reducida (restaurantes MYPE) necesitan guardar la tasa en cada comprobante.
+- **Resuelto:**
+  - **Tasa de IGV:** el negocio elige un plan, "General" o "MYPE restaurante u hotel". La tasa sale por año: 10.5 % en 2026, 15 % en 2027 y 18 % después. Un comprobante no mezcla tasas y guarda la suya para el resumen.
+  - **Bolsas (ICBPER):** S/ 0.50 por bolsa, que sale del precio antes del IGV. El producto se marca en `PUT /products/{id}/tax`. **SUNAT beta aceptó una factura con bolsas (código 0).**
 
 ## Qué puede fallar (pregunta del dueño, 2026-11-22)
 

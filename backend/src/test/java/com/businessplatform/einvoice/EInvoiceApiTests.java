@@ -372,6 +372,41 @@ class EInvoiceApiTests extends PlatformIntegrationTest {
         assertThat(told).hasSize(once);
     }
 
+    @Test
+    void aRestaurantChargesItsReducedRateAndBagsCarryTheirTax() throws Exception {
+        var owner = readyBusiness("RMT");
+        mvc.perform(signed(put("/api/v1/businesses/{id}/einvoice/profile", owner.businessId()), owner.session())
+                        .content(profile("RMT", "20100070970").replace("\"RECEIPT\"}", "\"RECEIPT\",\"igvPlan\":\"MYPE_REDUCED\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.igvPlan").value("MYPE_REDUCED"));
+        var menu = serviceLine(owner, "Menú del día", 2_000);
+        sale(owner, menu, "{\"kind\":\"RECEIPT\"}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.taxCents").value(190));
+
+        var created = mvc.perform(signed(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/businesses/{id}/products", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("""
+                                {"kind":"PRODUCT","name":"Bolsa","unit":"UNIT","tracking":"NONE","requiresPrescription":false,
+                                 "presentations":[{"name":"Unidad","factor":1000,"priceCents":60}]}
+                                """))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var bagId = com.jayway.jsonpath.JsonPath.<String>read(created, "$.id");
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/tax", owner.businessId(), bagId), owner.session())
+                        .content("{\"treatment\":\"EXEMPT\",\"plasticBag\":true}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/tax", owner.businessId(), bagId), owner.session())
+                        .content("{\"treatment\":\"TAXED\",\"rateBasisPoints\":1800,\"plasticBag\":true}"))
+                .andExpect(status().isOk());
+        var detail = mvc.perform(get("/api/v1/businesses/{id}/products/{p}", owner.businessId(), bagId).cookie(owner.session()))
+                .andReturn().getResponse().getContentAsString();
+        var bagLine = "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":2000,\"seenPriceCents\":60}"
+                .formatted(bagId, com.jayway.jsonpath.JsonPath.<String>read(detail, "$.presentations[0].id"));
+        sale(owner, bagLine, "{\"kind\":\"RECEIPT\"}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.bagTaxCents").value(100))
+                .andExpect(jsonPath("$.receipt.taxCents").value(3))
+                .andExpect(jsonPath("$.receipt.payableCents").value(120));
+    }
+
     private static IssueRequest withTime(IssueRequest request, java.time.Instant at) {
         return new IssueRequest(request.kind(), request.sourceType(), request.sourceId(), request.branchId(), request.actorId(), at, request.buyer(),
                 request.lines(), request.corrects(), request.reasonCode(), request.reason());

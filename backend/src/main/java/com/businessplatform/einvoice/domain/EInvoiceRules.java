@@ -59,6 +59,8 @@ public final class EInvoiceRules {
         long exempt = 0;
         long unaffected = 0;
         long tax = 0;
+        long bagTax = 0;
+        var rate = 0;
         for (var input : inputs) {
             if (input.quantityThousandths() <= 0 || input.unitPriceCents() < 0 || input.totalCents() < 0) {
                 throw invalid("INVALID_RECEIPT_LINES", "Cada producto debe tener una cantidad y un precio válidos.");
@@ -67,10 +69,29 @@ public final class EInvoiceRules {
             if (taxable ? input.taxRateBasisPoints() <= 0 || input.taxRateBasisPoints() > 10_000 : input.taxRateBasisPoints() != 0) {
                 throw invalid("INVALID_TAX_RATE", "La tasa de IGV del producto no corresponde a su tipo.");
             }
-            var total = input.totalCents();
+            if (taxable) {
+                if (rate != 0 && rate != input.taxRateBasisPoints()) {
+                    throw invalid("MIXED_TAX_RATES", "Un comprobante no puede mezclar tasas de IGV. Emite uno por cada tasa.");
+                }
+                rate = input.taxRateBasisPoints();
+            }
+            // The bag tax is a fixed amount per bag, taken first from the price; the rest carries the IGV.
+            var lineBagTax = 0L;
+            if (input.bagTaxPerUnitCents() > 0) {
+                if (input.quantityThousandths() % 1_000 != 0) {
+                    throw invalid("BAGS_ARE_WHOLE", "Las bolsas se venden por unidad.");
+                }
+                lineBagTax = input.quantityThousandths() / 1_000 * input.bagTaxPerUnitCents();
+                if (input.totalCents() <= lineBagTax) {
+                    throw invalid("BAG_PRICE_TOO_LOW", "El precio de la bolsa debe ser mayor que el impuesto a las bolsas.");
+                }
+            }
+            var total = input.totalCents() - lineBagTax;
             var value = taxable ? divideHalfUp(Math.multiplyExact(total, 10_000L), 10_000L + input.taxRateBasisPoints()) : total;
             var lineTax = total - value;
-            lines.add(new LineAmounts(input.quantityThousandths(), input.unitPriceCents(), input.treatment(), input.taxRateBasisPoints(), value, lineTax, total));
+            bagTax += lineBagTax;
+            lines.add(new LineAmounts(input.quantityThousandths(), input.unitPriceCents(), input.treatment(), input.taxRateBasisPoints(), value, lineTax,
+                    input.totalCents(), lineBagTax, input.bagTaxPerUnitCents()));
             switch (input.treatment()) {
                 case TAXED -> taxed += value;
                 case EXEMPT -> exempt += value;
@@ -78,7 +99,29 @@ public final class EInvoiceRules {
             }
             tax += lineTax;
         }
-        return new EInvoiceModels.Totals(List.copyOf(lines), taxed, exempt, unaffected, tax, taxed + exempt + unaffected + tax);
+        return new EInvoiceModels.Totals(List.copyOf(lines), taxed, exempt, unaffected, tax, taxed + exempt + unaffected + tax + bagTax, bagTax, rate);
+    }
+
+    /**
+     * The IGV rate (IGV plus municipal promotion tax) on a day. The reduced MYPE rate for restaurants and hotels
+     * (Ley 31556 and its extension) is 10.5 % in 2026 and 15 % in 2027, then ends. To be confirmed with an accountant;
+     * a change of law changes this table only.
+     */
+    public static int igvRate(EInvoiceModels.IgvPlan plan, LocalDate day) {
+        if (plan == EInvoiceModels.IgvPlan.MYPE_REDUCED) {
+            if (day.getYear() == 2026) {
+                return 1_050;
+            }
+            if (day.getYear() == 2027) {
+                return 1_500;
+            }
+        }
+        return 1_800;
+    }
+
+    /** The tax on each plastic bag (ICBPER): S/ 0.50 from 2023 on (Ley 30884). */
+    public static long bagTaxPerUnitCents(LocalDate day) {
+        return day.getYear() >= 2023 ? 50 : 30;
     }
 
     public static void checkBuyer(ReceiptKind kind, Buyer buyer, long payableCents) {

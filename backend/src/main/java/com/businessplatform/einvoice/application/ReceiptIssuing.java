@@ -33,8 +33,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 public class ReceiptIssuing implements ElectronicReceipts {
 
-    /** The standard IGV, 16 % plus 2 % of municipal promotion tax. A product can carry a reduced rate of its own. */
-    static final int STANDARD_RATE_BP = 1_800;
 
     private final EInvoiceStore store;
     private final UblWriter writer;
@@ -90,11 +88,14 @@ public class ReceiptIssuing implements ElectronicReceipts {
         }
 
         var taxes = store.productTaxes(businessId, request.lines().stream().map(Line::productId).filter(java.util.Objects::nonNull).toList());
+        var issueDay = (request.issuedAt() == null ? clock.instant() : request.issuedAt()).atZone(EInvoiceSetupUseCases.BUSINESS_ZONE).toLocalDate();
+        var businessRate = EInvoiceRules.igvRate(profile.igvPlan(), issueDay);
         var inputs = request.lines().stream().map(line -> {
             var tax = line.productId() == null ? null : taxes.get(line.productId());
             var treatment = tax == null ? TaxTreatment.TAXED : tax.treatment();
-            var rate = treatment != TaxTreatment.TAXED ? 0 : tax == null || tax.rateBasisPoints() == null ? STANDARD_RATE_BP : tax.rateBasisPoints();
-            return new LineInput(line.quantityThousandths(), line.unitPriceCents(), line.totalCents(), treatment, rate);
+            var rate = treatment != TaxTreatment.TAXED ? 0 : tax == null || tax.rateBasisPoints() == null ? businessRate : tax.rateBasisPoints();
+            var bag = tax != null && tax.plasticBag() ? EInvoiceRules.bagTaxPerUnitCents(issueDay) : 0;
+            return new LineInput(line.quantityThousandths(), line.unitPriceCents(), line.totalCents(), treatment, rate, bag);
         }).toList();
         var totals = EInvoiceRules.totals(inputs);
 
@@ -122,7 +123,7 @@ public class ReceiptIssuing implements ElectronicReceipts {
         store.insert(businessId, new NewReceipt(id, kind, taken.series(), taken.number(), request.sourceType(), request.sourceId(), request.branchId(),
                 correction == null ? null : correction.receiptId(), issuedAt, local.toLocalDate(), buyer.documentType().code(), buyer.documentNumber(),
                 buyer.name(), totals.taxedCents(), totals.exemptCents(), totals.unaffectedCents(), totals.taxCents(), totals.payableCents(),
-                signed.digest(), signed.xml(), request.actorId()));
+                signed.digest(), signed.xml(), request.actorId(), totals.bagTaxCents(), totals.taxRateBasisPoints() == 0 ? null : totals.taxRateBasisPoints()));
         // Noted outside the sale's database so the schedule finds it even if nobody opens the business again today.
         store.notePendingWork(businessId);
         // Invoices and their notes go out one by one as soon as the sale commits; receipts wait for the daily summary.
@@ -240,7 +241,7 @@ public class ReceiptIssuing implements ElectronicReceipts {
         var qr = EInvoiceRules.qrText(profile.ruc(), stored.kind(), stored.series(), stored.number(), stored.taxCents(), stored.payableCents(),
                 stored.issueDay(), new EInvoiceModels.Buyer(buyerType, stored.buyerDocNumber(), stored.buyerName()), stored.digest());
         return new IssuedReceipt(stored.id(), ElectronicReceipts.Kind.valueOf(stored.kind().name()), stored.series(), stored.number(), stored.issuedAt(),
-                buyer, stored.taxedCents(), stored.exemptCents(), stored.unaffectedCents(), stored.taxCents(), stored.payableCents(), stored.digest(),
+                buyer, stored.taxedCents(), stored.exemptCents(), stored.unaffectedCents(), stored.taxCents(), stored.bagTaxCents(), stored.payableCents(), stored.digest(),
                 qr, stored.status(), profile.ruc(), profile.legalName(), profile.address());
     }
 }

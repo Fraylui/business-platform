@@ -25,7 +25,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
 
     private static final String RECEIPT_COLUMNS = """
             id, kind, series, number, source_id, branch_id, issued_at, issue_day, buyer_doc_type, buyer_doc_number, buyer_name,
-            taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents, digest, status, response_code, response_note""";
+            taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents, digest, status, response_code, response_note, bag_tax_cents""";
 
     private final TenancyService tenancy;
     private final AuditLog audit;
@@ -57,17 +57,19 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     @Override
     public TaxProfile profile(UUID businessId) {
         return jdbc(businessId).queryForObject(
-                "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document FROM tax_profile",
+                "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document, igv_plan FROM tax_profile",
                 (row, i) -> new TaxProfile(TaxRegime.valueOf(row.getString("regime")), row.getString("ruc"), row.getString("legal_name"),
-                        row.getString("trade_name"), row.getString("address"), row.getString("ubigeo"), row.getString("default_document")));
+                        row.getString("trade_name"), row.getString("address"), row.getString("ubigeo"), row.getString("default_document"),
+                        com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan.valueOf(row.getString("igv_plan"))));
     }
 
     @Override
     public void saveProfile(UUID businessId, TaxProfile profile, UUID actorId) {
         jdbc(businessId).update("""
-                UPDATE tax_profile SET regime = ?, ruc = ?, legal_name = ?, trade_name = ?, address = ?, ubigeo = ?, default_document = ?, updated_at = now()
+                UPDATE tax_profile SET regime = ?, ruc = ?, legal_name = ?, trade_name = ?, address = ?, ubigeo = ?, default_document = ?, igv_plan = ?,
+                       updated_at = now()
                 """, profile.regime().name(), profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo(),
-                profile.defaultDocument());
+                profile.defaultDocument(), profile.igvPlan().name());
         audited(businessId, actorId, "einvoice.profile_changed");
     }
 
@@ -162,7 +164,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
             return result;
         }
         jdbc(businessId).query("""
-                SELECT id, kind, unit, tax_treatment, tax_rate_bp, sunat_unit FROM product WHERE id = ANY (?)
+                SELECT id, kind, unit, tax_treatment, tax_rate_bp, sunat_unit, plastic_bag FROM product WHERE id = ANY (?)
                 """, (ResultSet row) -> {
             var unit = row.getString("sunat_unit");
             if (unit == null) {
@@ -174,7 +176,8 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 };
             }
             var id = row.getObject("id", UUID.class);
-            result.put(id, new ProductTax(TaxTreatment.valueOf(row.getString("tax_treatment")), row.getObject("tax_rate_bp", Integer.class), unit, null));
+            result.put(id, new ProductTax(TaxTreatment.valueOf(row.getString("tax_treatment")), row.getObject("tax_rate_bp", Integer.class), unit, null,
+                    row.getBoolean("plastic_bag")));
         }, (Object) productIds.toArray(UUID[]::new));
         return result;
     }
@@ -184,11 +187,12 @@ class JdbcEInvoiceStore implements EInvoiceStore {
         jdbc(businessId).update("""
                 INSERT INTO einvoice_receipt (id, kind, series, number, source_type, source_id, branch_id, corrects_id, issued_at, issue_day,
                     buyer_doc_type, buyer_doc_number, buyer_name, taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents,
-                    digest, signed_xml, issued_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    digest, signed_xml, issued_by, bag_tax_cents, tax_rate_bp)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, r.id(), r.kind().name(), r.series(), r.number(), r.sourceType(), r.sourceId(), r.branchId(), r.correctsId(),
                 Timestamp.from(r.issuedAt()), Date.valueOf(r.issueDay()), r.buyerDocType(), r.buyerDocNumber(), r.buyerName(),
-                r.taxedCents(), r.exemptCents(), r.unaffectedCents(), r.taxCents(), r.payableCents(), r.digest(), r.signedXml(), r.issuedBy());
+                r.taxedCents(), r.exemptCents(), r.unaffectedCents(), r.taxCents(), r.payableCents(), r.digest(), r.signedXml(), r.issuedBy(),
+                r.bagTaxCents(), r.taxRateBasisPoints());
     }
 
     @Override
@@ -209,7 +213,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 row.getTimestamp("issued_at").toInstant(), row.getObject("issue_day", java.time.LocalDate.class), row.getString("buyer_doc_type"),
                 row.getString("buyer_doc_number"), row.getString("buyer_name"), row.getLong("taxed_cents"), row.getLong("exempt_cents"),
                 row.getLong("unaffected_cents"), row.getLong("tax_cents"), row.getLong("payable_cents"), row.getString("digest"),
-                row.getString("status"), row.getString("response_code"), row.getString("response_note"));
+                row.getString("status"), row.getString("response_code"), row.getString("response_note"), row.getLong("bag_tax_cents"));
     }
 
     private static final String PENDING_KIND = "einvoice";
@@ -278,7 +282,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     public List<SummaryCandidate> summaryCandidates(UUID businessId, java.time.LocalDate before, int limit) {
         return jdbc(businessId).query("""
                 SELECT r.id, r.kind, r.series, r.number, r.issue_day, r.buyer_doc_type, r.buyer_doc_number, r.taxed_cents, r.exempt_cents,
-                       r.unaffected_cents, r.tax_cents, r.payable_cents, c.kind AS corrected_kind, c.series AS corrected_series, c.number AS corrected_number
+                       r.unaffected_cents, r.tax_cents, r.payable_cents, r.tax_rate_bp, r.bag_tax_cents, c.kind AS corrected_kind, c.series AS corrected_series, c.number AS corrected_number
                 FROM einvoice_receipt r
                 LEFT JOIN einvoice_receipt c ON c.id = r.corrects_id
                 WHERE r.status = 'SIGNED' AND r.issue_day < ? AND left(r.series, 1) = 'B'
@@ -291,7 +295,8 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 row.getString("buyer_doc_number"), row.getLong("taxed_cents"), row.getLong("exempt_cents"), row.getLong("unaffected_cents"),
                 row.getLong("tax_cents"), row.getLong("payable_cents"),
                 row.getString("corrected_kind") == null ? null : ReceiptKind.valueOf(row.getString("corrected_kind")), row.getString("corrected_series"),
-                row.getObject("corrected_number", Long.class)), Date.valueOf(before), limit);
+                row.getObject("corrected_number", Long.class), Optional.ofNullable(row.getObject("tax_rate_bp", Integer.class)).orElse(0),
+                row.getLong("bag_tax_cents")), Date.valueOf(before), limit);
     }
 
     @Override
@@ -382,5 +387,18 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                   AND ((left(series, 1) = 'F' AND issue_day <= ?) OR (left(series, 1) = 'B' AND issue_day <= ?))
                 """, Integer.class, Date.valueOf(invoicesIssuedOnOrBefore), Date.valueOf(receiptsIssuedOnOrBefore));
         return count == null ? 0 : count;
+    }
+
+    @Override
+    public Optional<ProductTax> productTax(UUID businessId, UUID productId) {
+        return Optional.ofNullable(productTaxes(businessId, List.of(productId)).get(productId));
+    }
+
+    @Override
+    public void saveProductTax(UUID businessId, UUID productId, TaxTreatment treatment, Integer rateBasisPoints, boolean plasticBag, UUID actorId) {
+        var jdbc = jdbc(businessId);
+        jdbc.update("UPDATE product SET tax_treatment = ?, tax_rate_bp = ?, plastic_bag = ?, updated_at = now() WHERE id = ?",
+                treatment.name(), rateBasisPoints, plasticBag, productId);
+        audit.recordByUser(jdbc, actorId, "product.tax_changed", "product", productId.toString());
     }
 }

@@ -19,7 +19,8 @@ public interface EInvoiceStore {
 
     boolean extraEnabled(UUID businessId);
 
-    record TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument) {
+    record TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument,
+                      com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan igvPlan) {
 
         public boolean complete() {
             return ruc != null && legalName != null && address != null && ubigeo != null;
@@ -65,7 +66,7 @@ public interface EInvoiceStore {
     /** Takes the next number inside the caller's transaction: rolled back with it, never shared by two counters. */
     Optional<Taken> nextNumber(UUID businessId, UUID branchId, ReceiptKind kind, char letter);
 
-    record ProductTax(TaxTreatment treatment, Integer rateBasisPoints, String unitCode, String code) {
+    record ProductTax(TaxTreatment treatment, Integer rateBasisPoints, String unitCode, String code, boolean plasticBag) {
     }
 
     Map<UUID, ProductTax> productTaxes(UUID businessId, Collection<UUID> productIds);
@@ -73,14 +74,14 @@ public interface EInvoiceStore {
     record NewReceipt(UUID id, ReceiptKind kind, String series, long number, String sourceType, UUID sourceId, UUID branchId, UUID correctsId,
                       Instant issuedAt, LocalDate issueDay, String buyerDocType, String buyerDocNumber, String buyerName,
                       long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
-                      String digest, byte[] signedXml, UUID issuedBy) {
+                      String digest, byte[] signedXml, UUID issuedBy, long bagTaxCents, Integer taxRateBasisPoints) {
     }
 
     void insert(UUID businessId, NewReceipt receipt);
 
     record StoredReceipt(UUID id, ReceiptKind kind, String series, long number, UUID sourceId, UUID branchId, Instant issuedAt, LocalDate issueDay,
                          String buyerDocType, String buyerDocNumber, String buyerName, long taxedCents, long exemptCents, long unaffectedCents,
-                         long taxCents, long payableCents, String digest, String status, String responseCode, String responseNote) {
+                         long taxCents, long payableCents, String digest, String status, String responseCode, String responseNote, long bagTaxCents) {
     }
 
     Optional<StoredReceipt> find(UUID businessId, UUID receiptId);
@@ -115,7 +116,7 @@ public interface EInvoiceStore {
     /** A receipt or its credit note waiting to go in a daily summary, with the document it corrects when it is a note. */
     record SummaryCandidate(UUID id, ReceiptKind kind, String series, long number, LocalDate issueDay, String buyerDocType, String buyerDocNumber,
                             long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
-                            ReceiptKind correctedKind, String correctedSeries, Long correctedNumber) {
+                            ReceiptKind correctedKind, String correctedSeries, Long correctedNumber, int taxRateBasisPoints, long bagTaxCents) {
     }
 
     /**
@@ -149,4 +150,9 @@ public interface EInvoiceStore {
 
     /** Documents still not answered whose last day to send is {@code lastInvoiceDay} or {@code lastReceiptDay} or earlier. */
     int dueSoon(UUID businessId, LocalDate invoicesIssuedOnOrBefore, LocalDate receiptsIssuedOnOrBefore);
+
+    /** How a product is taxed: empty means the product does not exist. */
+    Optional<ProductTax> productTax(UUID businessId, UUID productId);
+
+    void saveProductTax(UUID businessId, UUID productId, TaxTreatment treatment, Integer rateBasisPoints, boolean plasticBag, UUID actorId);
 }

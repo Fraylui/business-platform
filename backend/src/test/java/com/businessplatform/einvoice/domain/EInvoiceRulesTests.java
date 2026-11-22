@@ -131,4 +131,36 @@ class EInvoiceRulesTests {
                 LocalDate.of(2026, 11, 23), Buyer.anonymous(), "abc=");
         assertThat(qr).isEqualTo("20100070970|03|B001|15|3.95|33.40|2026-11-23|0|-|abc=|");
     }
+
+    @Test
+    void theRateFollowsThePlanAndTheYear() {
+        assertThat(EInvoiceRules.igvRate(EInvoiceModels.IgvPlan.GENERAL, LocalDate.of(2026, 11, 23))).isEqualTo(1_800);
+        assertThat(EInvoiceRules.igvRate(EInvoiceModels.IgvPlan.MYPE_REDUCED, LocalDate.of(2026, 11, 23))).isEqualTo(1_050);
+        assertThat(EInvoiceRules.igvRate(EInvoiceModels.IgvPlan.MYPE_REDUCED, LocalDate.of(2027, 1, 1))).isEqualTo(1_500);
+        assertThat(EInvoiceRules.igvRate(EInvoiceModels.IgvPlan.MYPE_REDUCED, LocalDate.of(2028, 1, 1))).isEqualTo(1_800);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(
+                new LineInput(1_000, 1_000, 1_000, TaxTreatment.TAXED, 1_800),
+                new LineInput(1_000, 1_000, 1_000, TaxTreatment.TAXED, 1_050))))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("MIXED_TAX_RATES");
+        assertThat(EInvoiceRules.totals(List.of(new LineInput(1_000, 2_000, 2_000, TaxTreatment.TAXED, 1_050))).taxCents()).isEqualTo(190);
+    }
+
+    @Test
+    void theBagTaxComesOutOfThePriceBeforeTheIgv() {
+        var totals = EInvoiceRules.totals(List.of(
+                new LineInput(2_000, 60, 120, TaxTreatment.TAXED, 1_800, 50),
+                new LineInput(1_000, 1_000, 1_000, TaxTreatment.TAXED, 1_800)));
+        var bags = totals.lines().getFirst();
+        assertThat(bags.bagTaxCents()).isEqualTo(100);
+        assertThat(bags.valueCents()).isEqualTo(17);
+        assertThat(bags.taxCents()).isEqualTo(3);
+        assertThat(totals.bagTaxCents()).isEqualTo(100);
+        assertThat(totals.payableCents()).isEqualTo(1_120);
+        assertThat(totals.taxCents()).isEqualTo(3 + 153);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_000, 50, 50, TaxTreatment.TAXED, 1_800, 50))))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("BAG_PRICE_TOO_LOW");
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1_500, 60, 90, TaxTreatment.TAXED, 1_800, 50))))
+                .isInstanceOf(DomainException.class).extracting("code").isEqualTo("BAGS_ARE_WHOLE");
+        assertThat(EInvoiceRules.bagTaxPerUnitCents(LocalDate.of(2026, 11, 23))).isEqualTo(50);
+    }
 }

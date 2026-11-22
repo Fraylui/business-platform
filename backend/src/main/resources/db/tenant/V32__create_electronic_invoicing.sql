@@ -9,6 +9,8 @@ CREATE TABLE tax_profile (
     ubigeo            text        CHECK (ubigeo ~ '^[0-9]{6}$'),
     -- What the counter issues unless the cashier picks something else.
     default_document  text        NOT NULL DEFAULT 'TICKET' CHECK (default_document IN ('TICKET', 'RECEIPT', 'ASK')),
+    -- GENERAL is 18 %; MYPE_REDUCED is the rate the law gives small restaurants and hotels, which changes by year.
+    igv_plan          text        NOT NULL DEFAULT 'GENERAL' CHECK (igv_plan IN ('GENERAL', 'MYPE_REDUCED')),
     updated_at        timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT tax_profile_ruc_needs_regime CHECK (regime <> 'NONE' OR ruc IS NULL)
 );
@@ -93,6 +95,9 @@ CREATE TABLE einvoice_receipt (
     exempt_cents     bigint      NOT NULL CHECK (exempt_cents >= 0),
     unaffected_cents bigint      NOT NULL CHECK (unaffected_cents >= 0),
     tax_cents        bigint      NOT NULL CHECK (tax_cents >= 0),
+    -- The plastic bag tax (ICBPER) is not part of the IGV base: it is added on top.
+    bag_tax_cents    bigint      NOT NULL DEFAULT 0 CHECK (bag_tax_cents >= 0),
+    tax_rate_bp      integer     CHECK (tax_rate_bp BETWEEN 1 AND 10000),
     payable_cents    bigint      NOT NULL CHECK (payable_cents >= 0),
     digest           text        NOT NULL CHECK (length(digest) BETWEEN 20 AND 100),
     signed_xml       bytea       NOT NULL,
@@ -108,7 +113,7 @@ CREATE TABLE einvoice_receipt (
     issued_by        uuid        NOT NULL,
     CONSTRAINT einvoice_receipt_number UNIQUE (series, number),
     CONSTRAINT einvoice_receipt_once UNIQUE (source_type, source_id, kind),
-    CONSTRAINT einvoice_receipt_adds_up CHECK (payable_cents = taxed_cents + exempt_cents + unaffected_cents + tax_cents),
+    CONSTRAINT einvoice_receipt_adds_up CHECK (payable_cents = taxed_cents + exempt_cents + unaffected_cents + tax_cents + bag_tax_cents),
     CONSTRAINT einvoice_receipt_note_corrects CHECK ((kind = 'CREDIT_NOTE') = (corrects_id IS NOT NULL)),
     CONSTRAINT einvoice_invoice_needs_ruc CHECK (kind <> 'INVOICE' OR buyer_doc_type = '6')
 );
@@ -151,6 +156,7 @@ CREATE TRIGGER einvoice_receipt_no_delete BEFORE DELETE ON einvoice_receipt FOR 
 ALTER TABLE product
     ADD COLUMN tax_treatment text NOT NULL DEFAULT 'TAXED' CHECK (tax_treatment IN ('TAXED', 'EXEMPT', 'UNAFFECTED')),
     ADD COLUMN tax_rate_bp integer CHECK (tax_rate_bp BETWEEN 0 AND 10000),
-    ADD COLUMN sunat_unit text CHECK (sunat_unit ~ '^[A-Z0-9]{2,3}$');
+    ADD COLUMN sunat_unit text CHECK (sunat_unit ~ '^[A-Z0-9]{2,3}$'),
+    ADD COLUMN plastic_bag boolean NOT NULL DEFAULT false;
 
 COMMENT ON COLUMN product.tax_rate_bp IS 'Empty means the business standard rate (18 %); set only for reduced rates such as MYPE restaurants.';

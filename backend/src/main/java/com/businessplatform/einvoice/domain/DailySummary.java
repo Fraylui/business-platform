@@ -25,7 +25,7 @@ public record DailySummary(ReceiptDocument.Issuer issuer, LocalDate referenceDat
     /** Condition 1 adds the document; 3 voids one already reported. */
     public record SummaryLine(ReceiptKind kind, String series, long number, String buyerDocType, String buyerDocNumber, int condition,
                        long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
-                       ReceiptKind correctedKind, String correctedSeries, Long correctedNumber) {
+                       ReceiptKind correctedKind, String correctedSeries, Long correctedNumber, int taxRateBasisPoints, long bagTaxCents) {
     }
 
     public String id() {

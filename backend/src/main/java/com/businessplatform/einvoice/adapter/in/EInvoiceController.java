@@ -42,7 +42,8 @@ class EInvoiceController {
     }
 
     record ProfileRequest(@NotNull TaxRegime regime, @Size(max = 11) String ruc, @Size(max = 200) String legalName, @Size(max = 200) String tradeName,
-                          @Size(max = 200) String address, @Size(max = 6) String ubigeo, @NotBlank @Size(max = 10) String defaultDocument) {}
+                          @Size(max = 200) String address, @Size(max = 6) String ubigeo, @NotBlank @Size(max = 10) String defaultDocument,
+                          com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan igvPlan) {}
 
     /** The certificate file travels as base64 inside JSON: small (at most 64 KB) and over the same protected channel as the rest. */
     /** The person's own password again, and a code when they use two steps: asked before any secret changes. */
@@ -61,7 +62,7 @@ class EInvoiceController {
     InvoicingSetup saveProfile(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody ProfileRequest request) {
         var context = access.enter(person, businessId);
         setup.saveProfile(context, new TaxProfile(request.regime(), request.ruc(), request.legalName(), request.tradeName(), request.address(),
-                request.ubigeo(), request.defaultDocument()));
+                request.ubigeo(), request.defaultDocument(), request.igvPlan()));
         return setup.view(context);
     }
 
@@ -92,6 +93,18 @@ class EInvoiceController {
     @PostMapping("/einvoice/go-live")
     InvoicingSetup goLive(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return setup.goLive(access.enter(person, businessId));
+    }
+
+    @GetMapping("/products/{productId}/tax")
+    EInvoiceSetupUseCases.ProductTaxView productTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
+                                                    @PathVariable UUID productId) {
+        return setup.productTax(access.enter(person, businessId), productId);
+    }
+
+    @PutMapping("/products/{productId}/tax")
+    EInvoiceSetupUseCases.ProductTaxView changeProductTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
+                                                          @PathVariable UUID productId, @Valid @RequestBody EInvoiceSetupUseCases.ProductTaxView request) {
+        return setup.changeProductTax(access.enter(person, businessId), productId, request);
     }
 
     @GetMapping("/branches/{branchId}/einvoice/availability")

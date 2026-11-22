@@ -4348,6 +4348,84 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/products/{productId}/tax" : {
+      "get" : {
+        "operationId" : "productTax",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductTaxView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeProductTax",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductTaxView"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductTaxView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "e-invoice-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/purchase-payables" : {
       "get" : {
         "operationId" : "payables",
@@ -8232,6 +8310,10 @@
       "IssuedReceipt" : {
         "type" : "object",
         "properties" : {
+          "bagTaxCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "buyer" : {
             "$ref" : "#/components/schemas/Buyer"
           },
@@ -8293,7 +8375,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "buyer", "digest", "exemptCents", "id", "issuedAt", "issuerAddress", "issuerName", "issuerRuc", "kind", "number", "payableCents", "qr", "series", "status", "taxCents", "taxedCents", "unaffectedCents" ]
+        "required" : [ "bagTaxCents", "buyer", "digest", "exemptCents", "id", "issuedAt", "issuerAddress", "issuerName", "issuerRuc", "kind", "number", "payableCents", "qr", "series", "status", "taxCents", "taxedCents", "unaffectedCents" ]
       },
       "Item" : {
         "type" : "object",
@@ -9613,6 +9695,22 @@
         },
         "required" : [ "brand", "expiringSoon", "id", "kind", "lineName", "lowStock", "minimumStock", "name", "nearestExpiry", "presentationName", "priceCents", "status", "stock", "stockValueCents", "tracking", "unit" ]
       },
+      "ProductTaxView" : {
+        "type" : "object",
+        "properties" : {
+          "plasticBag" : {
+            "type" : "boolean"
+          },
+          "rateBasisPoints" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "treatment" : {
+            "type" : "string",
+            "enum" : [ "TAXED", "EXEMPT", "UNAFFECTED" ]
+          }
+        }
+      },
       "ProductUpdateRequest" : {
         "type" : "object",
         "properties" : {
@@ -9639,6 +9737,10 @@
             "type" : "string",
             "maxLength" : 10,
             "minLength" : 0
+          },
+          "igvPlan" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "MYPE_REDUCED" ]
           },
           "legalName" : {
             "type" : "string",
@@ -12186,6 +12288,10 @@
           "defaultDocument" : {
             "type" : "string"
           },
+          "igvPlan" : {
+            "type" : "string",
+            "enum" : [ "GENERAL", "MYPE_REDUCED" ]
+          },
           "legalName" : {
             "type" : "string"
           },
@@ -12203,7 +12309,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "defaultDocument", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
+        "required" : [ "address", "defaultDocument", "igvPlan", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
       },
       "TemporaryPassword" : {
         "type" : "object",

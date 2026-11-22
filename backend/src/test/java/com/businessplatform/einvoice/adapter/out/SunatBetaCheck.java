@@ -37,10 +37,12 @@ class SunatBetaCheck {
         var number = 1 + System.currentTimeMillis() / 1000 % 9_999_998;
         var totals = EInvoiceRules.totals(List.of(
                 new LineInput(2_000, 1_000, 2_000, TaxTreatment.TAXED, 1_800),
-                new LineInput(1_500, 400, 600, TaxTreatment.EXEMPT, 0)));
+                new LineInput(1_500, 400, 600, TaxTreatment.EXEMPT, 0),
+                new LineInput(2_000, 60, 120, TaxTreatment.TAXED, 1_800, 50)));
         var invoice = new ReceiptDocument(ISSUER, ReceiptKind.INVOICE, "F001", number, today, LocalTime.now(ZoneId.of("America/Lima")).withNano(0),
                 new Buyer(DocumentType.RUC, "20100070970", "CLIENTE DE PRUEBA S.A."),
-                List.of(new ReceiptDocument.Line("P1", "Arroz 1 kg", "NIU"), new ReceiptDocument.Line("P2", "Papa", "KGM")), totals, null);
+                List.of(new ReceiptDocument.Line("P1", "Arroz 1 kg", "NIU"), new ReceiptDocument.Line("P2", "Papa", "KGM"),
+                        new ReceiptDocument.Line("B1", "Bolsa plastica", "NIU")), totals, null);
         var answer = send(invoice);
         System.out.println("Factura: " + answer.code() + " " + answer.description() + " " + answer.notes());
         assertThat(EInvoiceRules.outcome(answer.code()).name()).isIn("ACCEPTED", "OBSERVED");
@@ -61,11 +63,11 @@ class SunatBetaCheck {
         var number = 1 + System.currentTimeMillis() / 1000 % 9_999_998;
         var summary = new com.businessplatform.einvoice.domain.DailySummary(ISSUER, today.minusDays(1), today, (int) (number % 99_999) + 1, List.of(
                 new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.RECEIPT, "B001", number, "0", "-", 1,
-                        1_695, 0, 0, 305, 2_000, null, null, null),
+                        1_695, 0, 0, 305, 2_000, null, null, null, 1_800, 0),
                 new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.RECEIPT, "B001", number + 1, "1", "46779354", 1,
-                        1_695, 600, 0, 305, 2_600, null, null, null),
+                        1_695, 600, 0, 305, 2_600, null, null, null, 1_800, 0),
                 new com.businessplatform.einvoice.domain.DailySummary.SummaryLine(ReceiptKind.CREDIT_NOTE, "BC01", number, "0", "-", 1,
-                        847, 0, 0, 153, 1_000, ReceiptKind.RECEIPT, "B001", number)));
+                        847, 0, 0, 153, 1_000, ReceiptKind.RECEIPT, "B001", number, 1_800, 0)));
         byte[] certificate;
         try (var in = SunatBetaCheck.class.getResourceAsStream("/einvoice/test-certificate.p12")) {
             certificate = in.readAllBytes();

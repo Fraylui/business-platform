@@ -1604,6 +1604,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/products/{productId}/tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productTax"];
+        put: operations["changeProductTax"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/purchase-payables": {
         parameters: {
             query?: never;
@@ -3044,6 +3060,8 @@ export interface components {
             key: string;
         };
         IssuedReceipt: {
+            /** Format: int64 */
+            bagTaxCents: number;
             buyer: components["schemas"]["Buyer"];
             digest: string;
             /** Format: int64 */
@@ -3550,6 +3568,13 @@ export interface components {
             /** @enum {string} */
             unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
         };
+        ProductTaxView: {
+            plasticBag?: boolean;
+            /** Format: int32 */
+            rateBasisPoints?: number;
+            /** @enum {string} */
+            treatment?: "TAXED" | "EXEMPT" | "UNAFFECTED";
+        };
         ProductUpdateRequest: {
             product: components["schemas"]["ProductRequest"];
             /** Format: int32 */
@@ -3558,6 +3583,8 @@ export interface components {
         ProfileRequest: {
             address?: string;
             defaultDocument: string;
+            /** @enum {string} */
+            igvPlan?: "GENERAL" | "MYPE_REDUCED";
             legalName?: string;
             /** @enum {string} */
             regime: "NONE" | "NRUS" | "RER" | "RMT" | "GENERAL";
@@ -4489,6 +4516,8 @@ export interface components {
         TaxProfile: {
             address: string;
             defaultDocument: string;
+            /** @enum {string} */
+            igvPlan: "GENERAL" | "MYPE_REDUCED";
             legalName: string;
             /** @enum {string} */
             regime: "NONE" | "NRUS" | "RER" | "RMT" | "GENERAL";
@@ -7526,6 +7555,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    productTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductTaxView"];
+                };
+            };
+        };
+    };
+    changeProductTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTaxView"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductTaxView"];
+                };
             };
         };
     };

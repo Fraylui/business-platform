@@ -58,7 +58,7 @@ public interface ElectronicReceipts {
 
     /** What the printed receipt shows. */
     record IssuedReceipt(UUID id, Kind kind, String series, long number, Instant issuedAt, Buyer buyer,
-                         long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
+                         long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long bagTaxCents, long payableCents,
                          String digest, String qr, String status, String issuerRuc, String issuerName, String issuerAddress) {
 
         public String code() {

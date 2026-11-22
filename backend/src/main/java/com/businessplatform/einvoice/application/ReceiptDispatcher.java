@@ -160,7 +160,8 @@ public class ReceiptDispatcher {
                 var summary = new DailySummary(issuer, day, today, sequence, sameDay.stream().map(candidate -> new DailySummary.SummaryLine(
                         candidate.kind(), candidate.series(), candidate.number(), candidate.buyerDocType(), candidate.buyerDocNumber(), 1,
                         candidate.taxedCents(), candidate.exemptCents(), candidate.unaffectedCents(), candidate.taxCents(), candidate.payableCents(),
-                        candidate.correctedKind(), candidate.correctedSeries(), candidate.correctedNumber())).toList());
+                        candidate.correctedKind(), candidate.correctedSeries(), candidate.correctedNumber(), candidate.taxRateBasisPoints(),
+                        candidate.bagTaxCents())).toList());
                 var signed = signing.sign(businessId, writer.write(summary));
                 store.insertBatch(businessId, UUID.randomUUID(), "SUMMARY", day, today, sequence, signed.xml(),
                         sameDay.stream().map(EInvoiceStore.SummaryCandidate::id).toList());
