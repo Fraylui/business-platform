@@ -1,18 +1,19 @@
 package com.businessplatform.einvoice.application;
 
+import com.businessplatform.alert.OwnerNotices;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.einvoice.ElectronicReceipts;
-import com.businessplatform.einvoice.application.port.EInvoiceStore;
 import com.businessplatform.einvoice.application.port.EInvoiceStore.NewReceipt;
 import com.businessplatform.einvoice.application.port.EInvoiceStore.StoredReceipt;
+import com.businessplatform.einvoice.application.port.EInvoiceStore;
 import com.businessplatform.einvoice.application.port.ReceiptSigner;
 import com.businessplatform.einvoice.application.port.UblWriter;
-import com.businessplatform.einvoice.domain.EInvoiceModels;
 import com.businessplatform.einvoice.domain.EInvoiceModels.DocumentType;
 import com.businessplatform.einvoice.domain.EInvoiceModels.LineInput;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import com.businessplatform.einvoice.domain.EInvoiceModels;
 import com.businessplatform.einvoice.domain.EInvoiceRules;
 import com.businessplatform.einvoice.domain.ReceiptDocument;
 import com.businessplatform.tenancy.SecretSealer;
@@ -20,7 +21,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -41,10 +44,10 @@ public class ReceiptIssuing implements ElectronicReceipts {
     private final Clock clock;
     private final ReceiptDispatcher dispatcher;
     private final BusinessSigning signing;
-    private final com.businessplatform.alert.OwnerNotices notices;
+    private final OwnerNotices notices;
 
     public ReceiptIssuing(EInvoiceStore store, UblWriter writer, ReceiptSigner signer, SecretSealer sealer, Clock clock, ReceiptDispatcher dispatcher,
-                          BusinessSigning signing, com.businessplatform.alert.OwnerNotices notices) {
+                          BusinessSigning signing, OwnerNotices notices) {
         this.signing = signing;
         this.notices = notices;
         this.dispatcher = dispatcher;
@@ -87,7 +90,7 @@ public class ReceiptIssuing implements ElectronicReceipts {
                     : "Este régimen no permite emitir ese comprobante.");
         }
 
-        var taxes = store.productTaxes(businessId, request.lines().stream().map(Line::productId).filter(java.util.Objects::nonNull).toList());
+        var taxes = store.productTaxes(businessId, request.lines().stream().map(Line::productId).filter(Objects::nonNull).toList());
         var issueDay = (request.issuedAt() == null ? clock.instant() : request.issuedAt()).atZone(EInvoiceSetupUseCases.BUSINESS_ZONE).toLocalDate();
         var businessRate = EInvoiceRules.igvRate(profile.igvPlan(), issueDay);
         var inputs = request.lines().stream().map(line -> {
@@ -196,7 +199,7 @@ public class ReceiptIssuing implements ElectronicReceipts {
 
     /** Catalog 09, reduced to what a counter does: void the whole operation, take everything back, or take some items back. */
     private static final class Set09 {
-        static final java.util.Set<String> REASONS = java.util.Set.of("01", "06", "07");
+        static final Set<String> REASONS = Set.of("01", "06", "07");
 
         static String describe(String code) {
             return switch (code) {

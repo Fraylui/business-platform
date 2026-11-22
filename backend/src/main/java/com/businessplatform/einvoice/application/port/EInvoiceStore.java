@@ -3,6 +3,8 @@ package com.businessplatform.einvoice.application.port;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import com.businessplatform.einvoice.domain.EInvoiceModels;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -20,7 +22,7 @@ public interface EInvoiceStore {
     boolean extraEnabled(UUID businessId);
 
     record TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument,
-                      com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan igvPlan) {
+                      EInvoiceModels.IgvPlan igvPlan) {
 
         public boolean complete() {
             return ruc != null && legalName != null && address != null && ubigeo != null;
@@ -96,7 +98,7 @@ public interface EInvoiceStore {
      * Takes up to {@code limit} receipts due now and pushes their next attempt {@code lease} ahead, in a short
      * transaction of its own: a second instance skips them, and a crash only delays them until the lease ends.
      */
-    List<DueReceipt> claimDue(UUID businessId, Instant now, java.time.Duration lease, int limit);
+    List<DueReceipt> claimDue(UUID businessId, Instant now, Duration lease, int limit);
 
     void recordAnswer(UUID businessId, UUID receiptId, String status, String code, String note, byte[] cdr);
 
@@ -133,7 +135,7 @@ public interface EInvoiceStore {
     record DueBatch(UUID id, String kind, LocalDate generatedOn, int sequence, String status, String ticket, byte[] signedXml, int attempts) {
     }
 
-    List<DueBatch> claimDueBatches(UUID businessId, Instant now, java.time.Duration lease, int limit);
+    List<DueBatch> claimDueBatches(UUID businessId, Instant now, Duration lease, int limit);
 
     void batchSent(UUID businessId, UUID batchId, String ticket, Instant nextAttempt);
 

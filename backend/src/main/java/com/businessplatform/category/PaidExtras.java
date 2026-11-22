@@ -1,6 +1,5 @@
 package com.businessplatform.category;
 
-import com.businessplatform.category.domain.BusinessCapability;
 import java.util.UUID;
 
 /**
@@ -9,7 +8,7 @@ import java.util.UUID;
  */
 public interface PaidExtras {
 
-    void grant(UUID businessId, BusinessCapability extra, UUID actorId);
+    void grant(UUID businessId, PaidExtra extra, UUID actorId);
 
-    void revoke(UUID businessId, BusinessCapability extra, UUID actorId);
+    void revoke(UUID businessId, PaidExtra extra, UUID actorId);
 }

@@ -3,6 +3,7 @@ package com.businessplatform.einvoice.adapter.in;
 import com.businessplatform.einvoice.application.ReceiptDispatcher;
 import com.businessplatform.einvoice.application.port.EInvoiceStore;
 import com.businessplatform.tenancy.TenancyService;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +32,7 @@ class EInvoiceSchedule {
     @Scheduled(fixedDelayString = "${platform.einvoice.retry-every:PT1M}", initialDelayString = "${platform.einvoice.retry-every:PT1M}")
     void sendInOpenBusinesses() {
         tenancy.inBackground(() -> {
-            var pending = java.util.Set.copyOf(store.businessesWithPendingWork());
+            var pending = Set.copyOf(store.businessesWithPendingWork());
             tenancy.openBusinesses().stream().filter(pending::contains).forEach(this::sendQuietly);
         });
     }

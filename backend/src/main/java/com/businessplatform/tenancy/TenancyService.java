@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -279,8 +280,8 @@ public class TenancyService {
     }
 
     /** The businesses with connections open right now: the ones in use, where background work is worth doing. */
-    public synchronized java.util.Set<UUID> openBusinesses() {
-        return java.util.Set.copyOf(pools.keySet());
+    public synchronized Set<UUID> openBusinesses() {
+        return Set.copyOf(pools.keySet());
     }
 
     /** Notes that a business has work of this kind waiting, so background jobs find it even when nobody uses it. */
@@ -293,7 +294,7 @@ public class TenancyService {
     }
 
     /** Active businesses with work of this kind waiting, oldest first. */
-    public java.util.List<UUID> businessesWithPendingWork(String kind) {
+    public List<UUID> businessesWithPendingWork(String kind) {
         return control.queryForList("""
                 SELECT w.tenant_id FROM pending_work w JOIN tenant t ON t.id = w.tenant_id
                 WHERE w.kind = ? AND t.status = 'active' ORDER BY w.since LIMIT 500

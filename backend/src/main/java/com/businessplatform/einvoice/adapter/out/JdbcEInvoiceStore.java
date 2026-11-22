@@ -5,11 +5,15 @@ import com.businessplatform.einvoice.application.port.EInvoiceStore;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import com.businessplatform.einvoice.domain.EInvoiceModels;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -60,7 +64,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document, igv_plan FROM tax_profile",
                 (row, i) -> new TaxProfile(TaxRegime.valueOf(row.getString("regime")), row.getString("ruc"), row.getString("legal_name"),
                         row.getString("trade_name"), row.getString("address"), row.getString("ubigeo"), row.getString("default_document"),
-                        com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan.valueOf(row.getString("igv_plan"))));
+                        EInvoiceModels.IgvPlan.valueOf(row.getString("igv_plan"))));
     }
 
     @Override
@@ -81,12 +85,12 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 FROM einvoice_credential
                 """, (row, i) -> new Credential(row.getString("environment"), row.getString("sol_user"), row.getBytes("sol_password_sealed"),
                 row.getBytes("certificate_sealed"), row.getBytes("certificate_password_sealed"), row.getString("certificate_subject"),
-                row.getObject("certificate_valid_until", java.time.LocalDate.class),
+                row.getObject("certificate_valid_until", LocalDate.class),
                 Optional.ofNullable(row.getTimestamp("tested_at")).map(Timestamp::toInstant).orElse(null)));
     }
 
     @Override
-    public void saveCertificate(UUID businessId, byte[] sealed, byte[] passwordSealed, String subject, java.time.LocalDate validUntil, UUID actorId) {
+    public void saveCertificate(UUID businessId, byte[] sealed, byte[] passwordSealed, String subject, LocalDate validUntil, UUID actorId) {
         jdbc(businessId).update("""
                 UPDATE einvoice_credential SET certificate_sealed = ?, certificate_password_sealed = ?, certificate_subject = ?,
                        certificate_valid_until = ?, tested_at = NULL, updated_by = ?, updated_at = now()
@@ -210,7 +214,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     private static StoredReceipt receipt(ResultSet row, int i) throws SQLException {
         return new StoredReceipt(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
                 row.getLong("number"), row.getObject("source_id", UUID.class), row.getObject("branch_id", UUID.class),
-                row.getTimestamp("issued_at").toInstant(), row.getObject("issue_day", java.time.LocalDate.class), row.getString("buyer_doc_type"),
+                row.getTimestamp("issued_at").toInstant(), row.getObject("issue_day", LocalDate.class), row.getString("buyer_doc_type"),
                 row.getString("buyer_doc_number"), row.getString("buyer_name"), row.getLong("taxed_cents"), row.getLong("exempt_cents"),
                 row.getLong("unaffected_cents"), row.getLong("tax_cents"), row.getLong("payable_cents"), row.getString("digest"),
                 row.getString("status"), row.getString("response_code"), row.getString("response_note"), row.getLong("bag_tax_cents"));
@@ -219,7 +223,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     private static final String PENDING_KIND = "einvoice";
 
     @Override
-    public List<DueReceipt> claimDue(UUID businessId, java.time.Instant now, java.time.Duration lease, int limit) {
+    public List<DueReceipt> claimDue(UUID businessId, Instant now, Duration lease, int limit) {
         return inTransaction(businessId, () -> jdbc(businessId).query("""
                 WITH due AS (
                     SELECT id FROM einvoice_receipt
@@ -228,7 +232,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 UPDATE einvoice_receipt r SET next_attempt_at = ? FROM due WHERE r.id = due.id
                 RETURNING r.id, r.kind, r.series, r.number, r.issue_day, r.signed_xml, r.attempts
                 """.replace("%%", "%"), (row, i) -> new DueReceipt(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")),
-                row.getString("series"), row.getLong("number"), row.getObject("issue_day", java.time.LocalDate.class), row.getBytes("signed_xml"),
+                row.getString("series"), row.getLong("number"), row.getObject("issue_day", LocalDate.class), row.getBytes("signed_xml"),
                 row.getInt("attempts")), Timestamp.from(now), limit, Timestamp.from(now.plus(lease))));
     }
 
@@ -241,7 +245,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public void retryLater(UUID businessId, UUID receiptId, int attempts, java.time.Instant nextAttempt, String note) {
+    public void retryLater(UUID businessId, UUID receiptId, int attempts, Instant nextAttempt, String note) {
         jdbc(businessId).update("UPDATE einvoice_receipt SET attempts = ?, next_attempt_at = ?, response_note = ? WHERE id = ? AND status = 'SIGNED'",
                 attempts, Timestamp.from(nextAttempt), limit(note), receiptId);
     }
@@ -279,7 +283,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public List<SummaryCandidate> summaryCandidates(UUID businessId, java.time.LocalDate before, int limit) {
+    public List<SummaryCandidate> summaryCandidates(UUID businessId, LocalDate before, int limit) {
         return jdbc(businessId).query("""
                 SELECT r.id, r.kind, r.series, r.number, r.issue_day, r.buyer_doc_type, r.buyer_doc_number, r.taxed_cents, r.exempt_cents,
                        r.unaffected_cents, r.tax_cents, r.payable_cents, r.tax_rate_bp, r.bag_tax_cents, c.kind AS corrected_kind, c.series AS corrected_series, c.number AS corrected_number
@@ -291,7 +295,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 LIMIT ?
                 FOR UPDATE OF r SKIP LOCKED
                 """, (row, i) -> new SummaryCandidate(row.getObject("id", UUID.class), ReceiptKind.valueOf(row.getString("kind")), row.getString("series"),
-                row.getLong("number"), row.getObject("issue_day", java.time.LocalDate.class), row.getString("buyer_doc_type"),
+                row.getLong("number"), row.getObject("issue_day", LocalDate.class), row.getString("buyer_doc_type"),
                 row.getString("buyer_doc_number"), row.getLong("taxed_cents"), row.getLong("exempt_cents"), row.getLong("unaffected_cents"),
                 row.getLong("tax_cents"), row.getLong("payable_cents"),
                 row.getString("corrected_kind") == null ? null : ReceiptKind.valueOf(row.getString("corrected_kind")), row.getString("corrected_series"),
@@ -300,14 +304,14 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public int nextBatchSequence(UUID businessId, String kind, java.time.LocalDate generatedOn) {
+    public int nextBatchSequence(UUID businessId, String kind, LocalDate generatedOn) {
         var next = jdbc(businessId).queryForObject(
                 "SELECT coalesce(max(sequence), 0) + 1 FROM einvoice_batch WHERE kind = ? AND generated_on = ?", Integer.class, kind, Date.valueOf(generatedOn));
         return next == null ? 1 : next;
     }
 
     @Override
-    public void insertBatch(UUID businessId, UUID batchId, String kind, java.time.LocalDate documentsDay, java.time.LocalDate generatedOn, int sequence,
+    public void insertBatch(UUID businessId, UUID batchId, String kind, LocalDate documentsDay, LocalDate generatedOn, int sequence,
                             byte[] signedXml, Collection<UUID> receiptIds) {
         var jdbc = jdbc(businessId);
         jdbc.update("""
@@ -317,26 +321,26 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public List<DueBatch> claimDueBatches(UUID businessId, java.time.Instant now, java.time.Duration lease, int limit) {
+    public List<DueBatch> claimDueBatches(UUID businessId, Instant now, Duration lease, int limit) {
         return inTransaction(businessId, () -> jdbc(businessId).query("""
                 WITH due AS (
                     SELECT id FROM einvoice_batch WHERE status IN ('SIGNED', 'SENT') AND next_attempt_at <= ?
                     ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
                 UPDATE einvoice_batch b SET next_attempt_at = ? FROM due WHERE b.id = due.id
                 RETURNING b.id, b.kind, b.generated_on, b.sequence, b.status, b.ticket, b.signed_xml, b.attempts
-                """, (row, i) -> new DueBatch(row.getObject("id", UUID.class), row.getString("kind"), row.getObject("generated_on", java.time.LocalDate.class),
+                """, (row, i) -> new DueBatch(row.getObject("id", UUID.class), row.getString("kind"), row.getObject("generated_on", LocalDate.class),
                 row.getInt("sequence"), row.getString("status"), row.getString("ticket"), row.getBytes("signed_xml"), row.getInt("attempts")),
                 Timestamp.from(now), limit, Timestamp.from(now.plus(lease))));
     }
 
     @Override
-    public void batchSent(UUID businessId, UUID batchId, String ticket, java.time.Instant nextAttempt) {
+    public void batchSent(UUID businessId, UUID batchId, String ticket, Instant nextAttempt) {
         jdbc(businessId).update("UPDATE einvoice_batch SET status = 'SENT', ticket = ?, next_attempt_at = ?, attempts = attempts + 1 WHERE id = ?",
                 ticket, Timestamp.from(nextAttempt), batchId);
     }
 
     @Override
-    public void batchRetry(UUID businessId, UUID batchId, int attempts, java.time.Instant nextAttempt, String note) {
+    public void batchRetry(UUID businessId, UUID batchId, int attempts, Instant nextAttempt, String note) {
         jdbc(businessId).update("UPDATE einvoice_batch SET attempts = ?, next_attempt_at = ?, response_note = ? WHERE id = ?",
                 attempts, Timestamp.from(nextAttempt), limit(note), batchId);
     }
@@ -365,7 +369,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public boolean claimDailyReview(UUID businessId, java.time.LocalDate today) {
+    public boolean claimDailyReview(UUID businessId, LocalDate today) {
         return jdbc(businessId).update("UPDATE einvoice_credential SET watched_on = ? WHERE watched_on IS DISTINCT FROM ?",
                 Date.valueOf(today), Date.valueOf(today)) == 1;
     }
@@ -380,7 +384,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public int dueSoon(UUID businessId, java.time.LocalDate invoicesIssuedOnOrBefore, java.time.LocalDate receiptsIssuedOnOrBefore) {
+    public int dueSoon(UUID businessId, LocalDate invoicesIssuedOnOrBefore, LocalDate receiptsIssuedOnOrBefore) {
         var count = jdbc(businessId).queryForObject("""
                 SELECT count(*) FROM einvoice_receipt
                 WHERE status IN ('SIGNED', 'IN_SUMMARY')
@@ -403,7 +407,7 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     }
 
     @Override
-    public List<ReceiptRow> receiptsOfDay(UUID businessId, UUID branchId, java.time.LocalDate day) {
+    public List<ReceiptRow> receiptsOfDay(UUID businessId, UUID branchId, LocalDate day) {
         return jdbc(businessId).query("""
                 SELECT id, kind, series, number, issued_at, buyer_name, payable_cents, status, response_note, source_id
                 FROM einvoice_receipt WHERE branch_id = ? AND issue_day = ? ORDER BY issued_at DESC LIMIT 1000

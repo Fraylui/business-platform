@@ -10,6 +10,7 @@ import com.businessplatform.einvoice.application.port.ReceiptSigner;
 import com.businessplatform.einvoice.application.port.UblWriter;
 import com.businessplatform.einvoice.domain.EInvoiceModels.Buyer;
 import com.businessplatform.einvoice.domain.EInvoiceModels.DocumentType;
+import com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan;
 import com.businessplatform.einvoice.domain.EInvoiceModels.LineInput;
 import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
@@ -23,12 +24,16 @@ import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
 import com.businessplatform.tenancy.SecretSealer;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 
 /**
@@ -52,7 +57,7 @@ public class EInvoiceSetupUseCases {
     private final TwoStepService twoStep;
     private final OwnerNotices notices;
     private final BusinessSigning signing;
-    private final java.util.Map<UUID, java.time.Instant> lastTest = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Instant> lastTest = new ConcurrentHashMap<>();
 
     public EInvoiceSetupUseCases(EInvoiceStore store, ReceiptSigner signer, SecretSealer sealer, Clock clock, UblWriter writer,
                                  ElectronicReceiptChannel channel, IdentityService identity, TwoStepService twoStep, OwnerNotices notices,
@@ -118,7 +123,7 @@ public class EInvoiceSetupUseCases {
         }
         var clean = new TaxProfile(regime, ruc, limited(requested.legalName(), "la razón social"), limited(requested.tradeName(), "el nombre comercial"),
                 limited(requested.address(), "la dirección"), ubigeo, regime == TaxRegime.NONE ? "TICKET" : document,
-                requested.igvPlan() == null ? com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan.GENERAL : requested.igvPlan());
+                requested.igvPlan() == null ? IgvPlan.GENERAL : requested.igvPlan());
         var businessId = context.businessId();
         store.inTransaction(businessId, () -> {
             store.saveProfile(businessId, clean, context.personId());
@@ -158,7 +163,7 @@ public class EInvoiceSetupUseCases {
         var businessId = context.businessId();
         requireExtra(businessId);
         confirm(context, proof);
-        var cleanUser = user == null ? "" : user.strip().toUpperCase(java.util.Locale.ROOT);
+        var cleanUser = user == null ? "" : user.strip().toUpperCase(Locale.ROOT);
         if (!cleanUser.matches("[A-Z0-9]{3,20}")) {
             throw invalid("INVALID_SOL_USER", "El usuario SOL secundario tiene de 3 a 20 letras o números.");
         }
@@ -226,50 +231,6 @@ public class EInvoiceSetupUseCases {
             notices.tellOwners(businessId, "Se activó la facturación electrónica", "Desde ahora las boletas y facturas se envían a SUNAT.", "/ajustes");
         }
         return view(context);
-    }
-
-    /** {@code invoicing} says whether the business has the paid extra, so screens show tax details only to those who invoice. */
-    public record ProductTaxView(TaxTreatment treatment, Integer rateBasisPoints, boolean plasticBag, boolean invoicing) {}
-
-    /** How a product is taxed is product data: open to whoever manages products, with or without the paid extra. */
-    public ProductTaxView productTax(AccessContext context, UUID productId) {
-        requireProducts(context);
-        var tax = store.productTax(context.businessId(), productId).orElseThrow(DomainException::notFound);
-        return new ProductTaxView(tax.treatment(), tax.rateBasisPoints(), tax.plasticBag(), store.extraEnabled(context.businessId()));
-    }
-
-    /**
-     * Exempt and unaffected goods carry no IGV, so they cannot have a rate or be a bag. A rate of its own is only for a
-     * product taxed differently from the rest of the business; empty means the business rate.
-     */
-    public ProductTaxView changeProductTax(AccessContext context, UUID productId, ProductTaxView requested) {
-        requireProducts(context);
-        var treatment = requested.treatment() == null ? TaxTreatment.TAXED : requested.treatment();
-        var rate = requested.rateBasisPoints();
-        if (treatment != TaxTreatment.TAXED && (rate != null || requested.plasticBag())) {
-            throw invalid("INVALID_PRODUCT_TAX", "Un producto exonerado o inafecto no lleva tasa de IGV ni impuesto a las bolsas.");
-        }
-        if (rate != null && (rate < 1 || rate > 10_000)) {
-            throw invalid("INVALID_TAX_RATE", "La tasa debe estar entre 0.01 % y 100 %.");
-        }
-        store.productTax(context.businessId(), productId).orElseThrow(DomainException::notFound);
-        store.saveProductTax(context.businessId(), productId, treatment, rate, requested.plasticBag(), context.personId());
-        return new ProductTaxView(treatment, rate, requested.plasticBag(), store.extraEnabled(context.businessId()));
-    }
-
-    /** The day's receipts of a branch, for whoever may see its sales. */
-    public List<EInvoiceStore.ReceiptRow> receiptsOfDay(AccessContext context, UUID branchId, LocalDate requestedDay) {
-        if (!context.allows(Permission.SALES_SELL, branchId, context.personId()) && !context.allows(Permission.REPORT_VIEW, branchId, context.personId())) {
-            throw DomainException.forbidden();
-        }
-        var day = requestedDay == null ? LocalDate.now(clock.withZone(BUSINESS_ZONE)) : requestedDay;
-        return store.receiptsOfDay(context.businessId(), branchId, day);
-    }
-
-    private static void requireProducts(AccessContext context) {
-        if (!context.owner() && !context.has(Permission.PRODUCT_MANAGE)) {
-            throw DomainException.forbidden();
-        }
     }
 
     /** The password again, and a fresh code when the person uses two steps. */

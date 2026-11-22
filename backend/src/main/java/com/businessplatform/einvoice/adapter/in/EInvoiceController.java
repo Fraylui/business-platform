@@ -6,8 +6,17 @@ import com.businessplatform.einvoice.ElectronicReceipts.Availability;
 import com.businessplatform.einvoice.application.EInvoiceSetupUseCases;
 import com.businessplatform.einvoice.application.EInvoiceSetupUseCases.InvoicingCredential;
 import com.businessplatform.einvoice.application.EInvoiceSetupUseCases.InvoicingSetup;
+import com.businessplatform.einvoice.application.EInvoiceSetupUseCases.Proof;
+import com.businessplatform.einvoice.application.EInvoiceSetupUseCases.SunatTestResult;
+import com.businessplatform.einvoice.application.ProductTaxUseCases;
+import com.businessplatform.einvoice.application.ProductTaxUseCases.ProductTaxChange;
+import com.businessplatform.einvoice.application.ProductTaxUseCases.ProductTaxView;
+import com.businessplatform.einvoice.application.ReceiptQueries;
+import com.businessplatform.einvoice.application.port.EInvoiceStore.ReceiptRow;
 import com.businessplatform.einvoice.application.port.EInvoiceStore.TaxProfile;
+import com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan;
 import com.businessplatform.einvoice.domain.EInvoiceModels.TaxRegime;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.Permission;
@@ -15,8 +24,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,36 +36,47 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Settings → Electronic invoicing, and what the counter may issue in a branch. Secrets go in and never come back out. */
+/** Settings → Electronic invoicing, how products go on a receipt, and what the counter may issue. Secrets go in and never come back out. */
 @RestController
 @RequestMapping("/api/v1/businesses/{businessId}")
 class EInvoiceController {
 
     private final BusinessAccess access;
     private final EInvoiceSetupUseCases setup;
+    private final ProductTaxUseCases productTaxes;
+    private final ReceiptQueries queries;
     private final ElectronicReceipts receipts;
 
-    EInvoiceController(BusinessAccess access, EInvoiceSetupUseCases setup, ElectronicReceipts receipts) {
+    EInvoiceController(BusinessAccess access, EInvoiceSetupUseCases setup, ProductTaxUseCases productTaxes, ReceiptQueries queries,
+                       ElectronicReceipts receipts) {
         this.access = access;
         this.setup = setup;
+        this.productTaxes = productTaxes;
+        this.queries = queries;
         this.receipts = receipts;
     }
 
     record ProfileRequest(@NotNull TaxRegime regime, @Size(max = 11) String ruc, @Size(max = 200) String legalName, @Size(max = 200) String tradeName,
                           @Size(max = 200) String address, @Size(max = 6) String ubigeo, @NotBlank @Size(max = 10) String defaultDocument,
-                          com.businessplatform.einvoice.domain.EInvoiceModels.IgvPlan igvPlan) {}
+                          IgvPlan igvPlan) {}
+
+    /** The person's own password again, and a code when they use two steps: asked before any secret changes. */
+    record ProofRequest(@NotBlank @Size(max = 128) String password, @Size(max = 40) String code) {
+
+        Proof toProof() {
+            return new Proof(password, code);
+        }
+    }
 
     /** The certificate file travels as base64 inside JSON: small (at most 64 KB) and over the same protected channel as the rest. */
-    /** The person's own password again, and a code when they use two steps: asked before any secret changes. */
-    record ProofRequest(@NotBlank @Size(max = 128) String password, @Size(max = 40) String code) {}
-
     record CertificateRequest(@NotBlank @Size(max = 90_000) String fileBase64, @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
 
-    record ProductTaxRequest(com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment treatment, Integer rateBasisPoints, Boolean plasticBag) {}
-
     record SolRequest(@NotBlank @Size(max = 20) String user, @NotBlank @Size(max = 100) String password, @NotNull @Valid ProofRequest proof) {}
+
+    record ProductTaxRequest(TaxTreatment treatment, Integer rateBasisPoints, Boolean plasticBag) {}
 
     @GetMapping("/einvoice/setup")
     InvoicingSetup view(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
@@ -70,25 +93,23 @@ class EInvoiceController {
 
     @PutMapping("/einvoice/certificate")
     InvoicingCredential saveCertificate(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
-                                   @Valid @RequestBody CertificateRequest request) {
+                                        @Valid @RequestBody CertificateRequest request) {
         byte[] file;
         try {
             file = Base64.getDecoder().decode(request.fileBase64().strip());
         } catch (IllegalArgumentException exception) {
             throw new DomainException(DomainException.Kind.UNPROCESSABLE, "CERTIFICATE_UNUSABLE", "No pudimos leer el archivo. Súbelo otra vez.");
         }
-        return setup.uploadCertificate(access.enter(person, businessId), file, request.password(),
-                new EInvoiceSetupUseCases.Proof(request.proof().password(), request.proof().code()));
+        return setup.uploadCertificate(access.enter(person, businessId), file, request.password(), request.proof().toProof());
     }
 
     @PutMapping("/einvoice/sol")
     InvoicingCredential saveSol(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SolRequest request) {
-        return setup.saveSol(access.enter(person, businessId), request.user(), request.password(),
-                new EInvoiceSetupUseCases.Proof(request.proof().password(), request.proof().code()));
+        return setup.saveSol(access.enter(person, businessId), request.user(), request.password(), request.proof().toProof());
     }
 
     @PostMapping("/einvoice/test")
-    EInvoiceSetupUseCases.SunatTestResult test(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
+    SunatTestResult test(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return setup.testConnection(access.enter(person, businessId));
     }
 
@@ -98,23 +119,21 @@ class EInvoiceController {
     }
 
     @GetMapping("/products/{productId}/tax")
-    EInvoiceSetupUseCases.ProductTaxView productTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
-                                                    @PathVariable UUID productId) {
-        return setup.productTax(access.enter(person, businessId), productId);
+    ProductTaxView productTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
+        return productTaxes.productTax(access.enter(person, businessId), productId);
     }
 
     @PutMapping("/products/{productId}/tax")
-    EInvoiceSetupUseCases.ProductTaxView changeProductTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId,
-                                                          @PathVariable UUID productId, @Valid @RequestBody ProductTaxRequest request) {
-        return setup.changeProductTax(access.enter(person, businessId), productId,
-                new EInvoiceSetupUseCases.ProductTaxView(request.treatment(), request.rateBasisPoints(), Boolean.TRUE.equals(request.plasticBag()), false));
+    ProductTaxView changeProductTax(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId,
+                                    @Valid @RequestBody ProductTaxRequest request) {
+        return productTaxes.changeProductTax(access.enter(person, businessId), productId,
+                new ProductTaxChange(request.treatment(), request.rateBasisPoints(), Boolean.TRUE.equals(request.plasticBag())));
     }
 
     @GetMapping("/branches/{branchId}/einvoice/receipts")
-    java.util.List<com.businessplatform.einvoice.application.port.EInvoiceStore.ReceiptRow> receipts(@AuthenticationPrincipal AuthenticatedPerson person,
-            @PathVariable UUID businessId, @PathVariable UUID branchId,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate day) {
-        return setup.receiptsOfDay(access.enter(person, businessId), branchId, day);
+    List<ReceiptRow> receipts(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
+        return queries.receiptsOfDay(access.enter(person, businessId), branchId, day);
     }
 
     @GetMapping("/branches/{branchId}/einvoice/availability")

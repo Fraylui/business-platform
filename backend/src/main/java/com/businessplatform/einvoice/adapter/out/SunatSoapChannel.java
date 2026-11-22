@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -145,7 +146,7 @@ class SunatSoapChannel implements ElectronicReceiptChannel {
         try (var zip = new ZipInputStream(new ByteArrayInputStream(zipped))) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
-                if (!entry.isDirectory() && entry.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".xml")) {
+                if (!entry.isDirectory() && entry.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
                     var doc = parse(zip.readNBytes(MAX_ANSWER_BYTES));
                     var notes = new ArrayList<String>();
                     var nodes = doc.getElementsByTagNameNS("*", "Note");

@@ -1,7 +1,7 @@
 package local;
 
 import com.businessplatform.category.PaidExtras;
-import com.businessplatform.category.domain.BusinessCapability;
+import com.businessplatform.category.PaidExtra;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -30,7 +30,7 @@ public class LocalTools {
 
     @PostMapping("/local/businesses/{businessId}/extras/{extra}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void grant(@PathVariable UUID businessId, @PathVariable BusinessCapability extra, HttpServletRequest request) {
+    void grant(@PathVariable UUID businessId, @PathVariable PaidExtra extra, HttpServletRequest request) {
         if (!"127.0.0.1".equals(request.getRemoteAddr()) && !"0:0:0:0:0:0:0:1".equals(request.getRemoteAddr())) {
             throw new IllegalStateException("Local tools answer only to this computer");
         }
