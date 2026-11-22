@@ -1,0 +1,124 @@
+package com.businessplatform.einvoice.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.businessplatform.common.DomainException;
+import com.businessplatform.einvoice.domain.EInvoiceModels.Buyer;
+import com.businessplatform.einvoice.domain.EInvoiceModels.DocumentType;
+import com.businessplatform.einvoice.domain.EInvoiceModels.LineInput;
+import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptKind;
+import com.businessplatform.einvoice.domain.EInvoiceModels.ReceiptStatus;
+import com.businessplatform.einvoice.domain.EInvoiceModels.SunatOutcome;
+import com.businessplatform.einvoice.domain.EInvoiceModels.TaxTreatment;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class EInvoiceRulesTests {
+
+    @Test
+    void checksTheRucCheckDigit() {
+        assertThat(EInvoiceRules.isValidRuc("20100070970")).isTrue();
+        assertThat(EInvoiceRules.isValidRuc("10467793549")).isTrue();
+        for (var bad : List.of("20100070971", "2010007097", "30100070970", "2010007097A", "", "201000709700")) {
+            assertThat(EInvoiceRules.isValidRuc(bad)).as(bad).isFalse();
+        }
+        assertThat(EInvoiceRules.isValidDni("46779354")).isTrue();
+        assertThat(EInvoiceRules.isValidDni("4677935")).isFalse();
+    }
+
+    @Test
+    void takesTheTaxOutOfPricesThatIncludeIt() {
+        var totals = EInvoiceRules.totals(List.of(
+                new LineInput(2, 1_000, TaxTreatment.TAXED, 1_800),
+                new LineInput(1, 590, TaxTreatment.TAXED, 1_800),
+                new LineInput(3, 250, TaxTreatment.EXEMPT, 0)));
+
+        var first = totals.lines().get(0);
+        assertThat(first.valueCents()).isEqualTo(1_695);
+        assertThat(first.taxCents()).isEqualTo(305);
+        assertThat(first.totalCents()).isEqualTo(2_000);
+        assertThat(totals.lines().get(1).valueCents()).isEqualTo(500);
+        assertThat(totals.lines().get(1).taxCents()).isEqualTo(90);
+        assertThat(totals.taxedCents()).isEqualTo(2_195);
+        assertThat(totals.exemptCents()).isEqualTo(750);
+        assertThat(totals.unaffectedCents()).isZero();
+        assertThat(totals.taxCents()).isEqualTo(395);
+        assertThat(totals.payableCents()).isEqualTo(2_000 + 590 + 750);
+    }
+
+    @Test
+    void refusesLinesThatMakeNoSense() {
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of())).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(0, 100, TaxTreatment.TAXED, 1_800)))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> EInvoiceRules.totals(List.of(new LineInput(1, 100, TaxTreatment.EXEMPT, 1_800)))).isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void anInvoiceNeedsARucAndABigReceiptNeedsADocument() {
+        var ruc = new Buyer(DocumentType.RUC, "20100070970", "Supermercados Peruanos S.A.");
+        var dni = new Buyer(DocumentType.DNI, "46779354", "Rosa Quispe");
+
+        EInvoiceRules.checkBuyer(ReceiptKind.INVOICE, ruc, 900_000);
+        assertThatThrownBy(() -> EInvoiceRules.checkBuyer(ReceiptKind.INVOICE, dni, 1_000))
+                .isInstanceOf(DomainException.class).hasMessageContaining("RUC");
+        assertThatThrownBy(() -> EInvoiceRules.checkBuyer(ReceiptKind.INVOICE, new Buyer(DocumentType.RUC, "20100070971", "X"), 1_000))
+                .isInstanceOf(DomainException.class);
+
+        EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, Buyer.anonymous(), 70_000);
+        assertThatThrownBy(() -> EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, Buyer.anonymous(), 70_001))
+                .isInstanceOf(DomainException.class).hasMessageContaining("700");
+        EInvoiceRules.checkBuyer(ReceiptKind.RECEIPT, dni, 70_001);
+    }
+
+    @Test
+    void seriesStartWithTheLetterOfTheirKind() {
+        EInvoiceRules.checkSeries(ReceiptKind.RECEIPT, "B001");
+        EInvoiceRules.checkSeries(ReceiptKind.INVOICE, "F001");
+        EInvoiceRules.checkSeries(ReceiptKind.CREDIT_NOTE, "FC01");
+        EInvoiceRules.checkSeries(ReceiptKind.CREDIT_NOTE, "BC01");
+        for (var bad : List.of("F001", "b001", "B01", "B0011", "B-01")) {
+            assertThatThrownBy(() -> EInvoiceRules.checkSeries(ReceiptKind.RECEIPT, bad)).as(bad).isInstanceOf(DomainException.class);
+        }
+        assertThat(EInvoiceRules.creditNoteSeriesMatches("FC01", "F001")).isTrue();
+        assertThat(EInvoiceRules.creditNoteSeriesMatches("BC01", "F001")).isFalse();
+    }
+
+    @Test
+    void readsTheAnswerOfTheTaxOffice() {
+        assertThat(EInvoiceRules.outcome("0")).isEqualTo(SunatOutcome.ACCEPTED);
+        assertThat(EInvoiceRules.outcome("4252")).isEqualTo(SunatOutcome.OBSERVED);
+        assertThat(EInvoiceRules.outcome("2800")).isEqualTo(SunatOutcome.REJECTED);
+        assertThat(EInvoiceRules.outcome("0109")).isEqualTo(SunatOutcome.RETRY);
+        assertThat(EInvoiceRules.outcome("1033")).isEqualTo(SunatOutcome.ALREADY_RECEIVED);
+        assertThat(EInvoiceRules.outcome("soap:Server")).isEqualTo(SunatOutcome.RETRY);
+    }
+
+    @Test
+    void statusesOnlyMoveForward() {
+        assertThat(ReceiptStatus.SIGNED.canMoveTo(ReceiptStatus.ACCEPTED)).isTrue();
+        assertThat(ReceiptStatus.SIGNED.canMoveTo(ReceiptStatus.IN_SUMMARY)).isTrue();
+        assertThat(ReceiptStatus.ACCEPTED.canMoveTo(ReceiptStatus.VOID_REQUESTED)).isTrue();
+        assertThat(ReceiptStatus.VOID_REQUESTED.canMoveTo(ReceiptStatus.VOIDED)).isTrue();
+        assertThat(ReceiptStatus.REJECTED.canMoveTo(ReceiptStatus.ACCEPTED)).isFalse();
+        assertThat(ReceiptStatus.ACCEPTED.canMoveTo(ReceiptStatus.SIGNED)).isFalse();
+        assertThat(ReceiptStatus.VOIDED.canMoveTo(ReceiptStatus.ACCEPTED)).isFalse();
+    }
+
+    @Test
+    void knowsTheLastDayToSend() {
+        var deadlines = Deadlines.standard();
+        var monday = LocalDate.of(2026, 11, 23);
+        assertThat(deadlines.lastDayToSend(ReceiptKind.INVOICE, monday)).isEqualTo(LocalDate.of(2026, 11, 26));
+        assertThat(deadlines.lastDayToSend(ReceiptKind.RECEIPT, monday)).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(deadlines.lastDayToVoid(monday)).isEqualTo(LocalDate.of(2026, 11, 30));
+    }
+
+    @Test
+    void writesTheQrTheWaySunatReadsIt() {
+        var qr = EInvoiceRules.qrText("20100070970", ReceiptKind.RECEIPT, "B001", 15, 395, 3_340,
+                LocalDate.of(2026, 11, 23), Buyer.anonymous(), "abc=");
+        assertThat(qr).isEqualTo("20100070970|03|B001|15|3.95|33.40|2026-11-23|0|-|abc=|");
+    }
+}
