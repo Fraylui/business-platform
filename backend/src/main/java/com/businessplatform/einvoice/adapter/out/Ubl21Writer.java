@@ -77,9 +77,7 @@ public class Ubl21Writer implements UblWriter {
         supplier(x, root, receipt.issuer());
         customer(x, root, receipt);
         if (receipt.kind() == ReceiptKind.INVOICE) {
-            var terms = x.child(root, CAC, "cac:PaymentTerms");
-            x.text(terms, "ID", "FormaPago");
-            x.text(terms, "PaymentMeansID", "Contado");
+            paymentTerms(x, root, receipt.credit());
         }
         taxTotal(x, root, receipt);
 
@@ -186,6 +184,23 @@ public class Ubl21Writer implements UblWriter {
         x.text(x.child(party, CAC, "cac:PartyName"), "Name", issuer.legalName());
         var attachment = x.child(signature, CAC, "cac:DigitalSignatureAttachment");
         x.text(x.child(attachment, CAC, "cac:ExternalReference"), "URI", "#" + XmlDsigSigner.SIGNATURE_ID);
+    }
+
+    /** Cash, or credit with the pending amount and its single installment (SUNAT's "Credito" and "Cuota001"). */
+    private static void paymentTerms(Xml x, Element root, ReceiptDocument.Credit credit) {
+        var terms = x.child(root, CAC, "cac:PaymentTerms");
+        x.text(terms, "ID", "FormaPago");
+        if (credit == null) {
+            x.text(terms, "PaymentMeansID", "Contado");
+            return;
+        }
+        x.text(terms, "PaymentMeansID", "Credito");
+        x.money(terms, "Amount", credit.pendingCents());
+        var installment = x.child(root, CAC, "cac:PaymentTerms");
+        x.text(installment, "ID", "FormaPago");
+        x.text(installment, "PaymentMeansID", "Cuota001");
+        x.money(installment, "Amount", credit.pendingCents());
+        x.text(installment, "PaymentDueDate", credit.dueDate().toString());
     }
 
     private static void supplier(Xml x, Element root, ReceiptDocument.Issuer issuer) {

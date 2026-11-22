@@ -57,6 +57,20 @@ class SunatBetaCheck {
     }
 
     @Test
+    void sunatAcceptsAnInvoiceOnCredit() throws Exception {
+        var zone = ZoneId.of("America/Lima");
+        var today = LocalDate.now(zone);
+        var number = 1 + System.currentTimeMillis() / 1000 % 9_999_998;
+        var totals = EInvoiceRules.totals(List.of(new LineInput(1_000, 11_800, 11_800, TaxTreatment.TAXED, 1_800)));
+        var invoice = new ReceiptDocument(ISSUER, ReceiptKind.INVOICE, "F002", number, today, LocalTime.now(zone).withNano(0),
+                new Buyer(DocumentType.RUC, "20100070970", "CLIENTE DE PRUEBA S.A."), List.of(new ReceiptDocument.Line("P1", "Cemento Sol 42.5 kg", "NIU")),
+                totals, null, new ReceiptDocument.Credit(8_000, today.plusDays(15)));
+        var answer = send(invoice);
+        System.out.println("Factura a crédito: " + answer.code() + " " + answer.description() + " " + answer.notes());
+        assertThat(EInvoiceRules.outcome(answer.code()).name()).isIn("ACCEPTED", "OBSERVED");
+    }
+
+    @Test
     void sunatAcceptsOurDailySummary() throws Exception {
         var zone = ZoneId.of("America/Lima");
         var today = LocalDate.now(zone);

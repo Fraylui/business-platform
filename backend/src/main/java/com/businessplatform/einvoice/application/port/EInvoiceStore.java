@@ -22,7 +22,15 @@ public interface EInvoiceStore {
     boolean extraEnabled(UUID businessId);
 
     record TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument,
-                      EInvoiceModels.IgvPlan igvPlan) {
+                      EInvoiceModels.IgvPlan igvPlan, int creditDays) {
+
+        /** Days to pay an invoice on credit when the cashier does not say otherwise. */
+        public static final int DEFAULT_CREDIT_DAYS = 15;
+
+        public TaxProfile(TaxRegime regime, String ruc, String legalName, String tradeName, String address, String ubigeo, String defaultDocument,
+                          EInvoiceModels.IgvPlan igvPlan) {
+            this(regime, ruc, legalName, tradeName, address, ubigeo, defaultDocument, igvPlan, DEFAULT_CREDIT_DAYS);
+        }
 
         public boolean complete() {
             return ruc != null && legalName != null && address != null && ubigeo != null;
@@ -76,14 +84,16 @@ public interface EInvoiceStore {
     record NewReceipt(UUID id, ReceiptKind kind, String series, long number, String sourceType, UUID sourceId, UUID branchId, UUID correctsId,
                       Instant issuedAt, LocalDate issueDay, String buyerDocType, String buyerDocNumber, String buyerName,
                       long taxedCents, long exemptCents, long unaffectedCents, long taxCents, long payableCents,
-                      String digest, byte[] signedXml, UUID issuedBy, long bagTaxCents, Integer taxRateBasisPoints) {
+                      String digest, byte[] signedXml, UUID issuedBy, long bagTaxCents, Integer taxRateBasisPoints, Long creditCents,
+                      LocalDate creditDue) {
     }
 
     void insert(UUID businessId, NewReceipt receipt);
 
     record StoredReceipt(UUID id, ReceiptKind kind, String series, long number, UUID sourceId, UUID branchId, Instant issuedAt, LocalDate issueDay,
                          String buyerDocType, String buyerDocNumber, String buyerName, long taxedCents, long exemptCents, long unaffectedCents,
-                         long taxCents, long payableCents, String digest, String status, String responseCode, String responseNote, long bagTaxCents) {
+                         long taxCents, long payableCents, String digest, String status, String responseCode, String responseNote, long bagTaxCents,
+                         Long creditCents, LocalDate creditDue) {
     }
 
     Optional<StoredReceipt> find(UUID businessId, UUID receiptId);

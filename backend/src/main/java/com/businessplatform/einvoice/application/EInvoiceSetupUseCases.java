@@ -121,9 +121,13 @@ public class EInvoiceSetupUseCases {
         if (!DOCUMENTS.contains(document)) {
             throw invalid("INVALID_DEFAULT_DOCUMENT", "Elige ticket, boleta o preguntar en cada venta.");
         }
+        var creditDays = requested.creditDays() == 0 ? TaxProfile.DEFAULT_CREDIT_DAYS : requested.creditDays();
+        if (creditDays < 1 || creditDays > 365) {
+            throw invalid("INVALID_CREDIT_DAYS", "El plazo para pagar una factura al crédito va de 1 a 365 días.");
+        }
         var clean = new TaxProfile(regime, ruc, limited(requested.legalName(), "la razón social"), limited(requested.tradeName(), "el nombre comercial"),
                 limited(requested.address(), "la dirección"), ubigeo, regime == TaxRegime.NONE ? "TICKET" : document,
-                requested.igvPlan() == null ? IgvPlan.GENERAL : requested.igvPlan());
+                requested.igvPlan() == null ? IgvPlan.GENERAL : requested.igvPlan(), creditDays);
         var businessId = context.businessId();
         store.inTransaction(businessId, () -> {
             store.saveProfile(businessId, clean, context.personId());

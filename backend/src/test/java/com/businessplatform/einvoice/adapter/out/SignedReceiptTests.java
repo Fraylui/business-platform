@@ -85,6 +85,33 @@ class SignedReceiptTests {
     }
 
     @Test
+    void anInvoiceOnCreditSaysWhatIsOwedAndWhen() throws Exception {
+        var cash = invoice();
+        var onCredit = new ReceiptDocument(cash.issuer(), cash.kind(), cash.series(), cash.number(), cash.issueDate(), cash.issueTime(), cash.buyer(),
+                cash.lines(), cash.totals(), null, new ReceiptDocument.Credit(2_000, LocalDate.of(2026, 12, 8)));
+        var doc = parse(signer.sign(writer.write(onCredit), certificate(), PASSWORD).xml());
+
+        assertThat(verify(doc)).isTrue();
+        assertThat(text(doc, "(//*[local-name()='PaymentTerms'])[1]/*[local-name()='PaymentMeansID']")).isEqualTo("Credito");
+        assertThat(text(doc, "(//*[local-name()='PaymentTerms'])[1]/*[local-name()='Amount']")).isEqualTo("20.00");
+        assertThat(text(doc, "(//*[local-name()='PaymentTerms'])[2]/*[local-name()='PaymentMeansID']")).isEqualTo("Cuota001");
+        assertThat(text(doc, "(//*[local-name()='PaymentTerms'])[2]/*[local-name()='PaymentDueDate']")).isEqualTo("2026-12-08");
+        assertThat(text(doc, "//*[local-name()='PaymentMeansID']")).isNotEqualTo("Contado");
+
+        // Only an invoice goes on credit, never for more than its total, and always due after the day it is issued.
+        var receipt = receipt(Buyer.anonymous());
+        assertThatThrownBy(() -> new ReceiptDocument(receipt.issuer(), receipt.kind(), "B001", 1, receipt.issueDate(), receipt.issueTime(),
+                receipt.buyer(), receipt.lines(), receipt.totals(), null, new ReceiptDocument.Credit(100, LocalDate.of(2026, 12, 8))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ReceiptDocument(cash.issuer(), cash.kind(), "F001", 1, cash.issueDate(), cash.issueTime(), cash.buyer(),
+                cash.lines(), cash.totals(), null, new ReceiptDocument.Credit(999_999, LocalDate.of(2026, 12, 8))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ReceiptDocument(cash.issuer(), cash.kind(), "F001", 1, cash.issueDate(), cash.issueTime(), cash.buyer(),
+                cash.lines(), cash.totals(), null, new ReceiptDocument.Credit(100, cash.issueDate())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void refusesAWrongPasswordInPlainWords() {
         assertThatThrownBy(() -> signer.inspect(certificate(), "otra".toCharArray()))
                 .isInstanceOf(DomainException.class).hasMessageContaining("contraseña");

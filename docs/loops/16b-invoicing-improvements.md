@@ -15,7 +15,14 @@ Escrito el 2026-11-22, al cerrar `v0.17.0`, a pedido del dueño ("continúa lo q
 
 ## Diseño por mejora
 
-### 1. Factura a crédito
+### 1. Factura a crédito (hecho el 2026-11-22)
+
+**Hecho:**
+- La migración V33 agrega el plazo por negocio (`credit_days`, 15 días por defecto) y el crédito de cada comprobante.
+- El XML lleva "Credito", el monto pendiente y `Cuota001` con su fecha.
+- El ticket dice "Forma de pago: Crédito" y muestra la cuota con su fecha de vencimiento.
+- **SUNAT beta la aceptó con código 0** (`SunatBetaCheck#sunatAcceptsAnInvoiceOnCredit`).
+
 
 - Si en la venta queda algo fiado y se emite una factura, el XML lleva `PaymentTerms` con `FormaPago` igual a `Credito` y el monto pendiente, más una cuota (`Cuota001`) con su monto y su fecha de pago.
 - **La fecha la elige quien vende**, con un valor por defecto que el negocio configura (por ejemplo, 15 días). Más de una cuota queda para después.

@@ -55,6 +55,25 @@ function ReceiptTaxes({ receipt }: { receipt: IssuedReceipt }) {
   );
 }
 
+const dueFormat = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** An invoice says how it is paid: in cash, or on credit with what is owed and when (SUNAT asks for it). */
+function ReceiptPayment({ receipt }: { receipt: IssuedReceipt }) {
+  if (receipt.kind !== "INVOICE") return null;
+  if (!receipt.creditCents || !receipt.creditDue) {
+    return <p className="text-paper-ink-soft">Forma de pago: Contado</p>;
+  }
+  return (
+    <div className="text-paper-ink-soft">
+      <p>Forma de pago: Crédito</p>
+      <p className="flex justify-between gap-3">
+        <span>Cuota 1 · vence {dueFormat.format(new Date(`${receipt.creditDue}T00:00:00Z`))}</span>
+        <span className="tabular">{formatMoney(receipt.creditCents)}</span>
+      </p>
+    </div>
+  );
+}
+
 function ReceiptFooter({ receipt }: { receipt: IssuedReceipt }) {
   const title = (DOCUMENT_TITLES[receipt.kind] ?? "comprobante electrónico").toLowerCase();
   return (
@@ -166,7 +185,15 @@ function Receipt({ sale, tradeName, animated, printable }: { sale: Sale; tradeNa
         </span>
       </div>
       <div className="dashed-rule my-2.5" />
-      {sale.receipt ? <ReceiptFooter receipt={sale.receipt} /> : <p className="text-center text-xs text-paper-ink-soft">No es comprobante de pago</p>}
+      {sale.receipt ? (
+        <>
+          <ReceiptPayment receipt={sale.receipt} />
+          <div className="dashed-rule my-2.5" />
+          <ReceiptFooter receipt={sale.receipt} />
+        </>
+      ) : (
+        <p className="text-center text-xs text-paper-ink-soft">No es comprobante de pago</p>
+      )}
     </div>
   );
 }

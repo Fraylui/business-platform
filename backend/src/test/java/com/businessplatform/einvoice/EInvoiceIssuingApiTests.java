@@ -13,6 +13,8 @@ import com.businessplatform.einvoice.ElectronicReceipts.IssueRequest;
 import com.businessplatform.einvoice.ElectronicReceipts.Kind;
 import com.businessplatform.einvoice.ElectronicReceipts.Line;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -24,6 +26,48 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** Issuing inside the sale: numbers, signatures, regimes, rates, bags and credit notes on returns. */
 class EInvoiceIssuingApiTests extends EInvoiceTestSupport {
+
+    @Test
+    void aSaleLeftOnCreditGivesAnInvoiceOnCreditDueInTheBusinessTerm() throws Exception {
+        var owner = readyBusiness("GENERAL");
+        var profileUrl = "/api/v1/businesses/{id}/einvoice/profile";
+        mvc.perform(signed(put(profileUrl, owner.businessId()), owner.session())
+                        .content(profile("GENERAL", "20100070970").replace("\"RECEIPT\"}", "\"RECEIPT\",\"creditDays\":400}")))
+                .andExpect(jsonPath("$.code").value("INVALID_CREDIT_DAYS"));
+        mvc.perform(signed(put(profileUrl, owner.businessId()), owner.session())
+                        .content(profile("GENERAL", "20100070970").replace("\"RECEIPT\"}", "\"RECEIPT\",\"creditDays\":30}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.creditDays").value(30));
+        // This business lends: the free ability is turned on, and the paid extra stays as it was.
+        mvc.perform(signed(put("/api/v1/businesses/{id}/capabilities", owner.businessId()), owner.session()).content("{\"enabled\":[\"CUSTOMER_CREDIT\"]}"))
+                .andExpect(status().is2xxSuccessful());
+        var created = mvc.perform(signed(MockMvcRequestBuilders.post("/api/v1/businesses/{id}/customers", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content("{\"name\":{\"firstNames\":\"Juan\",\"paternalSurname\":\"Pérez\"},\"creditLimitCents\":50000}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var customerId = JsonPath.<String>read(created, "$.id");
+        var line = serviceLine(owner, "Mantenimiento de motor", 2_000);
+        var body = "{\"branchId\":\"%s\",\"payment\":{\"method\":\"CASH\"},\"lines\":[%s],\"credit\":{\"customerId\":\"%s\",\"amountCents\":1500},"
+                .formatted(branch(owner), line, customerId)
+                + "\"receipt\":{\"kind\":\"INVOICE\",\"buyer\":{\"documentType\":\"RUC\",\"documentNumber\":\"10467793549\",\"name\":\"Juan Pérez\"}}}";
+        var today = LocalDate.now(clock.withZone(ZoneId.of("America/Lima")));
+
+        mvc.perform(signed(MockMvcRequestBuilders.post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.series").value("F001"))
+                .andExpect(jsonPath("$.receipt.creditCents").value(1500))
+                .andExpect(jsonPath("$.receipt.creditDue").value(today.plusDays(30).toString()));
+        // A receipt (boleta) never carries payment terms, even when the sale was on credit.
+        var boleta = body.replace("\"kind\":\"INVOICE\"", "\"kind\":\"RECEIPT\"");
+        mvc.perform(signed(MockMvcRequestBuilders.post("/api/v1/businesses/{id}/sales", owner.businessId()), owner.session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(boleta))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receipt.series").value("B001"))
+                .andExpect(jsonPath("$.receipt.creditCents").doesNotExist());
+    }
 
     @Test
     void aReadyBusinessIssuesNumberedSignedReceiptsThatNeverChange() throws Exception {

@@ -3079,6 +3079,10 @@ export interface components {
             /** Format: int64 */
             bagTaxCents: number;
             buyer: components["schemas"]["Buyer"];
+            /** Format: int64 */
+            creditCents: number;
+            /** Format: date */
+            creditDue: string;
             digest: string;
             /** Format: int64 */
             exemptCents: number;
@@ -3606,6 +3610,8 @@ export interface components {
         };
         ProfileRequest: {
             address?: string;
+            /** Format: int32 */
+            creditDays?: number;
             defaultDocument: string;
             /** @enum {string} */
             igvPlan?: "GENERAL" | "MYPE_REDUCED";
@@ -4557,6 +4563,8 @@ export interface components {
         };
         TaxProfile: {
             address: string;
+            /** Format: int32 */
+            creditDays: number;
             defaultDocument: string;
             /** @enum {string} */
             igvPlan: "GENERAL" | "MYPE_REDUCED";

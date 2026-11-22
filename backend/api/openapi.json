@@ -8363,6 +8363,14 @@
           "buyer" : {
             "$ref" : "#/components/schemas/Buyer"
           },
+          "creditCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "creditDue" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "digest" : {
             "type" : "string"
           },
@@ -8421,7 +8429,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "bagTaxCents", "buyer", "digest", "exemptCents", "id", "issuedAt", "issuerAddress", "issuerName", "issuerRuc", "kind", "number", "payableCents", "qr", "series", "status", "taxCents", "taxedCents", "unaffectedCents" ]
+        "required" : [ "bagTaxCents", "buyer", "creditCents", "creditDue", "digest", "exemptCents", "id", "issuedAt", "issuerAddress", "issuerName", "issuerRuc", "kind", "number", "payableCents", "qr", "series", "status", "taxCents", "taxedCents", "unaffectedCents" ]
       },
       "Item" : {
         "type" : "object",
@@ -9798,6 +9806,10 @@
             "type" : "string",
             "maxLength" : 200,
             "minLength" : 0
+          },
+          "creditDays" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "defaultDocument" : {
             "type" : "string",
@@ -12393,6 +12405,10 @@
           "address" : {
             "type" : "string"
           },
+          "creditDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "defaultDocument" : {
             "type" : "string"
           },
@@ -12417,7 +12433,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "defaultDocument", "igvPlan", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
+        "required" : [ "address", "creditDays", "defaultDocument", "igvPlan", "legalName", "regime", "ruc", "tradeName", "ubigeo" ]
       },
       "TemporaryPassword" : {
         "type" : "object",

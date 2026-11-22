@@ -117,8 +117,12 @@ public class ReceiptIssuing implements ElectronicReceipts {
             var tax = line.productId() == null ? null : taxes.get(line.productId());
             return new ReceiptDocument.Line(tax == null ? null : tax.code(), description(line.description()), tax == null ? "NIU" : tax.unitCode());
         }).toList();
+        // An invoice records the credit (SUNAT asks for it); a receipt or a note does not carry payment terms.
+        var credit = kind == ReceiptKind.INVOICE && request.creditCents() > 0
+                ? new ReceiptDocument.Credit(Math.min(request.creditCents(), totals.payableCents()), local.toLocalDate().plusDays(profile.creditDays()))
+                : null;
         var document = new ReceiptDocument(issuer, kind, taken.series(), taken.number(), local.toLocalDate(), local.toLocalTime().withNano(0),
-                buyer, lines, totals, correction == null ? null : correction.reference());
+                buyer, lines, totals, correction == null ? null : correction.reference(), credit);
 
         var signed = signing.sign(businessId, writer.write(document));
 
@@ -126,7 +130,8 @@ public class ReceiptIssuing implements ElectronicReceipts {
         store.insert(businessId, new NewReceipt(id, kind, taken.series(), taken.number(), request.sourceType(), request.sourceId(), request.branchId(),
                 correction == null ? null : correction.receiptId(), issuedAt, local.toLocalDate(), buyer.documentType().code(), buyer.documentNumber(),
                 buyer.name(), totals.taxedCents(), totals.exemptCents(), totals.unaffectedCents(), totals.taxCents(), totals.payableCents(),
-                signed.digest(), signed.xml(), request.actorId(), totals.bagTaxCents(), totals.taxRateBasisPoints() == 0 ? null : totals.taxRateBasisPoints()));
+                signed.digest(), signed.xml(), request.actorId(), totals.bagTaxCents(), totals.taxRateBasisPoints() == 0 ? null : totals.taxRateBasisPoints(),
+                credit == null ? null : credit.pendingCents(), credit == null ? null : credit.dueDate()));
         // Noted outside the sale's database so the schedule finds it even if nobody opens the business again today.
         store.notePendingWork(businessId);
         // Invoices and their notes go out one by one as soon as the sale commits; receipts wait for the daily summary.
@@ -245,6 +250,7 @@ public class ReceiptIssuing implements ElectronicReceipts {
                 stored.issueDay(), new EInvoiceModels.Buyer(buyerType, stored.buyerDocNumber(), stored.buyerName()), stored.digest());
         return new IssuedReceipt(stored.id(), ElectronicReceipts.Kind.valueOf(stored.kind().name()), stored.series(), stored.number(), stored.issuedAt(),
                 buyer, stored.taxedCents(), stored.exemptCents(), stored.unaffectedCents(), stored.taxCents(), stored.bagTaxCents(), stored.payableCents(), stored.digest(),
-                qr, stored.status(), profile.ruc(), profile.legalName(), profile.address());
+                qr, stored.status(), profile.ruc(), profile.legalName(), profile.address(),
+                stored.creditCents(), stored.creditDue());
     }
 }

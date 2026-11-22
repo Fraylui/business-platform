@@ -64,6 +64,7 @@ function ProfileForm({ businessId, setup, onSaved }: { businessId: string; setup
     ubigeo: initial.ubigeo ?? "",
     defaultDocument: initial.defaultDocument,
     igvPlan: initial.igvPlan,
+    creditDays: initial.creditDays,
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -153,6 +154,18 @@ function ProfileForm({ businessId, setup, onSaved }: { businessId: string; setup
             { value: "ASK", label: "Preguntar cada vez" },
           ]}
         />
+      )}
+
+      {setup.extraEnabled && hasRuc && form.regime !== "NRUS" && (
+        <div className="max-w-xs">
+          <TextField
+            label="Plazo para facturas al crédito (días)"
+            hint="Cuando fías con factura, la cuota vence en estos días."
+            inputMode="numeric"
+            value={String(form.creditDays ?? 15)}
+            onChange={(event) => set({ creditDays: Number(event.target.value.replace(/\D/g, "").slice(0, 3)) || undefined })}
+          />
+        </div>
       )}
 
       <FormProblem message={problem} />

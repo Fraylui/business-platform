@@ -29,7 +29,8 @@ class JdbcEInvoiceStore implements EInvoiceStore {
 
     private static final String RECEIPT_COLUMNS = """
             id, kind, series, number, source_id, branch_id, issued_at, issue_day, buyer_doc_type, buyer_doc_number, buyer_name,
-            taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents, digest, status, response_code, response_note, bag_tax_cents""";
+            taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents, digest, status, response_code, response_note, bag_tax_cents,
+            credit_cents, credit_due""";
 
     private final TenancyService tenancy;
     private final AuditLog audit;
@@ -61,19 +62,19 @@ class JdbcEInvoiceStore implements EInvoiceStore {
     @Override
     public TaxProfile profile(UUID businessId) {
         return jdbc(businessId).queryForObject(
-                "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document, igv_plan FROM tax_profile",
+                "SELECT regime, ruc, legal_name, trade_name, address, ubigeo, default_document, igv_plan, credit_days FROM tax_profile",
                 (row, i) -> new TaxProfile(TaxRegime.valueOf(row.getString("regime")), row.getString("ruc"), row.getString("legal_name"),
                         row.getString("trade_name"), row.getString("address"), row.getString("ubigeo"), row.getString("default_document"),
-                        EInvoiceModels.IgvPlan.valueOf(row.getString("igv_plan"))));
+                        EInvoiceModels.IgvPlan.valueOf(row.getString("igv_plan")), row.getInt("credit_days")));
     }
 
     @Override
     public void saveProfile(UUID businessId, TaxProfile profile, UUID actorId) {
         jdbc(businessId).update("""
-                UPDATE tax_profile SET regime = ?, ruc = ?, legal_name = ?, trade_name = ?, address = ?, ubigeo = ?, default_document = ?, igv_plan = ?,
+                UPDATE tax_profile SET regime = ?, ruc = ?, legal_name = ?, trade_name = ?, address = ?, ubigeo = ?, default_document = ?, igv_plan = ?, credit_days = ?,
                        updated_at = now()
                 """, profile.regime().name(), profile.ruc(), profile.legalName(), profile.tradeName(), profile.address(), profile.ubigeo(),
-                profile.defaultDocument(), profile.igvPlan().name());
+                profile.defaultDocument(), profile.igvPlan().name(), profile.creditDays());
         audited(businessId, actorId, "einvoice.profile_changed");
     }
 
@@ -191,12 +192,12 @@ class JdbcEInvoiceStore implements EInvoiceStore {
         jdbc(businessId).update("""
                 INSERT INTO einvoice_receipt (id, kind, series, number, source_type, source_id, branch_id, corrects_id, issued_at, issue_day,
                     buyer_doc_type, buyer_doc_number, buyer_name, taxed_cents, exempt_cents, unaffected_cents, tax_cents, payable_cents,
-                    digest, signed_xml, issued_by, bag_tax_cents, tax_rate_bp)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    digest, signed_xml, issued_by, bag_tax_cents, tax_rate_bp, credit_cents, credit_due)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, r.id(), r.kind().name(), r.series(), r.number(), r.sourceType(), r.sourceId(), r.branchId(), r.correctsId(),
                 Timestamp.from(r.issuedAt()), Date.valueOf(r.issueDay()), r.buyerDocType(), r.buyerDocNumber(), r.buyerName(),
                 r.taxedCents(), r.exemptCents(), r.unaffectedCents(), r.taxCents(), r.payableCents(), r.digest(), r.signedXml(), r.issuedBy(),
-                r.bagTaxCents(), r.taxRateBasisPoints());
+                r.bagTaxCents(), r.taxRateBasisPoints(), r.creditCents(), r.creditDue() == null ? null : Date.valueOf(r.creditDue()));
     }
 
     @Override
@@ -217,7 +218,8 @@ class JdbcEInvoiceStore implements EInvoiceStore {
                 row.getTimestamp("issued_at").toInstant(), row.getObject("issue_day", LocalDate.class), row.getString("buyer_doc_type"),
                 row.getString("buyer_doc_number"), row.getString("buyer_name"), row.getLong("taxed_cents"), row.getLong("exempt_cents"),
                 row.getLong("unaffected_cents"), row.getLong("tax_cents"), row.getLong("payable_cents"), row.getString("digest"),
-                row.getString("status"), row.getString("response_code"), row.getString("response_note"), row.getLong("bag_tax_cents"));
+                row.getString("status"), row.getString("response_code"), row.getString("response_note"), row.getLong("bag_tax_cents"),
+                row.getObject("credit_cents", Long.class), row.getObject("credit_due", LocalDate.class));
     }
 
     private static final String PENDING_KIND = "einvoice";

@@ -11,7 +11,7 @@ import java.util.Objects;
 
 /** Everything a receipt says, fixed at the moment it is issued, ready to be written as UBL 2.1. */
 public record ReceiptDocument(Issuer issuer, ReceiptKind kind, String series, long number, LocalDate issueDate, LocalTime issueTime,
-                              Buyer buyer, List<Line> lines, Totals totals, Correction correction) {
+                              Buyer buyer, List<Line> lines, Totals totals, Correction correction, Credit credit) {
 
     public ReceiptDocument {
         Objects.requireNonNull(issuer);
@@ -20,9 +20,23 @@ public record ReceiptDocument(Issuer issuer, ReceiptKind kind, String series, lo
         if (lines.size() != totals.lines().size()) {
             throw new IllegalArgumentException("Every line needs its amounts");
         }
+        if (credit != null && (kind != ReceiptKind.INVOICE || credit.pendingCents() <= 0 || credit.pendingCents() > totals.payableCents()
+                || !credit.dueDate().isAfter(issueDate))) {
+            throw new IllegalArgumentException("Only an invoice is on credit, for part of its total, due after it is issued");
+        }
         if ((kind == ReceiptKind.CREDIT_NOTE) != (correction != null)) {
             throw new IllegalArgumentException("Only a credit note corrects another document");
         }
+    }
+
+    /** Paid in full: no credit. */
+    public ReceiptDocument(Issuer issuer, ReceiptKind kind, String series, long number, LocalDate issueDate, LocalTime issueTime,
+                           Buyer buyer, List<Line> lines, Totals totals, Correction correction) {
+        this(issuer, kind, series, number, issueDate, issueTime, buyer, lines, totals, correction, null);
+    }
+
+    /** What an invoice on credit still owes, in one installment due on {@code dueDate}. */
+    public record Credit(long pendingCents, LocalDate dueDate) {
     }
 
     /** The business that issues: who it is for the tax office and where its tax address is. */

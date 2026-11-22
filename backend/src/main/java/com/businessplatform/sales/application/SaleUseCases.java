@@ -167,19 +167,19 @@ public class SaleUseCases {
                     "sale.completed", "sale", checkout.saleId(), context.personId(), request.branchId(),
                     Map.of("totalCents", total, "lines", lines.size(), "method", payment.method().name(), "creditCents", lent, "offline", offline != null)));
             // Issued last, inside the same transaction: if anything above fails, no number is taken.
-            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines);
+            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines, lent);
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound).withReceipt(issued);
         });
     }
 
-    private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines) {
+    private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines, long lentCents) {
         if (choice.kind() == null || choice.kind() == ElectronicReceipts.Kind.CREDIT_NOTE) {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_RECEIPT_KIND", "Elige boleta o factura.");
         }
         var receiptLines = lines.stream().map(line -> new ElectronicReceipts.Line(line.productId(), SaleRules.receiptDescription(
                 line.productName(), line.variantName(), line.presentationName(), line.factor()), line.quantity(), line.unitPriceCents(), line.totalCents())).toList();
         return receipts.issue(checkout.businessId(), new ElectronicReceipts.IssueRequest(choice.kind(), "SALE", checkout.saleId(), checkout.branchId(),
-                checkout.context().personId(), soldAt, choice.buyer(), receiptLines, null, null, null));
+                checkout.context().personId(), soldAt, choice.buyer(), receiptLines, null, null, null, lentCents));
     }
 
     /** When a sale made without internet happened. A device ahead of time never records a sale in the future. */

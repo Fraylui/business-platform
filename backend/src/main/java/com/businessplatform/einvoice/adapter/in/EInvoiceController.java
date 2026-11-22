@@ -61,7 +61,7 @@ class EInvoiceController {
 
     record ProfileRequest(@NotNull TaxRegime regime, @Size(max = 11) String ruc, @Size(max = 200) String legalName, @Size(max = 200) String tradeName,
                           @Size(max = 200) String address, @Size(max = 6) String ubigeo, @NotBlank @Size(max = 10) String defaultDocument,
-                          IgvPlan igvPlan) {}
+                          IgvPlan igvPlan, Integer creditDays) {}
 
     /** The person's own password again, and a code when they use two steps: asked before any secret changes. */
     record ProofRequest(@NotBlank @Size(max = 128) String password, @Size(max = 40) String code) {
@@ -87,7 +87,8 @@ class EInvoiceController {
     InvoicingSetup saveProfile(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody ProfileRequest request) {
         var context = access.enter(person, businessId);
         setup.saveProfile(context, new TaxProfile(request.regime(), request.ruc(), request.legalName(), request.tradeName(), request.address(),
-                request.ubigeo(), request.defaultDocument(), request.igvPlan()));
+                request.ubigeo(), request.defaultDocument(), request.igvPlan(),
+                request.creditDays() == null ? 0 : request.creditDays()));
         return setup.view(context);
     }
 
