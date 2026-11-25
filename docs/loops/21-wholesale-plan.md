@@ -24,6 +24,21 @@
 - Nombres y apellidos siempre separados (`docs/notes/rule-separate-fields.md`). Los textos visibles van en español.
 - Pruebas: en cada tarea, solo las del módulo tocado. La suite completa y `quality.cmd` se corren una vez, en la tarea 9.
 
+## Normas que se aplican en este loop
+
+Son las del documento maestro (`docs/source/01-master-document.md`, normas y marcos), llevadas a lo concreto:
+
+| Norma | Qué exige aquí | Dónde se cumple |
+|---|---|---|
+| **ISO/IEC 12207** (ciclo de vida) | Requisito → diseño → plan → pruebas → revisión → versión, con rastro en git | Diseño y plan aprobados; un commit por tarea; tarea 9 |
+| **ISO/IEC 29148** (requisitos) | Requisitos verificables, cada uno con su prueba | Cada regla del diseño tiene una prueba con nombre en este plan |
+| **ISO/IEC 25010** (calidad) | Exactitud funcional, usabilidad, fiabilidad sin internet y mantenibilidad | Reglas puras con pruebas; mismo resultado en Java y en el frontend; recorrido en navegador |
+| **ISO/IEC 27001 y 27002** (seguridad) | Control de acceso (5.15, 8.3), registro de cambios (8.15), desarrollo seguro (8.25 a 8.29) | Permisos nuevos; historial `wholesale_price_change` que solo admite agregar; revisión de seguridad en la tarea 9 |
+| **OWASP API Security Top 10** | API1 (ver datos de otro negocio por id), API3 (campos que el cliente no debe fijar), API5 (permiso por función), API6 (abuso del flujo) | El precio siempre lo calcula el servidor; proformas aisladas por negocio; `QUOTES_CREATE` y `PRICES_WHOLESALE_MANAGE`; una proforma se convierte una sola vez |
+| **OWASP ASVS** | V4 control de acceso, V5 validación de entradas, V11 lógica de negocio (límites: 3 escalas, 10 tipos, 0 a 50 %, 1 a 90 días) | Validación en el servidor y CHECK en la base, no solo en pantalla |
+| **Ley 29733** (datos personales) | Pedir solo lo necesario en la proforma: nombre y celular, opcionales | Sin documento obligatorio; con los mismos permisos de Clientes |
+| **WCAG 2.2 AA** | Contraste, foco visible, controles de 44 px y precio tachado también dicho en texto | Tareas 7 y 8; revisión en el recorrido |
+
 ## Puntos que revisar (más probables primero)
 
 1. **Venta sin internet con un precio por mayor que cambió después:** debe aceptarse si ese precio estuvo vigente en los días anteriores. Se prueba en la tarea 3 (`offlineSaleKeepsWholesalePriceSeenBeforeChange`).
