@@ -1,7 +1,9 @@
 package com.businessplatform.wholesale.application.port;
 
 import com.businessplatform.wholesale.WholesalePricing.WholesaleSnapshot;
+import com.businessplatform.wholesale.WholesaleModels.CustomerType;
 import com.businessplatform.wholesale.WholesaleModels.PriceTier;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +52,29 @@ public interface WholesaleStore {
 
     boolean deleteType(UUID businessId, UUID typeId);
 
-    /** Appends to the history that never changes. {@code presentationId} null keeps a type's percentage off. */
+    List<PriceTier> tiers(UUID businessId, UUID presentationId);
+
+    Optional<CustomerType> type(UUID businessId, UUID typeId);
+
+    /** A customer and the kind they are; {@code typeId} is null without one. */
+    record CustomerRef(UUID customerId, UUID typeId) {}
+
+    /** Empty when nobody has that id. */
+    Optional<CustomerRef> customer(UUID businessId, UUID customerId);
+
+    /** Whether a tier of the presentation stopped costing this at or after {@code since}. */
+    boolean tierPriceEndedSince(UUID businessId, UUID presentationId, long priceCents, Instant since);
+
+    /** Whether the type's fixed price for the presentation stopped being this at or after {@code since}. */
+    boolean typePriceEndedSince(UUID businessId, UUID typeId, UUID presentationId, long priceCents, Instant since);
+
+    /** The percentages off the type stopped having at or after {@code since}. */
+    List<Integer> typePercentsEndedSince(UUID businessId, UUID typeId, Instant since);
+
+    /**
+     * Appends to the history that never changes the price that stops applying now, as the normal price history does.
+     * {@code presentationId} null keeps a type's percentage off.
+     */
     void recordChange(UUID businessId, UUID productId, UUID presentationId, UUID typeId, Long minQuantity, long priceCents, UUID actorId);
 
     WholesaleSnapshot snapshot(UUID businessId);

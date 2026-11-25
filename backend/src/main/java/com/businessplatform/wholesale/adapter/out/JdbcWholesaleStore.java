@@ -5,6 +5,8 @@ import com.businessplatform.wholesale.application.port.WholesaleStore;
 import com.businessplatform.wholesale.WholesaleModels.CustomerType;
 import com.businessplatform.wholesale.WholesalePricing.WholesaleSnapshot;
 import com.businessplatform.wholesale.WholesaleModels.PriceTier;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -173,6 +175,68 @@ class JdbcWholesaleStore implements WholesaleStore {
     @Override
     public boolean deleteType(UUID businessId, UUID typeId) {
         return jdbc(businessId).update("DELETE FROM customer_type WHERE id = ?", typeId) == 1;
+    }
+
+    @Override
+    public List<PriceTier> tiers(UUID businessId, UUID presentationId) {
+        return jdbc(businessId).query(
+                "SELECT min_quantity, price_cents FROM presentation_price_tier WHERE presentation_id = ? ORDER BY min_quantity",
+                (row, i) -> new PriceTier(row.getLong("min_quantity"), row.getLong("price_cents")),
+                presentationId);
+    }
+
+    @Override
+    public Optional<CustomerType> type(UUID businessId, UUID typeId) {
+        var jdbc = jdbc(businessId);
+        var fixed = new HashMap<UUID, Long>();
+        jdbc.query("SELECT presentation_id, price_cents FROM customer_type_price WHERE customer_type_id = ?",
+                row -> {
+                    fixed.put(row.getObject("presentation_id", UUID.class), row.getLong("price_cents"));
+                },
+                typeId);
+        return jdbc.query("SELECT id, name, percent_off FROM customer_type WHERE id = ?",
+                        (row, i) -> new CustomerType(row.getObject("id", UUID.class), row.getString("name"), row.getInt("percent_off"), fixed),
+                        typeId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public Optional<CustomerRef> customer(UUID businessId, UUID customerId) {
+        return jdbc(businessId).query("SELECT id, customer_type_id FROM customer WHERE id = ?",
+                        (row, i) -> new CustomerRef(row.getObject("id", UUID.class), row.getObject("customer_type_id", UUID.class)),
+                        customerId)
+                .stream().findFirst();
+    }
+
+    @Override
+    public boolean tierPriceEndedSince(UUID businessId, UUID presentationId, long priceCents, Instant since) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM wholesale_price_change
+                    WHERE presentation_id = ? AND customer_type_id IS NULL AND price_cents = ? AND changed_at >= ?
+                )
+                """,
+                Boolean.class, presentationId, priceCents, Timestamp.from(since)));
+    }
+
+    @Override
+    public boolean typePriceEndedSince(UUID businessId, UUID typeId, UUID presentationId, long priceCents, Instant since) {
+        return Boolean.TRUE.equals(jdbc(businessId).queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM wholesale_price_change
+                    WHERE presentation_id = ? AND customer_type_id = ? AND price_cents = ? AND changed_at >= ?
+                )
+                """,
+                Boolean.class, presentationId, typeId, priceCents, Timestamp.from(since)));
+    }
+
+    @Override
+    public List<Integer> typePercentsEndedSince(UUID businessId, UUID typeId, Instant since) {
+        return jdbc(businessId).queryForList(
+                "SELECT DISTINCT price_cents::integer FROM wholesale_price_change WHERE customer_type_id = ? AND presentation_id IS NULL AND changed_at >= ?",
+                Integer.class, typeId, Timestamp.from(since));
     }
 
     @Override
