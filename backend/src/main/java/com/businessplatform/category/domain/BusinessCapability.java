@@ -24,13 +24,15 @@ public enum BusinessCapability {
     /** Paid extra: receipts, invoices and credit notes sent to the tax office. */
     ELECTRONIC_INVOICING,
     /** Paid extra: comparing the month with the SIRE records SUNAT keeps. */
-    SUNAT_CHECK;
+    SUNAT_CHECK,
+    /** Paid extra: lower prices by quantity or by kind of customer, and quotes that turn into a sale. */
+    WHOLESALE;
 
     /**
      * A paid extra is turned on by the platform when the business pays for it, never by the business itself; the
      * free abilities stay in the owner's hands.
      */
     public boolean paid() {
-        return this == ELECTRONIC_INVOICING || this == SUNAT_CHECK;
+        return this == ELECTRONIC_INVOICING || this == SUNAT_CHECK || this == WHOLESALE;
     }
 }

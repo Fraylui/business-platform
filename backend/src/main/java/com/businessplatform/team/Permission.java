@@ -21,5 +21,9 @@ public enum Permission {
     STAFF_MANAGE,
     BUSINESS_CONFIGURE,
     DATA_EXPORT,
-    SUBSCRIPTION_MANAGE
+    SUBSCRIPTION_MANAGE,
+    /** Setting prices by quantity and the kinds of customer with their prices. */
+    PRICES_WHOLESALE_MANAGE,
+    /** Making and voiding quotes. */
+    QUOTES_CREATE
 }

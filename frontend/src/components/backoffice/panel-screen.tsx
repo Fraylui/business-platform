@@ -32,6 +32,7 @@ import {
 const EXTRA_LABELS: Record<string, string> = {
   ELECTRONIC_INVOICING: "Facturación electrónica",
   SUNAT_CHECK: "Comparar con SUNAT (SIRE)",
+  WHOLESALE: "Precios por mayor y proformas",
 };
 
 type Tab = "overview" | "businesses" | "settings";

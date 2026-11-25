@@ -16,10 +16,12 @@ import static com.businessplatform.team.Permission.COST_VIEW;
 import static com.businessplatform.team.Permission.CREDIT_AUTHORIZE;
 import static com.businessplatform.team.Permission.DATA_EXPORT;
 import static com.businessplatform.team.Permission.DISCOUNT_APPLY;
+import static com.businessplatform.team.Permission.PRICES_WHOLESALE_MANAGE;
 import static com.businessplatform.team.Permission.PRICE_CHANGE;
 import static com.businessplatform.team.Permission.PRODUCT_MANAGE;
 import static com.businessplatform.team.Permission.PURCHASE_REGISTER;
 import static com.businessplatform.team.Permission.PURCHASE_VIEW;
+import static com.businessplatform.team.Permission.QUOTES_CREATE;
 import static com.businessplatform.team.Permission.REPORT_VIEW;
 import static com.businessplatform.team.Permission.SALES_MISC_ITEM;
 import static com.businessplatform.team.Permission.SALES_SELL;
@@ -46,7 +48,8 @@ public enum RoleTemplate {
                     Map.entry(CASH_OPERATE, ALL), Map.entry(CASH_VIEW, ALL), Map.entry(COST_VIEW, ALL),
                     Map.entry(PRODUCT_MANAGE, ALL), Map.entry(PRICE_CHANGE, ALL), Map.entry(STOCK_ADJUST, ALL), Map.entry(PURCHASE_REGISTER, ALL),
                     Map.entry(PURCHASE_VIEW, ALL), Map.entry(CREDIT_AUTHORIZE, ALL), Map.entry(REPORT_VIEW, ALL),
-                    Map.entry(STAFF_MANAGE, ALL), Map.entry(BUSINESS_CONFIGURE, ALL), Map.entry(COMMISSION_VIEW, ALL), Map.entry(COMMISSION_MANAGE, ALL)),
+                    Map.entry(STAFF_MANAGE, ALL), Map.entry(BUSINESS_CONFIGURE, ALL), Map.entry(COMMISSION_VIEW, ALL), Map.entry(COMMISSION_MANAGE, ALL),
+                    Map.entry(PRICES_WHOLESALE_MANAGE, ALL), Map.entry(QUOTES_CREATE, ALL)),
             Map.of(DISCOUNT_PERCENT, 20L, VOID_CENTS, 50_000L, CREDIT_CENTS, 100_000L, STOCK_ADJUST_UNITS, 100_000L)),
     MANAGER(
             "Encargado",
@@ -54,11 +57,11 @@ public enum RoleTemplate {
                     Map.entry(SALES_SELL, BRANCH), Map.entry(DISCOUNT_APPLY, BRANCH), Map.entry(SALES_MISC_ITEM, BRANCH), Map.entry(SALES_VOID, BRANCH),
                     Map.entry(CASH_OPERATE, BRANCH), Map.entry(CASH_VIEW, BRANCH), Map.entry(PRODUCT_MANAGE, BRANCH),
                     Map.entry(STOCK_ADJUST, BRANCH), Map.entry(PURCHASE_REGISTER, BRANCH), Map.entry(PURCHASE_VIEW, BRANCH),
-                    Map.entry(CREDIT_AUTHORIZE, BRANCH), Map.entry(REPORT_VIEW, BRANCH), Map.entry(COMMISSION_VIEW, BRANCH)),
+                    Map.entry(CREDIT_AUTHORIZE, BRANCH), Map.entry(REPORT_VIEW, BRANCH), Map.entry(COMMISSION_VIEW, BRANCH), Map.entry(QUOTES_CREATE, BRANCH)),
             Map.of(DISCOUNT_PERCENT, 15L, VOID_CENTS, 10_000L, CREDIT_CENTS, 20_000L, STOCK_ADJUST_UNITS, 10_000L)),
     CASHIER(
             "Cajero",
-            Map.of(SALES_SELL, BRANCH, DISCOUNT_APPLY, BRANCH, CASH_OPERATE, OWN, CREDIT_AUTHORIZE, BRANCH, REPORT_VIEW, OWN),
+            Map.of(SALES_SELL, BRANCH, DISCOUNT_APPLY, BRANCH, CASH_OPERATE, OWN, CREDIT_AUTHORIZE, BRANCH, REPORT_VIEW, OWN, QUOTES_CREATE, BRANCH),
             Map.of(DISCOUNT_PERCENT, 5L, CREDIT_CENTS, 5_000L)),
     WAREHOUSE(
             "Almacén",
