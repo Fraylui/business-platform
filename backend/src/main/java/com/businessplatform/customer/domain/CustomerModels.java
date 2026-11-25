@@ -79,11 +79,17 @@ public final class CustomerModels {
     /** A missing limit means nothing may be lent beyond what a role allows. */
     public record CustomerDraft(
             CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents,
-            String address) {
+            String address, UUID customerTypeId) {
+
+        public CustomerDraft(
+                CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents,
+                String address) {
+            this(kind, name, phone, documentType, documentNumber, note, creditLimitCents, address, null);
+        }
 
         public CustomerDraft(
                 CustomerKind kind, CustomerName name, String phone, DocumentType documentType, String documentNumber, String note, Long creditLimitCents) {
-            this(kind, name, phone, documentType, documentNumber, note, creditLimitCents, null);
+            this(kind, name, phone, documentType, documentNumber, note, creditLimitCents, null, null);
         }
     }
 
@@ -97,7 +103,9 @@ public final class CustomerModels {
             String documentNumber,
             Long creditLimitCents,
             long balanceCents,
-            String address) {}
+            String address,
+            UUID customerTypeId,
+            String customerTypeName) {}
 
     public record CustomerDetail(
             UUID id,
@@ -112,7 +120,9 @@ public final class CustomerModels {
             Long creditLimitCents,
             long balanceCents,
             Instant createdAt,
-            String address) {}
+            String address,
+            UUID customerTypeId,
+            String customerTypeName) {}
 
     /** When a business asks for a piece of customer data: never, when lending, when invoicing, or always. */
     public enum Requirement {

@@ -1,11 +1,11 @@
-package com.businessplatform.wholesale.domain;
+package com.businessplatform.wholesale;
 
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
-import com.businessplatform.wholesale.domain.WholesaleModels.CustomerType;
-import com.businessplatform.wholesale.domain.WholesaleModels.PriceSource;
-import com.businessplatform.wholesale.domain.WholesaleModels.PriceTier;
-import com.businessplatform.wholesale.domain.WholesaleModels.PricedLine;
+import com.businessplatform.wholesale.WholesaleModels.CustomerType;
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
+import com.businessplatform.wholesale.WholesaleModels.PriceTier;
+import com.businessplatform.wholesale.WholesaleModels.PricedLine;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

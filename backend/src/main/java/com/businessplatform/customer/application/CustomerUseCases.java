@@ -13,6 +13,8 @@ import com.businessplatform.customer.domain.CustomerModels.Moment;
 import com.businessplatform.customer.domain.CustomerRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
+import com.businessplatform.wholesale.WholesalePricing;
+import java.util.Objects;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -27,14 +29,16 @@ public class CustomerUseCases implements CustomerDirectory {
     private static final int SEARCH_LIMIT = 100;
 
     private final CustomerStore store;
+    private final WholesalePricing wholesale;
 
-    public CustomerUseCases(CustomerStore store) {
+    public CustomerUseCases(CustomerStore store, WholesalePricing wholesale) {
         this.store = store;
+        this.wholesale = wholesale;
     }
 
-    public List<CustomerSummary> search(AccessContext context, String text, boolean owing, boolean largestDebtFirst) {
+    public List<CustomerSummary> search(AccessContext context, String text, boolean owing, boolean largestDebtFirst, UUID customerTypeId) {
         requireAny(context, Permission.SALES_SELL, Permission.CREDIT_AUTHORIZE, Permission.REPORT_VIEW);
-        return store.search(context.businessId(), text == null ? "" : text, owing, largestDebtFirst, SEARCH_LIMIT);
+        return store.search(context.businessId(), text == null ? "" : text, owing, largestDebtFirst, customerTypeId, SEARCH_LIMIT);
     }
 
     public CustomerDetail detail(AccessContext context, UUID customerId) {
@@ -49,6 +53,7 @@ public class CustomerUseCases implements CustomerDirectory {
         if (clean.creditLimitCents() != null && !context.has(Permission.CREDIT_AUTHORIZE)) {
             throw DomainException.forbidden();
         }
+        wholesale.requireAssignable(context, clean.customerTypeId());
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
             var id = store.insert(businessId, clean, context.personId()).orElseThrow(CustomerUseCases::documentTaken);
@@ -72,12 +77,24 @@ public class CustomerUseCases implements CustomerDirectory {
             if (current.version() != version) {
                 throw new DomainException(Kind.CONFLICT, "CUSTOMER_CHANGED", "Alguien más cambió este cliente. Ábrelo de nuevo.");
             }
+            if (!Objects.equals(current.customerTypeId(), clean.customerTypeId())) {
+                requireTypeChange(context, clean.customerTypeId());
+            }
             if (!store.update(businessId, customerId, clean)) {
                 throw documentTaken();
             }
             store.recordEvent(businessId, context.personId(), "customer.updated", customerId);
             return null;
         });
+    }
+
+    /** Changing someone's prices, also back to normal, is for whoever manages wholesale prices. */
+    private void requireTypeChange(AccessContext context, UUID customerTypeId) {
+        if (customerTypeId != null) {
+            wholesale.requireAssignable(context, customerTypeId);
+        } else if (!context.owner() && !context.has(Permission.PRICES_WHOLESALE_MANAGE)) {
+            throw DomainException.forbidden();
+        }
     }
 
     private static void requireAny(AccessContext context, Permission... permissions) {

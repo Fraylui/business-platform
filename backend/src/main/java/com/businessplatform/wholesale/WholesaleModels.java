@@ -1,4 +1,4 @@
-package com.businessplatform.wholesale.domain;
+package com.businessplatform.wholesale;
 
 import java.util.Map;
 import java.util.UUID;

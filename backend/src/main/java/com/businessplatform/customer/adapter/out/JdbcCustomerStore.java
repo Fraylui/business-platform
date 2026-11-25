@@ -35,6 +35,8 @@ import org.springframework.stereotype.Repository;
 class JdbcCustomerStore implements CustomerStore {
 
     private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+    private static final String TYPE_NAME = "(SELECT t.name FROM customer_type t WHERE t.id = c.customer_type_id) AS customer_type_name";
+
     private static final String BALANCE = """
             coalesce((SELECT sum(CASE WHEN m.type IN ('PAYMENT', 'RETURN') THEN -m.amount_cents ELSE m.amount_cents END)
                       FROM customer_credit_movement m WHERE m.customer_id = c.id), 0) AS balance_cents
@@ -63,8 +65,8 @@ class JdbcCustomerStore implements CustomerStore {
             return Optional.ofNullable(jdbc(businessId).queryForObject(
                     """
                     INSERT INTO customer (kind, first_names, paternal_surname, maternal_surname, legal_name, trade_name, phone, document_type,
-                                          document_number, note, credit_limit_cents, address, created_by)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                                          document_number, note, credit_limit_cents, address, customer_type_id, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                     """,
                     UUID.class,
                     values(draft, createdBy)));
@@ -79,7 +81,7 @@ class JdbcCustomerStore implements CustomerStore {
             jdbc(businessId).update(
                     """
                     UPDATE customer SET kind = ?, first_names = ?, paternal_surname = ?, maternal_surname = ?, legal_name = ?, trade_name = ?, phone = ?,
-                                        document_type = ?, document_number = ?, note = ?, credit_limit_cents = ?, address = ?, version = version + 1, updated_at = now()
+                                        document_type = ?, document_number = ?, note = ?, credit_limit_cents = ?, address = ?, customer_type_id = ?, version = version + 1, updated_at = now()
                     WHERE id = ?
                     """,
                     values(draft, customerId));
@@ -94,7 +96,7 @@ class JdbcCustomerStore implements CustomerStore {
         var name = draft.name();
         return new Object[] {
             draft.kind().name(), name.firstNames(), name.paternalSurname(), name.maternalSurname(), name.legalName(), name.tradeName(), draft.phone(),
-            draft.documentType() == null ? null : draft.documentType().name(), draft.documentNumber(), draft.note(), draft.creditLimitCents(), draft.address(), last
+            draft.documentType() == null ? null : draft.documentType().name(), draft.documentNumber(), draft.note(), draft.creditLimitCents(), draft.address(), draft.customerTypeId(), last
         };
     }
 
@@ -106,7 +108,7 @@ class JdbcCustomerStore implements CustomerStore {
     @Override
     public Optional<CustomerDetail> find(UUID businessId, UUID customerId) {
         return jdbc(businessId).query(
-                        "SELECT c.*, %s FROM customer c WHERE c.id = ?".formatted(BALANCE),
+                        "SELECT c.*, %s, %s FROM customer c WHERE c.id = ?".formatted(BALANCE, TYPE_NAME),
                         (row, index) -> {
                             var name = nameOf(row);
                             return new CustomerDetail(
@@ -122,7 +124,9 @@ class JdbcCustomerStore implements CustomerStore {
                                     row.getObject("credit_limit_cents", Long.class),
                                     row.getLong("balance_cents"),
                                     row.getTimestamp("created_at").toInstant(),
-                                    row.getString("address"));
+                                    row.getString("address"),
+                                    row.getObject("customer_type_id", UUID.class),
+                                    row.getString("customer_type_name"));
                         },
                         customerId)
                 .stream()
@@ -130,22 +134,29 @@ class JdbcCustomerStore implements CustomerStore {
     }
 
     @Override
-    public List<CustomerSummary> search(UUID businessId, String text, boolean owing, boolean largestDebtFirst, int limit) {
+    public List<CustomerSummary> search(UUID businessId, String text, boolean owing, boolean largestDebtFirst, UUID customerTypeId, int limit) {
         var words = Arrays.stream(plain(text).split(" ")).filter(word -> !word.isEmpty()).toList();
         var values = new ArrayList<Object>();
         words.forEach(word -> values.add("%" + escape(word) + "%"));
+        if (customerTypeId != null) {
+            values.add(customerTypeId);
+        }
         values.add(limit);
-        var where = words.isEmpty() ? "TRUE" : String.join(" AND ", Collections.nCopies(words.size(), "c.search_text LIKE ? ESCAPE '\\'"));
+        var conditions = new ArrayList<String>(Collections.nCopies(words.size(), "c.search_text LIKE ? ESCAPE '\\'"));
+        if (customerTypeId != null) {
+            conditions.add("c.customer_type_id = ?");
+        }
+        var where = conditions.isEmpty() ? "TRUE" : String.join(" AND ", conditions);
         var byName = "lower(coalesce(c.trade_name, c.first_names, c.legal_name)), lower(coalesce(c.paternal_surname, '')), c.id";
         // Filtering or ordering by debt needs every balance; the plain search computes it only for the rows it returns.
         var sql = owing || largestDebtFirst
                 ? """
-                  SELECT * FROM (SELECT c.*, %s FROM customer c WHERE %s) c
+                  SELECT * FROM (SELECT c.*, %s, %s FROM customer c WHERE %s) c
                   WHERE %s
                   ORDER BY %s
                   LIMIT ?
-                  """.formatted(BALANCE, where, owing ? "c.balance_cents > 0" : "TRUE", largestDebtFirst ? "c.balance_cents DESC, " + byName : byName)
-                : "SELECT c.*, %s FROM customer c WHERE %s ORDER BY %s LIMIT ?".formatted(BALANCE, where, byName);
+                  """.formatted(BALANCE, TYPE_NAME, where, owing ? "c.balance_cents > 0" : "TRUE", largestDebtFirst ? "c.balance_cents DESC, " + byName : byName)
+                : "SELECT c.*, %s, %s FROM customer c WHERE %s ORDER BY %s LIMIT ?".formatted(BALANCE, TYPE_NAME, where, byName);
         return jdbc(businessId).query(
                 sql,
                 (row, index) -> {
@@ -160,7 +171,9 @@ class JdbcCustomerStore implements CustomerStore {
                             row.getString("document_number"),
                             row.getObject("credit_limit_cents", Long.class),
                             row.getLong("balance_cents"),
-                            row.getString("address"));
+                            row.getString("address"),
+                            row.getObject("customer_type_id", UUID.class),
+                            row.getString("customer_type_name"));
                 },
                 values.toArray());
     }

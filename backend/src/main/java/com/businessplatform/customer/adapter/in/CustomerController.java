@@ -83,12 +83,13 @@ class CustomerController {
             @Size(max = 20) String documentNumber,
             @Size(max = 200) String note,
             @PositiveOrZero @Max(100_000_000L) Long creditLimitCents,
-            @Size(max = 200) String address) {
+            @Size(max = 200) String address,
+            UUID customerTypeId) {
 
         CustomerDraft toDraft() {
             return new CustomerDraft(
                     kind, new CustomerName(name.firstNames(), name.paternalSurname(), name.maternalSurname(), name.legalName(), name.tradeName()), phone,
-                    documentType, documentNumber, note, creditLimitCents, address);
+                    documentType, documentNumber, note, creditLimitCents, address, customerTypeId);
         }
     }
 
@@ -102,8 +103,9 @@ class CustomerController {
             @PathVariable UUID businessId,
             @RequestParam(required = false) @Size(max = 80) String search,
             @RequestParam(defaultValue = "false") boolean owing,
-            @RequestParam(defaultValue = "NAME") CustomerOrder sort) {
-        return customers.search(access.enter(person, businessId), search, owing, sort == CustomerOrder.DEBT_HIGH);
+            @RequestParam(defaultValue = "NAME") CustomerOrder sort,
+            @RequestParam(required = false) UUID customerTypeId) {
+        return customers.search(access.enter(person, businessId), search, owing, sort == CustomerOrder.DEBT_HIGH, customerTypeId);
     }
 
     @PostMapping("/customers")

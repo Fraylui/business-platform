@@ -38,7 +38,7 @@ public final class CustomerRules {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_CREDIT_LIMIT", "Revisa el límite de fiado.");
         }
         var address = PartyFields.note(draft.address(), ADDRESS_MAX);
-        return new CustomerDraft(kind, name, phone, number == null ? null : draft.documentType(), number, note, limit, address);
+        return new CustomerDraft(kind, name, phone, number == null ? null : draft.documentType(), number, note, limit, address, draft.customerTypeId());
     }
 
     private static CustomerName cleanName(CustomerKind kind, CustomerName name) {

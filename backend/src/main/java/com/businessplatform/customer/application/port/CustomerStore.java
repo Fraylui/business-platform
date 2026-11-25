@@ -30,7 +30,7 @@ public interface CustomerStore {
 
     /** Every word must appear in a name, the phone or the document, without accents or capital letters. */
     /** Customers matching the text; only those who owe when asked, ordered by name or by the largest debt. */
-    List<CustomerSummary> search(UUID businessId, String text, boolean owing, boolean largestDebtFirst, int limit);
+    List<CustomerSummary> search(UUID businessId, String text, boolean owing, boolean largestDebtFirst, UUID customerTypeId, int limit);
 
     boolean branchExists(UUID businessId, UUID branchId);
 
