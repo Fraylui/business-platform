@@ -7,7 +7,7 @@ import { Archive, ArchiveRestore, ArrowLeftRight, Pencil, Tag } from "lucide-rea
 import { useEffect, useState } from "react";
 import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@/domain/inventory";
 import { formatMoney } from "@/domain/money";
-import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
+import { api, errorMessage, type Branch, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { AlternativesEditor } from "./alternatives-editor";
 import { PriceTiers } from "./price-tiers";
 import { ProductTaxEditor } from "./product-tax-editor";
@@ -57,11 +57,25 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
   const [confirming, setConfirming] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [today] = useState(todayInPeru);
-  const key = `${productId}:${revision}`;
+  /** The branches this person sees; the selector appears with two or more. */
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [branchId, setBranchId] = useState<string | null>(null);
+  const key = `${productId}:${revision}:${branchId ?? "all"}`;
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.product(businessId, productId), api.productMovements(businessId, productId)]).then(
+    Promise.all([api.access(businessId), api.branches(businessId)]).then(
+      ([access, all]) => active && setBranches(all.filter((branch) => access.owner || access.allBranches || access.branchIds.includes(branch.id))),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.product(businessId, productId, branchId), api.productMovements(businessId, productId)]).then(
       ([product, movements]) => {
         if (active) setLoaded({ key, product, movements });
       },
@@ -72,7 +86,7 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
     return () => {
       active = false;
     };
-  }, [businessId, productId, key]);
+  }, [businessId, productId, branchId, key]);
 
   if (failure) return <div className="p-5"><FormProblem message={failure} /></div>;
   if (!loaded || loaded.key !== key) return <div className="p-6"><Loading shape="block" /></div>;
@@ -116,6 +130,29 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           <p className={`mt-2 font-display text-[3rem] leading-none font-semibold ${product.stock === 0 ? "text-danger" : low ? "text-warn" : ""}`}>
             {formatStock(product.stock, product.unit)}
           </p>
+        )}
+        {!isService && branches.length > 1 && (
+          <div role="group" aria-label="Stock por sucursal" className="no-scrollbar mt-3 -mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5">
+            {[{ id: null as string | null, name: "Todas" }, ...branches].map((branch) => {
+              const selected = branch.id === branchId;
+              return (
+                <button
+                  key={branch.id ?? "all"}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setBranchId(branch.id)}
+                  className={`inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-[13px] transition-colors ${
+                    selected ? "border-ink bg-ink text-counter" : "border-rule bg-shelf-raised text-ink-mid hover:border-rule-strong hover:text-ink"
+                  }`}
+                >
+                  {branch.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!isService && product.inTransit > 0 && (
+          <p className="mt-1 font-semibold text-notebook">En camino: {formatStock(product.inTransit, product.unit)}, sin contar en el stock</p>
         )}
         {low && <p className="mt-1 font-semibold text-warn">Quedan pocos: avisas desde {formatStock(product.minimumStock, product.unit)}</p>}
         {product.stockValueCents != null && !isService && <p className="mt-1 text-ink-soft">Costo de lo que tienes: {formatMoney(product.stockValueCents)}</p>}
