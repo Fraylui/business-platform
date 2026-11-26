@@ -2,6 +2,19 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-26, `v0.23.0` cerrada)
+
+- **`v0.23.0` cerrada en `main`** (Loop 21, `docs/loops/21-wholesale.md`, plan en `docs/loops/21-wholesale-plan.md`):
+  - Precio por cantidad, tipos de cliente, "¿Para quién?" en la caja (también sin internet), proformas que se convierten en venta y lo vendido por mayor en Reportes. Es el extra pagado `WHOLESALE`.
+  - `quality.cmd` en verde: 516 pruebas del servidor y 178 del frontend, sin vulnerabilidades, con 92.3 % de cobertura de líneas y 75.5 % de ramas.
+  - Recorrido `wholesale-journey.mjs`: 19 de 19.
+- **Pendientes menores del loop:**
+  - Convertir una proforma no exige poder vender en su sucursal de origen.
+  - La lista de proformas recorta a 100 antes de filtrar por sucursal.
+  - "Guardar como proforma" pierde en silencio un descuento hecho a mano.
+- **Quedaron fuera del loop:** reparto y cobranza en ruta; apartar stock con una proforma.
+- **Siguientes en la lista:** comida, traspasos con guía de remisión y la segunda parte de la agenda.
+
 ## Dónde quedó el trabajo (2026-11-22, `v0.22.0` cerrada)
 
 - **`v0.22.0` cerrada en `main`** (Loop 20, `docs/loops/20-appointments.md`):

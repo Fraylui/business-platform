@@ -129,3 +129,38 @@ Estudio con fuentes en `docs/notes/wholesale-research.md`.
 - Los nombres de las tablas y de las rutas.
 - Cómo se dibuja la sección de escalas, siguiendo `.interface-design/system.md`.
 - En qué orden se entregan las partes. La sugerencia: escalas y caja; luego tipos de cliente; luego proformas.
+
+## Resultado (2026-11-26)
+
+Las 9 tareas del plan (`docs/loops/21-wholesale-plan.md`) están hechas. Recorrido `e2e/wholesale-journey.mjs`: 19 de 19 pasos, en computadora (1280 px) y celular (390 px), sin errores en consola.
+
+**Decisiones tomadas al construir** (la lista completa está en el registro del plan):
+- **Historial de precios por mayor:** guarda el precio que deja de valer, igual que el del precio normal. Así, una venta sin internet puede probar que vio un precio vigente en los 7 días anteriores.
+- **Sin internet:**
+  - Se acepta el precio de una escala o de un tipo de cliente que el negocio ofreció en esa semana.
+  - También se acepta el precio normal de hoy, por si el equipo aún no tenía los precios por mayor.
+  - Si al cliente le quitaron el tipo mientras el equipo estaba sin conexión, la venta queda `PRICE_UNKNOWN` y el dueño la registra a mano.
+- **Separados y órdenes de trabajo** siguen a precio normal. El precio por mayor aplica en la caja y en las proformas.
+- **El fiado y el comprobante** toman al cliente de la venta ("¿Para quién?") cuando no se elige otro.
+- **Proformas:**
+  - Guardan los nombres de producto y presentación tal como se ofrecieron.
+  - Una proforma vencida se puede vender a precios de hoy. Solo una convertida o anulada da `QUOTE_NOT_OPEN`.
+  - El precio de la proforma se busca por presentación y variante. Los productos que se agregan en la caja van a su precio de hoy.
+  - Las ve quien puede vender o hacer proformas en esa sucursal. Anularlas pide `QUOTES_CREATE`.
+  - La búsqueda toma "12", "000012" o "P-000012" como número; cualquier otro texto busca en el nombre y el celular.
+  - No admiten productos varios ni descuentos a mano: el descuento se da al cobrar.
+- **Reportes** dice cuánto se vendió a precio por mayor y cuánto se dejó de cobrar frente al precio normal.
+
+**Revisión de seguridad** (la hice yo; no hubo un revisor aparte):
+- **Proformas de otro negocio por su id:** cada negocio tiene su propia base y `BusinessAccess.enter` exige pertenecer al negocio.
+- **Permisos:**
+  - Crear y anular una proforma piden `QUOTES_CREATE` en la sucursal. Probado: un cajero sin ese permiso recibe 403.
+  - Ver una proforma pide poder vender o hacer proformas en esa sucursal.
+  - Convertirla pide `SALES_SELL`.
+- **Un precio menor mandado desde el navegador:** el servidor calcula la escala, el tipo y la proforma. `seenPriceCents` solo se compara, y el descuento a mano sigue el límite del rol.
+- **Convertir dos veces:** lo impiden tres cosas a la vez: `FOR UPDATE` sobre la proforma, `UPDATE … WHERE status = 'OPEN'` y el índice único `sale_quote_once`. Probado: la segunda conversión da `QUOTE_NOT_OPEN`.
+
+**Pendientes menores:**
+- Convertir una proforma no exige poder vender en la sucursal donde se hizo.
+- La lista de proformas recorta a 100 antes de filtrar por sucursal.
+- "Guardar como proforma" pierde en silencio un descuento hecho a mano.

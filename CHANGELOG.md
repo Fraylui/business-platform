@@ -6,6 +6,28 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.23.0] - 2026-11-26
+
+Loop 21: Mayoristas de mostrador (extra pagado `WHOLESALE`).
+
+### Agregado
+
+- **Precio por cantidad** en la ficha de cada producto: hasta 3 escalas por presentación (por ejemplo, desde 12 u. a S/ 4.50).
+- **Tipos de cliente** en Ajustes, como "Maestro de obra": un porcentaje menos y precios fijos por producto. Cada cliente puede tener su tipo, y la lista de clientes se filtra por tipo.
+- **La caja:**
+  - Pregunta **"¿Para quién?"** y recalcula toda la venta con el precio de ese cliente.
+  - Tacha el precio normal y dice por qué bajó el precio.
+  - Avisa cuando faltan 3 unidades o menos para la siguiente escala.
+  - Gana siempre el precio más bajo; los descuentos nunca se suman.
+- **Sin internet:** la caja guarda los precios por mayor junto al catálogo. Al sincronizar se acepta un precio por mayor que estuvo vigente en la semana anterior.
+- **Proformas** (Operación):
+  - Numeradas (P-000001), con días de validez (7 por defecto, de 1 a 90, en Ajustes).
+  - Se imprimen en ticket o en A4 y se comparten por WhatsApp con el aviso "Proforma. No es comprobante de pago".
+  - Se venden en un toque: se respeta el precio de la proforma salvo que hoy sea menor, y una vencida se cobra a precios de hoy.
+  - Se duplican a precios de hoy o se anulan. Una proforma se convierte una sola vez y no aparta stock.
+- **Reportes:** cuánto se vendió a precio por mayor y cuánto se dejó de cobrar frente al precio normal.
+- **Permisos nuevos:** `PRICES_WHOLESALE_MANAGE` y `QUOTES_CREATE`.
+
 ## [0.22.0] - 2026-11-22
 
 Loop 20: Citas y agenda.
