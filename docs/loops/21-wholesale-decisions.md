@@ -1,0 +1,50 @@
+# Loop 21: decisiones tomadas al construir
+
+Copiado del registro de ejecución del plan (`docs/loops/21-wholesale-plan.md`) al cerrar `v0.23.0`. Cada línea dice qué se decidió, por qué y qué cuesta si estuvo mal.
+
+- Task 1: Ruling: cajero y encargado reciben QUOTES_CREATE en su sucursal; administrador ambos permisos — la proforma se hace en el mostrador — si se equivoca, el dueño lo quita en Equipo.
+- Task 1: Ruling: nombre del tipo hasta 40 letras (TYPE_NAME) y CHECK extra sale_line_wholesale_not_above_normal — validar en servidor y base (ASVS V5) — ninguno.
+- Task 1: Ruling: wholesale_price_change guarda también min_quantity — para reconstruir escalas sin internet — columna de más si no se usa.
+- Task 2: Ruling: WholesaleRules y WholesaleModels pasan del paquete domain a la raíz del módulo, con la interfaz pública WholesalePricing — Spring Modulith solo deja usar la raíz desde otros módulos (como CustomerDirectory) — ninguno, ModularStructureTests en verde.
+- Task 2: Ruling: el código de extra apagado es EXTRA_REQUIRED, no WHOLESALE_NOT_ENABLED — es el que ya usan los otros extras pagados — el frontend reacciona igual a todos.
+- Task 2: Ruling: asignar o quitar un tipo a un cliente exige PRICES_WHOLESALE_MANAGE; leer los tipos se permite a quien vende o autoriza fiado — evita que un cajero regale precio por mayor (ASVS V4, API5) — el cajero no puede marcar tipo al crear cliente.
+- Task 2: Ruling: GET /products/{id}/tiers para leer las escalas de un producto (la ficha la usa); el catálogo de venta las suma en la tarea 3.
+- Task 3: Ruling: wholesale_price_change guarda el precio QUE DEJA de valer (como product_price_change), no el nuevo — así una venta sin internet prueba un precio vigente en la ventana de 7 días — hay que corregir los recordChange de la tarea 2 (registrar escalas viejas antes de reemplazar; % y fijos viejos antes de editar o borrar un tipo).
+- Task 3: Ruling: pruebas en sales/WholesaleSaleApiTests.java (archivo propio); SaleLineView lleva normalPriceCents y priceSource, sin priceLabel (la etiqueta la arma el frontend).
+- Task 3: Ruling: si al cliente le quitaron el tipo mientras el dispositivo estaba sin internet, la venta queda PRICE_UNKNOWN y el dueño la registra a mano (caso raro).
+- Task 3: Ruling: la venta lee las escalas con WholesalePricing.tiers y no por SaleCatalog.Presentation; el dispositivo las recibe por /wholesale/snapshot — evita que inventory dependa de wholesale — el catálogo de venta no trae escalas (la tarea 6 usa snapshot).
+- Task 3: Ruling: separados y líneas acordadas (órdenes de trabajo) mantienen el precio normal (Checkout con SalePricing.NORMAL) — el diseño solo habla de la caja y las proformas — un separado mayorista paga precio normal.
+- Task 3: Ruling: sin internet, si el precio visto es el normal de hoy se acepta como NORMAL aunque hoy aplique una escala — el equipo pudo no tener aún los precios por mayor — el cliente pagó de más y la venta queda marcada priceChanged.
+- Task 3: Ruling: normalPriceCents = precio de lista en líneas NORMAL; en las demás, el mayor entre el normal de hoy y el de lista — respeta sale_line_wholesale_not_above_normal en ventas sin internet — el "precio normal" mostrado puede ser el de hoy y no el del día de la venta.
+- Task 3: Ruling: fiado sin customerId toma el cliente de la venta; sale.customer_id = cliente de la venta o, si no hay, el del fiado; el comprobante usa ese cliente si no se escribió otro comprador — así lo pide el plan — ninguno.
+- Task 3: Ruling: offeredSince no comprueba que la cantidad alcanzara la escala — la venta sin internet ya pasó y el historial no guarda cantidades vendidas — una venta sin internet podría cobrar precio de escala con menos unidades (riesgo bajo: lo hace el cajero del propio negocio, queda marcada).
+- Task 3: Ruling: historial: al cambiar escalas se guardan solo las que desaparecen o cambian; crear un tipo no guarda nada; editar o borrar un tipo guarda el % y los fijos que cambian — corrige la tarea 2 según la regla "se guarda el precio que deja de valer" — ninguno.
+- Task 3: Ruling: el ticket provisional del frontend marca cada línea NORMAL con normalPriceCents = lista hasta la tarea 6 — mantiene el frontend compilando — ninguno.
+- Task 4: Ruling: la prueba summaryShowsWholesaleSoldAndGivenUp se escribió junto con la implementación (Maven ocupado con el cierre de la tarea 3); se ve en rojo/verde solo al correrla — el JSON sin los campos nuevos falla por construcción — ninguno.
+- Task 5: Ruling: quote_line guarda nombres de producto, variante y presentación — el documento se lee igual si renombran el producto — columnas de más.
+- Task 5: Ruling: proforma vencida se puede convertir a precios de hoy (no QUOTE_NOT_OPEN); solo convertida o anulada dan QUOTE_NOT_OPEN — el diseño §7 dice "si está vencida, se usan los precios de hoy" — el plan sugería rechazarla.
+- Task 5: Ruling: el precio de proforma se busca por presentación y variante; líneas que no están en la proforma se cobran normal — permite agregar productos en la caja — ninguno.
+- Task 5: Ruling: ve las proformas de una sucursal quien puede hacer proformas o vender en ella; anular exige QUOTES_CREATE — el cajero debe poder convertirlas — un cajero ve proformas de otros cajeros de su sucursal.
+- Task 5: Ruling: crear proforma no pide Idempotency-Key ni admite descuento manual (QUOTE_DISCOUNT) — una proforma repetida no mueve dinero ni stock; el descuento se da al cobrar — una proforma duplicada por doble toque.
+- Task 5: Ruling: la proforma bloquea las filas de producto (lockForSale) al calcular precios, en el mismo orden que la venta — reutiliza la lectura existente sin abrir otra consulta — bloqueo breve de más.
+- Task 5: Ruling: una venta desde proforma sin customerId toma el cliente de la proforma (precio de tipo, fiado y comprobante) — es el mismo comprador — ninguno.
+- Task 5: Ruling: la búsqueda toma "12", "000012" o "P-000012" (hasta 6 dígitos) como número de proforma; cualquier otro texto busca en nombre y celular — buscar "1" encontraba celulares con un 1 — un celular de 6 dígitos o menos no se encuentra por texto.
+- Task 6: Ruling: el snapshot mayorista se guarda en CounterSnapshot (offline-store.ts) y lo renueva keepForOffline en counter-screen.tsx, no offline-sync.ts — ahí se guarda hoy el catálogo — ninguno.
+- Task 6: Ruling: buildLine y changeQuantity reciben un tercer parámetro opcional WholesalePricing (snapshot + tipo); sin él todo queda a precio normal — las pantallas actuales siguen igual hasta la tarea 7 — ninguno.
+- Task 6: Ruling: al recalcular, un descuento a mano se mantiene si sigue por debajo del nuevo precio; si no, baja al nuevo precio; las líneas QUOTE y las de productos varios no se recalculan — así lo pide manualPriceStaysAtOrBelowWholesale — ninguno.
+- Task 6: Ruling: parseDraft completa normalPriceCents, priceSource y priceLabel en borradores guardados antes — evita NaN tras actualizar — ninguno.
+- Task 7: Ruling: la revisión en navegador a 390 y 1280 px pasa al recorrido de la tarea 9 — la laptop de 8 GB no aguanta levantar backend y frontend dos veces seguidas — un defecto visual se ve recién en la tarea 9.
+- Task 7: Ruling: no hay pruebas de componente vecinas (*.test.tsx) en estas carpetas; quedan cubiertas por el recorrido de la tarea 9, como dice el plan — ninguno.
+- Task 7: Ruling: el formulario de clientes envía el tipo que ya tenía el cliente cuando la persona no puede cambiar tipos — el servidor solo pide permiso si el tipo cambia — ninguno.
+- Task 7: Ruling: "¿Para quién?" solo busca clientes ya registrados (sin "anotar nuevo"); al cobrar vuelve a "Público general" — darle un tipo exige el permiso de precios — el cajero no crea clientes desde ahí.
+- Task 8: Ruling: las pantallas van en components/quotes/ (no components/sales/, que no existe; la caja vive en components/sale/) — mismo orden por módulo — ninguno.
+- Task 8: Ruling: "Vender esta proforma" abre la caja con ?proforma=<id>; la caja carga el catálogo completo de la sucursal para armar las líneas y el cliente con su tipo — no hay otra lectura de productos por id para la caja — una carga más pesada al abrir la proforma.
+- Task 8: Ruling: "Guardar como proforma" no admite productos varios y no envía descuentos a mano; tras guardar, vacía la caja y abre la proforma para compartirla — el servidor rechaza ambos — se pierde el descuento a mano en la proforma.
+- Task 8: Ruling: la impresión A4 pone un @page A4 temporal antes de imprimir y lo quita al terminar — globals.css fija 80 mm para los tickets — ninguno.
+- Task 9: Ruling: el recorrido enciende WHOLESALE con la herramienta local /local/businesses/{id}/extras (como tax-month-journey) y no desde /panel — el panel pide operador con dos pasos y ya tiene su propio recorrido — no se prueba el interruptor del panel para este extra.
+- Task 9: Ruling: Reportes no mostraba lo vendido por mayor (la tarea 4 solo lo dejó en el servidor); se agregó la línea bajo el resumen — el paso 10 del recorrido lo exige — ninguno.
+- Final review: self-review (sin subagente: las normas de la sesión piden no lanzar agentes sin pedido del usuario).
+- Final: seguridad — proformas de otro negocio por id: cada negocio tiene su base (tenancy.open) y access.enter exige pertenencia → no hay fuga. Saltarse el permiso: crear y anular exigen QUOTES_CREATE en la sucursal; ver exige vender o proformar en la sucursal; convertir exige SALES_SELL. Precio menor desde el cliente: el servidor calcula escala, tipo y proforma; seenPriceCents solo se compara y el descuento a mano sigue el límite del rol. Conversión repetida: FOR UPDATE + UPDATE ... WHERE status='OPEN' + índice único sale_quote_once.
+- Final: minor (deferred): convertir una proforma no exige que la persona pueda vender en la sucursal donde se hizo la proforma (solo en la de la venta); los precios son los del negocio, no hay pérdida.
+- Final: minor (deferred): la lista de proformas filtra por sucursal visible después del LIMIT 100; un cajero de una sucursal con poco movimiento puede ver menos de 100.
+- Final: minor (deferred): "Guardar como proforma" pierde el descuento a mano de la caja sin avisarlo.
