@@ -139,7 +139,7 @@ function TierRow({
                 value={row.quantity}
                 aria-label={`Cantidad mínima del precio ${index + 1}`}
                 onChange={(event) => setRows(rows.map((item, position) => (position === index ? { ...item, quantity: event.target.value.replace(/\D/g, "") } : item)))}
-                className={`${controlClass} h-11 w-20 text-right tabular`}
+                className={`${controlClass} h-11 max-w-20 text-right tabular`}
               />
               <span className="text-sm text-ink-mid">u. a</span>
               <input
@@ -147,7 +147,7 @@ function TierRow({
                 value={row.price}
                 aria-label={`Precio ${index + 1}`}
                 onChange={(event) => setRows(rows.map((item, position) => (position === index ? { ...item, price: event.target.value.replace(/[^\d.,]/g, "") } : item)))}
-                className={`${controlClass} h-11 w-24 text-right tabular`}
+                className={`${controlClass} h-11 max-w-24 text-right tabular`}
               />
               <button
                 type="button"

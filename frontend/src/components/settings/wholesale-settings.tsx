@@ -252,7 +252,7 @@ function TypeEditor({ businessId, draft, onChange, onDone }: { businessId: strin
                     aria-label={`Precio especial de ${row.label}`}
                     aria-invalid={invalid}
                     onChange={(event) => onChange({ ...draft, fixed: draft.fixed.map((item, position) => (position === index ? { ...item, text: event.target.value } : item)) })}
-                    className={`${controlClass} h-11 w-24 text-right tabular`}
+                    className={`${controlClass} h-11 max-w-24 text-right tabular`}
                   />
                   <button
                     type="button"
@@ -432,7 +432,7 @@ function QuoteDays({ businessId }: { businessId: string }) {
               value={text}
               aria-invalid={!valid}
               onChange={(event) => setText(event.target.value.replace(/\D/g, ""))}
-              className={`${controlClass} w-24 text-right tabular`}
+              className={`${controlClass} max-w-24 text-right tabular`}
             />
             <span className="font-normal text-ink-mid">días</span>
           </span>

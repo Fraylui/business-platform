@@ -161,7 +161,7 @@ function QuotePaper({ model, status, printable }: { model: QuotePrintModel; stat
               <span>
                 {line.quantity} x {line.description}
               </span>
-              <span className="tabular">{line.total}</span>
+              <span className="whitespace-nowrap tabular">{line.total}</span>
             </div>
             <p className="text-xs text-paper-ink-soft">
               {line.normalPrice && (
@@ -178,7 +178,7 @@ function QuotePaper({ model, status, printable }: { model: QuotePrintModel; stat
       <div className="dashed-rule my-2.5" />
       <p className="flex justify-between font-sans text-lg font-semibold">
         <span>Total</span>
-        <span className="font-mono tabular">{model.total}</span>
+        <span className="font-mono whitespace-nowrap tabular">{model.total}</span>
       </p>
       <p className="text-xs text-paper-ink-soft">{model.taxNote}</p>
       <div className="dashed-rule my-2.5" />
