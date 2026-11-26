@@ -163,7 +163,7 @@ class JdbcReportStore implements ReportStore {
     /** Merchandise that left without a sale, in this branch and period; quantities and values are stored as negatives. */
     private static final String LOSSES = """
             stock_movement m JOIN stock_location loc ON loc.id = m.location_id AND loc.branch_id = ?
-            WHERE m.type IN ('LOSS', 'EXPIRED', 'INTERNAL_USE', 'COUNT_LOSS', 'ADJUSTMENT_OUT')
+            WHERE m.type IN ('LOSS', 'EXPIRED', 'INTERNAL_USE', 'COUNT_LOSS', 'ADJUSTMENT_OUT', 'TRANSFER_LOSS')
               AND m.occurred_at >= ? AND m.occurred_at < ?
             """;
 

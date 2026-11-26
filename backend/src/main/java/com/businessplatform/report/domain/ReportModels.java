@@ -55,7 +55,9 @@ public final class ReportModels {
         EXPIRED,
         INTERNAL_USE,
         COUNT_LOSS,
-        ADJUSTMENT_OUT
+        ADJUSTMENT_OUT,
+        /** Sent from another branch and did not arrive. */
+        TRANSFER_LOSS
     }
 
     public record ReportLossReason(LossReason reason, long times, long valueCents) {}

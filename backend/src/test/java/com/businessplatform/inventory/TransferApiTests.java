@@ -1,5 +1,6 @@
 package com.businessplatform.inventory;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -10,6 +11,9 @@ import com.businessplatform.PlatformIntegrationTest;
 import com.businessplatform.tenancy.TenancyService;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -169,7 +173,188 @@ class TransferApiTests extends PlatformIntegrationTest {
         stock(shop, nails).andExpect(jsonPath("$.stock").value(6000));
     }
 
+    @Test
+    void destinationStockRisesOnlyWhenReceived() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000,\"totalCostCents\":3000}");
+        var sent = send(shop, nails.line(4)).andReturn().getResponse().getContentAsString();
+        assertStock(shop, shop.mercado(), nails, 0);
+
+        receive(shop, shop.owner().session(), JsonPath.read(sent, "$.id"), "{\"lineId\":\"%s\",\"quantity\":4000}".formatted(JsonPath.<String>read(sent, "$.lines[0].id")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECEIVED"))
+                .andExpect(jsonPath("$.lines[0].receivedQuantity").value(4000));
+        assertStock(shop, shop.mercado(), nails, 4000);
+        assertStock(shop, shop.centro(), nails, 6000);
+    }
+
+    @Test
+    void transferKeepsTotalValue() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":3000,\"totalCostCents\":1000}");
+        var sent = send(shop, nails.line(2)).andReturn().getResponse().getContentAsString();
+
+        receiveAll(shop, sent).andExpect(status().isOk());
+        stock(shop, nails).andExpect(jsonPath("$.stock").value(3000)).andExpect(jsonPath("$.stockValueCents").value(1000));
+    }
+
+    @Test
+    void shortReceiptRecordsLossWithReason() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000,\"totalCostCents\":10000}");
+        var sent = send(shop, nails.line(10)).andReturn().getResponse().getContentAsString();
+        var line = JsonPath.<String>read(sent, "$.lines[0].id");
+        String transfer = JsonPath.read(sent, "$.id");
+
+        receive(shop, shop.owner().session(), transfer, "{\"lineId\":\"%s\",\"quantity\":9000}".formatted(line))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
+        receive(shop, shop.owner().session(), transfer, "{\"lineId\":\"%s\",\"quantity\":9000,\"reason\":\"Se rompió\"}".formatted(line))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECEIVED_SHORT"))
+                .andExpect(jsonPath("$.lines[0].reason").value("Se rompió"));
+        assertStock(shop, shop.mercado(), nails, 9000);
+        var today = LocalDate.now(ZoneId.of("America/Lima")).toString();
+        mvc.perform(get("/api/v1/businesses/{b}/branches/{br}/reports/losses", shop.owner().businessId(), shop.mercado())
+                        .param("from", today).param("to", today).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.valueCents").value(1000))
+                .andExpect(jsonPath("$.reasons[0].reason").value("TRANSFER_LOSS"));
+    }
+
+    @Test
+    void lotsArriveWithTheirExpiry() throws Exception {
+        var shop = shop();
+        var syrup = stocked(shop, "Jarabe", "LOT", "{\"quantity\":5000,\"lotCode\":\"L1\",\"expiresOn\":\"2099-03-01\",\"totalCostCents\":5000}");
+        var sent = send(shop, syrup.line(3)).andReturn().getResponse().getContentAsString();
+
+        receiveAll(shop, sent).andExpect(status().isOk());
+        var lots = tenancy.open(shop.owner().businessId()).jdbc().queryForList(
+                """
+                SELECT l.code, l.expires_on::text AS expires, b.quantity FROM stock_balance b JOIN stock_lot l ON l.id = b.lot_id
+                JOIN stock_location loc ON loc.id = b.location_id WHERE loc.branch_id = ?::uuid AND b.quantity > 0
+                """, shop.mercado());
+        assertThat(lots).singleElement().satisfies(lot -> {
+            assertThat(lot.get("code")).isEqualTo("L1");
+            assertThat(lot.get("expires")).isEqualTo("2099-03-01");
+            assertThat(lot.get("quantity")).isEqualTo(3000L);
+        });
+    }
+
+    @Test
+    void serialMovesToDestination() throws Exception {
+        var shop = shop();
+        var phone = stocked(shop, "Celular", "SERIAL", "{\"quantity\":2000,\"serials\":[\"S-1\",\"S-2\"]}");
+        var sent = send(shop, phone.line("S-1")).andReturn().getResponse().getContentAsString();
+
+        receive(shop, shop.owner().session(), JsonPath.read(sent, "$.id"),
+                "{\"lineId\":\"%s\",\"quantity\":1000,\"serials\":[\"S-1\"]}".formatted(JsonPath.<String>read(sent, "$.lines[0].id")))
+                .andExpect(status().isOk());
+        var where = tenancy.open(shop.owner().businessId()).jdbc().queryForObject(
+                "SELECT loc.branch_id::text FROM stock_serial s JOIN stock_location loc ON loc.id = s.location_id WHERE s.serial = 'S-1'", String.class);
+        assertThat(where).isEqualTo(shop.mercado());
+    }
+
+    @Test
+    void missingSerialIsLost() throws Exception {
+        var shop = shop();
+        var phone = stocked(shop, "Celular", "SERIAL", "{\"quantity\":2000,\"serials\":[\"S-1\",\"S-2\"]}");
+        var sent = send(shop, "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":2000,\"serials\":[\"S-1\",\"S-2\"]}"
+                .formatted(phone.id(), phone.presentationId())).andReturn().getResponse().getContentAsString();
+
+        receive(shop, shop.owner().session(), JsonPath.read(sent, "$.id"),
+                "{\"lineId\":\"%s\",\"quantity\":1000,\"serials\":[\"S-2\"],\"reason\":\"No vino en la caja\"}".formatted(JsonPath.<String>read(sent, "$.lines[0].id")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].missingSerials[0]").value("S-1"));
+        var lost = tenancy.open(shop.owner().businessId()).jdbc().queryForObject("SELECT status FROM stock_serial WHERE serial = 'S-1'", String.class);
+        assertThat(lost).isEqualTo("OUT");
+        assertStock(shop, shop.mercado(), phone, 1000);
+    }
+
+    @Test
+    void receivingTwiceIsConflict() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        var sent = send(shop, nails.line(4)).andReturn().getResponse().getContentAsString();
+
+        receiveAll(shop, sent).andExpect(status().isOk());
+        receiveAll(shop, sent).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TRANSFER_CLOSED"));
+        assertStock(shop, shop.mercado(), nails, 4000);
+    }
+
+    @Test
+    void cancellingReceivedIsConflict() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        var sent = send(shop, nails.line(4)).andReturn().getResponse().getContentAsString();
+        receiveAll(shop, sent).andExpect(status().isOk());
+
+        mvc.perform(signed(post("/api/v1/businesses/{b}/transfers/{t}/cancel", shop.owner().businessId(), JsonPath.<String>read(sent, "$.id")), shop.owner().session()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TRANSFER_CLOSED"));
+    }
+
+    @Test
+    void managerOfAnotherBranchCannotReceive() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        var manager = worker(shop.owner(), "MANAGER");
+        var sent = send(shop, nails.line(4)).andReturn().getResponse().getContentAsString();
+
+        receive(shop, manager, JsonPath.read(sent, "$.id"), "{\"lineId\":\"%s\",\"quantity\":4000}".formatted(JsonPath.<String>read(sent, "$.lines[0].id")))
+                .andExpect(status().isForbidden());
+        assertStock(shop, shop.mercado(), nails, 0);
+    }
+
+    @Test
+    void sendAndReceiveInOneStep() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+
+        sendAs(shop, shop.owner().session(), shop.centro(), shop.mercado(), true, UUID.randomUUID().toString(), nails.line(4))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RECEIVED"))
+                .andExpect(jsonPath("$.closedByName").value("Ana María Quispe"));
+        assertStock(shop, shop.mercado(), nails, 4000);
+    }
+
+    @Test
+    void receivingMoreThanSentIs422() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        var sent = send(shop, nails.line(4)).andReturn().getResponse().getContentAsString();
+        String transfer = JsonPath.read(sent, "$.id");
+
+        receive(shop, shop.owner().session(), transfer, "{\"lineId\":\"%s\",\"quantity\":5000}".formatted(JsonPath.<String>read(sent, "$.lines[0].id")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("RECEIVED_TOO_MUCH"));
+        receive(shop, shop.owner().session(), transfer).andExpect(status().isBadRequest());
+    }
+
     // ---- helpers ----
+
+    ResultActions receive(Shop shop, Cookie session, String transferId, String... lines) throws Exception {
+        return mvc.perform(signed(post("/api/v1/businesses/{b}/transfers/{t}/receive", shop.owner().businessId(), transferId), session)
+                .content("{\"lines\":[%s]}".formatted(String.join(",", lines))));
+    }
+
+    ResultActions receiveAll(Shop shop, String sent) throws Exception {
+        List<String> lineIds = JsonPath.read(sent, "$.lines[*].id");
+        List<Integer> quantities = JsonPath.read(sent, "$.lines[*].quantity");
+        var lines = new String[lineIds.size()];
+        for (var index = 0; index < lines.length; index++) {
+            lines[index] = "{\"lineId\":\"%s\",\"quantity\":%d}".formatted(lineIds.get(index), quantities.get(index));
+        }
+        return receive(shop, shop.owner().session(), JsonPath.read(sent, "$.id"), lines);
+    }
+
+    void assertStock(Shop shop, String branchId, Item item, long expected) {
+        var quantity = tenancy.open(shop.owner().businessId()).jdbc().queryForObject(
+                """
+                SELECT coalesce(sum(b.quantity), 0) FROM stock_balance b JOIN stock_location loc ON loc.id = b.location_id
+                WHERE loc.branch_id = ?::uuid AND b.product_id = ?::uuid
+                """, Long.class, branchId, item.id());
+        assertThat(quantity).as("stock at branch").isEqualTo(expected);
+    }
 
     Shop shop() throws Exception {
         var owner = registerBusiness();

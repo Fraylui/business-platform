@@ -54,6 +54,7 @@ const LOSS_REASONS: Record<string, string> = {
   INTERNAL_USE: "Uso del negocio",
   COUNT_LOSS: "Faltó al contar",
   ADJUSTMENT_OUT: "Ajuste",
+  TRANSFER_LOSS: "No llegó en un traspaso",
 };
 
 /** How a person names why merchandise left without a sale. */

@@ -30,6 +30,7 @@ describe("reports", () => {
   it("names losses and compares them honestly", () => {
     const money = (cents: number) => `S/ ${(cents / 100).toFixed(2)}`;
     expect(lossReasonLabel("COUNT_LOSS")).toBe("Faltó al contar");
+    expect(lossReasonLabel("TRANSFER_LOSS")).toBe("No llegó en un traspaso");
     expect(lossComparison(700, 0, "ayer", money)).toBe("Sin pérdidas registradas ayer para comparar.");
     expect(lossComparison(0, 0, "ayer", money)).toBe("Tampoco hubo pérdidas ayer.");
     expect(lossComparison(500, 700, "ayer", money)).toBe("S/ 2.00 menos que ayer.");
