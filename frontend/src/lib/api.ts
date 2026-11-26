@@ -37,6 +37,11 @@ export type SetupView = Schemas["SetupView"];
 export type ProductSummary = Schemas["ProductSummary"];
 export type ProductPage = Schemas["ProductPage"];
 export type ProductDetail = Schemas["ProductDetail"];
+export type Transfer = Schemas["TransferView"];
+export type TransferRow = Schemas["TransferRow"];
+export type TransferStatus = Transfer["status"];
+export type TransferInput = Schemas["TransferBody"];
+export type ReceiveInput = Schemas["ReceiveBody"];
 export type ProductRequest = Schemas["ProductRequest"];
 export type ProductUpdate = Schemas["ProductUpdateRequest"];
 export type ProductAttention = "ALL" | "LOW_STOCK" | "EXPIRING";
@@ -313,7 +318,22 @@ export const api = {
     if (filter.cursor) query.set("cursor", filter.cursor);
     return request<ProductPage>("GET", `${business(businessId)}/products?${query}`);
   },
-  product: (businessId: string, productId: string) => request<ProductDetail>("GET", `${business(businessId)}/products/${productId}`),
+  /** With {@code branchId}, only that branch's stock, lots and serials. */
+  product: (businessId: string, productId: string, branchId?: string | null) =>
+    request<ProductDetail>("GET", `${business(businessId)}/products/${productId}${branchId ? `?branchId=${branchId}` : ""}`),
+  /** Goods sent from one branch and received in another. */
+  transfers: (businessId: string, filter: { status?: TransferStatus; branchId?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (filter.status) query.set("status", filter.status);
+    if (filter.branchId) query.set("branchId", filter.branchId);
+    return request<TransferRow[]>("GET", `${business(businessId)}/transfers?${query}`);
+  },
+  transfer: (businessId: string, transferId: string) => request<Transfer>("GET", `${business(businessId)}/transfers/${transferId}`),
+  sendTransfer: (businessId: string, input: TransferInput, idempotencyKey: string) =>
+    request<Transfer>("POST", `${business(businessId)}/transfers`, input, { "Idempotency-Key": idempotencyKey }),
+  receiveTransfer: (businessId: string, transferId: string, input: ReceiveInput) =>
+    request<Transfer>("POST", `${business(businessId)}/transfers/${transferId}/receive`, input),
+  cancelTransfer: (businessId: string, transferId: string) => request<Transfer>("POST", `${business(businessId)}/transfers/${transferId}/cancel`),
   createProduct: (businessId: string, input: ProductRequest, idempotencyKey: string) =>
     request<{ id: string }>("POST", `${business(businessId)}/products`, input, { "Idempotency-Key": idempotencyKey }),
   updateProduct: (businessId: string, productId: string, input: ProductUpdate) =>
