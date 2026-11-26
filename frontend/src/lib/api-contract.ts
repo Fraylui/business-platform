@@ -1380,6 +1380,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/customer-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["types"];
+        put?: never;
+        post: operations["createType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/customer-types/{typeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateType"];
+        post?: never;
+        delete: operations["deleteType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/customers": {
         parameters: {
             query?: never;
@@ -1892,6 +1924,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/products/{productId}/presentations/{presentationId}/tiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["replaceTiers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/products/{productId}/restore": {
         parameters: {
             query?: never;
@@ -1917,6 +1965,22 @@ export interface paths {
         };
         get: operations["productTax"];
         put: operations["changeProductTax"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/tiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tiers"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2532,6 +2596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/wholesale/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/work-order-settings": {
         parameters: {
             query?: never;
@@ -2937,7 +3017,7 @@ export interface components {
             name: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -3234,6 +3314,10 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        CreatedType: {
+            /** Format: uuid */
+            id: string;
+        };
         CreditMovementView: {
             /** Format: int64 */
             amountCents: number;
@@ -3289,6 +3373,9 @@ export interface components {
             createdAt: string;
             /** Format: int64 */
             creditLimitCents: number;
+            /** Format: uuid */
+            customerTypeId: string;
+            customerTypeName: string;
             displayName: string;
             documentNumber: string;
             /** @enum {string} */
@@ -3314,6 +3401,8 @@ export interface components {
             address?: string;
             /** Format: int64 */
             creditLimitCents?: number;
+            /** Format: uuid */
+            customerTypeId?: string;
             documentNumber?: string;
             /** @enum {string} */
             documentType?: "DNI" | "RUC" | "CE";
@@ -3337,6 +3426,9 @@ export interface components {
             balanceCents: number;
             /** Format: int64 */
             creditLimitCents: number;
+            /** Format: uuid */
+            customerTypeId: string;
+            customerTypeName: string;
             displayName: string;
             documentNumber: string;
             /** @enum {string} */
@@ -3347,6 +3439,16 @@ export interface components {
             kind: "PERSON" | "COMPANY";
             name: components["schemas"]["CustomerName"];
             phone: string;
+        };
+        CustomerType: {
+            fixedPrices: {
+                [key: string]: number;
+            };
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            percentOff: number;
         };
         CustomerUpdateRequest: {
             customer: components["schemas"]["CustomerRequest"];
@@ -3414,7 +3516,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
         };
         EnabledRequest: {
             enabled?: boolean;
@@ -3453,9 +3555,27 @@ export interface components {
             /** @enum {string} */
             type: "TEXT" | "NUMBER" | "DATE" | "CHOICE" | "YES_NO";
         };
+        FixedPriceRequest: {
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: int64 */
+            priceCents?: number;
+        };
+        FixedPriceView: {
+            /** Format: int64 */
+            normalPriceCents: number;
+            /** Format: uuid */
+            presentationId: string;
+            presentationName: string;
+            /** Format: int64 */
+            priceCents: number;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+        };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -3844,6 +3964,8 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             credit?: components["schemas"]["SaleCreditRequest"];
+            /** Format: uuid */
+            customerId?: string;
             lines: components["schemas"]["SaleLineRequest"][];
             offline?: components["schemas"]["OfflineRequest"];
             payment: components["schemas"]["SalePaymentRequest"];
@@ -3913,9 +4035,9 @@ export interface components {
             tradeName: string;
         };
         PanelBusinessDetail: {
-            availableExtras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            availableExtras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
             business: components["schemas"]["PanelBusiness"];
-            extras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK")[];
+            extras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
             holdReason: string;
             note: string;
             payments: components["schemas"]["SubscriptionPayment"][];
@@ -3961,7 +4083,7 @@ export interface components {
         };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -4016,6 +4138,14 @@ export interface components {
             /** Format: int64 */
             priceCents?: number;
         };
+        PresentationTiers: {
+            name: string;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: int64 */
+            priceCents: number;
+            tiers: components["schemas"]["PriceTier"][];
+        };
         PresentationView: {
             barcode: string;
             /** Format: int64 */
@@ -4031,6 +4161,12 @@ export interface components {
             newPriceCents: number;
             /** Format: int64 */
             seenPriceCents: number;
+        };
+        PriceTier: {
+            /** Format: int64 */
+            minQuantity: number;
+            /** Format: int64 */
+            priceCents: number;
         };
         ProductDetail: {
             brand: string;
@@ -4710,7 +4846,7 @@ export interface components {
             /** Format: int64 */
             amountCents?: number;
             /** Format: uuid */
-            customerId: string;
+            customerId?: string;
         };
         SaleCreditView: {
             /** Format: int64 */
@@ -4778,7 +4914,11 @@ export interface components {
             id: string;
             /** Format: int64 */
             listPriceCents: number;
+            /** Format: int64 */
+            normalPriceCents: number;
             presentationName: string;
+            /** @enum {string} */
+            priceSource: "NORMAL" | "QUANTITY" | "CUSTOMER_TYPE" | "QUOTE";
             /** Format: uuid */
             productId: string;
             productName: string;
@@ -5282,6 +5422,15 @@ export interface components {
             /** Format: int32 */
             responseCode: number;
         };
+        TierRequest: {
+            /** Format: int64 */
+            minQuantity?: number;
+            /** Format: int64 */
+            priceCents?: number;
+        };
+        TiersRequest: {
+            tiers: components["schemas"]["TierRequest"][];
+        };
         TwoStepChallenge: {
             challengeToken: string;
         };
@@ -5298,6 +5447,22 @@ export interface components {
         };
         TwoStepSetup: {
             currentPassword: string;
+        };
+        TypeRequest: {
+            fixedPrices: components["schemas"]["FixedPriceRequest"][];
+            name: string;
+            /** Format: int32 */
+            percentOff?: number;
+        };
+        TypeView: {
+            /** Format: int64 */
+            customers: number;
+            fixedPrices: components["schemas"]["FixedPriceView"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            percentOff: number;
         };
         UnregisteredItem: {
             /** Format: uuid */
@@ -5371,6 +5536,12 @@ export interface components {
         WebhookRequest: {
             eventTypes: string[];
             url: string;
+        };
+        WholesaleSnapshot: {
+            tiersByPresentation: {
+                [key: string]: components["schemas"]["PriceTier"][];
+            };
+            types: components["schemas"]["CustomerType"][];
         };
         WorkOrderChargeRequest: {
             payment: components["schemas"]["SalePaymentRequest"];
@@ -5866,7 +6037,7 @@ export interface operations {
             header?: never;
             path: {
                 businessId: string;
-                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK";
+                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE";
             };
             cookie?: never;
         };
@@ -5889,7 +6060,7 @@ export interface operations {
             header?: never;
             path: {
                 businessId: string;
-                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK";
+                extra: "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE";
             };
             cookie?: never;
         };
@@ -7973,12 +8144,107 @@ export interface operations {
             };
         };
     };
+    types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TypeView"][];
+                };
+            };
+        };
+    };
+    createType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedType"];
+                };
+            };
+        };
+    };
+    updateType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                typeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                typeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     search_2: {
         parameters: {
             query?: {
                 search?: string;
                 owing?: boolean;
                 sort?: "NAME" | "DEBT_HIGH";
+                customerTypeId?: string;
             };
             header?: never;
             path: {
@@ -8914,6 +9180,32 @@ export interface operations {
             };
         };
     };
+    replaceTiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+                presentationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TiersRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     restore: {
         parameters: {
             query?: never;
@@ -8981,6 +9273,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductTaxView"];
+                };
+            };
+        };
+    };
+    tiers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PresentationTiers"][];
                 };
             };
         };
@@ -10131,6 +10446,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TestResult"];
+                };
+            };
+        };
+    };
+    snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WholesaleSnapshot"];
                 };
             };
         };

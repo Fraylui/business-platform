@@ -113,7 +113,8 @@ class SalesController {
         }
     }
 
-    record SaleCreditRequest(@NotNull UUID customerId, @Positive @Max(100_000_000_000L) long amountCents) {}
+    /** Without {@code customerId}, the customer the sale is for owes it. */
+    record SaleCreditRequest(UUID customerId, @Positive @Max(100_000_000_000L) long amountCents) {}
 
     record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
 
@@ -134,10 +135,11 @@ class SalesController {
             @NotNull @Valid SalePaymentRequest payment,
             @Valid SaleCreditRequest credit,
             @Valid OfflineRequest offline,
-            @Valid ReceiptRequest receipt) {
+            @Valid ReceiptRequest receipt,
+            UUID customerId) {
 
         NewSaleRequest withoutOffline() {
-            return new NewSaleRequest(branchId, lines, payment, credit, null, receipt);
+            return new NewSaleRequest(branchId, lines, payment, credit, null, receipt, customerId);
         }
 
         SaleRequest toSale() {
@@ -149,7 +151,8 @@ class SalesController {
                     offline == null ? null : new OfflineOrigin(offline.ref(), offline.soldAt()),
                     receipt == null ? null : new ReceiptChoice(receipt.kind(), receipt.buyer() == null ? null
                             : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name()),
-                            receipt.customerId()));
+                            receipt.customerId()),
+                    customerId);
         }
     }
 

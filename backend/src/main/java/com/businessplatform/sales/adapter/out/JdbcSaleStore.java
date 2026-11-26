@@ -1,5 +1,6 @@
 package com.businessplatform.sales.adapter.out;
 
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
@@ -192,11 +193,11 @@ class JdbcSaleStore implements SaleStore {
         var jdbc = jdbc(businessId);
         jdbc.update(
                 """
-                INSERT INTO sale (id, number, branch_id, sold_by, sold_at, subtotal_cents, discount_cents, total_cents, offline_ref, price_changed)
-                VALUES (?, ?, ?, ?, coalesce(?::timestamptz, now()), ?, ?, ?, ?, ?)
+                INSERT INTO sale (id, number, branch_id, sold_by, sold_at, subtotal_cents, discount_cents, total_cents, offline_ref, price_changed, customer_id)
+                VALUES (?, ?, ?, ?, coalesce(?::timestamptz, now()), ?, ?, ?, ?, ?, ?)
                 """,
                 sale.id(), sale.number(), sale.branchId(), sale.soldBy(), sale.soldAt() == null ? null : Timestamp.from(sale.soldAt()),
-                sale.subtotalCents(), sale.discountCents(), sale.totalCents(), sale.offlineRef(), sale.priceChanged());
+                sale.subtotalCents(), sale.discountCents(), sale.totalCents(), sale.offlineRef(), sale.priceChanged(), sale.customerId());
         for (var position = 0; position < sale.lines().size(); position++) {
             saveLine(jdbc, sale, position);
         }
@@ -212,12 +213,12 @@ class JdbcSaleStore implements SaleStore {
                 """
                 INSERT INTO sale_line (id, sale_id, position, product_id, variant_id, product_name, variant_name, presentation_name, factor, quantity,
                                        base_quantity, list_price_cents, unit_price_cents, total_cents, cost_cents, shortage_quantity, prescription_verified,
-                                       attended_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid)
+                                       attended_by, normal_price_cents, price_source)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid, ?, ?)
                 """,
                 line.id(), sale.id(), position, line.productId(), line.variantId(), line.productName(), line.variantName(), line.presentationName(),
                 line.factor(), line.quantity(), line.baseQuantity(), line.listPriceCents(), line.unitPriceCents(), line.totalCents(), line.costCents(),
-                line.shortageQuantity(), line.prescriptionVerified(), line.attendedBy());
+                line.shortageQuantity(), line.prescriptionVerified(), line.attendedBy(), line.normalPriceCents(), line.priceSource().name());
         for (var serial : line.serials()) {
             jdbc.update("INSERT INTO sale_line_serial (sale_line_id, serial) VALUES (?, ?)", line.id(), serial);
         }
@@ -237,7 +238,8 @@ class JdbcSaleStore implements SaleStore {
         var lines = jdbc.query(
                 """
                 SELECT l.id, l.product_id, l.product_name, l.variant_name, l.presentation_name, l.quantity, l.list_price_cents, l.unit_price_cents,
-                       l.total_cents, l.shortage_quantity, l.attended_by, staff.first_names, staff.paternal_surname
+                       l.total_cents, l.shortage_quantity, l.attended_by, staff.first_names, staff.paternal_surname,
+                       coalesce(l.normal_price_cents, l.list_price_cents) AS normal_price_cents, l.price_source
                 FROM sale_line l
                 LEFT JOIN staff_member staff ON staff.person_id = l.attended_by
                 WHERE l.sale_id = ? ORDER BY l.position
@@ -258,7 +260,9 @@ class JdbcSaleStore implements SaleStore {
                             serialsOf(jdbc, lineId),
                             row.getObject("attended_by", UUID.class),
                             fullName(row.getString("first_names"), row.getString("paternal_surname")),
-                            row.getObject("product_id") == null);
+                            row.getObject("product_id") == null,
+                            row.getLong("normal_price_cents"),
+                            PriceSource.valueOf(row.getString("price_source")));
                 },
                 saleId);
         var credit = creditOf(jdbc, saleId);

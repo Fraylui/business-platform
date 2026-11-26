@@ -456,7 +456,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
           }
         } ],
         "responses" : {
@@ -489,7 +489,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+            "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
           }
         } ],
         "responses" : {
@@ -3782,6 +3782,135 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/customer-types" : {
+      "get" : {
+        "operationId" : "types",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TypeView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      },
+      "post" : {
+        "operationId" : "createType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedType"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/customer-types/{typeId}" : {
+      "delete" : {
+        "operationId" : "deleteType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "typeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateType",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "typeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TypeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/customers" : {
       "get" : {
         "operationId" : "search_2",
@@ -3818,6 +3947,14 @@
             "type" : "string",
             "default" : "NAME",
             "enum" : [ "NAME", "DEBT_HIGH" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerTypeId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         } ],
         "responses" : {
@@ -5244,6 +5381,52 @@
         "tags" : [ "margin-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/products/{productId}/presentations/{presentationId}/tiers" : {
+      "put" : {
+        "operationId" : "replaceTiers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "presentationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TiersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/products/{productId}/restore" : {
       "post" : {
         "operationId" : "restore",
@@ -5348,6 +5531,44 @@
           }
         },
         "tags" : [ "e-invoice-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/tiers" : {
+      "get" : {
+        "operationId" : "tiers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PresentationTiers"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/purchase-payables" : {
@@ -7045,6 +7266,33 @@
         "tags" : [ "webhook-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/wholesale/snapshot" : {
+      "get" : {
+        "operationId" : "snapshot",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WholesaleSnapshot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "wholesale-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/work-order-settings" : {
       "get" : {
         "operationId" : "settings",
@@ -8069,7 +8317,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
             },
             "uniqueItems" : true
           }
@@ -8836,6 +9084,16 @@
         },
         "required" : [ "id" ]
       },
+      "CreatedType" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id" ]
+      },
       "CreditMovementView" : {
         "type" : "object",
         "properties" : {
@@ -8969,6 +9227,13 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "customerTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerTypeName" : {
+            "type" : "string"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -9001,7 +9266,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "address", "balanceCents", "createdAt", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "phone", "version" ]
+        "required" : [ "address", "balanceCents", "createdAt", "creditLimitCents", "customerTypeId", "customerTypeName", "displayName", "documentNumber", "documentType", "id", "kind", "name", "note", "phone", "version" ]
       },
       "CustomerName" : {
         "type" : "object",
@@ -9037,6 +9302,10 @@
             "format" : "int64",
             "maximum" : 100000000,
             "minimum" : 0
+          },
+          "customerTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
           },
           "documentNumber" : {
             "type" : "string",
@@ -9099,6 +9368,13 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "customerTypeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerTypeName" : {
+            "type" : "string"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -9124,7 +9400,31 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "balanceCents", "creditLimitCents", "displayName", "documentNumber", "documentType", "id", "kind", "name", "phone" ]
+        "required" : [ "address", "balanceCents", "creditLimitCents", "customerTypeId", "customerTypeName", "displayName", "documentNumber", "documentType", "id", "kind", "name", "phone" ]
+      },
+      "CustomerType" : {
+        "type" : "object",
+        "properties" : {
+          "fixedPrices" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "percentOff" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "fixedPrices", "id", "name", "percentOff" ]
       },
       "CustomerUpdateRequest" : {
         "type" : "object",
@@ -9305,7 +9605,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
             },
             "uniqueItems" : true
           }
@@ -9421,12 +9721,56 @@
         },
         "required" : [ "archived", "entity", "id", "label", "options", "position", "required", "type" ]
       },
+      "FixedPriceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "presentationId" ]
+      },
+      "FixedPriceView" : {
+        "type" : "object",
+        "properties" : {
+          "normalPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "normalPriceCents", "presentationId", "presentationName", "priceCents", "productId", "productName" ]
+      },
       "GrantRequest" : {
         "type" : "object",
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE" ]
           },
           "scope" : {
             "type" : "string",
@@ -10478,6 +10822,10 @@
           "credit" : {
             "$ref" : "#/components/schemas/SaleCreditRequest"
           },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "lines" : {
             "type" : "array",
             "items" : {
@@ -10664,7 +11012,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
             }
           },
           "business" : {
@@ -10674,7 +11022,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK" ]
+              "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
             },
             "uniqueItems" : true
           },
@@ -10791,7 +11139,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE" ]
           },
           "scope" : {
             "type" : "string",
@@ -10931,6 +11279,29 @@
         },
         "required" : [ "name" ]
       },
+      "PresentationTiers" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tiers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PriceTier"
+            }
+          }
+        },
+        "required" : [ "name", "presentationId", "priceCents", "tiers" ]
+      },
       "PresentationView" : {
         "type" : "object",
         "properties" : {
@@ -10970,6 +11341,20 @@
           }
         },
         "required" : [ "newPriceCents", "seenPriceCents" ]
+      },
+      "PriceTier" : {
+        "type" : "object",
+        "properties" : {
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "minQuantity", "priceCents" ]
       },
       "ProductDetail" : {
         "type" : "object",
@@ -12843,8 +13228,7 @@
             "type" : "string",
             "format" : "uuid"
           }
-        },
-        "required" : [ "customerId" ]
+        }
       },
       "SaleCreditView" : {
         "type" : "object",
@@ -13016,8 +13400,16 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "normalPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "presentationName" : {
             "type" : "string"
+          },
+          "priceSource" : {
+            "type" : "string",
+            "enum" : [ "NORMAL", "QUANTITY", "CUSTOMER_TYPE", "QUOTE" ]
           },
           "productId" : {
             "type" : "string",
@@ -13055,7 +13447,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "presentationName", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "unregistered", "variantName" ]
+        "required" : [ "attendedBy", "attendedByName", "id", "listPriceCents", "normalPriceCents", "presentationName", "priceSource", "productId", "productName", "quantity", "serials", "shortageQuantity", "totalCents", "unitPriceCents", "unregistered", "variantName" ]
       },
       "SaleMethodTotal" : {
         "type" : "object",
@@ -14345,6 +14737,37 @@
         },
         "required" : [ "delivered", "refused", "responseCode" ]
       },
+      "TierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "minQuantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 1000000,
+            "minimum" : 0
+          },
+          "priceCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 100000000,
+            "minimum" : 0
+          }
+        }
+      },
+      "TiersRequest" : {
+        "type" : "object",
+        "properties" : {
+          "tiers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TierRequest"
+            },
+            "maxItems" : 4,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "tiers" ]
+      },
       "TwoStepChallenge" : {
         "type" : "object",
         "properties" : {
@@ -14407,6 +14830,58 @@
           }
         },
         "required" : [ "currentPassword" ]
+      },
+      "TypeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fixedPrices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FixedPriceRequest"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "percentOff" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "fixedPrices", "name" ]
+      },
+      "TypeView" : {
+        "type" : "object",
+        "properties" : {
+          "customers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fixedPrices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FixedPriceView"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "percentOff" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "customers", "fixedPrices", "id", "name", "percentOff" ]
       },
       "UnregisteredItem" : {
         "type" : "object",
@@ -14622,6 +15097,27 @@
           }
         },
         "required" : [ "eventTypes", "url" ]
+      },
+      "WholesaleSnapshot" : {
+        "type" : "object",
+        "properties" : {
+          "tiersByPresentation" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/PriceTier"
+              }
+            }
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerType"
+            }
+          }
+        },
+        "required" : [ "tiersByPresentation", "types" ]
       },
       "WorkOrderChargeRequest" : {
         "type" : "object",

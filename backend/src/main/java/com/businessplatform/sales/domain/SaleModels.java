@@ -1,5 +1,6 @@
 package com.businessplatform.sales.domain;
 
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.einvoice.ElectronicReceipts;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,7 +48,14 @@ public final class SaleModels {
     /** The part of the total a customer owes. The rest is paid with {@link SalePayment}. */
     public record CreditRequest(UUID customerId, long amountCents) {}
 
-    public record SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt) {}
+    /** {@code customerId} names who the sale is for: their kind of customer sets the price, and credit and receipt default to them. */
+    public record SaleRequest(
+            UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt, UUID customerId) {
+
+        public SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt) {
+            this(branchId, lines, payment, credit, offline, receipt, null);
+        }
+    }
 
     /** The electronic document the buyer asked for. Without it the sale gives only the internal ticket. */
     public record ReceiptChoice(ElectronicReceipts.Kind kind, ElectronicReceipts.Buyer buyer, UUID customerId) {
@@ -77,7 +85,9 @@ public final class SaleModels {
             List<String> serials,
             UUID attendedBy,
             String attendedByName,
-            boolean unregistered) {}
+            boolean unregistered,
+            long normalPriceCents,
+            PriceSource priceSource) {}
 
     /** A miscellaneous item waiting for someone to register it as a product or decide not to. */
     public record UnregisteredItem(

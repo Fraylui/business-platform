@@ -40,6 +40,11 @@ import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.LimitKey;
 import com.businessplatform.team.Permission;
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
+import com.businessplatform.wholesale.WholesaleModels.PricedLine;
+import com.businessplatform.wholesale.WholesalePricing;
+import com.businessplatform.wholesale.WholesalePricing.SalePricing;
+import com.businessplatform.wholesale.WholesaleRules;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -80,11 +85,13 @@ public class SaleUseCases {
     private final Clock clock;
     private final BusinessEvents events;
     private final ElectronicReceipts receipts;
+    private final WholesalePricing wholesale;
 
     public SaleUseCases(
             SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events,
-            ElectronicReceipts receipts, CustomerDirectory customers) {
+            ElectronicReceipts receipts, CustomerDirectory customers, WholesalePricing wholesale) {
         this.customers = customers;
+        this.wholesale = wholesale;
         this.events = events;
         this.receipts = receipts;
         this.store = store;
@@ -107,10 +114,12 @@ public class SaleUseCases {
             AccessContext context,
             SaleStock.Purpose purpose,
             OfflineOrigin offline,
-            AtomicBoolean priceChanged) {
+            AtomicBoolean priceChanged,
+            SalePricing pricing) {
 
+        /** Layaways and agreed lines keep the normal price. */
         Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context, SaleStock.Purpose purpose) {
-            this(businessId, saleId, branchId, today, allowShortage, context, purpose, null, new AtomicBoolean());
+            this(businessId, saleId, branchId, today, allowShortage, context, purpose, null, new AtomicBoolean(), SalePricing.NORMAL);
         }
     }
 
@@ -126,6 +135,9 @@ public class SaleUseCases {
         }
         var businessId = context.businessId();
         var offline = request.offline();
+        // Without a customer of its own, a sale on credit is for the customer who owes it.
+        var creditRequest = request.credit() == null || request.credit().customerId() != null ? request.credit()
+                : new CreditRequest(request.customerId(), request.credit().amountCents());
         return store.inTransaction(businessId, () -> {
             if (!store.branchExists(businessId, request.branchId())) {
                 throw DomainException.notFound();
@@ -145,20 +157,21 @@ public class SaleUseCases {
             // The goods of a sale made without internet already left the shelf, so a shortage never stops it.
             var checkout = new Checkout(
                     businessId, UUID.randomUUID(), request.branchId(), day, offline != null || settings.allowSaleWithoutStock(), context, SaleStock.Purpose.SALE,
-                    offline == null ? null : new OfflineOrigin(offline.ref(), soldAt), new AtomicBoolean());
+                    offline == null ? null : new OfflineOrigin(offline.ref(), soldAt), new AtomicBoolean(), wholesale.forSale(businessId, request.customerId()));
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
-            var lent = request.credit() == null ? 0 : lend(checkout, request.credit(), total);
+            var lent = creditRequest == null ? 0 : lend(checkout, creditRequest, total);
+            var customerId = request.customerId() != null ? request.customerId() : lent > 0 ? creditRequest.customerId() : null;
             // Nobody could check the phone for a wallet payment made without internet: it waits to be confirmed.
             var paid = offline == null ? request.payment() : new SalePayment(request.payment().method(), request.payment().tenderedCents(), false);
             var payment = paymentFor(paid, total - lent);
             store.save(businessId, new NewSale(
                     checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines,
-                    soldAt, offline == null ? null : offline.ref(), checkout.priceChanged().get()));
+                    soldAt, offline == null ? null : offline.ref(), checkout.priceChanged().get(), customerId));
             recordCommissions(businessId, request.branchId(), context.personId(), lines);
             if (lent > 0) {
-                credit.charge(businessId, new Charge(checkout.saleId(), request.credit().customerId(), request.branchId(), lent, context.personId()));
+                credit.charge(businessId, new Charge(checkout.saleId(), creditRequest.customerId(), request.branchId(), lent, context.personId()));
             }
             if (payment.amountCents() > 0) {
                 cash.recordSale(businessId, new SaleIncome(
@@ -170,18 +183,18 @@ public class SaleUseCases {
                     "sale.completed", "sale", checkout.saleId(), context.personId(), request.branchId(),
                     Map.of("totalCents", total, "lines", lines.size(), "method", payment.method().name(), "creditCents", lent, "offline", offline != null)));
             // Issued last, inside the same transaction: if anything above fails, no number is taken.
-            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines, lent, lent > 0 ? request.credit().customerId() : null);
+            var issued = request.receipt() == null ? null : issueReceipt(checkout, request.receipt(), soldAt, lines, lent, customerId);
             return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound).withReceipt(issued);
         });
     }
 
     private ElectronicReceipts.IssuedReceipt issueReceipt(Checkout checkout, ReceiptChoice choice, Instant soldAt, List<NewLine> lines, long lentCents,
-                                                          UUID creditCustomerId) {
+                                                          UUID saleCustomerId) {
         if (choice.kind() == null || choice.kind() == ElectronicReceipts.Kind.CREDIT_NOTE) {
             throw new DomainException(Kind.UNPROCESSABLE, "INVALID_RECEIPT_KIND", "Elige boleta o factura.");
         }
-        // A customer of the list is named as the list knows them; a sale on credit names the customer who owes, unless another buyer was typed.
-        var customerId = choice.customerId() != null ? choice.customerId() : choice.buyer() == null ? creditCustomerId : null;
+        // A customer of the list is named as the list knows them; otherwise the customer the sale is for, unless another buyer was typed.
+        var customerId = choice.customerId() != null ? choice.customerId() : choice.buyer() == null ? saleCustomerId : null;
         var buyer = choice.buyer();
         if (customerId != null) {
             var known = customers.buyer(checkout.businessId(), customerId, choice.kind() == ElectronicReceipts.Kind.INVOICE);
@@ -569,7 +582,8 @@ public class SaleUseCases {
                 .filter(item -> item.id().equals(request.presentationId()))
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
-        var listPrice = listPriceFor(checkout, product, presentation.name(), presentation.priceCents(), request.seenPriceCents());
+        var priced = listPriceFor(checkout, product, presentation, request.quantity(), request.seenPriceCents());
+        var listPrice = priced.priceCents();
         var unitPrice = priceToCharge(checkout.context(), checkout.branchId(), listPrice, request.unitPriceCents());
         var baseQuantity = SaleRules.baseQuantity(request.quantity(), presentation.factor(), product.wholeUnitsOnly());
         var withdrawn = product.service() ? new Withdrawn(0, 0) : stock.withdraw(checkout.businessId(), new Withdrawal(
@@ -579,16 +593,21 @@ public class SaleUseCases {
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), request.quantity(),
                 baseQuantity, listPrice, unitPrice, SaleRules.lineTotal(unitPrice, request.quantity()), withdrawn.costCents(), withdrawn.shortage(),
                 request.prescriptionVerified(), request.serials() == null ? List.of() : request.serials().stream().map(String::strip).distinct().toList(),
-                request.attendedBy());
+                request.attendedBy(), priced.source() == PriceSource.NORMAL ? listPrice : Math.max(presentation.priceCents(), listPrice), priced.source());
     }
 
     /**
      * The price the line starts from. At the counter it must be today's price. A sale made without internet keeps the price
      * the cashier saw, if the product really had it in the days before; the sale is then marked so the owner can see it.
      */
-    private long listPriceFor(Checkout checkout, Sellable product, String presentationName, long currentPrice, long seenPrice) {
-        if (seenPrice == currentPrice) {
-            return currentPrice;
+    private PricedLine listPriceFor(Checkout checkout, Sellable product, SaleStock.Presentation presentation, long quantity, long seenPrice) {
+        var pricing = checkout.pricing();
+        var normal = presentation.priceCents();
+        var best = pricing.enabled()
+                ? WholesaleRules.bestPrice(normal, presentation.id(), wholesale.tiers(checkout.businessId(), presentation.id()), quantity, pricing.type())
+                : new PricedLine(normal, PriceSource.NORMAL, null);
+        if (seenPrice == best.priceCents()) {
+            return best;
         }
         var offline = checkout.offline();
         if (offline == null) {
@@ -598,11 +617,16 @@ public class SaleUseCases {
         // longer ago than a week before today, whatever date the device sends.
         var since = offline.soldAt().minus(PRICE_MEMORY);
         var floor = clock.instant().minus(PRICE_MEMORY.plus(OFFLINE_MAX_AGE));
-        if (!stock.hadPriceSince(checkout.businessId(), product.id(), presentationName, seenPrice, since.isBefore(floor) ? floor : since)) {
+        var from = since.isBefore(floor) ? floor : since;
+        // A device that did not know the wholesale prices yet charged the normal one.
+        PriceSource source = seenPrice == normal || stock.hadPriceSince(checkout.businessId(), product.id(), presentation.name(), seenPrice, from)
+                ? PriceSource.NORMAL
+                : pricing.enabled() ? wholesale.offeredSince(checkout.businessId(), presentation.id(), pricing.type(), normal, seenPrice, from).orElse(null) : null;
+        if (source == null) {
             throw new DomainException(Kind.UNPROCESSABLE, "PRICE_UNKNOWN", "%s no tuvo ese precio en los últimos días.".formatted(product.name()));
         }
         checkout.priceChanged().set(true);
-        return seenPrice;
+        return new PricedLine(seenPrice, source, null);
     }
 
     /** Nothing is withdrawn: the product does not exist yet, so its stock and cost are unknown. */

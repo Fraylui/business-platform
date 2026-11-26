@@ -9,12 +9,17 @@ import com.businessplatform.wholesale.application.port.WholesaleStore.Presentati
 import com.businessplatform.wholesale.application.port.WholesaleStore.TypeView;
 import com.businessplatform.wholesale.WholesalePricing;
 import com.businessplatform.wholesale.WholesalePricing.WholesaleSnapshot;
+import com.businessplatform.wholesale.WholesaleModels.CustomerType;
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.wholesale.WholesaleModels.PriceTier;
 import com.businessplatform.wholesale.WholesaleRules;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -45,10 +50,12 @@ public class WholesaleUseCases implements WholesalePricing {
         store.inTransaction(businessId, () -> {
             var presentation = store.presentationOf(businessId, productId, presentationId).orElseThrow(DomainException::notFound);
             WholesaleRules.validateTiers(presentation.priceCents(), tiers);
-            store.replaceTiers(businessId, presentationId, tiers);
-            for (var tier : tiers) {
-                store.recordChange(businessId, productId, presentationId, null, tier.minQuantity(), tier.priceCents(), context.personId());
+            for (var old : store.tiers(businessId, presentationId)) {
+                if (!tiers.contains(old)) {
+                    store.recordChange(businessId, productId, presentationId, null, old.minQuantity(), old.priceCents(), context.personId());
+                }
             }
+            store.replaceTiers(businessId, presentationId, tiers);
             return null;
         });
     }
@@ -69,7 +76,7 @@ public class WholesaleUseCases implements WholesalePricing {
             }
             var fixed = validated(businessId, draft);
             var id = store.insertType(businessId, draft.name().strip(), draft.percentOff()).orElseThrow(WholesaleUseCases::nameTaken);
-            savePrices(context, id, draft.percentOff(), fixed);
+            store.replaceTypePrices(businessId, id, fixed);
             return id;
         });
     }
@@ -83,10 +90,12 @@ public class WholesaleUseCases implements WholesalePricing {
                 throw DomainException.notFound();
             }
             var fixed = validated(businessId, draft);
+            var old = store.type(businessId, typeId).orElseThrow(DomainException::notFound);
             if (!store.updateType(businessId, typeId, draft.name().strip(), draft.percentOff())) {
                 throw nameTaken();
             }
-            savePrices(context, typeId, draft.percentOff(), fixed);
+            recordOldPrices(context, old, draft.percentOff(), fixed);
+            store.replaceTypePrices(businessId, typeId, fixed);
             return null;
         });
     }
@@ -95,9 +104,13 @@ public class WholesaleUseCases implements WholesalePricing {
     public void deleteType(AccessContext context, UUID typeId) {
         requireEnabled(context);
         requireManage(context);
-        if (!store.deleteType(context.businessId(), typeId)) {
-            throw DomainException.notFound();
-        }
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            var old = store.type(businessId, typeId).orElseThrow(DomainException::notFound);
+            recordOldPrices(context, old, -1, Map.of());
+            store.deleteType(businessId, typeId);
+            return null;
+        });
     }
 
     public WholesaleSnapshot snapshot(AccessContext context) {
@@ -131,13 +144,56 @@ public class WholesaleUseCases implements WholesalePricing {
         return fixed;
     }
 
-    private void savePrices(AccessContext context, UUID typeId, int percentOff, Map<UUID, Long> fixed) {
+    /**
+     * Keeps, as the normal price history does, the prices that stop applying now, so a sale made without internet can
+     * still prove what it saw. {@code newPercent} -1 means the type is going away.
+     */
+    private void recordOldPrices(AccessContext context, CustomerType old, int newPercent, Map<UUID, Long> newFixed) {
         var businessId = context.businessId();
-        store.replaceTypePrices(businessId, typeId, fixed);
-        store.recordChange(businessId, null, null, typeId, null, percentOff, context.personId());
-        var presentations = store.presentations(businessId, fixed.keySet());
-        fixed.forEach((presentationId, price) ->
-                store.recordChange(businessId, presentations.get(presentationId).productId(), presentationId, typeId, null, price, context.personId()));
+        if (old.percentOff() != newPercent) {
+            store.recordChange(businessId, null, null, old.id(), null, old.percentOff(), context.personId());
+        }
+        var presentations = store.presentations(businessId, old.fixedPrices().keySet());
+        old.fixedPrices().forEach((presentationId, price) -> {
+            var presentation = presentations.get(presentationId);
+            if (presentation != null && !price.equals(newFixed.get(presentationId))) {
+                store.recordChange(businessId, presentation.productId(), presentationId, old.id(), null, price, context.personId());
+            }
+        });
+    }
+
+    @Override
+    public SalePricing forSale(UUID businessId, UUID customerId) {
+        var customer = customerId == null ? null : store.customer(businessId, customerId).orElseThrow(DomainException::notFound);
+        if (!store.enabled(businessId)) {
+            return SalePricing.NORMAL;
+        }
+        var type = customer == null || customer.typeId() == null ? null : store.type(businessId, customer.typeId()).orElse(null);
+        return new SalePricing(true, type);
+    }
+
+    @Override
+    public List<PriceTier> tiers(UUID businessId, UUID presentationId) {
+        return store.tiers(businessId, presentationId);
+    }
+
+    @Override
+    public Optional<PriceSource> offeredSince(UUID businessId, UUID presentationId, CustomerType type, long normalPriceCents, long seenPriceCents, Instant since) {
+        if (store.tiers(businessId, presentationId).stream().anyMatch(tier -> tier.priceCents() == seenPriceCents)
+                || store.tierPriceEndedSince(businessId, presentationId, seenPriceCents, since)) {
+            return Optional.of(PriceSource.QUANTITY);
+        }
+        if (type == null) {
+            return Optional.empty();
+        }
+        var percents = new ArrayList<>(store.typePercentsEndedSince(businessId, type.id(), since));
+        percents.add(type.percentOff());
+        if (seenPriceCents == type.fixedPrices().getOrDefault(presentationId, -1L)
+                || store.typePriceEndedSince(businessId, type.id(), presentationId, seenPriceCents, since)
+                || percents.stream().anyMatch(percent -> normalPriceCents * (100 - percent) / 100 == seenPriceCents)) {
+            return Optional.of(PriceSource.CUSTOMER_TYPE);
+        }
+        return Optional.empty();
     }
 
     private void requireEnabled(AccessContext context) {

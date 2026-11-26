@@ -1,5 +1,6 @@
 package com.businessplatform.sales.application.port;
 
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
@@ -37,7 +38,18 @@ public interface SaleStore {
             long shortageQuantity,
             boolean prescriptionVerified,
             List<String> serials,
-            UUID attendedBy) {}
+            UUID attendedBy,
+            long normalPriceCents,
+            PriceSource priceSource) {
+
+        /** A line at its normal price. */
+        public NewLine(UUID id, UUID productId, UUID variantId, String productName, String variantName, String presentationName, long factor, long quantity,
+                       long baseQuantity, long listPriceCents, long unitPriceCents, long totalCents, long costCents, long shortageQuantity,
+                       boolean prescriptionVerified, List<String> serials, UUID attendedBy) {
+            this(id, productId, variantId, productName, variantName, presentationName, factor, quantity, baseQuantity, listPriceCents, unitPriceCents,
+                    totalCents, costCents, shortageQuantity, prescriptionVerified, serials, attendedBy, listPriceCents, PriceSource.NORMAL);
+        }
+    }
 
     record NewPayment(PaymentMethod method, long amountCents, Long tenderedCents, long changeCents, boolean walletConfirmed) {}
 
@@ -53,11 +65,12 @@ public interface SaleStore {
             List<NewLine> lines,
             Instant soldAt,
             String offlineRef,
-            boolean priceChanged) {
+            boolean priceChanged,
+            UUID customerId) {
 
         /** A sale recorded as it happens, at the counter with a connection. */
         public NewSale(UUID id, long number, UUID branchId, UUID soldBy, long subtotalCents, long discountCents, long totalCents, NewPayment payment, List<NewLine> lines) {
-            this(id, number, branchId, soldBy, subtotalCents, discountCents, totalCents, payment, lines, null, null, false);
+            this(id, number, branchId, soldBy, subtotalCents, discountCents, totalCents, payment, lines, null, null, false, null);
         }
     }
 

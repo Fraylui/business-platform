@@ -363,6 +363,9 @@ export function provisionalSale(lines: CounterLine[], branchId: string, payment:
       unregistered: Boolean(line.misc),
       attendedBy: line.attendedBy ?? "",
       attendedByName: "",
+      // Wholesale prices reach the device in task 6 of loop 21; until then every line keeps its normal price.
+      normalPriceCents: line.listPriceCents,
+      priceSource: "NORMAL" as const,
     })),
     credit: null as unknown as Sale["credit"],
     // A sale kept on the device has no electronic receipt yet: it is issued when the server takes the sale.
