@@ -7,6 +7,7 @@ import com.businessplatform.identity.IdentityService;
 import com.businessplatform.identity.PersonProfile;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.AccessScope;
+import com.businessplatform.team.BranchCapacity;
 import com.businessplatform.team.BusinessPreparation;
 import com.businessplatform.team.Permission;
 import com.businessplatform.team.application.port.TeamStore;
@@ -26,7 +27,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
-public class TeamUseCases implements BusinessPreparation {
+public class TeamUseCases implements BusinessPreparation, BranchCapacity {
 
     private final TeamStore store;
     private final IdentityService identity;
@@ -62,6 +63,88 @@ public class TeamUseCases implements BusinessPreparation {
 
     public List<BranchView> branches(AccessContext context) {
         return store.branches(context.businessId());
+    }
+
+    /** Whoever configures the business adds a branch, up to as many as it has contracted. */
+    public BranchView addBranch(AccessContext context, String name) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        var clean = branchName(name);
+        return store.inTransaction(businessId, () -> {
+            var allowed = store.lockAllowedBranches(businessId);
+            if (store.branchCount(businessId) >= allowed) {
+                throw new DomainException(Kind.CONFLICT, "BRANCH_LIMIT",
+                        "Tu plan incluye %d %s. Pide más a la plataforma.".formatted(allowed, allowed == 1 ? "sucursal" : "sucursales"));
+            }
+            if (store.branchNameTaken(businessId, clean, null)) {
+                throw branchNameTaken();
+            }
+            var branch = store.insertBranch(businessId, clean);
+            store.recordEvent(businessId, context.personId(), "branch.created", "branch", branch.id().toString());
+            return branch;
+        });
+    }
+
+    /** A branch keeps its history under a new name; branches are never deleted. */
+    public void renameBranch(AccessContext context, UUID branchId, String name) {
+        requireConfigure(context);
+        var businessId = context.businessId();
+        var clean = branchName(name);
+        store.inTransaction(businessId, () -> {
+            if (store.branchNameTaken(businessId, clean, branchId)) {
+                throw branchNameTaken();
+            }
+            if (!store.renameBranch(businessId, branchId, clean)) {
+                throw DomainException.notFound();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public int allowed(UUID businessId) {
+        return store.allowedBranches(businessId);
+    }
+
+    @Override
+    public int used(UUID businessId) {
+        return store.branchCount(businessId);
+    }
+
+    @Override
+    public void setAllowed(UUID businessId, int branches) {
+        store.inTransaction(businessId, () -> {
+            store.lockAllowedBranches(businessId);
+            if (branches < 1 || branches > MAX_BRANCHES) {
+                throw new DomainException(Kind.UNPROCESSABLE, "BRANCHES_RANGE", "Elige de 1 a %d sucursales.".formatted(MAX_BRANCHES));
+            }
+            if (branches < store.branchCount(businessId)) {
+                throw new DomainException(Kind.UNPROCESSABLE, "BRANCHES_IN_USE", "El negocio ya tiene más sucursales que esa cantidad.");
+            }
+            store.setAllowedBranches(businessId, branches);
+            return null;
+        });
+    }
+
+    private static final int MAX_BRANCHES = 50;
+    private static final int MAX_BRANCH_NAME = 60;
+
+    private static String branchName(String name) {
+        var clean = name == null ? "" : name.strip().replaceAll("\\s+", " ");
+        if (clean.isEmpty() || clean.length() > MAX_BRANCH_NAME) {
+            throw new DomainException(Kind.INVALID, "BRANCH_NAME", "Ponle a la sucursal un nombre de hasta %d letras.".formatted(MAX_BRANCH_NAME));
+        }
+        return clean;
+    }
+
+    private static void requireConfigure(AccessContext context) {
+        if (!context.owner() && !context.has(Permission.BUSINESS_CONFIGURE)) {
+            throw DomainException.forbidden();
+        }
+    }
+
+    private static DomainException branchNameTaken() {
+        return new DomainException(Kind.CONFLICT, "BRANCH_NAME_TAKEN", "Ya tienes una sucursal con ese nombre.");
     }
 
     public List<RoleView> roles(AccessContext context) {

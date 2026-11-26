@@ -134,6 +134,21 @@ class TeamController {
         return team.branches(access.enter(person, businessId));
     }
 
+    record BranchRequest(@NotBlank @Size(max = 60) String name) {}
+
+    @PostMapping("/businesses/{businessId}/branches")
+    @ResponseStatus(HttpStatus.CREATED)
+    BranchView addBranch(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody BranchRequest request) {
+        return team.addBranch(access.enter(person, businessId), request.name());
+    }
+
+    @PutMapping("/businesses/{businessId}/branches/{branchId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void renameBranch(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID branchId, @Valid @RequestBody BranchRequest request) {
+        team.renameBranch(access.enter(person, businessId), branchId, request.name());
+    }
+
     @GetMapping("/businesses/{businessId}/roles")
     List<RoleView> roles(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId) {
         return team.roles(access.require(person, businessId, Permission.STAFF_MANAGE));

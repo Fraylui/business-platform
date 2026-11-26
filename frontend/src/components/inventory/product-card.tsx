@@ -28,6 +28,9 @@ const MOVEMENT_LABELS: Record<MovementView["type"], string> = {
   RETURN: "Devolución",
   LAYAWAY: "Separado",
   LAYAWAY_RELEASE: "Vuelve de un separado",
+  TRANSFER_OUT: "Traspaso enviado",
+  TRANSFER_IN: "Traspaso recibido",
+  TRANSFER_LOSS: "No llegó en el traspaso",
 };
 
 const dateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Lima" });

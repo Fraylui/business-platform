@@ -60,6 +60,47 @@ class JdbcTeamStore implements TeamStore {
     }
 
     @Override
+    public boolean branchNameTaken(UUID businessId, String name, UUID exceptId) {
+        return positive(jdbc(businessId).queryForObject(
+                "SELECT count(*) FROM branch WHERE lower(name) = lower(?) AND (?::uuid IS NULL OR id <> ?::uuid)", Integer.class, name, exceptId, exceptId));
+    }
+
+    @Override
+    public BranchView insertBranch(UUID businessId, String name) {
+        return jdbc(businessId).queryForObject(
+                "INSERT INTO branch (name) VALUES (?) RETURNING id, name, is_main",
+                (row, index) -> new BranchView(row.getObject("id", UUID.class), row.getString("name"), row.getBoolean("is_main")), name);
+    }
+
+    @Override
+    public boolean renameBranch(UUID businessId, UUID branchId, String name) {
+        return jdbc(businessId).update("UPDATE branch SET name = ? WHERE id = ?", name, branchId) == 1;
+    }
+
+    @Override
+    public int branchCount(UUID businessId) {
+        var count = jdbc(businessId).queryForObject("SELECT count(*) FROM branch", Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    @Override
+    public int lockAllowedBranches(UUID businessId) {
+        var allowed = jdbc(businessId).queryForObject("SELECT branches FROM business_capacity FOR UPDATE", Integer.class);
+        return allowed == null ? 1 : allowed;
+    }
+
+    @Override
+    public int allowedBranches(UUID businessId) {
+        var allowed = jdbc(businessId).queryForObject("SELECT branches FROM business_capacity", Integer.class);
+        return allowed == null ? 1 : allowed;
+    }
+
+    @Override
+    public void setAllowedBranches(UUID businessId, int branches) {
+        jdbc(businessId).update("UPDATE business_capacity SET branches = ?", branches);
+    }
+
+    @Override
     public List<BranchView> branches(UUID businessId) {
         return jdbc(businessId).query(
                 "SELECT id, name, is_main FROM branch ORDER BY is_main DESC, name",

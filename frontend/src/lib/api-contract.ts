@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["branches_1"];
+        get: operations["branches_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -253,6 +253,22 @@ export interface paths {
         };
         get: operations["business"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backoffice/businesses/{businessId}/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["branches"];
         post?: never;
         delete?: never;
         options?: never;
@@ -635,8 +651,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["branches"];
+        get: operations["branches_1"];
         put?: never;
+        post: operations["addBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["renameBranch"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3060,11 +3092,18 @@ export interface components {
             main: boolean;
             name: string;
         };
+        BranchRequest: {
+            name: string;
+        };
         BranchView: {
             /** Format: uuid */
             id: string;
             main: boolean;
             name: string;
+        };
+        BranchesRequest: {
+            /** Format: int32 */
+            branches?: number;
         };
         BusinessHoldRequest: {
             reason?: string;
@@ -3639,7 +3678,7 @@ export interface components {
         };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -3985,7 +4024,7 @@ export interface components {
             quantity: number;
             serial: string;
             /** @enum {string} */
-            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE" | "RETURN" | "LAYAWAY" | "LAYAWAY_RELEASE";
+            type: "OPENING" | "PURCHASE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_GAIN" | "COUNT_LOSS" | "SALE" | "RETURN" | "LAYAWAY" | "LAYAWAY_RELEASE" | "TRANSFER_OUT" | "TRANSFER_IN" | "TRANSFER_LOSS";
             /** Format: int64 */
             valueCents: number;
             variantName: string;
@@ -4110,6 +4149,10 @@ export interface components {
         };
         PanelBusinessDetail: {
             availableExtras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
+            /** Format: int32 */
+            branchesAllowed: number;
+            /** Format: int32 */
+            branchesUsed: number;
             business: components["schemas"]["PanelBusiness"];
             extras: ("ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
             holdReason: string;
@@ -4157,7 +4200,7 @@ export interface components {
         };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -5827,7 +5870,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    branches_1: {
+    branches_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6181,6 +6224,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PanelBusinessDetail"];
+                };
+            };
+        };
+    };
+    branches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchesRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6968,7 +7037,7 @@ export interface operations {
             };
         };
     };
-    branches: {
+    branches_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6987,6 +7056,57 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["BranchView"][];
                 };
+            };
+        };
+    };
+    addBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BranchView"];
+                };
+            };
+        };
+    };
+    renameBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

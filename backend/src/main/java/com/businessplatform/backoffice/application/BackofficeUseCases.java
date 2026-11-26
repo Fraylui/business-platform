@@ -9,6 +9,7 @@ import com.businessplatform.backoffice.domain.SubscriptionStatus;
 import com.businessplatform.backoffice.domain.SubscriptionStatus.Terms;
 import com.businessplatform.category.PaidExtra;
 import com.businessplatform.category.PaidExtras;
+import com.businessplatform.team.BranchCapacity;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.identity.AuthenticatedPerson;
@@ -42,9 +43,11 @@ public class BackofficeUseCases {
     private final TwoStepService twoStep;
     private final TenancyService tenancy;
     private final PaidExtras extras;
+    private final BranchCapacity branches;
     private final Clock clock;
 
-    public BackofficeUseCases(BackofficeStore store, TwoStepService twoStep, TenancyService tenancy, PaidExtras extras, Clock clock) {
+    public BackofficeUseCases(BackofficeStore store, TwoStepService twoStep, TenancyService tenancy, PaidExtras extras, BranchCapacity branches, Clock clock) {
+        this.branches = branches;
         this.store = store;
         this.twoStep = twoStep;
         this.tenancy = tenancy;
@@ -112,8 +115,9 @@ public class BackofficeUseCases {
                 .toList();
     }
 
+    /** {@code branchesAllowed} is how many branches the business has contracted; {@code branchesUsed}, how many it has. */
     public record PanelBusinessDetail(PanelBusiness business, String holdReason, String note, List<SubscriptionPayment> payments, Set<PaidExtra> extras,
-                                 List<PaidExtra> availableExtras, LocalDate trialEnd) {}
+                                 List<PaidExtra> availableExtras, LocalDate trialEnd, int branchesAllowed, int branchesUsed) {}
 
     public PanelBusinessDetail business(AuthenticatedPerson person, UUID businessId) {
         operator(person);
@@ -188,6 +192,15 @@ public class BackofficeUseCases {
         return detail(businessId);
     }
 
+    /** How many branches the business has contracted. Never fewer than it already has. */
+    public PanelBusinessDetail setBranches(AuthenticatedPerson person, UUID businessId, int count) {
+        var operator = operator(person);
+        row(businessId);
+        branches.setAllowed(businessId, count);
+        store.audit(operator, "backoffice.branches_set", businessId);
+        return detail(businessId);
+    }
+
     public PanelBusinessDetail hold(AuthenticatedPerson person, UUID businessId, String reason) {
         var operator = operator(person);
         row(businessId);
@@ -243,7 +256,8 @@ public class BackofficeUseCases {
         var row = row(businessId);
         var terms = new Terms(settings.trialDays(), settings.graceDays());
         return new PanelBusinessDetail(view(row, settings, today()), row.holdReason(), row.note(), store.payments(businessId),
-                extras.granted(businessId), List.of(PaidExtra.values()), SubscriptionStatus.trialEnd(row.createdOn(), terms));
+                extras.granted(businessId), List.of(PaidExtra.values()), SubscriptionStatus.trialEnd(row.createdOn(), terms),
+                branches.allowed(businessId), branches.used(businessId));
     }
 
     private PanelBusinessRow row(UUID businessId) {

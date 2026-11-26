@@ -163,4 +163,33 @@ class BackofficeApiTests extends PlatformIntegrationTest {
                         .content("{\"trialDays\":500,\"graceDays\":7,\"defaultPriceCents\":4900,\"paymentInstructions\":\"x\"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void operatorSetsBranches() throws Exception {
+        var operator = operator();
+        var shop = registerBusiness();
+
+        mvc.perform(get("/api/v1/backoffice/businesses/{id}", shop.businessId()).cookie(operator.session()))
+                .andExpect(jsonPath("$.branchesAllowed").value(1))
+                .andExpect(jsonPath("$.branchesUsed").value(1));
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/branches", shop.businessId()), operator.session()).content("{\"branches\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.branchesAllowed").value(3));
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/branches", shop.businessId()), shop.session()).content("{\"branches\":9}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cannotSetBelowBranchesInUse() throws Exception {
+        var operator = operator();
+        var shop = registerBusiness();
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/branches", shop.businessId()), operator.session()).content("{\"branches\":2}"))
+                .andExpect(status().isOk());
+        mvc.perform(signed(post("/api/v1/businesses/{id}/branches", shop.businessId()), shop.session()).content("{\"name\":\"Mercado\"}"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(signed(put("/api/v1/backoffice/businesses/{id}/branches", shop.businessId()), operator.session()).content("{\"branches\":1}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("BRANCHES_IN_USE"));
+    }
 }

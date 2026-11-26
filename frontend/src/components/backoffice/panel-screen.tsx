@@ -513,6 +513,16 @@ function Detail({ businessId }: { businessId: string }) {
             })}
           </ul>
         </Section>
+        <Section
+          title="Sucursales contratadas"
+          note={`Usa ${detail.branchesUsed} de ${detail.branchesAllowed}. Cada negocio trae una incluida.`}
+        >
+          <BranchesForm
+            key={detail.branchesAllowed}
+            detail={detail}
+            onSave={(branches) => run(() => api.panelBranches(businessId, branches), "Sucursales contratadas guardadas.")}
+          />
+        </Section>
       </div>
 
       <Section
@@ -653,6 +663,37 @@ function PaymentForm({
         className="h-11 rounded-lg bg-sign px-4 font-semibold text-on-sign hover:bg-sign-pressed disabled:opacity-60"
       >
         {busy ? "Registrando…" : "Registrar pago"}
+      </button>
+    </form>
+  );
+}
+
+/** How many branches the business has contracted, never fewer than it already has. */
+function BranchesForm({ detail, onSave }: { detail: PanelBusinessDetail; onSave: (branches: number) => Promise<boolean> }) {
+  const [text, setText] = useState(String(detail.branchesAllowed));
+  const count = Number(text);
+  const valid = Number.isInteger(count) && count >= Math.max(1, detail.branchesUsed) && count <= 50;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid) void onSave(count);
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
+      <TextField
+        label="Sucursales"
+        inputMode="numeric"
+        value={text}
+        onChange={(event) => setText(event.target.value.replace(/\D/g, ""))}
+        hint={`De ${Math.max(1, detail.branchesUsed)} a 50.`}
+      />
+      <button
+        type="submit"
+        disabled={!valid || count === detail.branchesAllowed}
+        className="h-12 rounded-xl border border-rule-strong px-4 font-semibold hover:border-ink disabled:opacity-50"
+      >
+        Guardar
       </button>
     </form>
   );

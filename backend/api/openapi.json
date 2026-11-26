@@ -13,7 +13,7 @@
   "paths" : {
     "/api/public/v1/branches" : {
       "get" : {
-        "operationId" : "branches_1",
+        "operationId" : "branches_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -424,6 +424,43 @@
             "format" : "uuid"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PanelBusinessDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "backoffice-controller" ]
+      }
+    },
+    "/api/v1/backoffice/businesses/{businessId}/branches" : {
+      "put" : {
+        "operationId" : "branches",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BranchesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -1475,7 +1512,7 @@
     },
     "/api/v1/businesses/{businessId}/branches" : {
       "get" : {
-        "operationId" : "branches",
+        "operationId" : "branches_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1498,6 +1535,79 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      },
+      "post" : {
+        "operationId" : "addBranch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BranchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BranchView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}" : {
+      "put" : {
+        "operationId" : "renameBranch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BranchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "team-controller" ]
@@ -8440,6 +8550,17 @@
         },
         "required" : [ "id", "main", "name" ]
       },
+      "BranchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "BranchView" : {
         "type" : "object",
         "properties" : {
@@ -8455,6 +8576,17 @@
           }
         },
         "required" : [ "id", "main", "name" ]
+      },
+      "BranchesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branches" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        }
       },
       "BusinessHoldRequest" : {
         "type" : "object",
@@ -9955,7 +10087,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER" ]
           },
           "scope" : {
             "type" : "string",
@@ -10874,7 +11006,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE", "RETURN", "LAYAWAY", "LAYAWAY_RELEASE" ]
+            "enum" : [ "OPENING", "PURCHASE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_GAIN", "COUNT_LOSS", "SALE", "RETURN", "LAYAWAY", "LAYAWAY_RELEASE", "TRANSFER_OUT", "TRANSFER_IN", "TRANSFER_LOSS" ]
           },
           "valueCents" : {
             "type" : "integer",
@@ -11229,6 +11361,14 @@
               "enum" : [ "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
             }
           },
+          "branchesAllowed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "branchesUsed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "business" : {
             "$ref" : "#/components/schemas/PanelBusiness"
           },
@@ -11257,7 +11397,7 @@
             "format" : "date"
           }
         },
-        "required" : [ "availableExtras", "business", "extras", "holdReason", "note", "payments", "trialEnd" ]
+        "required" : [ "availableExtras", "branchesAllowed", "branchesUsed", "business", "extras", "holdReason", "note", "payments", "trialEnd" ]
       },
       "Payable" : {
         "type" : "object",
@@ -11353,7 +11493,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER" ]
           },
           "scope" : {
             "type" : "string",

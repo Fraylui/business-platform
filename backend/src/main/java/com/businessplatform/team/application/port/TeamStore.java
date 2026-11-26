@@ -28,6 +28,23 @@ public interface TeamStore {
 
     boolean branchExists(UUID businessId, UUID branchId);
 
+    /** Whether another branch already has this name, ignoring case; {@code exceptId} is the branch being renamed. */
+    boolean branchNameTaken(UUID businessId, String name, UUID exceptId);
+
+    BranchView insertBranch(UUID businessId, String name);
+
+    /** False when no branch has that id. */
+    boolean renameBranch(UUID businessId, UUID branchId, String name);
+
+    int branchCount(UUID businessId);
+
+    /** Locks the row, so two people adding a branch at once cannot pass the limit together. */
+    int lockAllowedBranches(UUID businessId);
+
+    int allowedBranches(UUID businessId);
+
+    void setAllowedBranches(UUID businessId, int branches);
+
     UUID insertRole(UUID businessId, String templateCode, String name, boolean owner);
 
     void renameRole(UUID businessId, UUID roleId, String name);

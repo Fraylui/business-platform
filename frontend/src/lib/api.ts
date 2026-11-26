@@ -237,6 +237,8 @@ export const api = {
   registerBusiness: (input: NewBusiness) => request<{ businessId: string }>("POST", "/onboarding/businesses", input),
   access: (businessId: string) => request<MyAccess>("GET", `${business(businessId)}/access`),
   branches: (businessId: string) => request<Branch[]>("GET", `${business(businessId)}/branches`),
+  addBranch: (businessId: string, name: string) => request<Branch>("POST", `${business(businessId)}/branches`, { name }),
+  renameBranch: (businessId: string, branchId: string, name: string) => request<void>("PUT", `${business(businessId)}/branches/${branchId}`, { name }),
   roles: (businessId: string) => request<Role[]>("GET", `${business(businessId)}/roles`),
   createRole: (businessId: string, input: RoleInput, idempotencyKey: string) =>
     request<{ id: string }>("POST", `${business(businessId)}/roles`, input, { "Idempotency-Key": idempotencyKey }),
@@ -486,6 +488,7 @@ export const api = {
     request<PanelBusinessDetail>("PUT", `/backoffice/businesses/${businessId}/terms`, { priceCents, note }),
   panelExtra: (businessId: string, extra: string, on: boolean) =>
     request<PanelBusinessDetail>(on ? "PUT" : "DELETE", `/backoffice/businesses/${businessId}/extras/${extra}`),
+  panelBranches: (businessId: string, branches: number) => request<PanelBusinessDetail>("PUT", `/backoffice/businesses/${businessId}/branches`, { branches }),
   panelHold: (businessId: string, reason: string) => request<PanelBusinessDetail>("PUT", `/backoffice/businesses/${businessId}/hold`, { reason }),
   panelRelease: (businessId: string) => request<PanelBusinessDetail>("DELETE", `/backoffice/businesses/${businessId}/hold`),
   panelSettings: () => request<PlatformSettings>("GET", "/backoffice/settings"),
