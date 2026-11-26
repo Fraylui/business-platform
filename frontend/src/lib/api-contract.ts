@@ -475,7 +475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_7"];
         delete?: never;
@@ -603,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_6"];
         delete?: never;
@@ -1211,7 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_10"];
+        get: operations["detail_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1307,7 +1307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_9"];
+        get: operations["detail_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1339,7 +1339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post: operations["add"];
         delete?: never;
@@ -1707,7 +1707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_8"];
+        get: operations["detail_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1725,7 +1725,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2075,7 +2075,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_7"];
+        get: operations["detail_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2123,7 +2123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_6"];
+        get: operations["detail_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2267,7 +2267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_5"];
+        get: operations["detail_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2445,7 +2445,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2590,6 +2590,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["compare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/transfers/{transferId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/transfers/{transferId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4292,6 +4356,8 @@ export interface components {
             hasMovements: boolean;
             /** Format: uuid */
             id: string;
+            /** Format: int64 */
+            inTransit: number;
             /** @enum {string} */
             kind: "PRODUCT" | "SERVICE";
             lineName: string;
@@ -4684,6 +4750,9 @@ export interface components {
             sourceId: string;
             status: string;
         };
+        ReceiveBody: {
+            lines: components["schemas"]["ReceivedLineBody"][];
+        };
         ReceivedItem: {
             accessories: string;
             brand: string;
@@ -4705,6 +4774,14 @@ export interface components {
             model?: string;
             plate?: string;
             serial?: string;
+        };
+        ReceivedLineBody: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: int64 */
+            quantity?: number;
+            reason?: string;
+            serials?: string[];
         };
         RecordFields: {
             fields: components["schemas"]["FieldView"][];
@@ -4839,7 +4916,7 @@ export interface components {
         };
         ReportLossReason: {
             /** @enum {string} */
-            reason: "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_LOSS" | "ADJUSTMENT_OUT";
+            reason: "LOSS" | "EXPIRED" | "INTERNAL_USE" | "COUNT_LOSS" | "ADJUSTMENT_OUT" | "TRANSFER_LOSS";
             /** Format: int64 */
             times: number;
             /** Format: int64 */
@@ -5635,6 +5712,90 @@ export interface components {
         };
         TiersRequest: {
             tiers: components["schemas"]["TierRequest"][];
+        };
+        TransferBody: {
+            /** Format: uuid */
+            fromBranchId: string;
+            lines: components["schemas"]["TransferLineBody"][];
+            note?: string;
+            receiveNow?: boolean;
+            /** Format: uuid */
+            toBranchId: string;
+        };
+        TransferLineBody: {
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity?: number;
+            serials?: string[];
+            /** Format: uuid */
+            variantId?: string;
+        };
+        TransferLineView: {
+            /** Format: uuid */
+            id: string;
+            missingSerials: string[];
+            /** Format: uuid */
+            presentationId: string;
+            presentationName: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            reason: string;
+            /** Format: int64 */
+            receivedQuantity: number;
+            serials: string[];
+            /** Format: uuid */
+            variantId: string;
+            variantName: string;
+        };
+        TransferRow: {
+            /** Format: date-time */
+            closedAt: string;
+            code: string;
+            /** Format: uuid */
+            fromBranchId: string;
+            fromBranchName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            lineCount: number;
+            /** Format: date-time */
+            sentAt: string;
+            /** @enum {string} */
+            status: "IN_TRANSIT" | "RECEIVED" | "RECEIVED_SHORT" | "CANCELLED";
+            /** Format: uuid */
+            toBranchId: string;
+            toBranchName: string;
+        };
+        TransferView: {
+            /** Format: date-time */
+            closedAt: string;
+            closedByName: string;
+            code: string;
+            /** Format: uuid */
+            fromBranchId: string;
+            fromBranchName: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["TransferLineView"][];
+            note: string;
+            /** Format: int64 */
+            number: number;
+            /** Format: date-time */
+            sentAt: string;
+            sentByName: string;
+            /** @enum {string} */
+            status: "IN_TRANSIT" | "RECEIVED" | "RECEIVED_SHORT" | "CANCELLED";
+            /** Format: uuid */
+            toBranchId: string;
+            toBranchName: string;
+            /** Format: int64 */
+            valueCents: number;
         };
         TwoStepChallenge: {
             challengeToken: string;
@@ -6628,7 +6789,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6919,7 +7080,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7989,7 +8150,7 @@ export interface operations {
             };
         };
     };
-    detail_10: {
+    detail_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -8169,7 +8330,7 @@ export interface operations {
             };
         };
     };
-    detail_9: {
+    detail_10: {
         parameters: {
             query: {
                 from: string;
@@ -8220,7 +8381,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -8961,7 +9122,7 @@ export interface operations {
             };
         };
     };
-    detail_8: {
+    detail_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8984,7 +9145,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: {
@@ -9224,7 +9385,9 @@ export interface operations {
     };
     detail_1: {
         parameters: {
-            query?: never;
+            query?: {
+                branchId?: string;
+            };
             header?: never;
             path: {
                 businessId: string;
@@ -9678,7 +9841,7 @@ export interface operations {
             };
         };
     };
-    detail_7: {
+    detail_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -9781,7 +9944,7 @@ export interface operations {
             };
         };
     };
-    detail_6: {
+    detail_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -10064,7 +10227,7 @@ export interface operations {
             };
         };
     };
-    detail_5: {
+    detail_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -10386,7 +10549,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -10684,6 +10847,132 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SunatCheck"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                status?: "IN_TRANSIT" | "RECEIVED" | "RECEIVED_SHORT" | "CANCELLED";
+                branchId?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferRow"][];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferView"];
+                };
+            };
+        };
+    };
+    detail_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                transferId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                transferId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferView"];
+                };
+            };
+        };
+    };
+    receive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                transferId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferView"];
                 };
             };
         };

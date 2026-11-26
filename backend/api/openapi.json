@@ -931,7 +931,7 @@
     },
     "/api/v1/businesses/{businessId}/api-keys" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1346,7 +1346,7 @@
     },
     "/api/v1/businesses/{businessId}/automation-rules" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3178,7 +3178,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_10",
+        "operationId" : "detail_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3459,7 +3459,7 @@
     },
     "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
       "get" : {
-        "operationId" : "detail_9",
+        "operationId" : "detail_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3548,7 +3548,7 @@
     },
     "/api/v1/businesses/{businessId}/custom-fields/{entity}" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4679,7 +4679,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
       "get" : {
-        "operationId" : "detail_8",
+        "operationId" : "detail_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4714,7 +4714,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}/cancellation" : {
       "post" : {
-        "operationId" : "cancel_1",
+        "operationId" : "cancel_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5127,6 +5127,14 @@
           "in" : "path",
           "name" : "productId",
           "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "branchId",
+          "required" : false,
           "schema" : {
             "type" : "string",
             "format" : "uuid"
@@ -5812,7 +5820,7 @@
     },
     "/api/v1/businesses/{businessId}/purchases/{purchaseId}" : {
       "get" : {
-        "operationId" : "detail_7",
+        "operationId" : "detail_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5979,7 +5987,7 @@
     },
     "/api/v1/businesses/{businessId}/quotes/{quoteId}" : {
       "get" : {
-        "operationId" : "detail_6",
+        "operationId" : "detail_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -6381,7 +6389,7 @@
     },
     "/api/v1/businesses/{businessId}/sales/{saleId}" : {
       "get" : {
-        "operationId" : "detail_5",
+        "operationId" : "detail_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -6865,7 +6873,7 @@
     },
     "/api/v1/businesses/{businessId}/stock-counts/{countId}/cancellation" : {
       "post" : {
-        "operationId" : "cancel",
+        "operationId" : "cancel_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -7325,6 +7333,209 @@
           }
         },
         "tags" : [ "tax-month-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/transfers" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "IN_TRANSIT", "RECEIVED", "RECEIVED_SHORT", "CANCELLED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "branchId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TransferRow"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      },
+      "post" : {
+        "operationId" : "send",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/transfers/{transferId}" : {
+      "get" : {
+        "operationId" : "detail_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "transferId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/transfers/{transferId}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "transferId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/transfers/{transferId}/receive" : {
+      "post" : {
+        "operationId" : "receive_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "transferId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReceiveBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TransferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/unregistered-items/{lineId}/resolution" : {
@@ -11729,6 +11940,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "inTransit" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "kind" : {
             "type" : "string",
             "enum" : [ "PRODUCT", "SERVICE" ]
@@ -11809,7 +12024,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "brand", "compatibility", "controlled", "hasMovements", "id", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variantAxes", "variants", "version", "warrantyMonths" ]
+        "required" : [ "brand", "compatibility", "controlled", "hasMovements", "id", "inTransit", "kind", "lineName", "lots", "minimumStock", "name", "presentations", "requiresPrescription", "serialKind", "serials", "status", "stock", "stockValueCents", "tracking", "unit", "variantAxes", "variants", "version", "warrantyMonths" ]
       },
       "ProductPage" : {
         "type" : "object",
@@ -12799,6 +13014,20 @@
         },
         "required" : [ "buyerName", "id", "issuedAt", "kind", "number", "payableCents", "responseNote", "series", "sourceId", "status" ]
       },
+      "ReceiveBody" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReceivedLineBody"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "lines" ]
+      },
       "ReceivedItem" : {
         "type" : "object",
         "properties" : {
@@ -12875,6 +13104,36 @@
             "minLength" : 0
           }
         }
+      },
+      "ReceivedLineBody" : {
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "lineId" ]
       },
       "RecordFields" : {
         "type" : "object",
@@ -13240,7 +13499,7 @@
         "properties" : {
           "reason" : {
             "type" : "string",
-            "enum" : [ "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_LOSS", "ADJUSTMENT_OUT" ]
+            "enum" : [ "LOSS", "EXPIRED", "INTERNAL_USE", "COUNT_LOSS", "ADJUSTMENT_OUT", "TRANSFER_LOSS" ]
           },
           "times" : {
             "type" : "integer",
@@ -15336,6 +15595,229 @@
           }
         },
         "required" : [ "tiers" ]
+      },
+      "TransferBody" : {
+        "type" : "object",
+        "properties" : {
+          "fromBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TransferLineBody"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "receiveNow" : {
+            "type" : "boolean"
+          },
+          "toBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "fromBranchId", "lines", "toBranchId" ]
+      },
+      "TransferLineBody" : {
+        "type" : "object",
+        "properties" : {
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0,
+            "maximum" : 1000000000
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "presentationId", "productId" ]
+      },
+      "TransferLineView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "missingSerials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "receivedQuantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serials" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "missingSerials", "presentationId", "presentationName", "productId", "productName", "quantity", "reason", "receivedQuantity", "serials", "variantId", "variantName" ]
+      },
+      "TransferRow" : {
+        "type" : "object",
+        "properties" : {
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "fromBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromBranchName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_TRANSIT", "RECEIVED", "RECEIVED_SHORT", "CANCELLED" ]
+          },
+          "toBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toBranchName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closedAt", "code", "fromBranchId", "fromBranchName", "id", "lineCount", "sentAt", "status", "toBranchId", "toBranchName" ]
+      },
+      "TransferView" : {
+        "type" : "object",
+        "properties" : {
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedByName" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "fromBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fromBranchName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TransferLineView"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sentByName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_TRANSIT", "RECEIVED", "RECEIVED_SHORT", "CANCELLED" ]
+          },
+          "toBranchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toBranchName" : {
+            "type" : "string"
+          },
+          "valueCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "closedAt", "closedByName", "code", "fromBranchId", "fromBranchName", "id", "lines", "note", "number", "sentAt", "sentByName", "status", "toBranchId", "toBranchName", "valueCents" ]
       },
       "TwoStepChallenge" : {
         "type" : "object",

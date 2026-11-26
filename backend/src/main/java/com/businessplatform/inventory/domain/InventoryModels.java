@@ -181,7 +181,9 @@ public final class InventoryModels {
             List<PresentationView> presentations,
             List<LotView> lots,
             List<SerialView> serials,
-            List<String> variantAxes) {}
+            List<String> variantAxes,
+            /** Sent and not yet received, to or from the branches shown; never part of {@code stock}. */
+            long inTransit) {}
 
     public record InventorySummary(long products, long lowStock, long expiring, int expiryAlertDays, Long stockValueCents) {}
 

@@ -148,7 +148,17 @@ public class ProductUseCases {
     }
 
     public ProductDetail detail(AccessContext context, UUID productId) {
-        var product = store.find(context.businessId(), productId, branchesOf(context)).orElseThrow(DomainException::notFound);
+        return detail(context, productId, null);
+    }
+
+    /** With {@code branchId}, only that branch's stock, lots and serials; it must be one the person can see. */
+    public ProductDetail detail(AccessContext context, UUID productId, UUID branchId) {
+        var visible = branchesOf(context);
+        if (branchId != null && !visible.all() && !visible.branchIds().contains(branchId)) {
+            throw DomainException.notFound();
+        }
+        var branches = branchId == null ? visible : new BranchView(false, java.util.Set.of(branchId));
+        var product = store.find(context.businessId(), productId, branches).orElseThrow(DomainException::notFound);
         return context.has(Permission.COST_VIEW) ? product : withoutValue(product);
     }
 
@@ -237,6 +247,6 @@ public class ProductUseCases {
                 product.id(), product.version(), product.kind(), product.name(), product.brand(), product.lineName(), product.unit(), product.tracking(),
                 product.serialKind(), product.status(), product.minimumStock(), product.warrantyMonths(), product.compatibility(),
                 product.requiresPrescription(), product.controlled(), product.hasMovements(), product.stock(), null, product.variants(), product.presentations(),
-                product.lots(), product.serials(), product.variantAxes());
+                product.lots(), product.serials(), product.variantAxes(), product.inTransit());
     }
 }

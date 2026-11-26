@@ -227,8 +227,10 @@ class InventoryController {
     }
 
     @GetMapping("/products/{productId}")
-    ProductDetail detail(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId) {
-        return products.detail(access.enter(person, businessId), productId);
+    ProductDetail detail(
+            @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID productId,
+            @RequestParam(required = false) UUID branchId) {
+        return products.detail(access.enter(person, businessId), productId, branchId);
     }
 
     @PutMapping("/products/{productId}")

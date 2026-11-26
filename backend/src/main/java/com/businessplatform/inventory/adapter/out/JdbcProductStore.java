@@ -362,7 +362,8 @@ class JdbcProductStore implements ProductStore {
                                 presentations,
                                 lots,
                                 serials,
-                                axes),
+                                axes,
+                                inTransit(jdbc, productId, branches)),
                         productId)
                 .stream()
                 .findFirst();
@@ -548,6 +549,25 @@ class JdbcProductStore implements ProductStore {
     }
 
     private record BranchFilter(String sql, Object[] values) {}
+
+    /** What travels to or from the branches shown, in thousandths of the base unit. */
+    private static long inTransit(JdbcTemplate jdbc, UUID productId, BranchView branches) {
+        var reach = branches.all() ? "TRUE" : branches.branchIds().isEmpty() ? "FALSE"
+                : "(t.from_branch_id = ANY (?) OR t.to_branch_id = ANY (?))";
+        var values = new ArrayList<Object>(List.of(productId));
+        if (!branches.all() && !branches.branchIds().isEmpty()) {
+            var ids = branches.branchIds().toArray(UUID[]::new);
+            values.add(ids);
+            values.add(ids);
+        }
+        var total = jdbc.queryForObject(
+                """
+                SELECT coalesce(sum(l.base_quantity), 0) FROM stock_transfer_line l JOIN stock_transfer t ON t.id = l.transfer_id
+                WHERE l.product_id = ? AND t.status = 'IN_TRANSIT' AND %s
+                """.formatted(reach),
+                Long.class, values.toArray());
+        return total == null ? 0 : total;
+    }
 
     private static BranchFilter branchFilter(BranchView branches) {
         if (branches.all()) {

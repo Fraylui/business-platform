@@ -330,7 +330,106 @@ class TransferApiTests extends PlatformIntegrationTest {
         receive(shop, shop.owner().session(), transfer).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void listShowsOnlyMyBranches() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        send(shop, nails.line(1)).andExpect(status().isCreated());
+        var manager = worker(shop.owner(), "MANAGER");
+
+        mvc.perform(get("/api/v1/businesses/{b}/transfers", shop.owner().businessId()).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].code").value("T-000001"))
+                .andExpect(jsonPath("$[0].lineCount").value(1));
+        mvc.perform(get("/api/v1/businesses/{b}/transfers", shop.owner().businessId()).param("status", "RECEIVED").cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.length()").value(0));
+        // The manager works at the origin, so they see it; a cashier may not list transfers at all.
+        mvc.perform(get("/api/v1/businesses/{b}/transfers", shop.owner().businessId()).cookie(manager))
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/businesses/{b}/transfers", shop.owner().businessId()).cookie(worker(shop.owner(), "CASHIER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void transferOfOtherBranchesIsNotFound() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        tenancy.open(shop.owner().businessId()).jdbc().update("UPDATE business_capacity SET branches = 3");
+        var third = mvc.perform(signed(post("/api/v1/businesses/{id}/branches", shop.owner().businessId()), shop.owner().session()).content("{\"name\":\"Feria\"}"))
+                .andReturn().getResponse().getContentAsString();
+        var sent = id(sendAs(shop, shop.owner().session(), shop.centro(), JsonPath.read(third, "$.id"), false, UUID.randomUUID().toString(), nails.line(1)));
+        var managerOfMercado = managerAt(shop, shop.mercado());
+
+        mvc.perform(get("/api/v1/businesses/{b}/transfers/{t}", shop.owner().businessId(), sent).cookie(managerOfMercado))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/businesses/{b}/transfers/{t}", shop.owner().businessId(), sent).cookie(shop.owner().session()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void productDetailByBranch() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        receiveAll(shop, send(shop, nails.line(4)).andReturn().getResponse().getContentAsString()).andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", shop.owner().businessId(), nails.id()).param("branchId", shop.mercado()).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.stock").value(4000))
+                .andExpect(jsonPath("$.variants[0].stock").value(4000));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", shop.owner().businessId(), nails.id()).param("branchId", shop.centro()).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.stock").value(6000));
+        stock(shop, nails).andExpect(jsonPath("$.stock").value(10000));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", shop.owner().businessId(), nails.id()).param("branchId", shop.mercado())
+                        .cookie(worker(shop.owner(), "CASHIER")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void inTransitIsShownApartFromStock() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000}");
+        send(shop, nails.line(4)).andExpect(status().isCreated());
+
+        stock(shop, nails).andExpect(jsonPath("$.stock").value(6000)).andExpect(jsonPath("$.inTransit").value(4000));
+        mvc.perform(get("/api/v1/businesses/{id}/products/{p}", shop.owner().businessId(), nails.id()).param("branchId", shop.mercado()).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.stock").value(0))
+                .andExpect(jsonPath("$.inTransit").value(4000));
+    }
+
+    @Test
+    void costHiddenWithoutCostView() throws Exception {
+        var shop = shop();
+        var nails = stocked(shop, "Clavos", "NONE", "{\"quantity\":10000,\"totalCostCents\":3000}");
+        var sent = id(send(shop, nails.line(4)));
+        var manager = worker(shop.owner(), "MANAGER");
+
+        mvc.perform(get("/api/v1/businesses/{b}/transfers/{t}", shop.owner().businessId(), sent).cookie(manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valueCents").doesNotExist());
+        mvc.perform(get("/api/v1/businesses/{b}/transfers/{t}", shop.owner().businessId(), sent).cookie(shop.owner().session()))
+                .andExpect(jsonPath("$.valueCents").value(1200));
+    }
+
     // ---- helpers ----
+
+    /** A manager whose only branch is {@code branchId}. */
+    Cookie managerAt(Shop shop, String branchId) throws Exception {
+        var roles = mvc.perform(get("/api/v1/businesses/{id}/roles", shop.owner().businessId()).cookie(shop.owner().session()))
+                .andReturn().getResponse().getContentAsString();
+        String roleId = JsonPath.<List<String>>read(roles, "$[?(@.templateCode=='MANAGER')].id").getFirst();
+        var phone = nextPhone();
+        var added = mvc.perform(signed(post("/api/v1/businesses/{id}/staff", shop.owner().businessId()), shop.owner().session())
+                        .content("""
+                                {"firstNames":"Rosa","paternalSurname":"Huamán","maternalSurname":"Cárdenas","phone":"%s","roleId":"%s","branchIds":["%s"]}
+                                """.formatted(phone, roleId, branchId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String temporary = JsonPath.read(added, "$.temporaryPassword");
+        var session = login(phone, temporary);
+        mvc.perform(signed(post("/api/v1/auth/password"), session)
+                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, NEW_PASSWORD)))
+                .andExpect(status().isNoContent());
+        return session;
+    }
 
     ResultActions receive(Shop shop, Cookie session, String transferId, String... lines) throws Exception {
         return mvc.perform(signed(post("/api/v1/businesses/{b}/transfers/{t}/receive", shop.owner().businessId(), transferId), session)
