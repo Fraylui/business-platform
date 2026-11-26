@@ -19,6 +19,25 @@ public final class TransferRules {
         return "T-%06d".formatted(number);
     }
 
+    /**
+     * Thousandths of a presentation become thousandths of the base unit, as at the counter: counted goods travel in whole
+     * units, and nothing is rounded.
+     */
+    public static long baseQuantity(long quantity, long factor, boolean wholeUnitsOnly) {
+        if (quantity <= 0 || (wholeUnitsOnly && quantity % 1000 != 0)) {
+            throw invalidQuantity();
+        }
+        var parts = java.math.BigInteger.valueOf(quantity).multiply(java.math.BigInteger.valueOf(factor)).divideAndRemainder(java.math.BigInteger.valueOf(1000));
+        if (parts[1].signum() != 0 || parts[0].bitLength() > 62) {
+            throw invalidQuantity();
+        }
+        return parts[0].longValueExact();
+    }
+
+    private static DomainException invalidQuantity() {
+        return unprocessable("INVALID_QUANTITY", "Revisa la cantidad.");
+    }
+
     public static void validateRoute(UUID fromBranchId, UUID toBranchId) {
         if (fromBranchId.equals(toBranchId)) {
             throw unprocessable("TRANSFER_SAME_BRANCH", "Elige otra sucursal de destino.");
