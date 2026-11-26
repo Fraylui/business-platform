@@ -94,6 +94,34 @@
 - [ ] **Paso 4:** `mvnw -q test -Dtest=TransferRulesTests,AccessRulesTests,ModularStructureTests` en verde.
 - [ ] **Paso 5:** commit `feat(transfers): rules, permission and tables`.
 
+### Tarea 1b: Sucursales y su cupo
+
+**Archivos:**
+- Crear: `V40__branch_capacity.sql`, con `business_capacity (singleton, branches integer NOT NULL DEFAULT 1 CHECK (branches BETWEEN 1 AND 50))` y su fila.
+- Modificar:
+  - `team`: rutas `POST /businesses/{b}/branches` (`{"name"}`, 201 con la sucursal) y `PUT /businesses/{b}/branches/{id}` (`{"name"}`, 204);
+  - `backoffice`: `PUT /backoffice/businesses/{id}/branches` (`{"branches"}`, con auditoría `backoffice.branches_set`), y `PanelBusinessDetail` lleva `branchesAllowed` y `branchesUsed`;
+  - frontend: un bloque "Sucursales" en `settings/settings-screen.tsx` (`settings/branches-settings.tsx`) y el campo "Sucursales contratadas" en la ficha del negocio en `/panel`.
+- Pruebas: `team/BranchApiTests.java` y `backoffice/BackofficeApiTests.java`.
+
+**Comportamiento:**
+- Crear y renombrar exige `BUSINESS_CONFIGURE` o ser el dueño. El nombre se recorta, no puede quedar vacío, tiene hasta 60 letras y no se repite (`BRANCH_NAME_TAKEN`, 409; la base ya tiene `UNIQUE`).
+- Al llegar al cupo responde `BRANCH_LIMIT` (409): "Tu plan incluye N sucursales. Pide más a la plataforma."
+- El operador no puede fijar menos sucursales de las que el negocio ya tiene (`BRANCHES_IN_USE`, 422).
+
+- [ ] **Paso 1:** pruebas:
+  - `ownerAddsSecondBranchWithinLimit`
+  - `branchOverLimitIsConflict`
+  - `cashierCannotAddBranch`
+  - `renameKeepsHistory`
+  - `duplicateNameIsConflict`
+  - `newBranchCanReceiveStock` (tiene su ubicación por defecto)
+  - en `BackofficeApiTests`: `operatorSetsBranches` y `cannotSetBelowBranchesInUse`
+- [ ] **Paso 2:** correrlas. Esperado: fallan.
+- [ ] **Paso 3:** implementar, regenerar el contrato y `pnpm contract:generate`, y las dos pantallas.
+- [ ] **Paso 4:** `mvnw -q test -Dtest=BranchApiTests,BackofficeApiTests,ApiContractTests` en verde, y `pnpm typecheck` y `pnpm lint` en verde.
+- [ ] **Paso 5:** commit `feat(team): branches and how many a business may have`.
+
 ### Tarea 2: Enviar y cancelar
 
 **Archivos:**
@@ -265,7 +293,7 @@
 - Modificar: `docs/loops/22-transfers.md` (resultados), `docs/notes/next-session.md`, y `CHANGELOG.md` con las versiones (`0.24.0`).
 
 **Pasos del recorrido** (cada uno con su verificación):
-1. Un negocio con dos sucursales, Centro y Mercado, y stock en Centro: un producto con lote y otro con serie.
+1. El operador sube el cupo a 2 desde la herramienta local, y el dueño agrega la sucursal "Mercado" en Ajustes; la principal se renombra "Centro". Stock en Centro: un producto con lote y otro con serie.
 2. Enviar 10 u. y un celular por su serie de Centro a Mercado: el stock de Centro baja y "En camino" lo muestra.
 3. Imprimir el documento: tiene el número `T-000001` y el aviso exacto.
 4. Recibir en Mercado 9 u., con motivo "Se rompió": queda "Recibido con diferencia".

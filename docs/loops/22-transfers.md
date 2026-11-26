@@ -27,6 +27,16 @@ Versión al cerrar: `v0.24.0`. Estudio con fuentes en `docs/notes/transfers-rese
 
 ## Qué entra en esta versión
 
+### 0. Sucursales y su cupo (hallazgo al construir, 2026-11-26)
+
+- Hoy un negocio no puede crear una segunda sucursal: nace con "Principal" y no hay pantalla ni ruta para agregar otra. Sin eso no hay traspasos.
+- **Ajustes → Sucursales:** el dueño, o quien configura el negocio, ve sus sucursales, agrega una (nombre de hasta 60 letras, sin repetir) y la renombra. No se borran, porque tienen historial.
+- **Cupo:**
+  - Cada negocio trae **1 sucursal incluida**. Desde `/panel`, el operador fija cuántas tiene contratadas (de 1 a 50) y queda en la auditoría.
+  - Al llegar al cupo, agregar otra responde con un mensaje que dice cuántas incluye su plan y que pida más a la plataforma.
+  - Sigue el modelo comercial: la capacidad adicional se paga y se configura desde el panel, y el precio se fija con el piloto.
+- La sucursal nueva nace con su ubicación de stock y sus ajustes de caja (eso ya lo hace la base). El dueño la ve de inmediato; al personal se le asigna en Equipo, como hoy.
+
 ### 1. Para quién aparece
 
 - Para **todos los negocios con dos o más sucursales**. No es un extra pagado: es control interno.
