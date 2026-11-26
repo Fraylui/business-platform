@@ -6,6 +6,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.24.0] - 2026-11-26
+
+Loop 22: Traspasos entre sucursales.
+
+### Agregado
+
+- **Sucursales** en Ajustes: el dueño las agrega y las renombra. Cada negocio trae una incluida, y la plataforma fija desde `/panel` cuántas tiene contratadas.
+- **Traspasos** (Catálogo), para negocios con dos o más sucursales:
+  - **Enviar:** la mercadería sale del origen con su costo, sus lotes (primero el que vence antes) y sus series. Queda "en camino" y no se puede vender en ningún local.
+  - **Recibir:** se cuenta lo que llegó. Lo que llegó de menos pide un motivo y queda como pérdida en Reportes.
+  - **Enviado y recibido** en un paso, para quien lleva la mercadería él mismo.
+  - **Cancelar:** mientras está en camino, la mercadería vuelve al origen.
+  - **Documento interno de traslado** (T-000001), en ticket o A4, con el aviso "Documento interno de traslado. No reemplaza a la guía de remisión."
+- **Ficha del producto:** el stock, la cuadrícula de talla y color, los lotes y las series de cada sucursal, y lo que está en camino, aparte del stock.
+- **Permiso nuevo** `STOCK_TRANSFER`: administrador en todas las sucursales y encargado en la suya.
+
 ## [0.23.0] - 2026-11-26
 
 Loop 21: Mayoristas de mostrador (extra pagado `WHOLESALE`).

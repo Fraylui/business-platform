@@ -146,3 +146,29 @@ Versión al cerrar: `v0.24.0`. Estudio con fuentes en `docs/notes/transfers-rese
 - Los nombres de las tablas, las rutas y los componentes.
 - Si el traspaso vive en `inventory` o en un módulo propio. La sugerencia es `inventory`, porque todo lo que mueve es stock.
 - Cómo se dibujan las pantallas, siguiendo el sistema de diseño.
+
+## Resultado (2026-11-26)
+
+Las tareas del plan (`docs/loops/22-transfers-plan.md`) están hechas, más una que no estaba prevista: **Sucursales y su cupo**. Hoy no se podía crear una segunda sucursal, y sin eso no hay traspasos. Recorrido `e2e/transfers-journey.mjs`: 15 de 15 pasos, en computadora (1280 px) y celular (390 px), sin errores en consola.
+
+**Decisiones tomadas al construir** (la lista completa está en `docs/loops/22-transfers-decisions.md`):
+- **Cupo de sucursales:**
+  - Vive en la base de cada negocio. El panel lo cambia por la interfaz pública `team.BranchCapacity`.
+  - Cada negocio trae una sucursal incluida.
+  - El operador no puede fijar menos sucursales de las que el negocio ya tiene.
+- **Salida de stock común:** la salida (primero vence, primero sale; series elegidas) se sacó de la venta a una pieza común, `StockMoves`. La usan la venta, los separados y los traspasos.
+- **Lotes y series:** cada línea del traspaso es la operación de sus movimientos. Así, al recibir o cancelar, cada línea recupera exactamente sus lotes y sus series.
+- **Lo que no llegó:** primero entra al destino y luego sale como `TRANSFER_LOSS`. Así cada movimiento tiene un local, y la pérdida conserva su lote o su serie.
+- **Botones de impresión:** quedaron como una pieza común (`components/ui/print-buttons.tsx`) para la proforma y el traslado.
+
+**Revisión de seguridad** (la hice yo; no hubo un revisor aparte):
+- **Recibir en una sucursal ajena por su id:** 403. **Ver un traspaso de sucursales ajenas:** 404.
+- **Recibir dos veces:** `TRANSFER_CLOSED`, gracias a `FOR UPDATE` y al estado. **Cancelar después de recibir:** también `TRANSFER_CLOSED`.
+- **Enviar más de lo que hay:** `INSUFFICIENT_STOCK`. Un lote vencido no sale.
+- **Costo:** el costo total del negocio no cambia al recibir completo; los costos solo se muestran a quien tiene `COST_VIEW`.
+- **Cupo:** solo lo cambia un operador del panel. Dos altas de sucursal a la vez no pasan el cupo, porque se bloquea la fila del cupo.
+
+**Pendientes menores:**
+- **Costo de la pérdida:** lo que no llegó de un producto sin lote ni serie se valora al costo promedio del destino. Si el destino ya tenía stock a otro costo, no coincide con el costo con que salió del origen.
+- **Lista de traspasos:** corta en 100 antes de filtrar por sucursal.
+- **GRE electrónica** (extra pagado) y dirección de cada sucursal: el siguiente loop sobre esta base.
