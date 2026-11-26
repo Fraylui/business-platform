@@ -9,6 +9,7 @@ import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { AlternativesEditor } from "./alternatives-editor";
+import { PriceTiers } from "./price-tiers";
 import { ProductTaxEditor } from "./product-tax-editor";
 import { FormProblem } from "./controls";
 import { StockGrid } from "./stock-grid";
@@ -168,6 +169,8 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
           ))}
         </ul>
       </section>
+
+      {!archived && <PriceTiers key={`tiers-${product.id}`} businessId={businessId} productId={product.id} canManage={canManage} />}
 
       <RecordFields businessId={businessId} entity="products" recordId={product.id} canEdit={canManage && !archived} />
 

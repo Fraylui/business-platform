@@ -13,6 +13,8 @@ interface SaleTapeProps {
   onChange: (key: string, direction: 1 | -1) => void;
   onPrice: (key: string, unitPriceCents: number) => void;
   onClear: () => void;
+  /** "Desde 12 u.: S/ 4.50" when a line is close to a cheaper price by quantity. */
+  hintFor?: (line: CounterLine) => string | null;
 }
 
 function PriceEditor({ line, onPrice, onDone }: { line: CounterLine; onPrice: (cents: number) => void; onDone: () => void }) {
@@ -53,7 +55,7 @@ function PriceEditor({ line, onPrice, onDone }: { line: CounterLine; onPrice: (c
 }
 
 /** The sale in progress: a thermal strip that grows with each product. */
-export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onClear }: SaleTapeProps) {
+export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onClear, hintFor }: SaleTapeProps) {
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
@@ -75,6 +77,10 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
             <AnimatePresence initial={false}>
               {lines.map((line) => {
                 const discounted = line.unitPriceCents < line.listPriceCents;
+                // The normal price is struck through, and said in words, whenever the line costs less than it.
+                const below = line.unitPriceCents < line.normalPriceCents;
+                const struck = discounted ? line.listPriceCents : line.normalPriceCents;
+                const hint = hintFor?.(line) ?? null;
                 const short = exceedsStock(lines, line);
                 const details = [line.misc ? "Producto varios" : null, line.item.presentations.length > 1 ? line.presentationName : null, line.variantName, line.serial]
                   .filter(Boolean)
@@ -96,6 +102,13 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
                       </div>
                       {details && <p className="mt-0.5 text-sm text-paper-ink-soft">{details}</p>}
                       {short && <p className="mt-0.5 text-sm font-semibold text-paper-notebook">Quedará por regularizar</p>}
+                      {line.priceLabel && (
+                        <p className="mt-0.5 text-sm font-semibold text-paper-stamp">
+                          {line.priceLabel}
+                          <span className="sr-only">. Precio normal {formatMoney(line.normalPriceCents)}</span>
+                        </p>
+                      )}
+                      {hint && <p className="mt-0.5 text-sm text-paper-ink-soft">{hint}</p>}
 
                       {editing === line.key ? (
                         <PriceEditor line={line} onPrice={(cents) => onPrice(line.key, cents)} onDone={() => setEditing(null)} />
@@ -108,11 +121,14 @@ export function SaleTape({ lines, tradeName, canDiscount, onChange, onPrice, onC
                               aria-label={`Cambiar precio de ${line.item.name}`}
                               className="-ml-1 h-11 rounded-lg px-1 text-left font-mono text-xs text-paper-ink-soft underline decoration-dotted underline-offset-4 tabular"
                             >
-                              {discounted && <s className="mr-1">{formatMoney(line.listPriceCents)}</s>}
+                              {below && <s className="mr-1">{formatMoney(struck)}</s>}
                               {formatMoney(line.unitPriceCents)} c/u
                             </button>
                           ) : (
-                            <span className="font-mono text-xs text-paper-ink-soft tabular">{formatMoney(line.unitPriceCents)} c/u</span>
+                            <span className="font-mono text-xs text-paper-ink-soft tabular">
+                              {below && <s className="mr-1">{formatMoney(struck)}</s>}
+                              {formatMoney(line.unitPriceCents)} c/u
+                            </span>
                           )}
                           <span className="flex items-center rounded-lg border border-paper-rule">
                             <button

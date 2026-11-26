@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Chips, FormProblem, PrimaryButton, TextField } from "@/components/inventory/controls";
+import { Chips, FormProblem, PrimaryButton, TextField, controlClass } from "@/components/inventory/controls";
 import { isValidRuc } from "@/domain/einvoice";
 import { centsToText, toCents } from "@/domain/inventory";
 import { api, errorMessage, newIdempotencyKey, type CustomerDetail, type CustomerInput } from "@/lib/api";
@@ -19,10 +19,14 @@ interface CustomerFormProps {
   /** Opens as a company when an invoice is being made. */
   startKind?: Kind;
   onSaved: (customerId: string) => void;
+  /** Kinds of customer of the business; empty without the WHOLESALE extra. */
+  types?: { id: string; name: string }[];
+  /** Only whoever manages wholesale prices gives or takes a customer's type. */
+  canSetType?: boolean;
 }
 
 /** Each part of a name has its own field. A person needs only first names, so the counter never waits. */
-export function CustomerForm({ businessId, customer, canSetLimit, startName, startKind, onSaved }: CustomerFormProps) {
+export function CustomerForm({ businessId, customer, canSetLimit, startName, startKind, onSaved, types = [], canSetType = false }: CustomerFormProps) {
   const name = customer?.name;
   const [kind, setKind] = useState<Kind>(customer?.kind ?? startKind ?? "PERSON");
   const [firstNames, setFirstNames] = useState(name?.firstNames ?? startName ?? "");
@@ -36,6 +40,7 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, sta
   const [limit, setLimit] = useState(customer?.creditLimitCents != null ? centsToText(customer.creditLimitCents) : "");
   const [note, setNote] = useState(customer?.note ?? "");
   const [address, setAddress] = useState(customer?.address ?? "");
+  const [typeId, setTypeId] = useState(customer?.customerTypeId ?? "");
   const [sunat, setSunat] = useState<{ ruc: string; text: string; found: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -74,6 +79,8 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, sta
       note: note || undefined,
       address: address.trim() || undefined,
       creditLimitCents: canSetLimit ? (limitCents ?? undefined) : undefined,
+      // Whoever cannot change the type sends the one the customer has, so saving never takes it away.
+      customerTypeId: (canSetType ? typeId : (customer?.customerTypeId ?? "")) || undefined,
     };
     setBusy(true);
     setProblem(null);
@@ -161,6 +168,19 @@ export function CustomerForm({ businessId, customer, canSetLimit, startName, sta
           inputMode="decimal"
           autoComplete="off"
         />
+      )}
+      {canSetType && types.length > 0 && (
+        <label className="block text-sm font-semibold">
+          Tipo de cliente
+          <select value={typeId} onChange={(event) => setTypeId(event.target.value)} className={`${controlClass} mt-1`}>
+            <option value="">Sin tipo (precio normal)</option>
+            {types.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <TextField label="Dirección" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={200} autoComplete="off" />
       <TextField label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} autoComplete="off" />

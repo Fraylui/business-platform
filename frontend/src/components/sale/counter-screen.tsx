@@ -15,6 +15,7 @@ import {
   parseDraft,
   provisionalSale,
   refreshPrices,
+  repriceAll,
   saleTotal,
   sellVerdict,
   setUnitPrice,
@@ -25,8 +26,9 @@ import {
   type PaymentChoice,
 } from "@/domain/counter";
 import { formatMoney, parseMoney } from "@/domain/money";
+import { nextTierHint, type WholesalePricing } from "@/domain/wholesale";
 import { isUnreachable, searchSnapshot } from "@/domain/offline";
-import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type Me, type Sale, type SaleCatalogPage, type SaleItem, type SaleSettings } from "@/lib/api";
+import { api, ApiError, errorMessage, newIdempotencyKey, type CashStatus, type Me, type Sale, type SaleCatalogPage, type SaleItem, type SaleSettings, type WholesaleSnapshot } from "@/lib/api";
 import { enqueue, latestSnapshotOf, keepSalesSafe, loadSnapshot, nextRef, saveSnapshot, snapshotKey, type CounterSnapshot } from "@/lib/offline-store";
 import { useOfflineQueue } from "@/lib/offline-sync";
 import { useActiveBusiness } from "@/state/active-business";
@@ -34,6 +36,7 @@ import { HoldForm } from "../layaways/hold-form";
 import { Sheet } from "../sheet";
 import { holdBlocker } from "@/domain/layaways";
 import { CatalogShelf } from "./catalog-shelf";
+import { CustomerForSale, type SaleCustomer } from "./customer-for-sale";
 import { CreditPicker } from "./credit-picker";
 import { ItemChooser } from "./item-chooser";
 import { MiscItem } from "./misc-item";
@@ -198,7 +201,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
 }
 
 function Counter({ businessId, tradeName, personId, workplace }: { businessId: string; tradeName: string; personId: string; workplace: Workplace }) {
-  const { branchId, settings, productLines, canDiscount, canSellMisc, canLend } = workplace;
+  const { branchId, settings, productLines, canDiscount, canSellMisc, canLend, wholesale: hasWholesale } = workplace;
   const storageKey = draftKey(businessId, personId);
   const startingPayment = useMemo<PaymentChoice>(() => ({ method: settings.defaultPaymentMethod, tenderedCents: null, walletConfirmed: false }), [settings.defaultPaymentMethod]);
 
@@ -224,15 +227,46 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [credit, setCredit] = useState<CreditChoice | null>(null);
   const [pickingCustomer, setPickingCustomer] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [wholesale, setWholesale] = useState<WholesaleSnapshot | null>(null);
+  const [forWhom, setForWhom] = useState<SaleCustomer | null>(null);
+  const customerTypeId = forWhom?.typeId ?? null;
+  const pricing = useMemo<WholesalePricing | null>(() => (wholesale ? { snapshot: wholesale, customerTypeId } : null), [wholesale, customerTypeId]);
+  /** The kind of customer when wholesale prices arrive later than the choice of customer. */
+  const typeRef = useRef<string | null>(null);
+  /** Who the sale is for; every line already in the sale takes that customer's price. */
+  const chooseCustomer = useCallback(
+    (customer: SaleCustomer | null) => {
+      typeRef.current = customer?.typeId ?? null;
+      setForWhom(customer);
+      setLines((current) => repriceAll(current, wholesale, customer?.typeId ?? null));
+    },
+    [wholesale],
+  );
 
   const queue = useOfflineQueue(personId);
   const [reachable, setReachable] = useState(true);
   const snapshot = useRef<Promise<CounterSnapshot | null> | null>(null);
   /** The products kept on this device, read once and only when the server cannot answer. */
-  const savedItems = useCallback(async () => {
+  const savedSnapshot = useCallback(async () => {
     snapshot.current ??= loadSnapshot(snapshotKey(businessId, branchId, personId)).catch(() => null);
-    return (await snapshot.current)?.items ?? null;
+    return snapshot.current;
   }, [businessId, branchId, personId]);
+  const savedItems = useCallback(async () => (await savedSnapshot())?.items ?? null, [savedSnapshot]);
+
+  // Wholesale prices come from the server, or from this device when there is no connection.
+  useEffect(() => {
+    if (!hasWholesale) return;
+    let active = true;
+    const arrive = (snapshot: WholesaleSnapshot | null) => {
+      if (!active) return;
+      setWholesale(snapshot);
+      setLines((current) => repriceAll(current, snapshot, typeRef.current));
+    };
+    api.wholesaleSnapshot(businessId).then(arrive, async () => arrive((await savedSnapshot())?.wholesale ?? null));
+    return () => {
+      active = false;
+    };
+  }, [businessId, hasWholesale, savedSnapshot]);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
@@ -315,10 +349,11 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       }
       if (verdict.warning) setNotice(verdict.warning);
       setLastSale(null);
-      setLines((current) => addLine(current, buildLine(item, { ...choice, attendedBy: item.service ? personId : null })));
+      // Adding more of a line already in the sale can reach a price by quantity, so the sale is priced again.
+      setLines((current) => repriceAll(addLine(current, buildLine(item, { ...choice, attendedBy: item.service ? personId : null }, pricing)), wholesale, customerTypeId));
       setQuery("");
     },
-    [personId, settings.allowSaleWithoutStock],
+    [customerTypeId, personId, pricing, settings.allowSaleWithoutStock, wholesale],
   );
 
   const pick = useCallback(
@@ -364,8 +399,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const updatePrices = useCallback(async () => {
     const names = [...new Set(lines.map((current) => current.item.name))];
     const results = await Promise.all(names.map((name) => api.saleCatalog(businessId, branchId, { search: name })));
-    setLines((current) => refreshPrices(current, results.flatMap((result) => result.items)));
-  }, [businessId, branchId, lines]);
+    setLines((current) => repriceAll(refreshPrices(current, results.flatMap((result) => result.items)), wholesale, customerTypeId));
+  }, [businessId, branchId, lines, wholesale, customerTypeId]);
 
   // Electronic receipts appear only for a business with the extra and its setup complete.
   const [availability, setAvailability] = useState<ReceiptAvailability | null>(null);
@@ -410,7 +445,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     saleKey.current ??= newIdempotencyKey();
     try {
       const owed = credit ? { customerId: credit.customerId, amountCents: split.creditCents } : null;
-      const input = { ...toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed), receipt: receiptAvailable ? toReceiptRequest(receiptPick) : undefined };
+      const input = { ...toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed, { customerId: forWhom?.id }), receipt: receiptAvailable ? toReceiptRequest(receiptPick) : undefined };
       const sale = await api.sell(businessId, input, saleKey.current).catch(async (failure: unknown) => {
         if (!isUnreachable(failure) || !settings.allowOfflineSale) throw failure;
         setReachable(false);
@@ -435,6 +470,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       setLastSale(sale);
       setLines([]);
       setCredit(null);
+      typeRef.current = null;
+      setForWhom(null);
       setPayment(startingPayment);
       setReceiptPick(startingReceipt);
       setTyped("");
@@ -454,7 +491,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     } finally {
       setBusy(false);
     }
-  }, [branchId, busy, businessId, credit, lines, loadCash, needsRegister, payment, personId, receiptAvailable, receiptPick, setReceiptPick, settings.allowOfflineSale, startingPayment,
+  }, [branchId, busy, businessId, credit, forWhom, lines, loadCash, needsRegister, payment, personId, receiptAvailable, receiptPick, setReceiptPick, settings.allowOfflineSale, startingPayment,
     startingReceipt, total, typed, updatePrices]);
 
   useEffect(() => {
@@ -483,10 +520,14 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       lines={lines}
       tradeName={tradeName}
       canDiscount={canDiscount}
-      onChange={(key, direction) => setLines((current) => changeQuantity(current, key, direction))}
+      onChange={(key, direction) => setLines((current) => changeQuantity(current, key, direction, pricing))}
       onPrice={(key, cents) => setLines((current) => setUnitPrice(current, key, cents))}
       onClear={() => setLines([])}
+      hintFor={(line) => (wholesale && !line.misc ? nextTierHint(wholesale.tiersByPresentation[line.presentationId] ?? [], line.quantity) : null)}
     />
+  );
+  const forWhomRow = hasWholesale && (
+    <CustomerForSale businessId={businessId} customer={forWhom} onChange={chooseCustomer} searchable={reachable} />
   );
   const dock = lines.length > 0 && (
     <PaymentDock
@@ -564,6 +605,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
               </div>
             ) : (
               <>
+                {forWhomRow}
                 {tape}
                 <div className="shrink-0">{dock}</div>
               </>
@@ -609,6 +651,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
 
       <Sheet open={viewingSale} title="Venta en curso" onClose={() => setViewingSale(false)}>
         <div className="bg-counter p-4">
+          {forWhomRow}
           {tape}
           {dock}
         </div>

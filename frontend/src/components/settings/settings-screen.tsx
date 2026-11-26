@@ -14,6 +14,7 @@ import { CustomerRequirementsSettings } from "./customer-requirements";
 import { InvoicingSettings } from "./invoicing-settings";
 import { AutomationRules } from "./automation-rules";
 import { WebhooksSettings } from "./webhooks-settings";
+import { WholesaleSettings } from "./wholesale-settings";
 import { applyAccent, applyTheme, readTheme, type ThemeChoice } from "@/components/shell/theme";
 import { ACCENT_ORDER, ACCENTS, type BrandAccent } from "@/domain/appearance";
 import { api, errorMessage } from "@/lib/api";
@@ -187,6 +188,8 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
       </SettingsBlock>
 
       {canChange && <AppointmentSettingsBlock businessId={businessId} />}
+
+      {canChange && <WholesaleSettings businessId={businessId} />}
 
       {canChange && <InvoicingSettings businessId={businessId} />}
 

@@ -49,6 +49,9 @@ export type SaleItem = Schemas["Item"];
 export type PriceTier = Schemas["PriceTier"];
 export type CustomerType = Schemas["CustomerType"];
 export type WholesaleSnapshot = Schemas["WholesaleSnapshot"];
+export type CustomerTypeView = Schemas["TypeView"];
+export type CustomerTypeInput = Schemas["TypeRequest"];
+export type PresentationTiers = Schemas["PresentationTiers"];
 export type SaleCatalogPage = Schemas["CatalogPage"];
 export type Sale = Schemas["SaleDetail"];
 export type SaleReturn = Schemas["ReturnView"];
@@ -442,11 +445,20 @@ export const api = {
     request<Layaway>("POST", `${business(businessId)}/layaways/${layawayId}/cancellation`, input, { "Idempotency-Key": idempotencyKey }),
   saleShortages: (businessId: string, branchId: string) => request<SaleShortage[]>("GET", `${business(businessId)}/branches/${branchId}/sale-shortages`),
   reviewShortage: (businessId: string, shortageId: string) => request<void>("POST", `${business(businessId)}/sale-shortages/${shortageId}/resolution`),
-  customers: (businessId: string, search: string, options: { owing?: boolean; sort?: "NAME" | "DEBT_HIGH" } = {}) =>
+  customers: (businessId: string, search: string, options: { owing?: boolean; sort?: "NAME" | "DEBT_HIGH"; customerTypeId?: string } = {}) =>
     request<CustomerSummary[]>(
       "GET",
-      `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}`,
+      `${business(businessId)}/customers?search=${encodeURIComponent(search)}${options.owing ? "&owing=true" : ""}${options.sort && options.sort !== "NAME" ? `&sort=${options.sort}` : ""}${options.customerTypeId ? `&customerTypeId=${options.customerTypeId}` : ""}`,
     ),
+  /** Kinds of customer with their price; needs the WHOLESALE extra. */
+  customerTypes: (businessId: string) => request<CustomerTypeView[]>("GET", `${business(businessId)}/customer-types`),
+  createCustomerType: (businessId: string, input: CustomerTypeInput) => request<{ id: string }>("POST", `${business(businessId)}/customer-types`, input),
+  updateCustomerType: (businessId: string, typeId: string, input: CustomerTypeInput) => request<void>("PUT", `${business(businessId)}/customer-types/${typeId}`, input),
+  deleteCustomerType: (businessId: string, typeId: string) => request<void>("DELETE", `${business(businessId)}/customer-types/${typeId}`),
+  /** Prices by quantity of every presentation of a product. */
+  productTiers: (businessId: string, productId: string) => request<PresentationTiers[]>("GET", `${business(businessId)}/products/${productId}/tiers`),
+  saveTiers: (businessId: string, productId: string, presentationId: string, tiers: PriceTier[]) =>
+    request<void>("PUT", `${business(businessId)}/products/${productId}/presentations/${presentationId}/tiers`, { tiers }),
   subscription: (businessId: string) => request<SubscriptionNotice | undefined>("GET", `${business(businessId)}/subscription`),
   panelCheck: () => request<{ operator: boolean }>("GET", "/backoffice/me"),
   panelOverview: () => request<PlatformOverview>("GET", "/backoffice/overview"),

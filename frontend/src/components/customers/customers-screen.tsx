@@ -58,6 +58,9 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [form, setForm] = useState<{ customer: CustomerDetail | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Kinds of customer, only with the WHOLESALE extra; empty without it. */
+  const [types, setTypes] = useState<{ id: string; name: string }[]>([]);
+  const [typeFilter, setTypeFilter] = useState("ALL");
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -67,6 +70,16 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
         if (!active) return;
         const allowed = branches.filter((branch) => access.allBranches || access.branchIds.includes(branch.id));
         setPlace({ access, branchId: (allowed.find((branch) => branch.main) ?? allowed[0])?.id ?? null });
+        api.capabilities(businessId).then(
+          (capabilities) => {
+            if (!active || !capabilities.enabled.includes("WHOLESALE")) return;
+            api.customerTypes(businessId).then(
+              (found) => active && setTypes(found.map((type) => ({ id: type.id, name: type.name }))),
+              () => undefined,
+            );
+          },
+          () => undefined,
+        );
       },
       (reason: unknown) => {
         if (active) setFailure(errorMessage(reason));
@@ -77,10 +90,10 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
     };
   }, [businessId]);
 
-  const key = `${search}|${onlyOwing}|${sort}|${revision}`;
+  const key = `${search}|${onlyOwing}|${sort}|${typeFilter}|${revision}`;
   useEffect(() => {
     let active = true;
-    api.customers(businessId, search, { owing: onlyOwing, sort }).then(
+    api.customers(businessId, search, { owing: onlyOwing, sort, customerTypeId: typeFilter === "ALL" ? undefined : typeFilter }).then(
       (items) => {
         if (active) setList({ key, items });
       },
@@ -91,7 +104,7 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
     return () => {
       active = false;
     };
-  }, [businessId, search, onlyOwing, sort, key]);
+  }, [businessId, search, onlyOwing, sort, typeFilter, key]);
 
   useEffect(() => {
     if (!notice) return;
@@ -159,6 +172,14 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
           />
           <SortMenu options={CUSTOMER_SORTS} value={sort} onChange={setSort} />
         </div>
+        {types.length > 0 && (
+          <FilterChips
+            label="Filtrar por tipo de cliente"
+            value={typeFilter}
+            onChange={setTypeFilter}
+            chips={[{ value: "ALL", label: "Todos los tipos" }, ...types.map((type) => ({ value: type.id, label: type.name }))]}
+          />
+        )}
       </Toolbar>
 
       {failure && <FormProblem message={failure} />}
@@ -203,6 +224,8 @@ function Customers({ businessId, tradeName }: { businessId: string; tradeName: s
             businessId={businessId}
             customer={form.customer}
             canSetLimit={can("CREDIT_AUTHORIZE")}
+            types={types}
+            canSetType={can("PRICES_WHOLESALE_MANAGE")}
             startName={form.customer ? undefined : typed.trim()}
             onSaved={(customerId) => {
               setForm(null);
