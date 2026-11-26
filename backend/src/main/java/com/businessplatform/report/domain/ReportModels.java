@@ -30,7 +30,9 @@ public final class ReportModels {
             Long grossProfitCents,
             List<ReportMethodAmount> byMethod,
             ReportPreviousPeriod previous,
-            boolean onlyMine) {}
+            boolean onlyMine,
+            long wholesaleCents,
+            long wholesaleGivenUpCents) {}
 
     public record ReportDayAmount(LocalDate day, long count, long totalCents) {}
 

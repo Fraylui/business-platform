@@ -3,11 +3,13 @@ package com.businessplatform.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.businessplatform.PlatformIntegrationTest;
+import com.businessplatform.tenancy.TenancyService;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +18,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 
 class ReportApiTests extends PlatformIntegrationTest {
@@ -25,6 +28,27 @@ class ReportApiTests extends PlatformIntegrationTest {
         String line(long quantity) {
             return "{\"productId\":\"%s\",\"presentationId\":\"%s\",\"quantity\":%d,\"seenPriceCents\":%d}".formatted(id, presentationId, quantity, priceCents);
         }
+    }
+
+    @Autowired
+    TenancyService tenancy;
+
+    @Test
+    void summaryShowsWholesaleSoldAndGivenUp() throws Exception {
+        var owner = registerBusiness();
+        tenancy.open(owner.businessId()).jdbc().update("INSERT INTO business_capability (capability) VALUES ('WHOLESALE')");
+        var nails = item(owner, "Clavos", 500, 100_000, 3_000);
+        mvc.perform(signed(put("/api/v1/businesses/{b}/products/{p}/presentations/{pr}/tiers", owner.businessId(), nails.id(), nails.presentationId()), owner.session())
+                        .content("{\"tiers\":[{\"minQuantity\":12,\"priceCents\":450}]}"))
+                .andExpect(status().isNoContent());
+        sell(owner, "{\"method\":\"CASH\"}", new Item(nails.id(), nails.presentationId(), 450).line(12_000));
+        sell(owner, "{\"method\":\"CASH\"}", nails.line(1_000));
+
+        report(owner.session(), owner, "summary", today(), today())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCents").value(5_900))
+                .andExpect(jsonPath("$.wholesaleCents").value(5_400))
+                .andExpect(jsonPath("$.wholesaleGivenUpCents").value(600));
     }
 
     @Test

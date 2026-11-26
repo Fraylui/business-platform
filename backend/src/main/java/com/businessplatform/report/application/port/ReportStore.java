@@ -17,7 +17,8 @@ public interface ReportStore {
 
     boolean branchExists(UUID businessId, UUID branchId);
 
-    record Totals(long count, long totalCents, long returnsCents, long grossProfitCents) {}
+    /** {@code wholesaleCents} is what lines below their normal price brought in; {@code wholesaleGivenUpCents}, what they left on the table. */
+    record Totals(long count, long totalCents, long returnsCents, long grossProfitCents, long wholesaleCents, long wholesaleGivenUpCents) {}
 
     Totals totals(UUID businessId, UUID branchId, Instant from, Instant to, UUID soldBy);
 

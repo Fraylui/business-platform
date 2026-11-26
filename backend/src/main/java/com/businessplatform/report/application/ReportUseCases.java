@@ -78,7 +78,9 @@ public class ReportUseCases {
                 store.byMethod(businessId, branchId, start(from), start(to.plusDays(1)), reach.soldBy()),
                 new ReportPreviousPeriod(
                         previousFrom, previousTo, previous.count(), previous.totalCents(), reach.withCosts() ? Long.valueOf(previous.grossProfitCents()) : null),
-                reach.onlyMine());
+                reach.onlyMine(),
+                totals.wholesaleCents(),
+                totals.wholesaleGivenUpCents());
     }
 
     public ReportTimeline timeline(AccessContext context, UUID branchId, LocalDate from, LocalDate to) {

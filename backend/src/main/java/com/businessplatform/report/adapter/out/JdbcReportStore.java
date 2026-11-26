@@ -71,10 +71,15 @@ class JdbcReportStore implements ReportStore {
                                  WHERE l.product_id IS NOT NULL AND %1$s), 0)
                      - coalesce((SELECT sum(rl.amount_cents - round(l.cost_cents::numeric * rl.quantity / l.quantity))
                                  FROM sale_return_line rl JOIN sale_line l ON l.id = rl.sale_line_id JOIN sale s ON s.id = l.sale_id
-                                 WHERE l.product_id IS NOT NULL AND %1$s), 0) AS profit_cents
+                                 WHERE l.product_id IS NOT NULL AND %1$s), 0) AS profit_cents,
+                       coalesce((SELECT sum(l.total_cents) FROM sale_line l JOIN sale s ON s.id = l.sale_id
+                                 WHERE l.price_source <> 'NORMAL' AND %1$s), 0) AS wholesale_cents,
+                       coalesce((SELECT sum(round((l.normal_price_cents - l.list_price_cents)::numeric * l.quantity / 1000)) FROM sale_line l JOIN sale s ON s.id = l.sale_id
+                                 WHERE l.price_source <> 'NORMAL' AND %1$s), 0) AS wholesale_given_up_cents
                 """.formatted(SALES),
-                (row, index) -> new Totals(row.getLong("sales"), row.getLong("total_cents"), row.getLong("returns_cents"), row.getLong("profit_cents")),
-                repeated(5, branchId, from, to, soldBy));
+                (row, index) -> new Totals(row.getLong("sales"), row.getLong("total_cents"), row.getLong("returns_cents"), row.getLong("profit_cents"),
+                        row.getLong("wholesale_cents"), row.getLong("wholesale_given_up_cents")),
+                repeated(7, branchId, from, to, soldBy));
     }
 
     @Override
