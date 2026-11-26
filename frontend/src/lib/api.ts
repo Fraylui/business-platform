@@ -46,6 +46,9 @@ export type StockMovement = Schemas["StockMovementRequest"];
 export type StockAction = StockMovement["action"];
 export type NewStaff = Schemas["StaffRequest"];
 export type SaleItem = Schemas["Item"];
+export type PriceTier = Schemas["PriceTier"];
+export type CustomerType = Schemas["CustomerType"];
+export type WholesaleSnapshot = Schemas["WholesaleSnapshot"];
 export type SaleCatalogPage = Schemas["CatalogPage"];
 export type Sale = Schemas["SaleDetail"];
 export type SaleReturn = Schemas["ReturnView"];
@@ -320,6 +323,8 @@ export const api = {
   /** Every product the branch sells, for the counter to keep on the device. */
   saleCatalogSnapshot: (businessId: string, branchId: string) =>
     request<SaleItem[]>("GET", `${business(businessId)}/branches/${branchId}/sale-catalog/snapshot`),
+  /** Prices by quantity and kinds of customer, for the counter to keep on the device. Needs the WHOLESALE extra. */
+  wholesaleSnapshot: (businessId: string) => request<WholesaleSnapshot>("GET", `${business(businessId)}/wholesale/snapshot`),
   saleCatalog: (businessId: string, branchId: string, filter: { search?: string; line?: string; brand?: string; everything?: boolean }) => {
     const query = new URLSearchParams();
     if (filter.search) query.set("search", filter.search);

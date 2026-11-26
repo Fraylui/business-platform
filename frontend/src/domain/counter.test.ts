@@ -18,6 +18,7 @@ import {
   provisionalSale,
   quantityForAmount,
   refreshPrices,
+  repriceAll,
   saleTotal,
   sellVerdict,
   setUnitPrice,
@@ -290,5 +291,67 @@ describe("texts and saved sale", () => {
     expect(cash.payment.walletConfirmed).toBe(true);
     const yape = provisionalSale(lines, "branch", { method: "YAPE", tenderedCents: null, walletConfirmed: true }, "SN-4F2A-0002", "2026-11-20T10:00:00Z");
     expect(yape.payment.walletConfirmed).toBe(false);
+  });
+});
+
+describe("wholesale prices in the cart", () => {
+  const snapshot = {
+    tiersByPresentation: { pill: [{ minQuantity: 12, priceCents: 90 }] },
+    types: [{ id: "maestro", name: "Maestro de obra", percentOff: 20, fixedPrices: {} }],
+  };
+
+  it("quantityUpToTierLowersPrice", () => {
+    let lines = [buildLine(item(), { presentationId: "pill", quantity: 11 * 1000 }, { snapshot, customerTypeId: null })];
+    expect(lines[0]).toMatchObject({ listPriceCents: 100, normalPriceCents: 100, priceSource: "NORMAL", priceLabel: null });
+    lines = changeQuantity(lines, lines[0].key, 1, { snapshot, customerTypeId: null });
+    expect(lines[0]).toMatchObject({ listPriceCents: 90, unitPriceCents: 90, normalPriceCents: 100, priceSource: "QUANTITY", priceLabel: "Desde 12 u." });
+    lines = changeQuantity(lines, lines[0].key, -1, { snapshot, customerTypeId: null });
+    expect(lines[0]).toMatchObject({ listPriceCents: 100, priceSource: "NORMAL" });
+  });
+
+  it("changingCustomerRepricesEveryLine", () => {
+    const lines = [
+      buildLine(item(), { presentationId: "pill" }, { snapshot, customerTypeId: null }),
+      buildLine(item(), { presentationId: "blister" }, { snapshot, customerTypeId: null }),
+    ];
+    const maestro = repriceAll(lines, snapshot, "maestro");
+    expect(maestro.map((line) => [line.listPriceCents, line.priceSource])).toEqual([
+      [80, "CUSTOMER_TYPE"],
+      [640, "CUSTOMER_TYPE"],
+    ]);
+    const back = repriceAll(maestro, snapshot, null);
+    expect(back.map((line) => [line.listPriceCents, line.priceSource])).toEqual([
+      [100, "NORMAL"],
+      [800, "NORMAL"],
+    ]);
+  });
+
+  it("manualPriceStaysAtOrBelowWholesale", () => {
+    let lines = [buildLine(item(), { presentationId: "pill", quantity: 12 * 1000 }, { snapshot, customerTypeId: null })];
+    lines = setUnitPrice(lines, lines[0].key, 95);
+    expect(lines[0].unitPriceCents).toBe(90);
+    lines = setUnitPrice(lines, lines[0].key, 85);
+    lines = repriceAll(lines, snapshot, "maestro");
+    expect(lines[0]).toMatchObject({ listPriceCents: 80, unitPriceCents: 80 });
+  });
+
+  it("without the extra every line keeps its normal price", () => {
+    const line = buildLine(item(), { presentationId: "pill", quantity: 12 * 1000 });
+    expect(line).toMatchObject({ listPriceCents: 100, normalPriceCents: 100, priceSource: "NORMAL", priceLabel: null });
+  });
+
+  it("the sale carries who it is for and the quote it comes from", () => {
+    const input = toSaleInput([buildLine(item())], "b1", { method: "CASH", tenderedCents: null, walletConfirmed: false }, null, { customerId: "c1", quoteId: "q1" });
+    expect(input).toMatchObject({ customerId: "c1", quoteId: "q1" });
+  });
+});
+
+describe("drafts kept before wholesale prices", () => {
+  it("take their list price as the normal one", () => {
+    const { normalPriceCents, priceSource, priceLabel, ...old } = buildLine(item());
+    void normalPriceCents;
+    void priceSource;
+    void priceLabel;
+    expect(parseDraft(JSON.stringify([old]))[0]).toMatchObject({ normalPriceCents: 100, priceSource: "NORMAL", priceLabel: null });
   });
 });

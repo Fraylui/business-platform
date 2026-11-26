@@ -1,7 +1,7 @@
 "use client";
 
 import { newDeviceCode, offlineRef } from "@/domain/offline";
-import type { SaleInput, SaleItem, SaleSettings } from "@/lib/api";
+import type { SaleInput, SaleItem, SaleSettings, WholesaleSnapshot } from "@/lib/api";
 
 /** What the counter needs to keep selling for one branch, saved the last time it had a connection. */
 export interface CounterSnapshot {
@@ -12,6 +12,8 @@ export interface CounterSnapshot {
   canDiscount: boolean;
   canSellMisc: boolean;
   items: SaleItem[];
+  /** Prices by quantity and kinds of customer; null without the WHOLESALE extra, missing in snapshots saved before it. */
+  wholesale?: WholesaleSnapshot | null;
 }
 
 /** A sale made without internet, waiting on this device until the server takes it. */

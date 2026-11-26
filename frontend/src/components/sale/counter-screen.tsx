@@ -53,6 +53,8 @@ interface Workplace {
   canDiscount: boolean;
   canSellMisc: boolean;
   canLend: boolean;
+  /** The business has prices by quantity and kinds of customer. */
+  wholesale: boolean;
 }
 
 /** The catalog kept on the device is refreshed at most this often while the counter has a connection. */
@@ -64,6 +66,8 @@ async function keepForOffline(businessId: string, personId: string, workplace: W
   const saved = await loadSnapshot(key);
   const fresh = saved && Date.now() - Date.parse(saved.savedAt) < SNAPSHOT_EVERY_MS;
   const items = fresh ? saved.items : await api.saleCatalogSnapshot(businessId, workplace.branchId);
+  // Wholesale prices are renewed with the catalog, so a sale made without internet prices its lines as the server will.
+  const wholesale = !workplace.wholesale ? null : fresh && saved.wholesale !== undefined ? saved.wholesale : await api.wholesaleSnapshot(businessId);
   await saveSnapshot({
     key,
     savedAt: fresh ? saved.savedAt : new Date().toISOString(),
@@ -72,6 +76,7 @@ async function keepForOffline(businessId: string, personId: string, workplace: W
     canDiscount: workplace.canDiscount,
     canSellMisc: workplace.canSellMisc,
     items,
+    wholesale,
   });
 }
 
@@ -83,6 +88,7 @@ function fromSnapshot(snapshot: CounterSnapshot): Workplace {
     canDiscount: snapshot.canDiscount,
     canSellMisc: snapshot.canSellMisc,
     canLend: false,
+    wholesale: Boolean(snapshot.wholesale),
   };
 }
 
@@ -131,6 +137,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
           canDiscount: Boolean(access.permissions.DISCOUNT_APPLY),
           canSellMisc: capabilities.enabled.includes("MISC_ITEMS") && Boolean(access.permissions.SALES_MISC_ITEM),
           canLend: capabilities.enabled.includes("CUSTOMER_CREDIT") && Boolean(access.permissions.CREDIT_AUTHORIZE),
+          wholesale: capabilities.enabled.includes("WHOLESALE"),
         };
         setWorkplace(ready);
         if (settings.allowOfflineSale) {

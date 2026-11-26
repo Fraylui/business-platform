@@ -1,4 +1,5 @@
 import { formatMoney } from "./money";
+import { priceFor, type PriceSource, type WholesalePricing, type WholesaleSnapshot } from "./wholesale";
 import type { PaymentMethod, Sale, SaleInput, SaleItem } from "@/lib/api";
 
 /** Quantities travel in thousandths, so a quarter kilo is exactly 250. */
@@ -23,8 +24,14 @@ export interface CounterLine {
   presentationId: string;
   presentationName: string;
   factor: number;
+  /** The price the line starts from: the wholesale price when one applies. A discount by hand goes below it. */
   listPriceCents: number;
   unitPriceCents: number;
+  /** Today's normal price, shown struck through when a wholesale price applies. */
+  normalPriceCents: number;
+  priceSource: PriceSource;
+  /** Why the price dropped, such as "Desde 12 u."; null at the normal price. */
+  priceLabel: string | null;
   quantity: number;
   serial: string | null;
   prescriptionVerified: boolean;
@@ -84,10 +91,12 @@ export function formatQuantity(thousandths: number, unit: SaleItem["unit"]): str
   return `${text} ${UNIT_LABELS[unit]}`;
 }
 
-export function buildLine(item: SaleItem, choice: LineChoice = {}): CounterLine {
+export function buildLine(item: SaleItem, choice: LineChoice = {}, pricing: WholesalePricing | null = null): CounterLine {
   const presentation = item.presentations.find((option) => option.id === choice.presentationId) ?? item.presentations[0];
   const variant = item.variants.find((option) => option.id === choice.variantId) ?? item.variants[0];
   const serial = choice.serial ?? null;
+  const quantity = choice.quantity ?? ONE;
+  const priced = priceFor(pricing, presentation.priceCents, presentation.id, quantity);
   return {
     key: [item.id, variant.id, presentation.id, serial ?? ""].join("|"),
     item,
@@ -96,9 +105,12 @@ export function buildLine(item: SaleItem, choice: LineChoice = {}): CounterLine 
     presentationId: presentation.id,
     presentationName: presentation.name,
     factor: presentation.factor,
-    listPriceCents: presentation.priceCents,
-    unitPriceCents: presentation.priceCents,
-    quantity: choice.quantity ?? ONE,
+    listPriceCents: priced.priceCents,
+    unitPriceCents: priced.priceCents,
+    normalPriceCents: presentation.priceCents,
+    priceSource: priced.source,
+    priceLabel: priced.label,
+    quantity,
     serial,
     prescriptionVerified: choice.prescriptionVerified ?? false,
     attendedBy: choice.attendedBy ?? null,
@@ -146,6 +158,9 @@ export function buildMiscLine(name: string, priceCents: number, quantity = ONE):
     factor: ONE,
     listPriceCents: priceCents,
     unitPriceCents: priceCents,
+    normalPriceCents: priceCents,
+    priceSource: "NORMAL",
+    priceLabel: null,
     quantity,
     serial: null,
     prescriptionVerified: false,
@@ -165,13 +180,36 @@ function stepOf(line: CounterLine): number {
   return line.item.unit === "UNIT" ? ONE : ONE / 4;
 }
 
-export function changeQuantity(lines: CounterLine[], key: string, direction: 1 | -1): CounterLine[] {
+export function changeQuantity(lines: CounterLine[], key: string, direction: 1 | -1, pricing: WholesalePricing | null = null): CounterLine[] {
   return lines.flatMap((line) => {
     if (line.key !== key) return [line];
     if (line.serial && direction > 0) return [line];
     const quantity = line.quantity + stepOf(line) * direction;
-    return quantity > 0 ? [{ ...line, quantity }] : [];
+    return quantity > 0 ? [reprice({ ...line, quantity }, pricing)] : [];
   });
+}
+
+/**
+ * The line at the price that applies now. A discount by hand stays, unless the new price is already lower; without a
+ * discount the line simply takes the new price. A line sold before it was registered keeps the price typed for it.
+ */
+function reprice(line: CounterLine, pricing: WholesalePricing | null): CounterLine {
+  if (line.misc || line.priceSource === "QUOTE") return line;
+  const priced = priceFor(pricing, line.normalPriceCents, line.presentationId, line.quantity);
+  const discounted = line.unitPriceCents < line.listPriceCents;
+  return {
+    ...line,
+    listPriceCents: priced.priceCents,
+    unitPriceCents: discounted ? Math.min(line.unitPriceCents, priced.priceCents) : priced.priceCents,
+    priceSource: priced.source,
+    priceLabel: priced.label,
+  };
+}
+
+/** Every line again at its best price, as when the cashier changes who the sale is for. */
+export function repriceAll(lines: CounterLine[], snapshot: WholesaleSnapshot | null, customerTypeId: string | null): CounterLine[] {
+  const pricing = snapshot ? { snapshot, customerTypeId } : null;
+  return lines.map((line) => reprice(line, pricing));
 }
 
 export function setUnitPrice(lines: CounterLine[], key: string, unitPriceCents: number): CounterLine[] {
@@ -183,8 +221,16 @@ export function refreshPrices(lines: CounterLine[], items: SaleItem[]): CounterL
   return lines.map((line) => {
     const fresh = line.misc ? undefined : items.find((item) => item.id === line.item.id);
     const presentation = fresh?.presentations.find((option) => option.id === line.presentationId);
-    if (!fresh || !presentation || presentation.priceCents === line.listPriceCents) return line;
-    return { ...line, item: fresh, listPriceCents: presentation.priceCents, unitPriceCents: presentation.priceCents };
+    if (!fresh || !presentation || presentation.priceCents === line.normalPriceCents) return line;
+    return {
+      ...line,
+      item: fresh,
+      listPriceCents: presentation.priceCents,
+      unitPriceCents: presentation.priceCents,
+      normalPriceCents: presentation.priceCents,
+      priceSource: "NORMAL",
+      priceLabel: null,
+    };
   });
 }
 
@@ -253,9 +299,17 @@ export function limitWarning(credit: CreditChoice, creditCents: number): string 
     : `Pasa el límite de ${credit.customerName} por ${formatMoney(beyond)}. Se necesita permiso para fiarlo.`;
 }
 
-export function toSaleInput(lines: CounterLine[], branchId: string, payment: PaymentChoice, credit: { customerId: string; amountCents: number } | null = null): SaleInput {
+export function toSaleInput(
+  lines: CounterLine[],
+  branchId: string,
+  payment: PaymentChoice,
+  credit: { customerId: string; amountCents: number } | null = null,
+  origin: { customerId?: string | null; quoteId?: string | null } = {},
+): SaleInput {
   return {
     branchId,
+    customerId: origin.customerId ?? undefined,
+    quoteId: origin.quoteId ?? undefined,
     credit: credit && credit.amountCents > 0 ? credit : undefined,
     payment: {
       method: payment.method,
@@ -314,7 +368,14 @@ export function parseDraft(stored: string | null): CounterLine[] {
   if (!stored) return [];
   try {
     const lines = JSON.parse(stored) as CounterLine[];
-    return Array.isArray(lines) && lines.every((line) => typeof line.key === "string" && line.quantity > 0 && line.item?.id) ? lines : [];
+    if (!Array.isArray(lines) || !lines.every((line) => typeof line.key === "string" && line.quantity > 0 && line.item?.id)) return [];
+    // A draft kept before wholesale prices existed has its normal price as the list price.
+    return lines.map((line) => ({
+      ...line,
+      normalPriceCents: line.normalPriceCents ?? line.listPriceCents,
+      priceSource: line.priceSource ?? "NORMAL",
+      priceLabel: line.priceLabel ?? null,
+    }));
   } catch {
     return [];
   }
@@ -363,9 +424,8 @@ export function provisionalSale(lines: CounterLine[], branchId: string, payment:
       unregistered: Boolean(line.misc),
       attendedBy: line.attendedBy ?? "",
       attendedByName: "",
-      // Wholesale prices reach the device in task 6 of loop 21; until then every line keeps its normal price.
-      normalPriceCents: line.listPriceCents,
-      priceSource: "NORMAL" as const,
+      normalPriceCents: line.normalPriceCents,
+      priceSource: line.priceSource,
     })),
     credit: null as unknown as Sale["credit"],
     // A sale kept on the device has no electronic receipt yet: it is issued when the server takes the sale.
