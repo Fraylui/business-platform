@@ -164,6 +164,7 @@ function Reports({ businessId }: { businessId: string }) {
         <div className="mt-8 space-y-12">
           {shown.summary.onlyMine && <p className="text-sm text-ink-soft">Ves solo tus propias ventas.</p>}
           <Headline summary={shown.summary} period={period} days={shown.timeline.days.map((item) => item.totalCents)} />
+          <WholesaleLine summary={shown.summary} />
           <section aria-label="Cuándo se vende" className="grid gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             {period !== "DAY" ? (
               <Days timeline={shown.timeline} before={shown.before?.timeline ?? null} compareLabel={capital(previousName(period))} />
@@ -250,6 +251,17 @@ function Headline({ summary, period, days }: { summary: ReportSummary; period: C
       <Figure label="Devoluciones" value={summary.returnsCents > 0 ? `− ${formatMoney(summary.returnsCents)}` : formatMoney(0)} tone={summary.returnsCents > 0 ? "text-danger" : ""} />
       <Figure label="Neto" value={formatMoney(summary.netCents)} />
     </section>
+  );
+}
+
+/** What wholesale prices brought in and what they left on the table; only once something sold below its normal price. */
+function WholesaleLine({ summary }: { summary: ReportSummary }) {
+  if (summary.wholesaleCents <= 0) return null;
+  return (
+    <p className="-mt-9 text-[15px] text-ink-mid">
+      A precio por mayor vendiste <span className="font-mono font-semibold text-ink tabular">{formatMoney(summary.wholesaleCents)}</span>; frente al precio normal,
+      dejaste de cobrar <span className="font-mono font-semibold text-ink tabular">{formatMoney(summary.wholesaleGivenUpCents)}</span>.
+    </p>
   );
 }
 
