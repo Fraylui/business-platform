@@ -3,9 +3,11 @@
 import { ChevronUp, LoaderCircle } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addLine,
+  applyQuotedPrice,
   buildLine,
   buildMiscLine,
   changeQuantity,
@@ -58,6 +60,8 @@ interface Workplace {
   canLend: boolean;
   /** The business has prices by quantity and kinds of customer. */
   wholesale: boolean;
+  /** The person may save the sale as a quote. */
+  canQuote: boolean;
 }
 
 /** The catalog kept on the device is refreshed at most this often while the counter has a connection. */
@@ -92,6 +96,7 @@ function fromSnapshot(snapshot: CounterSnapshot): Workplace {
     canSellMisc: snapshot.canSellMisc,
     canLend: false,
     wholesale: Boolean(snapshot.wholesale),
+    canQuote: false,
   };
 }
 
@@ -141,6 +146,7 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
           canSellMisc: capabilities.enabled.includes("MISC_ITEMS") && Boolean(access.permissions.SALES_MISC_ITEM),
           canLend: capabilities.enabled.includes("CUSTOMER_CREDIT") && Boolean(access.permissions.CREDIT_AUTHORIZE),
           wholesale: capabilities.enabled.includes("WHOLESALE"),
+          canQuote: capabilities.enabled.includes("WHOLESALE") && (access.owner || Boolean(access.permissions.QUOTES_CREATE)),
         };
         setWorkplace(ready);
         if (settings.allowOfflineSale) {
@@ -201,7 +207,8 @@ function BusinessCounter({ businessId, tradeName, personId }: { businessId: stri
 }
 
 function Counter({ businessId, tradeName, personId, workplace }: { businessId: string; tradeName: string; personId: string; workplace: Workplace }) {
-  const { branchId, settings, productLines, canDiscount, canSellMisc, canLend, wholesale: hasWholesale } = workplace;
+  const { branchId, settings, productLines, canDiscount, canSellMisc, canLend, wholesale: hasWholesale, canQuote } = workplace;
+  const router = useRouter();
   const storageKey = draftKey(businessId, personId);
   const startingPayment = useMemo<PaymentChoice>(() => ({ method: settings.defaultPaymentMethod, tenderedCents: null, walletConfirmed: false }), [settings.defaultPaymentMethod]);
 
@@ -229,6 +236,8 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
   const [holding, setHolding] = useState(false);
   const [wholesale, setWholesale] = useState<WholesaleSnapshot | null>(null);
   const [forWhom, setForWhom] = useState<SaleCustomer | null>(null);
+  /** The quote this sale comes from; an expired one sells at today's prices. */
+  const [fromQuote, setFromQuote] = useState<{ id: string; code: string; expired: boolean } | null>(null);
   const customerTypeId = forWhom?.typeId ?? null;
   const pricing = useMemo<WholesalePricing | null>(() => (wholesale ? { snapshot: wholesale, customerTypeId } : null), [wholesale, customerTypeId]);
   /** The kind of customer when wholesale prices arrive later than the choice of customer. */
@@ -267,6 +276,82 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       active = false;
     };
   }, [businessId, hasWholesale, savedSnapshot]);
+
+  // "Vender esta proforma" opens the counter with ?proforma=<id>: its lines, its customer and its prices.
+  useEffect(() => {
+    const quoteId = new URLSearchParams(window.location.search).get("proforma");
+    if (!quoteId || !hasWholesale) return;
+    window.history.replaceState(null, "", "/");
+    let active = true;
+    void (async () => {
+      try {
+        const quote = await api.quote(businessId, quoteId);
+        if (quote.status !== "OPEN" && quote.status !== "EXPIRED") {
+          if (active) setNotice(`La proforma ${quote.code} ya se vendió o se anuló.`);
+          return;
+        }
+        const [items, prices, customer] = await Promise.all([
+          api.saleCatalogSnapshot(businessId, branchId),
+          api.wholesaleSnapshot(businessId),
+          quote.customerId ? api.customer(businessId, quote.customerId) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        const who = customer ? { id: customer.id, name: customer.displayName, typeId: customer.customerTypeId ?? null, typeName: customer.customerTypeName ?? null } : null;
+        const quotePricing = { snapshot: prices, customerTypeId: who?.typeId ?? null };
+        const expired = quote.status === "EXPIRED";
+        const loaded = quote.lines.flatMap((quoted) => {
+          const item = items.find((candidate) => candidate.id === quoted.productId);
+          if (!item) return [];
+          const line = buildLine(item, { presentationId: quoted.presentationId, variantId: quoted.variantId, quantity: quoted.quantity }, quotePricing);
+          return [expired ? line : applyQuotedPrice(line, quoted.unitPriceCents, quote.code)];
+        });
+        typeRef.current = who?.typeId ?? null;
+        setWholesale(prices);
+        setForWhom(who);
+        setLines(loaded);
+        setFromQuote({ id: quote.id, code: quote.code, expired });
+        if (loaded.length < quote.lines.length) setNotice("Algunos productos de la proforma ya no están a la venta.");
+      } catch (reason) {
+        if (active) setNotice(errorMessage(reason));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [businessId, branchId, hasWholesale]);
+
+  const [savingQuote, setSavingQuote] = useState(false);
+  /** Saves the sale on screen as a quote, with today's prices, and opens it to share or print. */
+  const saveQuote = async () => {
+    if (lines.some((current) => current.misc)) {
+      setNotice("Los productos varios no van en una proforma. Quítalos o regístralos primero.");
+      return;
+    }
+    setSavingQuote(true);
+    try {
+      const quote = await api.createQuote(businessId, {
+        branchId,
+        customerId: forWhom?.id,
+        lines: lines.map((current) => ({
+          productId: current.item.id,
+          variantId: current.variantId,
+          presentationId: current.presentationId,
+          quantity: current.quantity,
+          seenPriceCents: current.priceSource === "QUOTE" ? undefined : current.listPriceCents,
+        })),
+      });
+      setLines([]);
+      typeRef.current = null;
+      setForWhom(null);
+      setFromQuote(null);
+      setFromQuote(null);
+      router.push(`/ventas/proformas?id=${quote.id}`);
+    } catch (reason) {
+      setNotice(errorMessage(reason));
+    } finally {
+      setSavingQuote(false);
+    }
+  };
 
   const searchRef = useRef<HTMLInputElement>(null);
   const saleKey = useRef<string | null>(null);
@@ -445,7 +530,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     saleKey.current ??= newIdempotencyKey();
     try {
       const owed = credit ? { customerId: credit.customerId, amountCents: split.creditCents } : null;
-      const input = { ...toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed, { customerId: forWhom?.id }), receipt: receiptAvailable ? toReceiptRequest(receiptPick) : undefined };
+      const input = { ...toSaleInput(lines, branchId, { ...payment, tenderedCents }, owed, { customerId: forWhom?.id, quoteId: fromQuote?.id }), receipt: receiptAvailable ? toReceiptRequest(receiptPick) : undefined };
       const sale = await api.sell(businessId, input, saleKey.current).catch(async (failure: unknown) => {
         if (!isUnreachable(failure) || !settings.allowOfflineSale) throw failure;
         setReachable(false);
@@ -491,7 +576,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
     } finally {
       setBusy(false);
     }
-  }, [branchId, busy, businessId, credit, forWhom, lines, loadCash, needsRegister, payment, personId, receiptAvailable, receiptPick, setReceiptPick, settings.allowOfflineSale, startingPayment,
+  }, [branchId, busy, businessId, credit, forWhom, fromQuote, lines, loadCash, needsRegister, payment, personId, receiptAvailable, receiptPick, setReceiptPick, settings.allowOfflineSale, startingPayment,
     startingReceipt, total, typed, updatePrices]);
 
   useEffect(() => {
@@ -522,12 +607,32 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
       canDiscount={canDiscount}
       onChange={(key, direction) => setLines((current) => changeQuantity(current, key, direction, pricing))}
       onPrice={(key, cents) => setLines((current) => setUnitPrice(current, key, cents))}
-      onClear={() => setLines([])}
+      onClear={() => {
+        setLines([]);
+        setFromQuote(null);
+      }}
       hintFor={(line) => (wholesale && !line.misc ? nextTierHint(wholesale.tiersByPresentation[line.presentationId] ?? [], line.quantity) : null)}
     />
   );
   const forWhomRow = hasWholesale && (
-    <CustomerForSale businessId={businessId} customer={forWhom} onChange={chooseCustomer} searchable={reachable} />
+    <>
+      <CustomerForSale businessId={businessId} customer={forWhom} onChange={chooseCustomer} searchable={reachable} />
+      {fromQuote && (
+        <p role="status" className={`mt-1 rounded-lg px-3 py-2 text-sm font-semibold ${fromQuote.expired ? "bg-warn-wash text-warn" : "bg-stamp-wash text-stamp"}`}>
+          {fromQuote.expired ? "Esta proforma venció: se usan los precios de hoy." : `Vendiendo la proforma ${fromQuote.code}.`}
+        </p>
+      )}
+    </>
+  );
+  const quoteButton = canQuote && lines.length > 0 && !fromQuote && (
+    <button
+      type="button"
+      disabled={savingQuote || !reachable}
+      onClick={() => void saveQuote()}
+      className="mt-2 h-11 w-full shrink-0 rounded-xl border border-rule-strong text-sm font-semibold hover:border-ink disabled:opacity-50"
+    >
+      {savingQuote ? "Guardando proforma…" : "Guardar como proforma"}
+    </button>
   );
   const dock = lines.length > 0 && (
     <PaymentDock
@@ -607,6 +712,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
               <>
                 {forWhomRow}
                 {tape}
+                {quoteButton}
                 <div className="shrink-0">{dock}</div>
               </>
             )}
@@ -653,6 +759,7 @@ function Counter({ businessId, tradeName, personId, workplace }: { businessId: s
         <div className="bg-counter p-4">
           {forWhomRow}
           {tape}
+          {quoteButton}
           {dock}
         </div>
       </Sheet>

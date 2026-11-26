@@ -52,6 +52,10 @@ export type WholesaleSnapshot = Schemas["WholesaleSnapshot"];
 export type CustomerTypeView = Schemas["TypeView"];
 export type CustomerTypeInput = Schemas["TypeRequest"];
 export type PresentationTiers = Schemas["PresentationTiers"];
+export type QuoteDetail = Schemas["QuoteDetail"];
+export type QuoteSummary = Schemas["QuoteSummary"];
+export type QuoteStatus = QuoteDetail["status"];
+export type QuoteInput = Schemas["NewQuoteRequest"];
 export type SaleCatalogPage = Schemas["CatalogPage"];
 export type Sale = Schemas["SaleDetail"];
 export type SaleReturn = Schemas["ReturnView"];
@@ -455,6 +459,17 @@ export const api = {
   createCustomerType: (businessId: string, input: CustomerTypeInput) => request<{ id: string }>("POST", `${business(businessId)}/customer-types`, input),
   updateCustomerType: (businessId: string, typeId: string, input: CustomerTypeInput) => request<void>("PUT", `${business(businessId)}/customer-types/${typeId}`, input),
   deleteCustomerType: (businessId: string, typeId: string) => request<void>("DELETE", `${business(businessId)}/customer-types/${typeId}`),
+  /** Price offers that are not receipts; they need the WHOLESALE extra. */
+  quotes: (businessId: string, filter: { status?: QuoteStatus; q?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (filter.status) query.set("status", filter.status);
+    if (filter.q) query.set("q", filter.q);
+    return request<QuoteSummary[]>("GET", `${business(businessId)}/quotes?${query}`);
+  },
+  quote: (businessId: string, quoteId: string) => request<QuoteDetail>("GET", `${business(businessId)}/quotes/${quoteId}`),
+  createQuote: (businessId: string, input: QuoteInput) => request<QuoteDetail>("POST", `${business(businessId)}/quotes`, input),
+  voidQuote: (businessId: string, quoteId: string) => request<QuoteDetail>("POST", `${business(businessId)}/quotes/${quoteId}/void`),
+  duplicateQuote: (businessId: string, quoteId: string) => request<QuoteDetail>("POST", `${business(businessId)}/quotes/${quoteId}/duplicate`),
   /** Prices by quantity of every presentation of a product. */
   productTiers: (businessId: string, productId: string) => request<PresentationTiers[]>("GET", `${business(businessId)}/products/${productId}/tiers`),
   saveTiers: (businessId: string, productId: string, presentationId: string, tiers: PriceTier[]) =>

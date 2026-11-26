@@ -189,6 +189,8 @@ button:not(:disabled) {
 
   #printable-receipt,
   #printable-receipt *,
+  #printable-quote,
+  #printable-quote *,
   #printable-labels,
   #printable-labels * {
     visibility: visible;
@@ -208,7 +210,8 @@ button:not(:disabled) {
     box-shadow: none !important;
   }
 
-  #printable-receipt {
+  #printable-receipt,
+  #printable-quote {
     position: fixed;
     inset: 0 auto auto 0;
     width: 80mm;

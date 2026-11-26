@@ -206,6 +206,15 @@ function reprice(line: CounterLine, pricing: WholesalePricing | null): CounterLi
   };
 }
 
+/**
+ * A line loaded from a valid quote keeps the quoted price when it is lower than today's, as the server does when it
+ * turns the quote into a sale. That line is then left alone when the sale is repriced.
+ */
+export function applyQuotedPrice(line: CounterLine, quotedCents: number, quoteCode: string): CounterLine {
+  if (quotedCents >= line.listPriceCents) return line;
+  return { ...line, listPriceCents: quotedCents, unitPriceCents: quotedCents, priceSource: "QUOTE", priceLabel: `Proforma ${quoteCode}` };
+}
+
 /** Every line again at its best price, as when the cashier changes who the sale is for. */
 export function repriceAll(lines: CounterLine[], snapshot: WholesaleSnapshot | null, customerTypeId: string | null): CounterLine[] {
   const pricing = snapshot ? { snapshot, customerTypeId } : null;

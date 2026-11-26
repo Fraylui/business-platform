@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addLine,
+  applyQuotedPrice,
   availabilityLabel,
   billsFor,
   buildLine,
@@ -353,5 +354,18 @@ describe("drafts kept before wholesale prices", () => {
     void priceSource;
     void priceLabel;
     expect(parseDraft(JSON.stringify([old]))[0]).toMatchObject({ normalPriceCents: 100, priceSource: "NORMAL", priceLabel: null });
+  });
+});
+
+describe("a line from a quote", () => {
+  it("keeps the quoted price only when it is lower than today's", () => {
+    const line = buildLine(item(), { presentationId: "pill" });
+    expect(applyQuotedPrice(line, 90, "P-000001")).toMatchObject({ listPriceCents: 90, unitPriceCents: 90, priceSource: "QUOTE", priceLabel: "Proforma P-000001" });
+    expect(applyQuotedPrice(line, 120, "P-000001")).toMatchObject({ listPriceCents: 100, priceSource: "NORMAL" });
+  });
+
+  it("is not repriced when the customer changes", () => {
+    const line = applyQuotedPrice(buildLine(item(), { presentationId: "pill" }), 90, "P-000001");
+    expect(repriceAll([line], null, null)[0].listPriceCents).toBe(90);
   });
 });

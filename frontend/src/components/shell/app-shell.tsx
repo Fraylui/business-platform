@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, House, BookUser, CalendarDays, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
+import { Bell, House, BookUser, CalendarDays, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, FileText, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -36,11 +36,12 @@ interface Modules {
   commissions: boolean;
   workOrders: boolean;
   appointments: boolean;
+  quotes: boolean;
   configure: boolean;
   overview: boolean;
 }
 
-const NO_MODULES: Modules = { commissions: false, workOrders: false, appointments: false, configure: false, overview: false };
+const NO_MODULES: Modules = { commissions: false, workOrders: false, appointments: false, quotes: false, configure: false, overview: false };
 
 interface Alert {
   kind: string;
@@ -57,7 +58,7 @@ interface DayFigure {
 }
 
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor({ commissions, workOrders, appointments, configure, overview }: Modules): Section[] {
+function sectionsFor({ commissions, workOrders, appointments, quotes, configure, overview }: Modules): Section[] {
   return [
     {
       title: "Operación",
@@ -90,6 +91,16 @@ function sectionsFor({ commissions, workOrders, appointments, configure, overvie
           icon: Wallet,
           keywords: "efectivo abrir cerrar gastos",
         },
+        ...(quotes
+          ? [
+              {
+                href: "/ventas/proformas",
+                label: "Proformas",
+                icon: FileText,
+                keywords: "cotizacion presupuesto mayorista precio",
+              },
+            ]
+          : []),
         {
           href: "/separados",
           label: "Separados",
@@ -260,6 +271,7 @@ export function AccessBar() {
             commissions: capabilities.enabled.includes("STAFF_COMMISSIONS"),
             workOrders: capabilities.enabled.includes("WORK_ORDERS"),
             appointments: capabilities.enabled.includes("APPOINTMENTS"),
+            quotes: capabilities.enabled.includes("WHOLESALE") && (access.owner || "QUOTES_CREATE" in access.permissions || "SALES_SELL" in access.permissions),
             configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions,
             overview: seesOverview(access),
           },
