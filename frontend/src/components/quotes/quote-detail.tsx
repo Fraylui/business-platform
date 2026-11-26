@@ -1,9 +1,10 @@
 "use client";
 
-import { Copy, MessageCircle, Printer, ShoppingBasket } from "lucide-react";
+import { Copy, MessageCircle, ShoppingBasket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProblem } from "@/components/inventory/controls";
+import { PrintButtons } from "@/components/ui/print-buttons";
 import { quotePrintModel, quoteStatusLabel, quoteWhatsappText, whatsappLink, type QuotePrintModel } from "@/domain/quotes";
 import { api, errorMessage, type QuoteDetail } from "@/lib/api";
 
@@ -58,7 +59,7 @@ export function QuoteCard({ businessId, tradeName, quote, canQuote, canSell, onC
           <MessageCircle className="size-4" aria-hidden />
           WhatsApp
         </a>
-        <PrintButtons />
+        <PrintButtons targetId="printable-quote" />
       </div>
 
       {sellable && canSell && (
@@ -111,35 +112,6 @@ export function QuoteCard({ businessId, tradeName, quote, canQuote, canSell, onC
       <div className="hidden print:block">
         <QuotePaper model={model} status={null} printable />
       </div>
-    </div>
-  );
-}
-
-/** Ticket for the thermal printer, or an A4 sheet to print or save as PDF. */
-function PrintButtons() {
-  const print = (format: "ticket" | "a4") => {
-    let page: HTMLStyleElement | null = null;
-    if (format === "a4") {
-      page = document.createElement("style");
-      page.textContent = "@media print { @page { size: A4; margin: 14mm; } #printable-quote { width: 100% !important; font-size: 11pt; } }";
-      document.head.appendChild(page);
-    }
-    const cleanUp = () => {
-      page?.remove();
-      window.removeEventListener("afterprint", cleanUp);
-    };
-    window.addEventListener("afterprint", cleanUp);
-    window.print();
-  };
-  return (
-    <div className="flex overflow-hidden rounded-xl border border-rule-strong">
-      <button type="button" onClick={() => print("ticket")} className="flex h-12 flex-1 items-center justify-center gap-2 font-semibold hover:bg-shelf">
-        <Printer className="size-4" aria-hidden />
-        Ticket
-      </button>
-      <button type="button" onClick={() => print("a4")} className="h-12 border-l border-rule-strong px-3 font-semibold hover:bg-shelf">
-        A4
-      </button>
     </div>
   );
 }

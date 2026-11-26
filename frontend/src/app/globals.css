@@ -191,6 +191,8 @@ button:not(:disabled) {
   #printable-receipt *,
   #printable-quote,
   #printable-quote *,
+  #printable-transfer,
+  #printable-transfer *,
   #printable-labels,
   #printable-labels * {
     visibility: visible;
@@ -211,7 +213,8 @@ button:not(:disabled) {
   }
 
   #printable-receipt,
-  #printable-quote {
+  #printable-quote,
+  #printable-transfer {
     position: fixed;
     inset: 0 auto auto 0;
     width: 80mm;
