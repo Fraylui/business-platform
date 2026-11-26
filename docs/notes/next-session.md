@@ -2,6 +2,22 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-11-26, Loop 22 casi cerrado)
+
+- **Loop 22, Traspasos entre sucursales**, en la rama `loop-22-transfers` (todavía no unida a `main`). Diseño en `docs/loops/22-transfers.md`, plan en `docs/loops/22-transfers-plan.md` y decisiones en `docs/loops/22-transfers-decisions.md`.
+  - **Hecho:**
+    - Sucursales y su cupo (Ajustes y `/panel`).
+    - Enviar, recibir con diferencia, "Enviado y recibido" y cancelar.
+    - Documento interno de traslado.
+    - Stock por sucursal y "En camino" en la ficha.
+    - Pérdidas en Reportes.
+  - **Pruebas:** las del servidor y del frontend de cada tarea están en verde. El recorrido `transfers-journey.mjs` pasó 15 de 15.
+  - **Falta para cerrar `v0.24.0`:**
+    1. Correr `quality.cmd`, solo y sin otros programas abiertos. El sistema lo cortó por falta de memoria.
+    2. Escribir aquí sus cifras.
+    3. Unir a `main` con avance rápido y poner la etiqueta `v0.24.0`.
+- **Después:** la GRE electrónica (extra pagado) sobre los traspasos; comida; la segunda parte de la agenda.
+
 ## Dónde quedó el trabajo (2026-11-26, `v0.23.0` cerrada)
 
 - **`v0.23.0` cerrada en `main`** (Loop 21, `docs/loops/21-wholesale.md`, plan en `docs/loops/21-wholesale-plan.md`):
