@@ -2,6 +2,7 @@ package local;
 
 import com.businessplatform.category.PaidExtras;
 import com.businessplatform.category.PaidExtra;
+import com.businessplatform.team.BranchCapacity;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -25,8 +26,10 @@ public class LocalTools {
 
     private final PaidExtras extras;
     private final JdbcTemplate control;
+    private final BranchCapacity branches;
 
-    public LocalTools(PaidExtras extras, JdbcTemplate control) {
+    public LocalTools(PaidExtras extras, JdbcTemplate control, BranchCapacity branches) {
+        this.branches = branches;
         this.extras = extras;
         this.control = control;
     }
@@ -52,6 +55,13 @@ public class LocalTools {
     void grant(@PathVariable UUID businessId, @PathVariable PaidExtra extra, HttpServletRequest request) {
         requireLocal(request);
         extras.grant(businessId, extra, UUID.randomUUID());
+    }
+
+    @PostMapping("/local/businesses/{businessId}/branches/{count}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void allowBranches(@PathVariable UUID businessId, @PathVariable int count, HttpServletRequest request) {
+        requireLocal(request);
+        branches.setAllowed(businessId, count);
     }
 
     /** Lets /local/** through the platform's closed-by-default security, before every other chain. */
