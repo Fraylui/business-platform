@@ -39,6 +39,10 @@ import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.LimitKey;
+import com.businessplatform.sales.application.port.QuoteStore;
+import com.businessplatform.sales.domain.QuoteModels.QuoteDetail;
+import com.businessplatform.sales.domain.QuoteModels.QuoteStatus;
+import com.businessplatform.sales.domain.QuoteRules;
 import com.businessplatform.team.Permission;
 import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.wholesale.WholesaleModels.PricedLine;
@@ -52,6 +56,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -86,12 +91,14 @@ public class SaleUseCases {
     private final BusinessEvents events;
     private final ElectronicReceipts receipts;
     private final WholesalePricing wholesale;
+    private final QuoteStore quotes;
 
     public SaleUseCases(
             SaleStore store, SaleStock stock, SaleCash cash, SaleCatalog catalog, CustomerCredit credit, SaleCommissions commissions, Clock clock, BusinessEvents events,
-            ElectronicReceipts receipts, CustomerDirectory customers, WholesalePricing wholesale) {
+            ElectronicReceipts receipts, CustomerDirectory customers, WholesalePricing wholesale, QuoteStore quotes) {
         this.customers = customers;
         this.wholesale = wholesale;
+        this.quotes = quotes;
         this.events = events;
         this.receipts = receipts;
         this.store = store;
@@ -115,11 +122,17 @@ public class SaleUseCases {
             SaleStock.Purpose purpose,
             OfflineOrigin offline,
             AtomicBoolean priceChanged,
-            SalePricing pricing) {
+            SalePricing pricing,
+            Map<List<UUID>, Long> quoted) {
 
         /** Layaways and agreed lines keep the normal price. */
         Checkout(UUID businessId, UUID saleId, UUID branchId, LocalDate today, boolean allowShortage, AccessContext context, SaleStock.Purpose purpose) {
-            this(businessId, saleId, branchId, today, allowShortage, context, purpose, null, new AtomicBoolean(), SalePricing.NORMAL);
+            this(businessId, saleId, branchId, today, allowShortage, context, purpose, null, new AtomicBoolean(), SalePricing.NORMAL, Map.of());
+        }
+
+        /** The price a valid quote promised for this presentation and variant, or null. */
+        Long quotedPrice(UUID presentationId, UUID variantId) {
+            return quoted.get(List.of(presentationId, variantId));
         }
     }
 
@@ -135,9 +148,6 @@ public class SaleUseCases {
         }
         var businessId = context.businessId();
         var offline = request.offline();
-        // Without a customer of its own, a sale on credit is for the customer who owes it.
-        var creditRequest = request.credit() == null || request.credit().customerId() != null ? request.credit()
-                : new CreditRequest(request.customerId(), request.credit().amountCents());
         return store.inTransaction(businessId, () -> {
             if (!store.branchExists(businessId, request.branchId())) {
                 throw DomainException.notFound();
@@ -154,21 +164,33 @@ public class SaleUseCases {
             var settings = store.settings(businessId);
             var soldAt = offline == null ? null : soldAtOf(offline, settings, request);
             var day = soldAt == null ? LocalDate.now(clock.withZone(BUSINESS_ZONE)) : LocalDate.ofInstant(soldAt, BUSINESS_ZONE);
+            var quote = request.quoteId() == null ? null : openQuote(businessId, request.quoteId());
+            var saleCustomer = request.customerId() != null ? request.customerId() : quote == null ? null : quote.customerId();
+            var pricing = wholesale.forSale(businessId, saleCustomer);
+            if (quote != null && !pricing.enabled()) {
+                throw QuoteUseCases.extraRequired();
+            }
+            // Credit without a customer of its own is lent to the customer the sale is for.
+            var creditRequest = request.credit() == null || request.credit().customerId() != null ? request.credit()
+                    : new CreditRequest(saleCustomer, request.credit().amountCents());
             // The goods of a sale made without internet already left the shelf, so a shortage never stops it.
             var checkout = new Checkout(
                     businessId, UUID.randomUUID(), request.branchId(), day, offline != null || settings.allowSaleWithoutStock(), context, SaleStock.Purpose.SALE,
-                    offline == null ? null : new OfflineOrigin(offline.ref(), soldAt), new AtomicBoolean(), wholesale.forSale(businessId, request.customerId()));
+                    offline == null ? null : new OfflineOrigin(offline.ref(), soldAt), new AtomicBoolean(), pricing, quotedPrices(quote));
             var lines = prepareLines(checkout, request.lines());
             var subtotal = lines.stream().mapToLong(line -> SaleRules.lineTotal(line.listPriceCents(), line.quantity())).sum();
             var total = lines.stream().mapToLong(NewLine::totalCents).sum();
             var lent = creditRequest == null ? 0 : lend(checkout, creditRequest, total);
-            var customerId = request.customerId() != null ? request.customerId() : lent > 0 ? creditRequest.customerId() : null;
+            var customerId = saleCustomer != null ? saleCustomer : lent > 0 ? creditRequest.customerId() : null;
             // Nobody could check the phone for a wallet payment made without internet: it waits to be confirmed.
             var paid = offline == null ? request.payment() : new SalePayment(request.payment().method(), request.payment().tenderedCents(), false);
             var payment = paymentFor(paid, total - lent);
             store.save(businessId, new NewSale(
                     checkout.saleId(), store.nextNumber(businessId), request.branchId(), context.personId(), subtotal, subtotal - total, total, payment, lines,
-                    soldAt, offline == null ? null : offline.ref(), checkout.priceChanged().get(), customerId));
+                    soldAt, offline == null ? null : offline.ref(), checkout.priceChanged().get(), customerId, request.quoteId()));
+            if (quote != null && !quotes.markConverted(businessId, quote.id(), checkout.saleId())) {
+                throw QuoteUseCases.notOpen();
+            }
             recordCommissions(businessId, request.branchId(), context.personId(), lines);
             if (lent > 0) {
                 credit.charge(businessId, new Charge(checkout.saleId(), creditRequest.customerId(), request.branchId(), lent, context.personId()));
@@ -582,7 +604,7 @@ public class SaleUseCases {
                 .filter(item -> item.id().equals(request.presentationId()))
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
-        var priced = listPriceFor(checkout, product, presentation, request.quantity(), request.seenPriceCents());
+        var priced = listPriceFor(checkout, product, presentation, variant.id(), request.quantity(), request.seenPriceCents());
         var listPrice = priced.priceCents();
         var unitPrice = priceToCharge(checkout.context(), checkout.branchId(), listPrice, request.unitPriceCents());
         var baseQuantity = SaleRules.baseQuantity(request.quantity(), presentation.factor(), product.wholeUnitsOnly());
@@ -600,12 +622,16 @@ public class SaleUseCases {
      * The price the line starts from. At the counter it must be today's price. A sale made without internet keeps the price
      * the cashier saw, if the product really had it in the days before; the sale is then marked so the owner can see it.
      */
-    private PricedLine listPriceFor(Checkout checkout, Sellable product, SaleStock.Presentation presentation, long quantity, long seenPrice) {
+    private PricedLine listPriceFor(Checkout checkout, Sellable product, SaleStock.Presentation presentation, UUID variantId, long quantity, long seenPrice) {
         var pricing = checkout.pricing();
         var normal = presentation.priceCents();
         var best = pricing.enabled()
                 ? WholesaleRules.bestPrice(normal, presentation.id(), wholesale.tiers(checkout.businessId(), presentation.id()), quantity, pricing.type())
                 : new PricedLine(normal, PriceSource.NORMAL, null);
+        var quoted = checkout.quotedPrice(presentation.id(), variantId);
+        if (quoted != null && QuoteRules.priceOnConversion(quoted, best.priceCents(), false) < best.priceCents()) {
+            best = new PricedLine(quoted, PriceSource.QUOTE, "Proforma");
+        }
         if (seenPrice == best.priceCents()) {
             return best;
         }
@@ -627,6 +653,25 @@ public class SaleUseCases {
         }
         checkout.priceChanged().set(true);
         return new PricedLine(seenPrice, source, null);
+    }
+
+    /** The quote a sale comes from, held until the sale is saved. A voided or converted quote cannot be sold again. */
+    private QuoteDetail openQuote(UUID businessId, UUID quoteId) {
+        var quote = quotes.lock(businessId, quoteId, LocalDate.now(clock.withZone(BUSINESS_ZONE))).orElseThrow(DomainException::notFound);
+        if (quote.status() != QuoteStatus.OPEN && quote.status() != QuoteStatus.EXPIRED) {
+            throw QuoteUseCases.notOpen();
+        }
+        return quote;
+    }
+
+    /** A valid quote keeps its prices; an expired one sells at today's. */
+    private static Map<List<UUID>, Long> quotedPrices(QuoteDetail quote) {
+        if (quote == null || quote.status() != QuoteStatus.OPEN) {
+            return Map.of();
+        }
+        var prices = new HashMap<List<UUID>, Long>();
+        quote.lines().forEach(line -> prices.merge(List.of(line.presentationId(), line.variantId()), line.unitPriceCents(), Math::min));
+        return prices;
     }
 
     /** Nothing is withdrawn: the product does not exist yet, so its stock and cost are unknown. */
@@ -667,7 +712,7 @@ public class SaleUseCases {
         }
     }
 
-    private static Variant variantOf(Sellable product, UUID requested) {
+    static Variant variantOf(Sellable product, UUID requested) {
         if (requested == null) {
             if (product.variants().size() > 1) {
                 throw new DomainException(Kind.UNPROCESSABLE, "VARIANT_REQUIRED", "Elige la variante de %s.".formatted(product.name()));

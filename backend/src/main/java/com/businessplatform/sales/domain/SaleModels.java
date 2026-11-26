@@ -50,10 +50,11 @@ public final class SaleModels {
 
     /** {@code customerId} names who the sale is for: their kind of customer sets the price, and credit and receipt default to them. */
     public record SaleRequest(
-            UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt, UUID customerId) {
+            UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt, UUID customerId,
+            UUID quoteId) {
 
         public SaleRequest(UUID branchId, List<LineRequest> lines, SalePayment payment, CreditRequest credit, OfflineOrigin offline, ReceiptChoice receipt) {
-            this(branchId, lines, payment, credit, offline, receipt, null);
+            this(branchId, lines, payment, credit, offline, receipt, null, null);
         }
     }
 
@@ -193,7 +194,8 @@ public final class SaleModels {
     public record ShortageView(
             UUID id, UUID productId, String productName, String variantName, String unit, long quantity, Instant createdAt, String saleCode) {}
 
-    public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod, boolean allowOfflineSale) {}
+    /** {@code quoteValidDays} is how many days a new quote keeps its prices. */
+    public record SaleSettings(boolean allowSaleWithoutStock, PaymentMethod defaultPaymentMethod, boolean allowOfflineSale, int quoteValidDays) {}
 
     public record CatalogFilter(UUID branchId, String text, String lineName, String brand, boolean everything) {
 

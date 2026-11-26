@@ -922,7 +922,7 @@
         "tags" : [ "api-key-controller" ]
       },
       "post" : {
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1337,7 +1337,7 @@
         "tags" : [ "rule-controller" ]
       },
       "post" : {
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3068,7 +3068,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_9",
+        "operationId" : "detail_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3349,7 +3349,7 @@
     },
     "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
       "get" : {
-        "operationId" : "detail_8",
+        "operationId" : "detail_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3913,7 +3913,7 @@
     },
     "/api/v1/businesses/{businessId}/customers" : {
       "get" : {
-        "operationId" : "search_2",
+        "operationId" : "search_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3975,7 +3975,7 @@
         "tags" : [ "customer-controller" ]
       },
       "post" : {
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4525,7 +4525,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways" : {
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4569,7 +4569,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
       "get" : {
-        "operationId" : "detail_7",
+        "operationId" : "detail_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4888,7 +4888,7 @@
     },
     "/api/v1/businesses/{businessId}/products" : {
       "get" : {
-        "operationId" : "search_1",
+        "operationId" : "search_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4960,7 +4960,7 @@
         "tags" : [ "inventory-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5702,7 +5702,7 @@
     },
     "/api/v1/businesses/{businessId}/purchases/{purchaseId}" : {
       "get" : {
-        "operationId" : "detail_6",
+        "operationId" : "detail_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5785,6 +5785,191 @@
           }
         },
         "tags" : [ "purchase-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/quotes" : {
+      "get" : {
+        "operationId" : "search_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "EXPIRED", "CONVERTED", "VOIDED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QuoteSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewQuoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}" : {
+      "get" : {
+        "operationId" : "detail_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}/duplicate" : {
+      "post" : {
+        "operationId" : "duplicate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "quote-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}/void" : {
+      "post" : {
+        "operationId" : "voidQuote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "quoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuoteDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "quote-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/roles" : {
@@ -10812,6 +10997,31 @@
         },
         "required" : [ "branchId", "customer", "dueOn", "lines", "payment" ]
       },
+      "NewQuoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "buyer" : {
+            "$ref" : "#/components/schemas/QuoteBuyerRequest"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleLineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "branchId", "lines" ]
+      },
       "NewSaleRequest" : {
         "type" : "object",
         "properties" : {
@@ -10839,6 +11049,10 @@
           },
           "payment" : {
             "$ref" : "#/components/schemas/SalePaymentRequest"
+          },
+          "quoteId" : {
+            "type" : "string",
+            "format" : "uuid"
           },
           "receipt" : {
             "$ref" : "#/components/schemas/ReceiptRequest"
@@ -12169,6 +12383,203 @@
         },
         "required" : [ "endpoint", "keys" ]
       },
+      "QuoteBuyer" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string"
+          },
+          "maternalSurname" : {
+            "type" : "string"
+          },
+          "paternalSurname" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstNames", "maternalSurname", "paternalSurname", "phone" ]
+      },
+      "QuoteBuyerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "firstNames" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "maternalSurname" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "paternalSurname" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "pattern" : "[0-9 +]{0,20}"
+          }
+        }
+      },
+      "QuoteDetail" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "buyer" : {
+            "$ref" : "#/components/schemas/QuoteBuyer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteLineView"
+            }
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "EXPIRED", "CONVERTED", "VOIDED" ]
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "branchId", "buyer", "code", "createdAt", "createdBy", "createdByName", "customerId", "customerName", "id", "lines", "number", "saleId", "status", "totalCents", "validUntil" ]
+      },
+      "QuoteLineView" : {
+        "type" : "object",
+        "properties" : {
+          "normalPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationName" : {
+            "type" : "string"
+          },
+          "priceSource" : {
+            "type" : "string",
+            "enum" : [ "NORMAL", "QUANTITY", "CUSTOMER_TYPE", "QUOTE" ]
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "normalPriceCents", "presentationId", "presentationName", "priceSource", "productId", "productName", "quantity", "totalCents", "unitPriceCents", "variantId", "variantName" ]
+      },
+      "QuoteSummary" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "EXPIRED", "CONVERTED", "VOIDED" ]
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "branchId", "code", "createdAt", "createdBy", "customerName", "id", "number", "status", "totalCents", "validUntil" ]
+      },
       "ReceiptBuyerRequest" : {
         "type" : "object",
         "properties" : {
@@ -12876,9 +13287,17 @@
           "totalCents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "wholesaleCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "wholesaleGivenUpCents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "averageCents", "byMethod", "count", "from", "grossProfitCents", "netCents", "onlyMine", "previous", "returnsCents", "to", "totalCents" ]
+        "required" : [ "averageCents", "byMethod", "count", "from", "grossProfitCents", "netCents", "onlyMine", "previous", "returnsCents", "to", "totalCents", "wholesaleCents", "wholesaleGivenUpCents" ]
       },
       "ReportTimeline" : {
         "type" : "object",
@@ -13634,9 +14053,13 @@
           "defaultPaymentMethod" : {
             "type" : "string",
             "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "quoteValidDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "allowOfflineSale", "allowSaleWithoutStock", "defaultPaymentMethod" ]
+        "required" : [ "allowOfflineSale", "allowSaleWithoutStock", "defaultPaymentMethod", "quoteValidDays" ]
       },
       "SaleSettingsRequest" : {
         "type" : "object",
@@ -13650,6 +14073,12 @@
           "defaultPaymentMethod" : {
             "type" : "string",
             "enum" : [ "CASH", "YAPE", "PLIN", "TRANSFER", "CARD" ]
+          },
+          "quoteValidDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 1
           }
         },
         "required" : [ "defaultPaymentMethod" ]

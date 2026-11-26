@@ -6,6 +6,7 @@ import com.businessplatform.inventory.SaleCatalog;
 import com.businessplatform.identity.AuthenticatedPerson;
 import com.businessplatform.sales.application.SaleReturnUseCases;
 import com.businessplatform.sales.application.SaleUseCases;
+import com.businessplatform.sales.domain.QuoteRules;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
@@ -30,6 +31,7 @@ import com.businessplatform.team.BusinessAccess;
 import com.businessplatform.team.Permission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -119,7 +121,10 @@ class SalesController {
     record SalePaymentRequest(@NotNull PaymentMethod method, @PositiveOrZero Long tenderedCents, Boolean walletConfirmed) {}
 
     /** {@code allowOfflineSale} left out keeps the current choice, so older screens never turn it off by accident. */
-    record SaleSettingsRequest(boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod, Boolean allowOfflineSale) {}
+    /** {@code quoteValidDays} left out keeps the current number of days. */
+    record SaleSettingsRequest(
+            boolean allowSaleWithoutStock, @NotNull PaymentMethod defaultPaymentMethod, Boolean allowOfflineSale,
+            @Min(QuoteRules.MIN_VALID_DAYS) @Max(QuoteRules.MAX_VALID_DAYS) Integer quoteValidDays) {}
 
     /** Set only by a device that sold while it had no internet. */
     record OfflineRequest(@NotNull @Pattern(regexp = "[A-Z0-9-]{4,40}") String ref, @NotNull Instant soldAt) {}
@@ -136,10 +141,11 @@ class SalesController {
             @Valid SaleCreditRequest credit,
             @Valid OfflineRequest offline,
             @Valid ReceiptRequest receipt,
-            UUID customerId) {
+            UUID customerId,
+            UUID quoteId) {
 
         NewSaleRequest withoutOffline() {
-            return new NewSaleRequest(branchId, lines, payment, credit, null, receipt, customerId);
+            return new NewSaleRequest(branchId, lines, payment, credit, null, receipt, customerId, quoteId);
         }
 
         SaleRequest toSale() {
@@ -152,7 +158,8 @@ class SalesController {
                     receipt == null ? null : new ReceiptChoice(receipt.kind(), receipt.buyer() == null ? null
                             : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name()),
                             receipt.customerId()),
-                    customerId);
+                    customerId,
+                    quoteId);
         }
     }
 
@@ -212,8 +219,10 @@ class SalesController {
     void changeSettings(
             @AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @Valid @RequestBody SaleSettingsRequest request) {
         var context = access.require(person, businessId, Permission.BUSINESS_CONFIGURE);
-        var offline = request.allowOfflineSale() == null ? sales.settings(context).allowOfflineSale() : request.allowOfflineSale();
-        sales.changeSettings(context, new SaleSettings(request.allowSaleWithoutStock(), request.defaultPaymentMethod(), offline));
+        var current = sales.settings(context);
+        var offline = request.allowOfflineSale() == null ? current.allowOfflineSale() : request.allowOfflineSale();
+        var quoteDays = request.quoteValidDays() == null ? current.quoteValidDays() : request.quoteValidDays();
+        sales.changeSettings(context, new SaleSettings(request.allowSaleWithoutStock(), request.defaultPaymentMethod(), offline, quoteDays));
     }
 
     @GetMapping("/branches/{branchId}/wallet-reviews")

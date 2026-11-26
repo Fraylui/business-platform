@@ -461,7 +461,7 @@ export interface paths {
         };
         get: operations["list_3"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -589,7 +589,7 @@ export interface paths {
         };
         get: operations["list_2"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1179,7 +1179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_9"];
+        get: operations["detail_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_8"];
+        get: operations["detail_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1419,9 +1419,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_2"];
+        get: operations["search_3"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1661,7 +1661,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1675,7 +1675,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_7"];
+        get: operations["detail_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1803,9 +1803,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_1"];
+        get: operations["search_2"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2043,7 +2043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_6"];
+        get: operations["detail_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2062,6 +2062,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_1"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/quotes/{quoteId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voidQuote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3960,6 +4024,14 @@ export interface components {
             lines: components["schemas"]["SaleLineRequest"][];
             payment: components["schemas"]["LayawayPaymentRequest"];
         };
+        NewQuoteRequest: {
+            /** Format: uuid */
+            branchId: string;
+            buyer?: components["schemas"]["QuoteBuyerRequest"];
+            /** Format: uuid */
+            customerId?: string;
+            lines: components["schemas"]["SaleLineRequest"][];
+        };
         NewSaleRequest: {
             /** Format: uuid */
             branchId: string;
@@ -3969,6 +4041,8 @@ export interface components {
             lines: components["schemas"]["SaleLineRequest"][];
             offline?: components["schemas"]["OfflineRequest"];
             payment: components["schemas"]["SalePaymentRequest"];
+            /** Format: uuid */
+            quoteId?: string;
             receipt?: components["schemas"]["ReceiptRequest"];
         };
         NewWorkOrderRequest: {
@@ -4457,6 +4531,86 @@ export interface components {
             endpoint: string;
             keys: components["schemas"]["PushKeysRequest"];
         };
+        QuoteBuyer: {
+            firstNames: string;
+            maternalSurname: string;
+            paternalSurname: string;
+            phone: string;
+        };
+        QuoteBuyerRequest: {
+            firstNames?: string;
+            maternalSurname?: string;
+            paternalSurname?: string;
+            phone?: string;
+        };
+        QuoteDetail: {
+            /** Format: uuid */
+            branchId: string;
+            buyer: components["schemas"]["QuoteBuyer"];
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string;
+            createdByName: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["QuoteLineView"][];
+            /** Format: int64 */
+            number: number;
+            /** Format: uuid */
+            saleId: string;
+            /** @enum {string} */
+            status: "OPEN" | "EXPIRED" | "CONVERTED" | "VOIDED";
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: date */
+            validUntil: string;
+        };
+        QuoteLineView: {
+            /** Format: int64 */
+            normalPriceCents: number;
+            /** Format: uuid */
+            presentationId: string;
+            presentationName: string;
+            /** @enum {string} */
+            priceSource: "NORMAL" | "QUANTITY" | "CUSTOMER_TYPE" | "QUOTE";
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+            /** Format: uuid */
+            variantId: string;
+            variantName: string;
+        };
+        QuoteSummary: {
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            /** @enum {string} */
+            status: "OPEN" | "EXPIRED" | "CONVERTED" | "VOIDED";
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: date */
+            validUntil: string;
+        };
         ReceiptBuyerRequest: {
             documentNumber?: string;
             documentType: string;
@@ -4719,6 +4873,10 @@ export interface components {
             to: string;
             /** Format: int64 */
             totalCents: number;
+            /** Format: int64 */
+            wholesaleCents: number;
+            /** Format: int64 */
+            wholesaleGivenUpCents: number;
         };
         ReportTimeline: {
             days: components["schemas"]["ReportDayAmount"][];
@@ -5003,12 +5161,16 @@ export interface components {
             allowSaleWithoutStock: boolean;
             /** @enum {string} */
             defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int32 */
+            quoteValidDays: number;
         };
         SaleSettingsRequest: {
             allowOfflineSale?: boolean;
             allowSaleWithoutStock?: boolean;
             /** @enum {string} */
             defaultPaymentMethod: "CASH" | "YAPE" | "PLIN" | "TRANSFER" | "CARD";
+            /** Format: int32 */
+            quoteValidDays?: number;
         };
         Sales: {
             /** Format: int64 */
@@ -6419,7 +6581,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -6710,7 +6872,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7707,7 +7869,7 @@ export interface operations {
             };
         };
     };
-    detail_9: {
+    detail_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -7887,7 +8049,7 @@ export interface operations {
             };
         };
     };
-    detail_8: {
+    detail_9: {
         parameters: {
             query: {
                 from: string;
@@ -8238,7 +8400,7 @@ export interface operations {
             };
         };
     };
-    search_2: {
+    search_3: {
         parameters: {
             query?: {
                 search?: string;
@@ -8265,7 +8427,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: {
@@ -8651,7 +8813,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: {
@@ -8679,7 +8841,7 @@ export interface operations {
             };
         };
     };
-    detail_7: {
+    detail_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -8883,7 +9045,7 @@ export interface operations {
             };
         };
     };
-    search_1: {
+    search_2: {
         parameters: {
             query?: {
                 search?: string;
@@ -8912,7 +9074,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: {
@@ -9396,7 +9558,7 @@ export interface operations {
             };
         };
     };
-    detail_6: {
+    detail_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -9444,6 +9606,126 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupplierPaymentResult"];
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "EXPIRED" | "CONVERTED" | "VOIDED";
+                q?: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteSummary"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteDetail"];
+                };
+            };
+        };
+    };
+    detail_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteDetail"];
+                };
+            };
+        };
+    };
+    duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteDetail"];
+                };
+            };
+        };
+    };
+    voidQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuoteDetail"];
                 };
             };
         };

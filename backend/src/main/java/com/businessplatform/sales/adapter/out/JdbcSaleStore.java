@@ -117,18 +117,20 @@ class JdbcSaleStore implements SaleStore {
     @Override
     public SaleSettings settings(UUID businessId) {
         return jdbc(businessId).queryForObject(
-                "SELECT allow_sale_without_stock, default_payment_method, allow_offline_sale FROM sale_setting",
+                "SELECT allow_sale_without_stock, default_payment_method, allow_offline_sale, quote_valid_days FROM sale_setting",
                 (row, index) -> new SaleSettings(
-                        row.getBoolean("allow_sale_without_stock"), PaymentMethod.valueOf(row.getString("default_payment_method")), row.getBoolean("allow_offline_sale")));
+                        row.getBoolean("allow_sale_without_stock"), PaymentMethod.valueOf(row.getString("default_payment_method")), row.getBoolean("allow_offline_sale"),
+                        row.getInt("quote_valid_days")));
     }
 
     @Override
     public void changeSettings(UUID businessId, SaleSettings settings) {
         jdbc(businessId).update(
-                "UPDATE sale_setting SET allow_sale_without_stock = ?, default_payment_method = ?, allow_offline_sale = ?",
+                "UPDATE sale_setting SET allow_sale_without_stock = ?, default_payment_method = ?, allow_offline_sale = ?, quote_valid_days = ?",
                 settings.allowSaleWithoutStock(),
                 settings.defaultPaymentMethod().name(),
-                settings.allowOfflineSale());
+                settings.allowOfflineSale(),
+                settings.quoteValidDays());
     }
 
     @Override
@@ -193,11 +195,11 @@ class JdbcSaleStore implements SaleStore {
         var jdbc = jdbc(businessId);
         jdbc.update(
                 """
-                INSERT INTO sale (id, number, branch_id, sold_by, sold_at, subtotal_cents, discount_cents, total_cents, offline_ref, price_changed, customer_id)
-                VALUES (?, ?, ?, ?, coalesce(?::timestamptz, now()), ?, ?, ?, ?, ?, ?)
+                INSERT INTO sale (id, number, branch_id, sold_by, sold_at, subtotal_cents, discount_cents, total_cents, offline_ref, price_changed, customer_id, quote_id)
+                VALUES (?, ?, ?, ?, coalesce(?::timestamptz, now()), ?, ?, ?, ?, ?, ?, ?)
                 """,
                 sale.id(), sale.number(), sale.branchId(), sale.soldBy(), sale.soldAt() == null ? null : Timestamp.from(sale.soldAt()),
-                sale.subtotalCents(), sale.discountCents(), sale.totalCents(), sale.offlineRef(), sale.priceChanged(), sale.customerId());
+                sale.subtotalCents(), sale.discountCents(), sale.totalCents(), sale.offlineRef(), sale.priceChanged(), sale.customerId(), sale.quoteId());
         for (var position = 0; position < sale.lines().size(); position++) {
             saveLine(jdbc, sale, position);
         }
