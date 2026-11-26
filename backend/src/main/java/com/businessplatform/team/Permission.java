@@ -25,5 +25,7 @@ public enum Permission {
     /** Setting prices by quantity and the kinds of customer with their prices. */
     PRICES_WHOLESALE_MANAGE,
     /** Making and voiding quotes. */
-    QUOTES_CREATE
+    QUOTES_CREATE,
+    /** Sending goods from a branch and receiving them in another. */
+    STOCK_TRANSFER
 }

@@ -97,7 +97,13 @@ public final class InventoryModels {
         SALE,
         RETURN,
         LAYAWAY,
-        LAYAWAY_RELEASE
+        LAYAWAY_RELEASE,
+        /** Leaves a branch on its way to another. */
+        TRANSFER_OUT,
+        /** Arrives at the destination, or goes back to the origin when a transfer is cancelled. */
+        TRANSFER_IN,
+        /** What was sent and did not arrive. */
+        TRANSFER_LOSS
     }
 
     /** A variant has a free name, or one value per axis of its product (its size and its color), from which its name is made. */

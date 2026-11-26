@@ -20,6 +20,17 @@ class AccessRulesTests {
     }
 
     @Test
+    void managerTransfersInOwnBranchOnly() {
+        var manager = worker(RoleTemplate.MANAGER.permissions(), Map.of());
+        var cashier = worker(RoleTemplate.CASHIER.permissions(), Map.of());
+
+        assertThat(manager.allows(Permission.STOCK_TRANSFER, HOME_BRANCH, UUID.randomUUID())).isTrue();
+        assertThat(manager.allows(Permission.STOCK_TRANSFER, OTHER_BRANCH, UUID.randomUUID())).isFalse();
+        assertThat(cashier.allows(Permission.STOCK_TRANSFER, HOME_BRANCH, PERSON)).isFalse();
+        assertThat(RoleTemplate.ADMINISTRATOR.permissions()).containsEntry(Permission.STOCK_TRANSFER, AccessScope.ALL);
+    }
+
+    @Test
     void branchScopeStopsAtAssignedBranches() {
         var context = worker(Map.of(Permission.SALES_SELL, AccessScope.BRANCH), Map.of());
 
