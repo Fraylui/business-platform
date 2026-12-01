@@ -57,6 +57,10 @@ class JdbcSaleCatalog implements SaleCatalog {
             where.append(" AND lower(p.brand) = lower(?)");
             values.add(query.brand().strip());
         }
+        // What the branch ran out of today is off the menu until tomorrow.
+        where.append(" AND NOT EXISTS (SELECT 1 FROM sold_out_today so WHERE so.product_id = p.id AND so.branch_id = ? AND so.day = ?)");
+        values.add(query.branchId());
+        values.add(Date.valueOf(query.today()));
         if (!text.isEmpty()) {
             values.add(escape(text) + "%");
         }
@@ -77,6 +81,10 @@ class JdbcSaleCatalog implements SaleCatalog {
         var marks = String.join(", ", Collections.nCopies(productIds.size(), "?"));
         var bases = bases(jdbc, productIds, marks);
         var stock = variantStock(jdbc, branchId, productIds, marks, today);
+        var portions = portions(jdbc, branchId, productIds, marks, today);
+        portions.forEach((dishId, available) -> stock.computeIfPresent(dishId, (key, variants) -> variants.stream()
+                .map(item -> new VariantStock(item.productId(), item.id(), item.name(), item.barcode(), available, 0, null, item.values()))
+                .toList()));
         var serials = serials(jdbc, branchId, productIds, marks);
         var presentations = presentations(jdbc, productIds, marks);
         var alternatives = alternatives(jdbc, branchId, productIds, marks, today);
@@ -89,6 +97,8 @@ class JdbcSaleCatalog implements SaleCatalog {
                 productIds.toArray());
         var moved = new HashSet<>(jdbc.queryForList(
                 "SELECT DISTINCT product_id FROM stock_movement WHERE product_id IN (%s)".formatted(marks), UUID.class, productIds.toArray()));
+        // A dish with no ingredients left is out of stock, never "never stocked".
+        moved.addAll(portions.keySet());
         var items = new ArrayList<Item>();
         for (var id : productIds) {
             var base = bases.get(id);
@@ -179,6 +189,33 @@ class JdbcSaleCatalog implements SaleCatalog {
                     result.computeIfAbsent(productId, key -> new ArrayList<>()).add(new VariantStock(
                             productId, row.getObject("id", UUID.class), row.getString("name"), row.getString("barcode"), row.getLong("available"),
                             row.getLong("expired"), row.getObject("nearest_expiry", LocalDate.class), JdbcProductStore.textList(row.getArray("axis_values"))));
+                },
+                values.toArray());
+        return result;
+    }
+
+    /**
+     * How much of each dish the branch's ingredients allow, in thousandths of the dish: the ingredient that runs out
+     * first decides. Expired lots do not count.
+     */
+    private static Map<UUID, Long> portions(JdbcTemplate jdbc, UUID branchId, List<UUID> ids, String marks, LocalDate today) {
+        var values = new ArrayList<Object>(List.of(Date.valueOf(today), branchId));
+        values.addAll(ids);
+        var result = new HashMap<UUID, Long>();
+        jdbc.query(
+                """
+                SELECT r.product_id, min(floor(coalesce(s.available, 0) * 1000.0 / r.quantity))::bigint AS portions
+                FROM recipe_line r
+                LEFT JOIN (SELECT b.variant_id,
+                                  sum(b.quantity) FILTER (WHERE l.id IS NULL OR l.expires_on IS NULL OR l.expires_on >= ?) AS available
+                           FROM stock_balance b LEFT JOIN stock_lot l ON l.id = b.lot_id
+                           WHERE b.location_id = %s
+                           GROUP BY b.variant_id) s ON s.variant_id = r.variant_id
+                WHERE r.product_id IN (%s)
+                GROUP BY r.product_id
+                """.formatted(BRANCH_LOCATION, marks),
+                row -> {
+                    result.put(row.getObject("product_id", UUID.class), Math.max(0, row.getLong("portions")));
                 },
                 values.toArray());
         return result;
