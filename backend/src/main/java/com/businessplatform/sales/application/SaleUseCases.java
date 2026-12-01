@@ -18,19 +18,23 @@ import com.businessplatform.inventory.SaleStock.Sellable;
 import com.businessplatform.inventory.SaleStock.Variant;
 import com.businessplatform.inventory.SaleStock.Withdrawal;
 import com.businessplatform.inventory.SaleStock.Withdrawn;
+import com.businessplatform.sales.application.port.QuoteStore;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.SaleStore.NewLine;
 import com.businessplatform.sales.application.port.SaleStore.NewPayment;
 import com.businessplatform.sales.application.port.SaleStore.NewSale;
+import com.businessplatform.sales.domain.QuoteModels.QuoteDetail;
+import com.businessplatform.sales.domain.QuoteModels.QuoteStatus;
+import com.businessplatform.sales.domain.QuoteRules;
 import com.businessplatform.sales.domain.SaleModels.CatalogFilter;
 import com.businessplatform.sales.domain.SaleModels.CreditRequest;
 import com.businessplatform.sales.domain.SaleModels.DaySales;
 import com.businessplatform.sales.domain.SaleModels.LineRequest;
 import com.businessplatform.sales.domain.SaleModels.OfflineOrigin;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
+import com.businessplatform.sales.domain.SaleModels.ReceiptChoice;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SalePayment;
-import com.businessplatform.sales.domain.SaleModels.ReceiptChoice;
 import com.businessplatform.sales.domain.SaleModels.SaleRequest;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
 import com.businessplatform.sales.domain.SaleModels.ShortageView;
@@ -39,10 +43,6 @@ import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.LimitKey;
-import com.businessplatform.sales.application.port.QuoteStore;
-import com.businessplatform.sales.domain.QuoteModels.QuoteDetail;
-import com.businessplatform.sales.domain.QuoteModels.QuoteStatus;
-import com.businessplatform.sales.domain.QuoteRules;
 import com.businessplatform.team.Permission;
 import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.wholesale.WholesaleModels.PricedLine;
@@ -249,7 +249,16 @@ public class SaleUseCases {
      * at that moment; {@code attendedBy} is who did the work, when known.
      */
     public record AgreedLine(
-            UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials, UUID attendedBy) {}
+            UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials, UUID attendedBy,
+            UUID stockOperationId, long stockCostCents) {
+
+        /** {@code stockOperationId} names the operation that already took the goods, as a dish sent to the kitchen; null takes them now. */
+        public AgreedLine(
+                UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials,
+                UUID attendedBy) {
+            this(productId, variantId, presentationId, quantity, listPriceCents, unitPriceCents, serials, attendedBy, null, 0);
+        }
+    }
 
     /** What a quote offers for one line: the same checks as a sale, without taking anything from stock. */
     public record QuotedLine(
@@ -304,6 +313,11 @@ public class SaleUseCases {
      * installments, and {@code paidBy} names how.
      */
     SaleDetail recordAgreed(AccessContext context, UUID branchId, List<AgreedLine> agreed, SalePayment payment, PaymentMethod paidBy) {
+        return recordAgreed(context, branchId, agreed, payment, paidBy, null);
+    }
+
+    /** Like {@link #recordAgreed(AccessContext, UUID, List, SalePayment, PaymentMethod)}, issuing the receipt the buyer asked for. */
+    SaleDetail recordAgreed(AccessContext context, UUID branchId, List<AgreedLine> agreed, SalePayment payment, PaymentMethod paidBy, ReceiptChoice receipt) {
         var businessId = context.businessId();
         var allowShortage = payment != null && store.settings(businessId).allowSaleWithoutStock();
         var checkout = new Checkout(
@@ -320,12 +334,18 @@ public class SaleUseCases {
                 : paymentFor(payment, total);
         store.save(businessId, new NewSale(
                 checkout.saleId(), store.nextNumber(businessId), branchId, context.personId(), subtotal, subtotal - total, total, newPayment, lines));
+        for (var index = 0; index < agreed.size(); index++) {
+            if (agreed.get(index).stockOperationId() != null) {
+                store.markStockOperation(businessId, lines.get(index).id(), agreed.get(index).stockOperationId());
+            }
+        }
         recordCommissions(businessId, branchId, context.personId(), lines);
         if (payment != null && newPayment.amountCents() > 0) {
             cash.recordSale(businessId, new SaleIncome(
                     checkout.saleId(), branchId, context.personId(), SaleCash.Method.valueOf(newPayment.method().name()), newPayment.amountCents()));
         }
-        return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound);
+        var issued = receipt == null ? null : issueReceipt(checkout, receipt, null, lines, 0, null);
+        return store.find(businessId, checkout.saleId()).orElseThrow(DomainException::notFound).withReceipt(issued);
     }
 
     private NewLine agreedLine(Checkout checkout, AgreedLine line) {
@@ -340,9 +360,11 @@ public class SaleUseCases {
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
         var baseQuantity = SaleRules.baseQuantity(line.quantity(), presentation.factor(), product.wholeUnitsOnly());
-        var withdrawn = product.service() ? new Withdrawn(0, 0) : stock.withdraw(checkout.businessId(), new Withdrawal(
-                checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), checkout.allowShortage(), checkout.today(),
-                checkout.context().personId(), SaleStock.Purpose.SALE));
+        var withdrawn = product.service() ? new Withdrawn(0, 0)
+                : line.stockOperationId() != null ? new Withdrawn(line.stockCostCents(), 0)
+                : stock.withdraw(checkout.businessId(), new Withdrawal(
+                        checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), checkout.allowShortage(), checkout.today(),
+                        checkout.context().personId(), SaleStock.Purpose.SALE));
         var total = SaleRules.lineTotal(line.unitPriceCents(), line.quantity());
         return new NewLine(
                 UUID.randomUUID(), product.id(), variant.id(), product.name(), variant.name(), presentation.name(), presentation.factor(), line.quantity(),

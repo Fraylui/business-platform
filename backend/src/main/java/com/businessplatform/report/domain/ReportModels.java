@@ -49,6 +49,9 @@ public final class ReportModels {
 
     public record ReportPersonAmount(UUID personId, String name, long count, long totalCents) {}
 
+    /** What each waiter served and was charged in the period: orders, dishes and their amount. */
+    public record ReportWaiter(UUID personId, String name, long orders, long dishes, long totalCents) {}
+
     /** Why merchandise left without being sold: lost, expired, used in the business, missing at a count, or adjusted down. */
     public enum LossReason {
         LOSS,

@@ -9,6 +9,7 @@ import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
 import com.businessplatform.report.domain.ReportModels.ReportSummary;
 import com.businessplatform.report.domain.ReportModels.ReportTimeline;
+import com.businessplatform.report.domain.ReportModels.ReportWaiter;
 import com.businessplatform.team.BusinessAccess;
 import java.time.LocalDate;
 import java.util.List;
@@ -73,6 +74,16 @@ class ReportController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return reports.people(access.enter(person, businessId), branchId, from, to);
+    }
+
+    @GetMapping("/waiters")
+    List<ReportWaiter> waiters(
+            @AuthenticationPrincipal AuthenticatedPerson person,
+            @PathVariable UUID businessId,
+            @PathVariable UUID branchId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return reports.waiters(access.enter(person, businessId), branchId, from, to);
     }
 
     @GetMapping("/losses")

@@ -1,8 +1,8 @@
 package com.businessplatform.report.adapter.out;
 
 import com.businessplatform.report.application.port.ReportStore;
-import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
 import com.businessplatform.report.domain.ReportModels.LossReason;
+import com.businessplatform.report.domain.ReportModels.ReportIdleProduct;
 import com.businessplatform.report.domain.ReportModels.ReportLossPerson;
 import com.businessplatform.report.domain.ReportModels.ReportLossProduct;
 import com.businessplatform.report.domain.ReportModels.ReportLossReason;
@@ -10,6 +10,7 @@ import com.businessplatform.report.domain.ReportModels.ReportMethodAmount;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
 import com.businessplatform.report.domain.ReportModels.ReportSaleRow;
+import com.businessplatform.report.domain.ReportModels.ReportWaiter;
 import com.businessplatform.tenancy.TenancyService;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -133,6 +134,25 @@ class JdbcReportStore implements ReportStore {
                 """.formatted(SELLER, SALES),
                 (row, index) -> new ReportPersonAmount(row.getObject("sold_by", UUID.class), row.getString("name"), row.getLong("sales"), row.getLong("total_cents")),
                 values(branchId, from, to, soldBy));
+    }
+
+    @Override
+    public List<ReportWaiter> waiters(UUID businessId, UUID branchId, Instant from, Instant to, UUID waiterId) {
+        return jdbc(businessId).query(
+                """
+                SELECT o.waiter_id, %s AS name, count(DISTINCT o.id) AS orders, count(*) AS dishes, sum(sl.total_cents) AS total_cents
+                FROM table_order_line l
+                JOIN table_order o ON o.id = l.order_id
+                JOIN sale s ON s.id = l.sale_id
+                JOIN LATERAL (SELECT round(l.unit_price_cents * l.quantity / 1000.0)::bigint AS total_cents) sl ON true
+                LEFT JOIN staff_member staff ON staff.person_id = o.waiter_id
+                WHERE l.status = 'CHARGED' AND s.branch_id = ? AND s.sold_at >= ? AND s.sold_at < ? AND (?::uuid IS NULL OR o.waiter_id = ?::uuid)
+                GROUP BY o.waiter_id, name
+                ORDER BY total_cents DESC, name
+                """.formatted(SELLER),
+                (row, index) -> new ReportWaiter(row.getObject("waiter_id", UUID.class), row.getString("name"), row.getLong("orders"), row.getLong("dishes"),
+                        row.getLong("total_cents")),
+                values(branchId, from, to, waiterId));
     }
 
     @Override

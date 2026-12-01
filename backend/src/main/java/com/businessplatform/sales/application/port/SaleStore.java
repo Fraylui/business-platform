@@ -1,17 +1,17 @@
 package com.businessplatform.sales.application.port;
 
-import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
 import com.businessplatform.sales.domain.SaleModels.ReturnKind;
 import com.businessplatform.sales.domain.SaleModels.ReturnView;
-import com.businessplatform.sales.domain.SaleModels.SaleRow;
-import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
+import com.businessplatform.sales.domain.SaleModels.SaleRow;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -117,6 +117,9 @@ public interface SaleStore {
 
     void save(UUID businessId, NewSale sale);
 
+    /** Names the operation that took the line's goods before the sale, so a return puts back the same lots. */
+    void markStockOperation(UUID businessId, UUID saleLineId, UUID operationId);
+
     Optional<SaleDetail> find(UUID businessId, UUID saleId);
 
     /** A sale held until its return ends, with what was paid and what was lent. */
@@ -153,7 +156,8 @@ public interface SaleStore {
             long totalCents,
             long costCents,
             long returnedQuantity,
-            List<String> serials) {}
+            List<String> serials,
+            UUID stockOperationId) {}
 
     List<ReturnableLine> returnableLines(UUID businessId, UUID saleId);
 

@@ -718,7 +718,7 @@
     },
     "/api/v1/backoffice/settings" : {
       "get" : {
-        "operationId" : "settings_6",
+        "operationId" : "settings_7",
         "responses" : {
           "200" : {
             "content" : {
@@ -841,7 +841,7 @@
     },
     "/api/v1/businesses/{businessId}/alert-settings" : {
       "get" : {
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1079,7 +1079,7 @@
     },
     "/api/v1/businesses/{businessId}/appointment-settings" : {
       "get" : {
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -1219,7 +1219,7 @@
     },
     "/api/v1/businesses/{businessId}/appointments/{appointmentId}/charge" : {
       "post" : {
-        "operationId" : "charge_1",
+        "operationId" : "charge_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2003,7 +2003,7 @@
     },
     "/api/v1/businesses/{businessId}/branches/{branchId}/cash-sessions" : {
       "post" : {
-        "operationId" : "open",
+        "operationId" : "open_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -2207,6 +2207,44 @@
         "tags" : [ "e-invoice-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/kitchen" : {
+      "get" : {
+        "operationId" : "kitchen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KitchenRound"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways" : {
       "get" : {
         "operationId" : "branchLayaways",
@@ -2243,6 +2281,44 @@
           }
         },
         "tags" : [ "layaway-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/orders" : {
+      "get" : {
+        "operationId" : "open_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/branches/{branchId}/purchases" : {
@@ -2739,6 +2815,60 @@
         "tags" : [ "report-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/waiters" : {
+      "get" : {
+        "operationId" : "waiters",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReportWaiter"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog" : {
       "get" : {
         "operationId" : "catalog",
@@ -2928,6 +3058,137 @@
         "tags" : [ "sales-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sold-out" : {
+      "get" : {
+        "operationId" : "soldOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sold-out/{productId}" : {
+      "delete" : {
+        "operationId" : "clearSoldOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      },
+      "put" : {
+        "operationId" : "markSoldOut",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "uuid"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/branches/{branchId}/stock-counts/open" : {
       "get" : {
         "operationId" : "current",
@@ -2961,6 +3222,90 @@
           }
         },
         "tags" : [ "stock-count-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/branches/{branchId}/tables" : {
+      "get" : {
+        "operationId" : "tables",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TableView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dining-table-controller" ]
+      },
+      "put" : {
+        "operationId" : "layout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "branchId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TableLayout"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TableView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dining-table-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/branches/{branchId}/thin-margins" : {
@@ -3178,7 +3523,7 @@
     },
     "/api/v1/businesses/{businessId}/cash-sessions/{sessionId}" : {
       "get" : {
-        "operationId" : "detail_11",
+        "operationId" : "detail_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3361,7 +3706,7 @@
     },
     "/api/v1/businesses/{businessId}/commission-settings" : {
       "get" : {
-        "operationId" : "settings_3",
+        "operationId" : "settings_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3459,7 +3804,7 @@
     },
     "/api/v1/businesses/{businessId}/commissions/people/{personId}" : {
       "get" : {
-        "operationId" : "detail_10",
+        "operationId" : "detail_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -3780,7 +4125,7 @@
         "tags" : [ "field-controller" ]
       },
       "put" : {
-        "operationId" : "save",
+        "operationId" : "save_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4576,6 +4921,68 @@
         "tags" : [ "export-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/food-settings" : {
+      "get" : {
+        "operationId" : "settings_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FoodSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FoodSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FoodSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/inventory/settings" : {
       "put" : {
         "operationId" : "changeSettings_3",
@@ -4679,7 +5086,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}" : {
       "get" : {
-        "operationId" : "detail_9",
+        "operationId" : "detail_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -4883,6 +5290,365 @@
           }
         },
         "tags" : [ "live-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders" : {
+      "post" : {
+        "operationId" : "open",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenOrderBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}" : {
+      "get" : {
+        "operationId" : "detail_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/bill" : {
+      "get" : {
+        "operationId" : "bill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Bill"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/charge" : {
+      "post" : {
+        "operationId" : "charge_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderChargeBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderCharge"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/lines/{lineId}/void" : {
+      "post" : {
+        "operationId" : "voidLine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "lineId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidLineBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/move" : {
+      "post" : {
+        "operationId" : "move_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/rounds" : {
+      "post" : {
+        "operationId" : "round",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoundBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/rounds/{round}/ready" : {
+      "post" : {
+        "operationId" : "ready",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "round",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/product-imports" : {
@@ -5328,6 +6094,84 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/businesses/{businessId}/products/{productId}/combo" : {
+      "get" : {
+        "operationId" : "combo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComboView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "combo-controller" ]
+      },
+      "put" : {
+        "operationId" : "replace_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComboRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComboView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "combo-controller" ]
+      }
+    },
     "/api/v1/businesses/{businessId}/products/{productId}/commission-rules" : {
       "get" : {
         "operationId" : "rules",
@@ -5543,6 +6387,84 @@
           }
         },
         "tags" : [ "wholesale-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/products/{productId}/recipe" : {
+      "get" : {
+        "operationId" : "recipe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      },
+      "put" : {
+        "operationId" : "replace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecipeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
       }
     },
     "/api/v1/businesses/{businessId}/products/{productId}/restore" : {
@@ -8724,6 +9646,63 @@
         },
         "required" : [ "blockedReason", "defaultDocument", "enabled", "invoice", "receipt" ]
       },
+      "Bill" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BillLine"
+            }
+          },
+          "notice" : {
+            "type" : "string"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "printedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tableName" : {
+            "type" : "string"
+          },
+          "takeawayNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "waiterName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "notice", "orderCode", "printedAt", "tableName", "takeawayNumber", "totalCents", "waiterName" ]
+      },
+      "BillLine" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "name", "quantity", "totalCents", "unitPriceCents" ]
+      },
       "BookedService" : {
         "type" : "object",
         "properties" : {
@@ -8835,8 +9814,7 @@
           "name" : {
             "type" : "string"
           }
-        },
-        "required" : [ "documentNumber", "documentType", "name" ]
+        }
       },
       "CapabilitiesRequest" : {
         "type" : "object",
@@ -8845,7 +9823,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE", "TABLE_SERVICE", "TAKEAWAY_ORDERS", "KITCHEN_SCREEN", "KITCHEN_TICKET", "RECIPES" ]
             },
             "uniqueItems" : true
           }
@@ -9116,6 +10094,86 @@
             "minLength" : 0
           }
         }
+      },
+      "ComboGroup" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ComboOption"
+            }
+          },
+          "required" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "options", "required" ]
+      },
+      "ComboGroupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "optionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "required" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ComboOption" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "name", "productId" ]
+      },
+      "ComboRequest" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ComboGroupRequest"
+            }
+          }
+        }
+      },
+      "ComboView" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ComboGroup"
+            }
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "groups", "productId" ]
       },
       "CommissionEntryView" : {
         "type" : "object",
@@ -10133,7 +11191,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE" ]
+              "enum" : [ "EXPIRY_TRACKING", "SALE_PRESENTATIONS", "WEIGHT_AND_MEASURE", "VARIANTS", "SERIAL_NUMBERS", "WARRANTY", "VEHICLE_COMPATIBILITY", "PRESCRIPTIONS", "SERVICES", "STAFF_COMMISSIONS", "COMBOS", "MISC_ITEMS", "CUSTOMER_CREDIT", "WORK_ORDERS", "APPOINTMENTS", "ELECTRONIC_INVOICING", "SUNAT_CHECK", "WHOLESALE", "TABLE_SERVICE", "TAKEAWAY_ORDERS", "KITCHEN_SCREEN", "KITCHEN_TICKET", "RECIPES" ]
             },
             "uniqueItems" : true
           }
@@ -10293,12 +11351,32 @@
         },
         "required" : [ "normalPriceCents", "presentationId", "presentationName", "priceCents", "productId", "productName" ]
       },
+      "FoodSettings" : {
+        "type" : "object",
+        "properties" : {
+          "openOrdersAtClose" : {
+            "type" : "string",
+            "enum" : [ "WARN", "BLOCK" ]
+          },
+          "splitBill" : {
+            "type" : "boolean"
+          },
+          "stockMoment" : {
+            "type" : "string",
+            "enum" : [ "ON_CHARGE", "ON_KITCHEN" ]
+          },
+          "takeawayName" : {
+            "type" : "string",
+            "enum" : [ "NEVER", "OPTIONAL", "ALWAYS" ]
+          }
+        }
+      },
       "GrantRequest" : {
         "type" : "object",
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER", "TABLES_SERVE", "KITCHEN_VIEW" ]
           },
           "scope" : {
             "type" : "string",
@@ -10744,6 +11822,66 @@
         },
         "required" : [ "createdAt", "id", "lastUsedAt", "name", "prefix", "revokedAt", "scopes" ]
       },
+      "KitchenLine" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "name", "note", "quantity" ]
+      },
+      "KitchenRound" : {
+        "type" : "object",
+        "properties" : {
+          "customerName" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KitchenLine"
+            }
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "round" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tableName" : {
+            "type" : "string"
+          },
+          "takeawayNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waiterName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "customerName", "lines", "orderCode", "orderId", "round", "sentAt", "tableName", "takeawayNumber", "waiterName" ]
+      },
       "LayawayCancelRequest" : {
         "type" : "object",
         "properties" : {
@@ -11161,6 +12299,15 @@
         },
         "required" : [ "name" ]
       },
+      "MoveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "tableId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "MovementPage" : {
         "type" : "object",
         "properties" : {
@@ -11497,6 +12644,25 @@
         },
         "required" : [ "ref", "soldAt" ]
       },
+      "OpenOrderBody" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "tableId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "takeaway" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "OpenSessionRequest" : {
         "type" : "object",
         "properties" : {
@@ -11520,6 +12686,166 @@
           }
         },
         "required" : [ "operator" ]
+      },
+      "OrderCharge" : {
+        "type" : "object",
+        "properties" : {
+          "order" : {
+            "$ref" : "#/components/schemas/OrderView"
+          },
+          "sale" : {
+            "$ref" : "#/components/schemas/SaleDetail"
+          }
+        },
+        "required" : [ "order", "sale" ]
+      },
+      "OrderChargeBody" : {
+        "type" : "object",
+        "properties" : {
+          "lineIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "payment" : {
+            "$ref" : "#/components/schemas/SalePaymentRequest"
+          },
+          "receipt" : {
+            "$ref" : "#/components/schemas/ReceiptChoice"
+          }
+        }
+      },
+      "OrderLineView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kitchenStatus" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "READY" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "parentLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "round" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "saleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CHARGED", "VOID" ]
+          },
+          "stockTaken" : {
+            "type" : "boolean"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitPriceCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voidReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kitchenStatus", "name", "note", "parentLineId", "presentationId", "productId", "quantity", "round", "saleId", "status", "stockTaken", "totalCents", "unitPriceCents", "variantId", "voidReason" ]
+      },
+      "OrderView" : {
+        "type" : "object",
+        "properties" : {
+          "branchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineView"
+            }
+          },
+          "openTotalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rounds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED", "VOID" ]
+          },
+          "tableId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tableName" : {
+            "type" : "string"
+          },
+          "takeawayNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waiterId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waiterName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "branchId", "closedAt", "code", "customerName", "id", "lines", "openTotalCents", "openedAt", "rounds", "status", "tableId", "tableName", "takeawayNumber", "waiterId", "waiterName" ]
       },
       "PanelBusiness" : {
         "type" : "object",
@@ -11704,7 +13030,7 @@
         "properties" : {
           "permission" : {
             "type" : "string",
-            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER" ]
+            "enum" : [ "SALES_SELL", "DISCOUNT_APPLY", "SALES_MISC_ITEM", "SALES_VOID", "CASH_OPERATE", "CASH_VIEW", "COST_VIEW", "PRODUCT_MANAGE", "PRICE_CHANGE", "STOCK_ADJUST", "PURCHASE_REGISTER", "PURCHASE_VIEW", "CREDIT_AUTHORIZE", "REPORT_VIEW", "COMMISSION_VIEW", "COMMISSION_MANAGE", "STAFF_MANAGE", "BUSINESS_CONFIGURE", "DATA_EXPORT", "SUBSCRIPTION_MANAGE", "PRICES_WHOLESALE_MANAGE", "QUOTES_CREATE", "STOCK_TRANSFER", "TABLES_SERVE", "KITCHEN_VIEW" ]
           },
           "scope" : {
             "type" : "string",
@@ -12955,6 +14281,22 @@
         },
         "required" : [ "documentType" ]
       },
+      "ReceiptChoice" : {
+        "type" : "object",
+        "properties" : {
+          "buyer" : {
+            "$ref" : "#/components/schemas/Buyer"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECEIPT", "INVOICE", "CREDIT_NOTE" ]
+          }
+        }
+      },
       "ReceiptRequest" : {
         "type" : "object",
         "properties" : {
@@ -13134,6 +14476,83 @@
           }
         },
         "required" : [ "lineId" ]
+      },
+      "RecipeLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ingredientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "RecipeLineView" : {
+        "type" : "object",
+        "properties" : {
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ingredientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "KILOGRAM", "LITER", "METER" ]
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "costCents", "ingredientId", "name", "quantity", "unit", "variantId" ]
+      },
+      "RecipeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecipeLineRequest"
+            }
+          }
+        }
+      },
+      "RecipeView" : {
+        "type" : "object",
+        "properties" : {
+          "costCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecipeLineView"
+            }
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "costCents", "lines", "productId" ]
       },
       "RecordFields" : {
         "type" : "object",
@@ -13716,6 +15135,31 @@
         },
         "required" : [ "days", "hours" ]
       },
+      "ReportWaiter" : {
+        "type" : "object",
+        "properties" : {
+          "dishes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "personId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "totalCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "dishes", "name", "orders", "personId", "totalCents" ]
+      },
       "RequirementsRequest" : {
         "type" : "object",
         "properties" : {
@@ -13917,6 +15361,48 @@
           }
         },
         "required" : [ "id", "limits", "name", "owner", "permissions", "templateCode" ]
+      },
+      "RoundBody" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoundLineBody"
+            }
+          }
+        }
+      },
+      "RoundLineBody" : {
+        "type" : "object",
+        "properties" : {
+          "choices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "presentationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "variantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "RuleRequest" : {
         "type" : "object",
@@ -15441,6 +16927,61 @@
         },
         "required" : [ "supplier" ]
       },
+      "TableLayout" : {
+        "type" : "object",
+        "properties" : {
+          "tables" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TableLayoutEntry"
+            }
+          }
+        }
+      },
+      "TableLayoutEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TableView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "FREE", "OPEN", "TO_CHARGE" ]
+          },
+          "waiterName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "openedAt", "orderId", "position", "status", "waiterName" ]
+      },
       "TaxMonth" : {
         "type" : "object",
         "properties" : {
@@ -16076,6 +17617,17 @@
           }
         },
         "required" : [ "barcode", "id", "name", "stock", "values" ]
+      },
+      "VoidLineBody" : {
+        "type" : "object",
+        "properties" : {
+          "cooked" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "VoidRequest" : {
         "type" : "object",

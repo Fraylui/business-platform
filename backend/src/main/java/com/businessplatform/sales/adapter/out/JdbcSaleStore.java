@@ -1,6 +1,5 @@
 package com.businessplatform.sales.adapter.out;
 
-import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.DaySummary;
@@ -10,17 +9,18 @@ import com.businessplatform.sales.domain.SaleModels.ReturnKind;
 import com.businessplatform.sales.domain.SaleModels.ReturnLineView;
 import com.businessplatform.sales.domain.SaleModels.ReturnView;
 import com.businessplatform.sales.domain.SaleModels.SaleCreditView;
-import com.businessplatform.sales.domain.SaleModels.SaleMethodTotal;
-import com.businessplatform.sales.domain.SaleModels.SaleRow;
-import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.SaleDetail;
 import com.businessplatform.sales.domain.SaleModels.SaleLineView;
+import com.businessplatform.sales.domain.SaleModels.SaleMethodTotal;
 import com.businessplatform.sales.domain.SaleModels.SalePaymentView;
+import com.businessplatform.sales.domain.SaleModels.SaleRow;
 import com.businessplatform.sales.domain.SaleModels.SaleSettings;
+import com.businessplatform.sales.domain.SaleModels.ShortageView;
 import com.businessplatform.sales.domain.SaleModels.UnregisteredItem;
 import com.businessplatform.sales.domain.SaleModels.WalletPending;
 import com.businessplatform.sales.domain.SaleRules;
 import com.businessplatform.tenancy.TenancyService;
+import com.businessplatform.wholesale.WholesaleModels.PriceSource;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -581,11 +581,17 @@ class JdbcSaleStore implements SaleStore {
     }
 
     @Override
+    public void markStockOperation(UUID businessId, UUID saleLineId, UUID operationId) {
+        jdbc(businessId).update("INSERT INTO sale_line_stock_operation (sale_line_id, operation_id) VALUES (?, ?)", saleLineId, operationId);
+    }
+
+    @Override
     public List<ReturnableLine> returnableLines(UUID businessId, UUID saleId) {
         var jdbc = jdbc(businessId);
         return jdbc.query(
                 """
                 SELECT l.id, l.product_id, l.variant_id, l.product_name, l.factor, l.quantity, l.base_quantity, l.total_cents, l.cost_cents,
+                       (SELECT so.operation_id FROM sale_line_stock_operation so WHERE so.sale_line_id = l.id) AS stock_operation_id,
                        coalesce((SELECT sum(rl.quantity) FROM sale_return_line rl WHERE rl.sale_line_id = l.id), 0) AS returned
                 FROM sale_line l WHERE l.sale_id = ? ORDER BY l.position
                 """,
@@ -594,7 +600,7 @@ class JdbcSaleStore implements SaleStore {
                     return new ReturnableLine(
                             lineId, row.getObject("product_id", UUID.class), row.getObject("variant_id", UUID.class), row.getString("product_name"),
                             row.getLong("factor"), row.getLong("quantity"), row.getLong("base_quantity"), row.getLong("total_cents"), row.getLong("cost_cents"),
-                            row.getLong("returned"), serialsOf(jdbc, lineId));
+                            row.getLong("returned"), serialsOf(jdbc, lineId), row.getObject("stock_operation_id", UUID.class));
                 },
                 saleId);
     }

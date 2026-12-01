@@ -14,6 +14,7 @@ import com.businessplatform.report.domain.ReportModels.ReportPreviousPeriod;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
 import com.businessplatform.report.domain.ReportModels.ReportSummary;
 import com.businessplatform.report.domain.ReportModels.ReportTimeline;
+import com.businessplatform.report.domain.ReportModels.ReportWaiter;
 import com.businessplatform.team.AccessContext;
 import com.businessplatform.team.Permission;
 import java.time.Clock;
@@ -111,6 +112,12 @@ public class ReportUseCases {
     public List<ReportPersonAmount> people(AccessContext context, UUID branchId, LocalDate from, LocalDate to) {
         var reach = reach(context, branchId, from, to);
         return store.people(context.businessId(), branchId, start(from), start(to.plusDays(1)), reach.soldBy());
+    }
+
+    /** Sales by waiter. Whoever sees only their own sales sees only what they served. */
+    public List<ReportWaiter> waiters(AccessContext context, UUID branchId, LocalDate from, LocalDate to) {
+        var reach = reach(context, branchId, from, to);
+        return store.waiters(context.businessId(), branchId, start(from), start(to.plusDays(1)), reach.soldBy());
     }
 
     /**

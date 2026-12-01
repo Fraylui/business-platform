@@ -1,5 +1,6 @@
 package com.businessplatform.cash.application;
 
+import com.businessplatform.cash.OpenOrders;
 import com.businessplatform.cash.SaleCash;
 import com.businessplatform.cash.application.port.CashStore;
 import com.businessplatform.cash.application.port.CashStore.Closing;
@@ -37,11 +38,13 @@ public class CashUseCases implements SaleCash {
     private final CashStore store;
     private final Clock clock;
     private final BusinessEvents events;
+    private final OpenOrders openOrders;
 
-    public CashUseCases(CashStore store, Clock clock, BusinessEvents events) {
+    public CashUseCases(CashStore store, Clock clock, BusinessEvents events, OpenOrders openOrders) {
         this.store = store;
         this.clock = clock;
         this.events = events;
+        this.openOrders = openOrders;
     }
 
     private LocalDate today() {
@@ -273,6 +276,9 @@ public class CashUseCases implements SaleCash {
         var businessId = context.businessId();
         return store.inTransaction(businessId, () -> {
             var session = lockOpenSession(context, sessionId);
+            if (openOrders.blockClosing(businessId, session.branchId())) {
+                throw new DomainException(Kind.CONFLICT, "OPEN_ORDERS", "Quedan cuentas abiertas en la sucursal. Cóbralas antes de cerrar la caja.");
+            }
             var expected = expectedCash(businessId, session);
             var cleanNote = note == null || note.isBlank() ? null : note.strip();
             if (countedCents != expected && cleanNote == null) {

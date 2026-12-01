@@ -8,6 +8,7 @@ import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.customer.CustomerCredit;
 import com.businessplatform.customer.CustomerCredit.CreditBack;
+import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.event.BusinessEvents;
 import com.businessplatform.event.BusinessEvents.NewEvent;
 import com.businessplatform.inventory.SaleStock;
@@ -19,7 +20,6 @@ import com.businessplatform.sales.application.port.SaleStore.ReturnableLine;
 import com.businessplatform.sales.application.port.SaleStore.WalletState;
 import com.businessplatform.sales.domain.SaleModels.PaymentMethod;
 import com.businessplatform.sales.domain.SaleModels.ReturnDestination;
-import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.sales.domain.SaleModels.ReturnKind;
 import com.businessplatform.sales.domain.SaleModels.ReturnLineRequest;
 import com.businessplatform.sales.domain.SaleModels.ReturnRequest;
@@ -165,7 +165,8 @@ public class SaleReturnUseCases {
             store.insertReturnLine(businessId, returnId, line.id(), taking.quantity(), taking.baseQuantity(), taking.amountCents(), taking.destination(), taking.serials());
             if (taking.destination() == ReturnDestination.SHELF && line.productId() != null) {
                 stock.takeBack(businessId, new TakeBack(
-                        returnId, sale.id(), line.productId(), line.variantId(), sale.branchId(), taking.baseQuantity(), taking.costCents(), taking.serials(),
+                        returnId, line.stockOperationId() != null ? line.stockOperationId() : sale.id(), line.productId(), line.variantId(), sale.branchId(),
+                        taking.baseQuantity(), taking.costCents(), taking.serials(),
                         context.personId(), SaleStock.Purpose.SALE));
             }
         }

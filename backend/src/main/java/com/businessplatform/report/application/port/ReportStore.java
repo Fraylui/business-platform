@@ -8,6 +8,7 @@ import com.businessplatform.report.domain.ReportModels.ReportMethodAmount;
 import com.businessplatform.report.domain.ReportModels.ReportPersonAmount;
 import com.businessplatform.report.domain.ReportModels.ReportProductAmount;
 import com.businessplatform.report.domain.ReportModels.ReportSaleRow;
+import com.businessplatform.report.domain.ReportModels.ReportWaiter;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -41,4 +42,7 @@ public interface ReportStore {
     List<ReportLossProduct> lossProducts(UUID businessId, UUID branchId, Instant from, Instant to, int limit);
 
     List<ReportLossPerson> lossPeople(UUID businessId, UUID branchId, Instant from, Instant to);
+
+    /** Dishes charged in the period by the waiter who served them; {@code waiterId} limits it to one person. */
+    List<ReportWaiter> waiters(UUID businessId, UUID branchId, Instant from, Instant to, UUID waiterId);
 }
