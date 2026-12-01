@@ -1,0 +1,17 @@
+{
+  "code": "chicken-shop",
+  "group": "Comida",
+  "name": "Pollería",
+  "keywords": [
+    "pollo a la brasa",
+    "broaster",
+    "parrillas"
+  ],
+  "capabilities": [
+    "TABLE_SERVICE",
+    "TAKEAWAY_ORDERS",
+    "KITCHEN_TICKET",
+    "EXPIRY_TRACKING",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

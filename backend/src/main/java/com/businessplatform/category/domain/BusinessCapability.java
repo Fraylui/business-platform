@@ -26,7 +26,17 @@ public enum BusinessCapability {
     /** Paid extra: comparing the month with the SIRE records SUNAT keeps. */
     SUNAT_CHECK,
     /** Paid extra: lower prices by quantity or by kind of customer, and quotes that turn into a sale. */
-    WHOLESALE;
+    WHOLESALE,
+    /** Tables of each branch, with an open order per table that is charged when the customer leaves. */
+    TABLE_SERVICE,
+    /** Orders to take away, called by a number that starts again each day. */
+    TAKEAWAY_ORDERS,
+    /** A screen in the kitchen that shows each round as it is sent and marks it ready. */
+    KITCHEN_SCREEN,
+    /** A printed kitchen ticket for each round sent. */
+    KITCHEN_TICKET,
+    /** Dishes that take their ingredients from stock, and the cost of each dish. */
+    RECIPES;
 
     /**
      * A paid extra is turned on by the platform when the business pays for it, never by the business itself; the

@@ -1,0 +1,20 @@
+{
+  "code": "restaurant",
+  "group": "Comida",
+  "name": "Restaurante o menú",
+  "keywords": [
+    "menú del día",
+    "comida",
+    "almuerzo",
+    "cevichería",
+    "chifa"
+  ],
+  "capabilities": [
+    "TABLE_SERVICE",
+    "TAKEAWAY_ORDERS",
+    "KITCHEN_TICKET",
+    "COMBOS",
+    "EXPIRY_TRACKING",
+    "WEIGHT_AND_MEASURE"
+  ]
+}

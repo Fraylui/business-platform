@@ -27,5 +27,9 @@ public enum Permission {
     /** Making and voiding quotes. */
     QUOTES_CREATE,
     /** Sending goods from a branch and receiving them in another. */
-    STOCK_TRANSFER
+    STOCK_TRANSFER,
+    /** Opening orders at a table or to take away and adding rounds to them. */
+    TABLES_SERVE,
+    /** Seeing what the kitchen has to prepare and marking it ready. */
+    KITCHEN_VIEW
 }

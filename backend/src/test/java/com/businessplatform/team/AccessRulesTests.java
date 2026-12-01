@@ -85,5 +85,8 @@ class AccessRulesTests {
         assertThat(RoleTemplate.WAREHOUSE.permissions()).doesNotContainKey(Permission.SALES_SELL);
         assertThat(RoleTemplate.ACCOUNTANT.permissions()).doesNotContainKeys(Permission.SALES_SELL, Permission.CASH_OPERATE);
         assertThat(RoleTemplate.READ_ONLY.permissions()).containsOnlyKeys(Permission.REPORT_VIEW);
+        assertThat(RoleTemplate.WAITER.permissions()).containsOnlyKeys(Permission.TABLES_SERVE, Permission.REPORT_VIEW);
+        assertThat(RoleTemplate.KITCHEN.permissions()).containsOnlyKeys(Permission.KITCHEN_VIEW);
+        assertThat(RoleTemplate.CASHIER.permissions()).containsKey(Permission.TABLES_SERVE).doesNotContainKey(Permission.KITCHEN_VIEW);
     }
 }

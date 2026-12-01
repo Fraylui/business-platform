@@ -45,6 +45,18 @@ class CategoryApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void eachFoodCategoryStartsWithWhatItUses() throws Exception {
+        capabilities(register("[\"chicken-shop\"]", null))
+                .andExpect(jsonPath("$.enabled", hasItems("TABLE_SERVICE", "TAKEAWAY_ORDERS", "KITCHEN_TICKET")))
+                .andExpect(jsonPath("$.enabled", not(hasItem("COMBOS"))))
+                .andExpect(jsonPath("$.enabled", not(hasItem("RECIPES"))));
+        capabilities(register("[\"restaurant\"]", null)).andExpect(jsonPath("$.enabled", hasItems("TABLE_SERVICE", "COMBOS")));
+        capabilities(register("[\"juice-bar\"]", null))
+                .andExpect(jsonPath("$.enabled", hasItem("TAKEAWAY_ORDERS")))
+                .andExpect(jsonPath("$.enabled", not(hasItem("TABLE_SERVICE"))));
+    }
+
+    @Test
     void aBusinessThatIsNotListedCanStillRegister() throws Exception {
         var owner = register("[]", "\"Venta de artesanías\"");
 

@@ -1,0 +1,17 @@
+{
+  "code": "juice-bar",
+  "group": "Comida",
+  "name": "Juguería o cafetería",
+  "keywords": [
+    "jugos",
+    "café",
+    "desayunos",
+    "postres",
+    "panadería"
+  ],
+  "capabilities": [
+    "TAKEAWAY_ORDERS",
+    "EXPIRY_TRACKING",
+    "WEIGHT_AND_MEASURE"
+  ]
+}
