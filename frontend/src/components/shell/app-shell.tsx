@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Bell, House, BookUser, CalendarDays, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, FileText, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Bell, ChefHat, House, BookUser, CalendarDays, ChartColumn, ChevronsUpDown, CircleUser, ClipboardList, FileText, HandCoins, Landmark, LayoutGrid, LogOut, Monitor, Moon, Package, PackageCheck, ReceiptText, Search, Settings2, ShoppingBasket, Sun, Users, UtensilsCrossed, Wallet, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -38,11 +38,13 @@ interface Modules {
   appointments: boolean;
   quotes: boolean;
   transfers: boolean;
+  tables: boolean;
+  kitchen: boolean;
   configure: boolean;
   overview: boolean;
 }
 
-const NO_MODULES: Modules = { commissions: false, workOrders: false, appointments: false, quotes: false, transfers: false, configure: false, overview: false };
+const NO_MODULES: Modules = { commissions: false, workOrders: false, appointments: false, quotes: false, transfers: false, tables: false, kitchen: false, configure: false, overview: false };
 
 interface Alert {
   kind: string;
@@ -59,7 +61,7 @@ interface DayFigure {
 }
 
 /** Where people go, grouped by the work they do. Optional modules appear only where the business uses them. */
-function sectionsFor({ commissions, workOrders, appointments, quotes, transfers, configure, overview }: Modules): Section[] {
+function sectionsFor({ commissions, workOrders, appointments, quotes, transfers, tables, kitchen, configure, overview }: Modules): Section[] {
   return [
     {
       title: "Operación",
@@ -80,6 +82,26 @@ function sectionsFor({ commissions, workOrders, appointments, quotes, transfers,
           icon: ShoppingBasket,
           keywords: "mostrador cobrar caja venta nueva",
         },
+        ...(tables
+          ? [
+              {
+                href: "/mesas",
+                label: "Mesas",
+                icon: UtensilsCrossed,
+                keywords: "mozo pedidos cuenta para llevar comida restaurante",
+              },
+            ]
+          : []),
+        ...(kitchen
+          ? [
+              {
+                href: "/cocina",
+                label: "Cocina",
+                icon: ChefHat,
+                keywords: "comandas pedidos listo platos",
+              },
+            ]
+          : []),
         {
           href: "/ventas",
           label: "Ventas",
@@ -283,6 +305,12 @@ export function AccessBar() {
             workOrders: capabilities.enabled.includes("WORK_ORDERS"),
             appointments: capabilities.enabled.includes("APPOINTMENTS"),
             transfers: branches.length > 1 && (access.owner || "STOCK_TRANSFER" in access.permissions),
+            tables:
+              (capabilities.enabled.includes("TABLE_SERVICE") || capabilities.enabled.includes("TAKEAWAY_ORDERS")) &&
+              (access.owner || "TABLES_SERVE" in access.permissions || "SALES_SELL" in access.permissions),
+            kitchen:
+              (capabilities.enabled.includes("KITCHEN_SCREEN") || capabilities.enabled.includes("KITCHEN_TICKET")) &&
+              (access.owner || "KITCHEN_VIEW" in access.permissions),
             quotes: capabilities.enabled.includes("WHOLESALE") && (access.owner || "QUOTES_CREATE" in access.permissions || "SALES_SELL" in access.permissions),
             configure: access.owner || "BUSINESS_CONFIGURE" in access.permissions,
             overview: seesOverview(access),

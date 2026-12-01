@@ -41,6 +41,21 @@ export type Transfer = Schemas["TransferView"];
 export type TransferRow = Schemas["TransferRow"];
 export type TransferStatus = Transfer["status"];
 export type TransferInput = Schemas["TransferBody"];
+export type FoodSettings = Schemas["FoodSettings"];
+export type DiningTable = Schemas["TableView"];
+export type TableLayoutEntry = Schemas["TableLayoutEntry"];
+export type Order = Schemas["OrderView"];
+export type OrderLine = Schemas["OrderLineView"];
+export type RoundLineInput = Schemas["RoundLineBody"];
+export type KitchenRound = Schemas["KitchenRound"];
+export type OrderBill = Schemas["Bill"];
+export type OrderCharge = Schemas["OrderCharge"];
+export type OrderChargeInput = Schemas["OrderChargeBody"];
+export type Recipe = Schemas["RecipeView"];
+export type RecipeLineInput = Schemas["RecipeLineRequest"];
+export type Combo = Schemas["ComboView"];
+export type ComboGroupInput = Schemas["ComboGroupRequest"];
+export type ReportWaiter = Schemas["ReportWaiter"];
 export type ReceiveInput = Schemas["ReceiveBody"];
 export type ProductRequest = Schemas["ProductRequest"];
 export type ProductUpdate = Schemas["ProductUpdateRequest"];
@@ -334,6 +349,37 @@ export const api = {
   receiveTransfer: (businessId: string, transferId: string, input: ReceiveInput) =>
     request<Transfer>("POST", `${business(businessId)}/transfers/${transferId}/receive`, input),
   cancelTransfer: (businessId: string, transferId: string) => request<Transfer>("POST", `${business(businessId)}/transfers/${transferId}/cancel`),
+  foodSettings: (businessId: string) => request<FoodSettings>("GET", `${business(businessId)}/food-settings`),
+  saveFoodSettings: (businessId: string, input: FoodSettings) => request<FoodSettings>("PUT", `${business(businessId)}/food-settings`, input),
+  tables: (businessId: string, branchId: string) => request<DiningTable[]>("GET", `${business(businessId)}/branches/${branchId}/tables`),
+  saveTables: (businessId: string, branchId: string, tables: TableLayoutEntry[]) =>
+    request<DiningTable[]>("PUT", `${business(businessId)}/branches/${branchId}/tables`, { tables }),
+  openOrders: (businessId: string, branchId: string) => request<Order[]>("GET", `${business(businessId)}/branches/${branchId}/orders`),
+  order: (businessId: string, orderId: string) => request<Order>("GET", `${business(businessId)}/orders/${orderId}`),
+  openOrder: (businessId: string, input: { branchId: string; tableId?: string; takeaway: boolean; customerName?: string }, idempotencyKey: string) =>
+    request<Order>("POST", `${business(businessId)}/orders`, input, { "Idempotency-Key": idempotencyKey }),
+  sendRound: (businessId: string, orderId: string, lines: RoundLineInput[], idempotencyKey: string) =>
+    request<Order>("POST", `${business(businessId)}/orders/${orderId}/rounds`, { lines }, { "Idempotency-Key": idempotencyKey }),
+  voidOrderLine: (businessId: string, orderId: string, lineId: string, reason: string, cooked: boolean) =>
+    request<Order>("POST", `${business(businessId)}/orders/${orderId}/lines/${lineId}/void`, { reason, cooked }),
+  moveOrder: (businessId: string, orderId: string, tableId: string) => request<Order>("POST", `${business(businessId)}/orders/${orderId}/move`, { tableId }),
+  orderBill: (businessId: string, orderId: string) => request<OrderBill>("GET", `${business(businessId)}/orders/${orderId}/bill`),
+  chargeOrder: (businessId: string, orderId: string, input: OrderChargeInput, idempotencyKey: string) =>
+    request<OrderCharge>("POST", `${business(businessId)}/orders/${orderId}/charge`, input, { "Idempotency-Key": idempotencyKey }),
+  kitchen: (businessId: string, branchId: string) => request<KitchenRound[]>("GET", `${business(businessId)}/branches/${branchId}/kitchen`),
+  roundReady: (businessId: string, orderId: string, round: number) =>
+    request<Order>("POST", `${business(businessId)}/orders/${orderId}/rounds/${round}/ready`),
+  soldOut: (businessId: string, branchId: string) => request<string[]>("GET", `${business(businessId)}/branches/${branchId}/sold-out`),
+  markSoldOut: (businessId: string, branchId: string, productId: string, soldOut: boolean) =>
+    request<string[]>(soldOut ? "PUT" : "DELETE", `${business(businessId)}/branches/${branchId}/sold-out/${productId}`),
+  recipe: (businessId: string, productId: string) => request<Recipe>("GET", `${business(businessId)}/products/${productId}/recipe`),
+  saveRecipe: (businessId: string, productId: string, lines: RecipeLineInput[]) =>
+    request<Recipe>("PUT", `${business(businessId)}/products/${productId}/recipe`, { lines }),
+  combo: (businessId: string, productId: string) => request<Combo>("GET", `${business(businessId)}/products/${productId}/combo`),
+  saveCombo: (businessId: string, productId: string, groups: ComboGroupInput[]) =>
+    request<Combo>("PUT", `${business(businessId)}/products/${productId}/combo`, { groups }),
+  waiterReport: (businessId: string, branchId: string, from: string, to: string) =>
+    request<ReportWaiter[]>("GET", `${business(businessId)}/branches/${branchId}/reports/waiters?from=${from}&to=${to}`),
   createProduct: (businessId: string, input: ProductRequest, idempotencyKey: string) =>
     request<{ id: string }>("POST", `${business(businessId)}/products`, input, { "Idempotency-Key": idempotencyKey }),
   updateProduct: (businessId: string, productId: string, input: ProductUpdate) =>

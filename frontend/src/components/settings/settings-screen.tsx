@@ -10,6 +10,7 @@ import { AccessBar } from "@/components/access/session-gate";
 import { FormProblem } from "@/components/inventory/controls";
 import { ApiKeysSettings } from "./api-keys-settings";
 import { AppointmentSettingsBlock } from "./appointment-settings";
+import { FoodSettingsBlock } from "./food-settings";
 import { CustomerRequirementsSettings } from "./customer-requirements";
 import { InvoicingSettings } from "./invoicing-settings";
 import { AutomationRules } from "./automation-rules";
@@ -191,6 +192,8 @@ function Settings({ businessId, tradeName }: { businessId: string; tradeName: st
       {canChange && <BranchesSettings businessId={businessId} />}
 
       {canChange && <AppointmentSettingsBlock businessId={businessId} />}
+
+      {canChange && <FoodSettingsBlock businessId={businessId} />}
 
       {canChange && <WholesaleSettings businessId={businessId} />}
 

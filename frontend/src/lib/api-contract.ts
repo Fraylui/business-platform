@@ -379,7 +379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_6"];
+        get: operations["settings_7"];
         put: operations["saveSettings_1"];
         post?: never;
         delete?: never;
@@ -443,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_5"];
+        get: operations["settings_6"];
         put: operations["changeSettings_5"];
         post?: never;
         delete?: never;
@@ -523,7 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_4"];
+        get: operations["settings_5"];
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -557,7 +557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["charge_1"];
+        post: operations["charge_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -797,7 +797,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["open"];
+        post: operations["open_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/kitchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kitchen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/layaways": {
         parameters: {
             query?: never;
@@ -876,6 +892,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["branchLayaways"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["open_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1044,6 +1076,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/reports/waiters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["waiters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/sale-catalog": {
         parameters: {
             query?: never;
@@ -1108,6 +1156,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sold-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["soldOut"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/sold-out/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markSoldOut"];
+        post?: never;
+        delete: operations["clearSoldOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/branches/{branchId}/stock-counts/open": {
         parameters: {
             query?: never;
@@ -1117,6 +1197,22 @@ export interface paths {
         };
         get: operations["current"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/branches/{branchId}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tables"];
+        put: operations["layout"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1211,7 +1307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_11"];
+        get: operations["detail_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_3"];
+        get: operations["settings_4"];
         put: operations["changeSettings_4"];
         post?: never;
         delete?: never;
@@ -1307,7 +1403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_10"];
+        get: operations["detail_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1388,7 +1484,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["values"];
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1652,6 +1748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/food-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_3"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/inventory/settings": {
         parameters: {
             query?: never;
@@ -1707,7 +1819,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_9"];
+        get: operations["detail_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1774,6 +1886,134 @@ export interface paths {
         get: operations["live"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["charge_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/lines/{lineId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voidLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["move_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["round"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/orders/{orderId}/rounds/{round}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ready"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1908,6 +2148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{businessId}/products/{productId}/combo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["combo"];
+        put: operations["replace_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/businesses/{businessId}/products/{productId}/commission-rules": {
         parameters: {
             query?: never;
@@ -1965,6 +2221,22 @@ export interface paths {
         };
         get?: never;
         put: operations["replaceTiers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{businessId}/products/{productId}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recipe"];
+        put: operations["replace"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3141,6 +3413,28 @@ export interface components {
             invoice: boolean;
             receipt: boolean;
         };
+        Bill: {
+            lines: components["schemas"]["BillLine"][];
+            notice: string;
+            orderCode: string;
+            /** Format: date-time */
+            printedAt: string;
+            tableName: string;
+            /** Format: int32 */
+            takeawayNumber: number;
+            /** Format: int64 */
+            totalCents: number;
+            waiterName: string;
+        };
+        BillLine: {
+            name: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+        };
         BookedService: {
             /** Format: int32 */
             minutes: number;
@@ -3184,7 +3478,7 @@ export interface components {
             name: string;
         };
         CapabilitiesRequest: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE" | "TABLE_SERVICE" | "TAKEAWAY_ORDERS" | "KITCHEN_SCREEN" | "KITCHEN_TICKET" | "RECIPES")[];
         };
         CashCountRequest: {
             /** Format: int64 */
@@ -3279,6 +3573,31 @@ export interface components {
             /** Format: int64 */
             countedCents?: number;
             note?: string;
+        };
+        ComboGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            options: components["schemas"]["ComboOption"][];
+            required: boolean;
+        };
+        ComboGroupRequest: {
+            name?: string;
+            optionIds?: string[];
+            required?: boolean;
+        };
+        ComboOption: {
+            name: string;
+            /** Format: uuid */
+            productId: string;
+        };
+        ComboRequest: {
+            groups?: components["schemas"]["ComboGroupRequest"][];
+        };
+        ComboView: {
+            groups: components["schemas"]["ComboGroup"][];
+            /** Format: uuid */
+            productId: string;
         };
         CommissionEntryView: {
             /** Format: int64 */
@@ -3683,7 +4002,7 @@ export interface components {
             token: string;
         };
         EnabledCapabilities: {
-            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE")[];
+            enabled: ("EXPIRY_TRACKING" | "SALE_PRESENTATIONS" | "WEIGHT_AND_MEASURE" | "VARIANTS" | "SERIAL_NUMBERS" | "WARRANTY" | "VEHICLE_COMPATIBILITY" | "PRESCRIPTIONS" | "SERVICES" | "STAFF_COMMISSIONS" | "COMBOS" | "MISC_ITEMS" | "CUSTOMER_CREDIT" | "WORK_ORDERS" | "APPOINTMENTS" | "ELECTRONIC_INVOICING" | "SUNAT_CHECK" | "WHOLESALE" | "TABLE_SERVICE" | "TAKEAWAY_ORDERS" | "KITCHEN_SCREEN" | "KITCHEN_TICKET" | "RECIPES")[];
         };
         EnabledRequest: {
             enabled?: boolean;
@@ -3740,9 +4059,18 @@ export interface components {
             productId: string;
             productName: string;
         };
+        FoodSettings: {
+            /** @enum {string} */
+            openOrdersAtClose?: "WARN" | "BLOCK";
+            splitBill?: boolean;
+            /** @enum {string} */
+            stockMoment?: "ON_CHARGE" | "ON_KITCHEN";
+            /** @enum {string} */
+            takeawayName?: "NEVER" | "OPTIONAL" | "ALWAYS";
+        };
         GrantRequest: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER" | "TABLES_SERVE" | "KITCHEN_VIEW";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -3908,6 +4236,29 @@ export interface components {
             revokedAt: string;
             scopes: ("PRODUCTS_READ" | "SALES_READ")[];
         };
+        KitchenLine: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            note: string;
+            /** Format: int64 */
+            quantity: number;
+        };
+        KitchenRound: {
+            customerName: string;
+            lines: components["schemas"]["KitchenLine"][];
+            orderCode: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: int32 */
+            round: number;
+            /** Format: date-time */
+            sentAt: string;
+            tableName: string;
+            /** Format: int32 */
+            takeawayNumber: number;
+            waiterName: string;
+        };
         LayawayCancelRequest: {
             reason: string;
             /** Format: int64 */
@@ -4066,6 +4417,10 @@ export interface components {
             /** Format: int64 */
             priceCents?: number;
         };
+        MoveRequest: {
+            /** Format: uuid */
+            tableId?: string;
+        };
         MovementPage: {
             items: components["schemas"]["MovementView"][];
             nextCursor: string;
@@ -4185,6 +4540,14 @@ export interface components {
             /** Format: date-time */
             soldAt: string;
         };
+        OpenOrderBody: {
+            /** Format: uuid */
+            branchId?: string;
+            customerName?: string;
+            /** Format: uuid */
+            tableId?: string;
+            takeaway?: boolean;
+        };
         OpenSessionRequest: {
             /** Format: int64 */
             openingCents?: number;
@@ -4193,6 +4556,72 @@ export interface components {
         };
         OperatorCheck: {
             operator: boolean;
+        };
+        OrderCharge: {
+            order: components["schemas"]["OrderView"];
+            sale: components["schemas"]["SaleDetail"];
+        };
+        OrderChargeBody: {
+            lineIds?: string[];
+            payment?: components["schemas"]["SalePaymentRequest"];
+            receipt?: components["schemas"]["ReceiptRequest"];
+        };
+        OrderLineView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kitchenStatus: "PENDING" | "READY";
+            name: string;
+            note: string;
+            /** Format: uuid */
+            parentLineId: string;
+            /** Format: uuid */
+            presentationId: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int32 */
+            round: number;
+            /** Format: uuid */
+            saleId: string;
+            /** @enum {string} */
+            status: "OPEN" | "CHARGED" | "VOID";
+            stockTaken: boolean;
+            /** Format: int64 */
+            totalCents: number;
+            /** Format: int64 */
+            unitPriceCents: number;
+            /** Format: uuid */
+            variantId: string;
+            voidReason: string;
+        };
+        OrderView: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: date-time */
+            closedAt: string;
+            code: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["OrderLineView"][];
+            /** Format: int64 */
+            openTotalCents: number;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: int32 */
+            rounds: number;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "VOID";
+            /** Format: uuid */
+            tableId: string;
+            tableName: string;
+            /** Format: int32 */
+            takeawayNumber: number;
+            /** Format: uuid */
+            waiterId: string;
+            waiterName: string;
         };
         PanelBusiness: {
             /** Format: date */
@@ -4264,7 +4693,7 @@ export interface components {
         };
         PermissionGrant: {
             /** @enum {string} */
-            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER";
+            permission: "SALES_SELL" | "DISCOUNT_APPLY" | "SALES_MISC_ITEM" | "SALES_VOID" | "CASH_OPERATE" | "CASH_VIEW" | "COST_VIEW" | "PRODUCT_MANAGE" | "PRICE_CHANGE" | "STOCK_ADJUST" | "PURCHASE_REGISTER" | "PURCHASE_VIEW" | "CREDIT_AUTHORIZE" | "REPORT_VIEW" | "COMMISSION_VIEW" | "COMMISSION_MANAGE" | "STAFF_MANAGE" | "BUSINESS_CONFIGURE" | "DATA_EXPORT" | "SUBSCRIPTION_MANAGE" | "PRICES_WHOLESALE_MANAGE" | "QUOTES_CREATE" | "STOCK_TRANSFER" | "TABLES_SERVE" | "KITCHEN_VIEW";
             /** @enum {string} */
             scope: "ALL" | "BRANCH" | "OWN";
         };
@@ -4783,6 +5212,37 @@ export interface components {
             reason?: string;
             serials?: string[];
         };
+        RecipeLineRequest: {
+            /** Format: uuid */
+            ingredientId?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        RecipeLineView: {
+            /** Format: int64 */
+            costCents: number;
+            /** Format: uuid */
+            ingredientId: string;
+            name: string;
+            /** Format: int64 */
+            quantity: number;
+            /** @enum {string} */
+            unit: "UNIT" | "KILOGRAM" | "LITER" | "METER";
+            /** Format: uuid */
+            variantId: string;
+        };
+        RecipeRequest: {
+            lines?: components["schemas"]["RecipeLineRequest"][];
+        };
+        RecipeView: {
+            /** Format: int64 */
+            costCents: number;
+            lines: components["schemas"]["RecipeLineView"][];
+            /** Format: uuid */
+            productId: string;
+        };
         RecordFields: {
             fields: components["schemas"]["FieldView"][];
             values: {
@@ -5002,6 +5462,17 @@ export interface components {
             days: components["schemas"]["ReportDayAmount"][];
             hours: components["schemas"]["ReportHourAmount"][];
         };
+        ReportWaiter: {
+            /** Format: int64 */
+            dishes: number;
+            name: string;
+            /** Format: int64 */
+            orders: number;
+            /** Format: uuid */
+            personId: string;
+            /** Format: int64 */
+            totalCents: number;
+        };
         RequirementsRequest: {
             /** @enum {string} */
             address: "NEVER" | "ON_CREDIT" | "ON_INVOICE" | "ALWAYS";
@@ -5076,6 +5547,21 @@ export interface components {
             owner: boolean;
             permissions: components["schemas"]["PermissionGrant"][];
             templateCode: string | null;
+        };
+        RoundBody: {
+            lines?: components["schemas"]["RoundLineBody"][];
+        };
+        RoundLineBody: {
+            choices?: string[];
+            note?: string;
+            /** Format: uuid */
+            presentationId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: uuid */
+            variantId?: string;
         };
         RuleRequest: {
             /** @enum {string} */
@@ -5659,6 +6145,28 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        TableLayout: {
+            tables?: components["schemas"]["TableLayoutEntry"][];
+        };
+        TableLayoutEntry: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        TableView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: int32 */
+            position: number;
+            /** @enum {string} */
+            status: "FREE" | "OPEN" | "TO_CHARGE";
+            waiterName: string;
+        };
         TaxMonth: {
             cashPurchases: components["schemas"]["CashPurchase"][];
             /** Format: int64 */
@@ -5879,6 +6387,10 @@ export interface components {
             /** Format: int64 */
             stock: number;
             values: string[];
+        };
+        VoidLineBody: {
+            cooked?: boolean;
+            reason?: string;
         };
         VoidRequest: {
             reason: string;
@@ -6609,7 +7121,7 @@ export interface operations {
             };
         };
     };
-    settings_6: {
+    settings_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -6719,7 +7231,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -6904,7 +7416,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -7002,7 +7514,7 @@ export interface operations {
             };
         };
     };
-    charge_1: {
+    charge_2: {
         parameters: {
             query?: never;
             header?: {
@@ -7487,7 +7999,7 @@ export interface operations {
             };
         };
     };
-    open: {
+    open_1: {
         parameters: {
             query?: never;
             header?: {
@@ -7610,6 +8122,29 @@ export interface operations {
             };
         };
     };
+    kitchen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["KitchenRound"][];
+                };
+            };
+        };
+    };
     branchLayaways: {
         parameters: {
             query?: never;
@@ -7629,6 +8164,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LayawayRow"][];
+                };
+            };
+        };
+    };
+    open_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"][];
                 };
             };
         };
@@ -7888,6 +8446,32 @@ export interface operations {
             };
         };
     };
+    waiters: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportWaiter"][];
+                };
+            };
+        };
+    };
     catalog: {
         parameters: {
             query?: {
@@ -7987,6 +8571,77 @@ export interface operations {
             };
         };
     };
+    soldOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    markSoldOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    clearSoldOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
     current: {
         parameters: {
             query?: never;
@@ -8006,6 +8661,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    tables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableView"][];
+                };
+            };
+        };
+    };
+    layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableLayout"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableView"][];
                 };
             };
         };
@@ -8150,7 +8855,7 @@ export interface operations {
             };
         };
     };
-    detail_11: {
+    detail_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -8259,7 +8964,7 @@ export interface operations {
             };
         };
     };
-    settings_3: {
+    settings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -8330,7 +9035,7 @@ export interface operations {
             };
         };
     };
-    detail_10: {
+    detail_11: {
         parameters: {
             query: {
                 from: string;
@@ -8511,7 +9216,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9048,6 +9753,54 @@ export interface operations {
             };
         };
     };
+    settings_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FoodSettings"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FoodSettings"];
+                };
+            };
+        };
+    };
     changeSettings_3: {
         parameters: {
             query?: never;
@@ -9122,7 +9875,7 @@ export interface operations {
             };
         };
     };
-    detail_9: {
+    detail_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -9246,6 +9999,217 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenOrderBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    detail_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Bill"];
+                };
+            };
+        };
+    };
+    charge_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderChargeBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderCharge"];
+                };
+            };
+        };
+    };
+    voidLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidLineBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    move_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    round: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                businessId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                orderId: string;
+                round: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
                 };
             };
         };
@@ -9525,6 +10489,56 @@ export interface operations {
             };
         };
     };
+    combo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComboView"];
+                };
+            };
+        };
+    };
+    replace_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComboRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComboView"];
+                };
+            };
+        };
+    };
     rules: {
         parameters: {
             query?: never;
@@ -9648,6 +10662,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
             };
         };
     };

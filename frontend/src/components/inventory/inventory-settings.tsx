@@ -19,6 +19,12 @@ const CAPABILITIES: { value: BusinessCapability; label: string; example: string 
   { value: "STAFF_COMMISSIONS", label: "Comisiones", example: "Lo que gana cada persona por lo que atiende" },
   { value: "APPOINTMENTS", label: "Citas y agenda", example: "Agendar clientes con su barbero o técnico y cobrar la cita en un toque" },
   { value: "WORK_ORDERS", label: "Órdenes de trabajo", example: "Recibir motos o equipos, presupuestar y cobrar lo aprobado" },
+  { value: "TABLE_SERVICE", label: "Mesas", example: "El mozo toma el pedido en la mesa y se cobra al final" },
+  { value: "TAKEAWAY_ORDERS", label: "Para llevar", example: "Pedidos con número del día, como en juguerías y pollerías" },
+  { value: "KITCHEN_SCREEN", label: "Cocina en pantalla", example: "Una tablet o TV en cocina que muestra cada pedido al instante" },
+  { value: "KITCHEN_TICKET", label: "Comanda impresa", example: "Cada pedido sale impreso para la cocina" },
+  { value: "COMBOS", label: "Menú del día", example: "Entrada y segundo a elegir, a un solo precio" },
+  { value: "RECIPES", label: "Recetas y costo por plato", example: "Cada plato descuenta sus insumos y sabes cuánto ganas" },
 ];
 
 interface InventorySettingsProps {

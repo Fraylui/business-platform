@@ -9,6 +9,8 @@ import { expiryState, formatDate, formatStock, todayInPeru, unitLabels } from "@
 import { formatMoney } from "@/domain/money";
 import { api, errorMessage, type Branch, type MovementPage, type MovementView, type ProductDetail } from "@/lib/api";
 import { AlternativesEditor } from "./alternatives-editor";
+import { ComboEditor } from "./combo-editor";
+import { RecipeEditor } from "./recipe-editor";
 import { PriceTiers } from "./price-tiers";
 import { ProductTaxEditor } from "./product-tax-editor";
 import { FormProblem } from "./controls";
@@ -261,6 +263,10 @@ export function ProductCard({ businessId, productId, revision, expiryAlertDays, 
       )}
 
       {!archived && <AlternativesEditor key={product.id} businessId={businessId} productId={product.id} canManage={canManage} />}
+      {!archived && !isService && <RecipeEditor key={`recipe-${product.id}`} businessId={businessId} productId={product.id} canManage={canManage} />}
+      {!archived && (
+        <ComboEditor key={`combo-${product.id}`} businessId={businessId} productId={product.id} service={product.kind === "SERVICE"} canManage={canManage} />
+      )}
       {!archived && <ProductTaxEditor key={`tax-${product.id}`} businessId={businessId} productId={product.id} canManage={canManage} />}
 
       {!isService && (

@@ -22,6 +22,7 @@ import {
   type ReportProduct,
   type ReportSummary,
   type ReportTimeline,
+  type ReportWaiter,
 } from "@/lib/api";
 import { useActiveBusiness } from "@/state/active-business";
 import { useBranchPlace } from "@/state/branch-place";
@@ -56,6 +57,7 @@ function Reports({ businessId }: { businessId: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [idle, setIdle] = useState<{ key: string; list: ReportIdleProduct[] } | null>(null);
   const [losses, setLosses] = useState<{ key: string; value: ReportLosses } | null>(null);
+  const [waiters, setWaiters] = useState<{ key: string; list: ReportWaiter[] } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
   const range = periodRange(period, anchor);
@@ -94,6 +96,19 @@ function Reports({ businessId }: { businessId: string }) {
       active = false;
     };
   }, [businessId, branchId, allowed, range.from, range.to, prior.from, prior.to, key]);
+
+  // Only a business with tables has waiters; for any other the list comes back empty and nothing shows.
+  useEffect(() => {
+    if (!branchId || !allowed) return;
+    let active = true;
+    api.waiterReport(businessId, branchId, range.from, range.to).then(
+      (list) => active && setWaiters({ key, list }),
+      () => active && setWaiters({ key, list: [] }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [businessId, branchId, allowed, range.from, range.to, key]);
 
   const seesLosses = allowed && can("COST_VIEW");
   useEffect(() => {
@@ -179,6 +194,7 @@ function Reports({ businessId }: { businessId: string }) {
           <div className="grid gap-12 lg:grid-cols-2">
             <TopProducts products={shown.products} before={shown.before?.products ?? null} total={shown.summary.totalCents} download={exports ? api.reportFileUrl(businessId, branchId, "top-products", range.from, range.to) : null} />
             {!shown.summary.onlyMine && shown.people.length > 1 ? <People people={shown.people} /> : null}
+            {waiters?.key === key && waiters.list.length > 0 ? <Waiters waiters={waiters.list} /> : null}
             {!shown.summary.onlyMine && idle?.key === branchId && <Idle products={idle.list} />}
             {!shown.summary.onlyMine && losses?.key === `${branchId}|${range.from}|${range.to}` && (
               <Losses losses={losses.value} periodName={previousName(period)} />
@@ -375,6 +391,24 @@ function People({ people }: { people: ReportPerson[] }) {
         title="Por persona"
         detail
         rows={people.map((person) => ({ key: person.personId, tick: person.name, label: person.name, value: person.totalCents, detail: person.count === 1 ? "1 venta" : `${person.count} ventas` }))}
+      />
+    </Section>
+  );
+}
+
+function Waiters({ waiters }: { waiters: ReportWaiter[] }) {
+  return (
+    <Section title="Por mozo" note="Lo que cada mozo atendió y se cobró en el período.">
+      <RankList
+        title="Por mozo"
+        detail
+        rows={waiters.map((waiter) => ({
+          key: waiter.personId,
+          tick: waiter.name ?? "Sin nombre",
+          label: waiter.name ?? "Sin nombre",
+          value: waiter.totalCents,
+          detail: `${waiter.orders === 1 ? "1 cuenta" : `${waiter.orders} cuentas`} · ${waiter.dishes === 1 ? "1 plato" : `${waiter.dishes} platos`}`,
+        }))}
       />
     </Section>
   );

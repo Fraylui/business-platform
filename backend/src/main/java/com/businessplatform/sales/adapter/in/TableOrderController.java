@@ -1,19 +1,21 @@
 package com.businessplatform.sales.adapter.in;
 
+import com.businessplatform.einvoice.ElectronicReceipts;
 import com.businessplatform.idempotency.IdempotencyGuard;
 import com.businessplatform.identity.AuthenticatedPerson;
-import com.businessplatform.sales.application.TableOrderUseCases;
+import com.businessplatform.sales.adapter.in.SalesController.ReceiptRequest;
 import com.businessplatform.sales.adapter.in.SalesController.SalePaymentRequest;
+import com.businessplatform.sales.application.TableOrderUseCases;
 import com.businessplatform.sales.domain.SaleModels.ReceiptChoice;
 import com.businessplatform.sales.domain.SaleModels.SalePayment;
 import com.businessplatform.sales.domain.TableOrderModels.Bill;
-import com.businessplatform.sales.domain.TableOrderModels.RoundLineRequest;
 import com.businessplatform.sales.domain.TableOrderModels.KitchenRound;
 import com.businessplatform.sales.domain.TableOrderModels.MoveRequest;
 import com.businessplatform.sales.domain.TableOrderModels.OpenOrderRequest;
 import com.businessplatform.sales.domain.TableOrderModels.OrderCharge;
 import com.businessplatform.sales.domain.TableOrderModels.OrderChargeRequest;
 import com.businessplatform.sales.domain.TableOrderModels.OrderView;
+import com.businessplatform.sales.domain.TableOrderModels.RoundLineRequest;
 import com.businessplatform.sales.domain.TableOrderModels.RoundRequest;
 import com.businessplatform.sales.domain.TableOrderModels.VoidLineRequest;
 import com.businessplatform.team.BusinessAccess;
@@ -70,12 +72,15 @@ class TableOrderController {
 
     record VoidLineBody(String reason, Boolean cooked) {}
 
-    record OrderChargeBody(List<UUID> lineIds, SalePaymentRequest payment, ReceiptChoice receipt) {
+    record OrderChargeBody(List<UUID> lineIds, SalePaymentRequest payment, ReceiptRequest receipt) {
 
         OrderChargeRequest toRequest() {
             var paid = payment == null ? null
                     : new SalePayment(payment.method(), payment.tenderedCents(), Boolean.TRUE.equals(payment.walletConfirmed()));
-            return new OrderChargeRequest(lineIds, paid, receipt);
+            var choice = receipt == null ? null : new ReceiptChoice(receipt.kind(), receipt.buyer() == null ? null
+                    : new ElectronicReceipts.Buyer(receipt.buyer().documentType(), receipt.buyer().documentNumber(), receipt.buyer().name()),
+                    receipt.customerId());
+            return new OrderChargeRequest(lineIds, paid, choice);
         }
     }
 
