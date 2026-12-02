@@ -6,6 +6,38 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.25.0] - 2026-12-01
+
+Loop 23: Comida (mesas, cocina, menú del día y recetas). Cada pieza se enciende por separado y cada regla es un ajuste del negocio.
+
+### Agregado
+
+- **Rubros nuevos:** Restaurante o menú, Pollería, y Juguería o cafetería. Cada uno trae encendido lo que suele usar.
+- **Funciones que se encienden en Ajustes:** Mesas, Para llevar, Cocina en pantalla, Comanda impresa, Menú del día, y Recetas y costo por plato.
+- **Mesas** (Operación):
+  - Cada sucursal ve sus mesas como libres, ocupadas o por cobrar, con el tiempo que llevan ocupadas y el mozo que las atiende.
+  - La cuenta se arma en rondas, cada plato con su nota ("sin ají"), y se puede cambiar de mesa.
+  - Los pedidos para llevar tienen número del día (1, 2, 3…) y, si el negocio lo pide, el nombre del cliente.
+- **Cocina:** cada ronda aparece al instante, la más antigua primero. Pasados 15 minutos se marca como demorada. "Listo" avisa al mozo. La comanda también se puede imprimir en ticketera.
+- **Precuenta y cobro:**
+  - Precuenta impresa con el aviso "Precuenta. No es comprobante de pago."
+  - Cobro de toda la cuenta o por platos. Cada parte es una venta con su ticket, boleta o factura, y la comisión del mozo.
+- **Menú del día:** el cliente elige entrada y segundo, y paga un solo precio. La cocina ve cada opción, y cada una descuenta su propio stock.
+- **Recetas:**
+  - Al vender un plato se descuentan sus insumos.
+  - La ficha muestra el costo por plato y Márgenes muestra su ganancia.
+  - La caja muestra cuántos platos alcanzan con los insumos de la sucursal.
+- **"Agotado hoy":** el plato sale de la carta de la sucursal hasta el día siguiente.
+- **Ventas por mozo** en Reportes.
+- **Ajustes de comida:**
+  - Cuándo se descuentan los insumos: al cobrar o al mandar a cocina.
+  - Si se puede dividir la cuenta.
+  - Si se puede cerrar la caja con cuentas abiertas: solo avisar o no dejar cerrar.
+  - El nombre en "para llevar".
+  - Los nombres de las mesas de cada sucursal.
+  - Una explicación del IGV reducido para MYPE de restaurantes.
+- **Roles nuevos:** Mozo y Cocina. Permisos nuevos: `TABLES_SERVE` y `KITCHEN_VIEW`.
+
 ## [0.24.0] - 2026-11-26
 
 Loop 22: Traspasos entre sucursales.

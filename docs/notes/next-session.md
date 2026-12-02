@@ -2,6 +2,24 @@
 
 Actualizado el 2026-11-20, al pausar la sesión.
 
+## Dónde quedó el trabajo (2026-12-01, Loop 23 Comida)
+
+- **Loop 23, Comida**, en la rama `loop-23-food`:
+  - Diseño en `docs/loops/23-food.md`, plan en `docs/loops/23-food-plan.md`, decisiones en `docs/loops/23-food-decisions.md` y estudio en `docs/notes/food-research.md`.
+  - Pruebas del servidor de cada tarea en verde.
+  - Recorrido `food-journey.mjs`: 19 de 19.
+- **Pendientes del loop** (en las decisiones):
+  - Que los platos anulados ya cocinados aparezcan en Pérdidas.
+  - Cancelar una cuenta vacía.
+  - El precio mayorista en las mesas.
+  - Que el costo del menú sume sus opciones.
+  - Impedir comprar stock para un plato con receta.
+- **Comida, segunda parte:** delivery, carta con QR o pedidos por WhatsApp, propinas, cuenta en partes iguales y reservas.
+- **Validar en el piloto:**
+  - Cómo dividen la cuenta.
+  - Si usan ticketera en cocina.
+  - Con el contador: quién califica para el IGV reducido.
+
 ## Dónde quedó el trabajo (2026-12-01, `v0.24.0` cerrada)
 
 - **Loop 22, Traspasos entre sucursales**, en la rama `loop-22-transfers` (todavía no unida a `main`). Diseño en `docs/loops/22-transfers.md`, plan en `docs/loops/22-transfers-plan.md` y decisiones en `docs/loops/22-transfers-decisions.md`.
