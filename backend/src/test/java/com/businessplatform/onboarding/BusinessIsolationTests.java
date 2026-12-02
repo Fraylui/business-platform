@@ -34,7 +34,7 @@ class BusinessIsolationTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.businesses", hasSize(1)));
         mvc.perform(get("/api/v1/businesses/{id}/roles", owner.businessId()).cookie(owner.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(8)));
+                .andExpect(jsonPath("$", hasSize(10)));
         mvc.perform(get("/api/v1/businesses/{id}/branches", owner.businessId()).cookie(owner.session()))
                 .andExpect(jsonPath("$[0].name").value("Principal"));
         mvc.perform(get("/api/v1/businesses/{id}/access", owner.businessId()).cookie(owner.session()))
