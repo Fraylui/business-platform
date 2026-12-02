@@ -146,7 +146,7 @@ class JdbcReportStore implements ReportStore {
                 JOIN sale s ON s.id = l.sale_id
                 JOIN LATERAL (SELECT round(l.unit_price_cents * l.quantity / 1000.0)::bigint AS total_cents) sl ON true
                 LEFT JOIN staff_member staff ON staff.person_id = o.waiter_id
-                WHERE l.status = 'CHARGED' AND s.branch_id = ? AND s.sold_at >= ? AND s.sold_at < ? AND (?::uuid IS NULL OR o.waiter_id = ?::uuid)
+                WHERE l.status = 'CHARGED' AND l.parent_line_id IS NULL AND s.branch_id = ? AND s.sold_at >= ? AND s.sold_at < ? AND (?::uuid IS NULL OR o.waiter_id = ?::uuid)
                 GROUP BY o.waiter_id, name
                 ORDER BY total_cents DESC, name
                 """.formatted(SELLER),
