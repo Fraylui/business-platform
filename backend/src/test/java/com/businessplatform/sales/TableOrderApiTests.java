@@ -200,9 +200,33 @@ class TableOrderApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("OPEN"));
         stockOf(place, place.soda()).andExpect(jsonPath("$.stock").value(9_000));
+        lossesOf(place).andExpect(jsonPath("$.valueCents").value(150)).andExpect(jsonPath("$.reasons[0].reason").value("LOSS"));
         mvc.perform(signed(post("/api/v1/businesses/{id}/orders/{o}/lines/{l}/void", place.owner().businessId(), orderId, lineId), place.owner().session())
                         .content(body))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void aCookedDishVoidedBeforeTakingStockStillLeavesAsALoss() throws Exception {
+        var place = place();
+        var orderId = openTable(place);
+        var sent = round(place, place.owner().session(), orderId, dish(place.soda(), 2_000, null)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].stockTaken").value(false))
+                .andReturn().getResponse().getContentAsString();
+        var lineId = JsonPath.<String>read(sent, "$.lines[0].id");
+
+        mvc.perform(signed(post("/api/v1/businesses/{id}/orders/{o}/lines/{l}/void", place.owner().businessId(), orderId, lineId), place.owner().session())
+                        .content("{\"reason\":\"Salió frío\",\"cooked\":true}"))
+                .andExpect(status().isOk());
+
+        stockOf(place, place.soda()).andExpect(jsonPath("$.stock").value(8_000));
+        lossesOf(place).andExpect(jsonPath("$.valueCents").value(300)).andExpect(jsonPath("$.products[0].quantity").value(2_000));
+    }
+
+    private ResultActions lossesOf(Place place) throws Exception {
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).toString();
+        return mvc.perform(get("/api/v1/businesses/{b}/branches/{br}/reports/losses", place.owner().businessId(), place.branch())
+                .param("from", today).param("to", today).cookie(place.owner().session()));
     }
 
     @Test

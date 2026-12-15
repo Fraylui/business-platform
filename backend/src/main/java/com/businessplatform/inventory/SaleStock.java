@@ -24,10 +24,14 @@ public interface SaleStock {
             List<Variant> variants,
             List<Presentation> presentations) {}
 
-    /** A sale takes goods for good; a layaway holds them aside until it is delivered or cancelled. */
+    /**
+     * A sale takes goods for good; a layaway holds them aside until it is delivered or cancelled; waste is food the
+     * kitchen cooked and nobody paid for, which leaves as a loss.
+     */
     enum Purpose {
         SALE,
-        LAYAWAY
+        LAYAWAY,
+        WASTE
     }
 
     /** {@code quantity} is in thousandths of the base unit. */

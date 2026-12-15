@@ -280,13 +280,19 @@ public class TableOrderUseCases {
                     .toList();
             store.voidLine(businessId, lineId, reason, cooked, context.personId());
             store.voidChildren(businessId, lineId, reason, cooked, context.personId());
-            if (!cooked) {
-                for (var voided : Stream.concat(Stream.of(line), options.stream()).toList()) {
-                    if (voided.stockTaken() && voided.takesStock()) {
-                        stock.takeBack(businessId, new TakeBack(
-                                UUID.randomUUID(), voided.id(), voided.productId(), voided.variantId(), order.branchId(), voided.baseQuantity(),
-                                voided.stockCostCents(), List.of(), context.personId(), SaleStock.Purpose.SALE));
-                    }
+            for (var voided : Stream.concat(Stream.of(line), options.stream()).toList()) {
+                if (!voided.takesStock()) {
+                    continue;
+                }
+                if (voided.stockTaken()) {
+                    stock.takeBack(businessId, new TakeBack(
+                            UUID.randomUUID(), voided.id(), voided.productId(), voided.variantId(), order.branchId(), voided.baseQuantity(),
+                            voided.stockCostCents(), List.of(), context.personId(), SaleStock.Purpose.SALE));
+                }
+                if (cooked) {
+                    // The food is gone even though nobody paid for it: it leaves the stock as a loss, so Reports shows it.
+                    stock.withdraw(businessId, new Withdrawal(UUID.randomUUID(), voided.productId(), voided.variantId(), order.branchId(),
+                            voided.baseQuantity(), List.of(), true, today(), context.personId(), SaleStock.Purpose.WASTE));
                 }
             }
             store.closeIfDone(businessId, orderId);

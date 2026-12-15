@@ -176,7 +176,11 @@ public class SaleStockUseCases implements SaleStock {
     }
 
     private static MovementType out(Purpose purpose) {
-        return purpose == Purpose.LAYAWAY ? MovementType.LAYAWAY : MovementType.SALE;
+        return switch (purpose) {
+            case SALE -> MovementType.SALE;
+            case LAYAWAY -> MovementType.LAYAWAY;
+            case WASTE -> MovementType.LOSS;
+        };
     }
 
     private static MovementType in(Purpose purpose) {
