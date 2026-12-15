@@ -6,6 +6,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Cancelar cuenta:** una mesa abierta por error, sin platos, se cancela y queda libre.
+
+### Cambiado
+
+- **Un plato anulado que ya se cocinó sale del stock como pérdida** y aparece en Pérdidas de Reportes.
+- **El costo del menú del día suma el de sus opciones,** así Márgenes muestra cuánto deja de verdad.
+- **Un plato con receta no recibe stock:** la compra se registra en sus insumos.
+
 ## [0.25.0] - 2026-12-15
 
 Loop 23: Comida (mesas, cocina, menú del día y recetas). Cada pieza se enciende por separado y cada regla es un ajuste del negocio.
