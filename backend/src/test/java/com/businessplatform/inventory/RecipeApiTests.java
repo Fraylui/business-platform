@@ -127,6 +127,16 @@ class RecipeApiTests extends PlatformIntegrationTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("RECIPE_WITH_STOCK"));
         saveRecipe(shop, quarterRecipe(shop)).andExpect(status().isOk());
+        var movement = "{\"productId\":\"%s\",\"branchId\":\"%s\",\"action\":\"%s\",\"quantity\":%d,\"totalCostCents\":0}";
+        mvc.perform(signed(post("/api/v1/businesses/{id}/stock-movements", shop.owner().businessId()), shop.owner().session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(movement.formatted(shop.quarter(), branch(shop.owner()), "OPENING", 5_000)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DISH_HAS_RECIPE"));
+        mvc.perform(signed(post("/api/v1/businesses/{id}/stock-movements", shop.owner().businessId()), shop.owner().session())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .content(movement.formatted(shop.quarter(), branch(shop.owner()), "COUNT", 0)))
+                .andExpect(status().isCreated());
         var combo = product(shop.owner(), "Combo familiar", "UNIT", 6_000);
         mvc.perform(signed(put("/api/v1/businesses/{id}/products/{p}/recipe", shop.owner().businessId(), combo), shop.owner().session())
                         .content("{\"lines\":[{\"ingredientId\":\"%s\",\"quantity\":1000}]}".formatted(shop.quarter())))

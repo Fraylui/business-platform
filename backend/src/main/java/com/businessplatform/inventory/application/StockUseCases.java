@@ -5,6 +5,7 @@ import static com.businessplatform.inventory.domain.InventoryModels.ONE_UNIT;
 import com.businessplatform.common.DomainException;
 import com.businessplatform.common.DomainException.Kind;
 import com.businessplatform.inventory.PurchaseStock;
+import com.businessplatform.inventory.application.port.RecipeStore;
 import com.businessplatform.inventory.application.port.StockStore;
 import com.businessplatform.inventory.application.port.StockStore.Balance;
 import com.businessplatform.inventory.application.port.StockStore.Movement;
@@ -32,9 +33,11 @@ import org.springframework.stereotype.Service;
 public class StockUseCases implements PurchaseStock {
 
     private final StockStore store;
+    private final RecipeStore recipes;
 
-    public StockUseCases(StockStore store) {
+    public StockUseCases(StockStore store, RecipeStore recipes) {
         this.store = store;
+        this.recipes = recipes;
     }
 
     /** The details of one request while it is applied. */
@@ -62,6 +65,10 @@ public class StockUseCases implements PurchaseStock {
     private StockResult apply(UUID businessId, UUID operationId, StockRequest request, UUID actorId) {
         var product = store.lockProduct(businessId, request.productId()).orElseThrow(DomainException::notFound);
         requireStockable(product);
+        // A dish with a recipe keeps no stock of its own: its ingredients do. A count of zero still passes, so a guided count closes.
+        if (request.action().entry() && request.quantity() > 0 && recipes.hasRecipe(businessId, product.id())) {
+            throw invalid("DISH_HAS_RECIPE", "Este plato se prepara con receta: su stock sale de sus insumos. Registra la compra en cada insumo.");
+        }
         var variantId = variantOf(product, request.variantId());
         var locationId = store.defaultLocation(businessId, request.branchId()).orElseThrow(DomainException::notFound);
         var operation = new Operation(businessId, operationId, product, variantId, locationId, request, actorId);
