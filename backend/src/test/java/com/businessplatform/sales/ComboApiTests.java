@@ -1,5 +1,6 @@
 package com.businessplatform.sales;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -84,7 +85,10 @@ class ComboApiTests extends PlatformIntegrationTest {
                 .andExpect(jsonPath("$.sale.lines.length()").value(1))
                 .andExpect(jsonPath("$.order.status").value("CLOSED"))
                 .andReturn().getResponse().getContentAsString();
-        JsonPath.<String>read(charged, "$.sale.id");
+        var saleId = JsonPath.<String>read(charged, "$.sale.id");
+        var menuCost = tenancy.open(menu.owner().businessId()).jdbc()
+                .queryForObject("SELECT cost_cents FROM sale_line WHERE sale_id = ?::uuid", Long.class, saleId);
+        assertThat(menuCost).as("two soups and two fried fish at S/ 10 each").isEqualTo(4_000L);
         stock(menu, menu.soup()).andExpect(jsonPath("$.stock").value(18_000));
         stock(menu, menu.fish()).andExpect(jsonPath("$.stock").value(18_000));
         stock(menu, menu.stew()).andExpect(jsonPath("$.stock").value(20_000));

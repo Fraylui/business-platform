@@ -8,6 +8,7 @@ import com.businessplatform.inventory.SaleStock;
 import com.businessplatform.inventory.SaleStock.TakeBack;
 import com.businessplatform.inventory.SaleStock.Withdrawal;
 import com.businessplatform.sales.application.SaleUseCases.AgreedLine;
+import com.businessplatform.sales.application.SaleUseCases.AgreedPart;
 import com.businessplatform.sales.application.port.FoodStore;
 import com.businessplatform.sales.application.port.SaleStore;
 import com.businessplatform.sales.application.port.TableOrderStore;
@@ -111,17 +112,15 @@ public class TableOrderUseCases {
                     .toList();
             var agreed = chosen.stream()
                     .map(line -> new AgreedLine(line.productId(), line.variantId(), line.presentationId(), line.quantity(), line.unitPriceCents(),
-                            line.unitPriceCents(), List.of(), order.waiterId(), line.stockTaken() ? line.id() : null, line.stockCostCents()))
+                            line.unitPriceCents(), List.of(), order.waiterId(), line.stockTaken() ? line.id() : null, line.stockCostCents(),
+                            options.stream()
+                                    .filter(option -> line.id().equals(option.parentLineId()) && option.takesStock())
+                                    .map(option -> new AgreedPart(option.productId(), option.variantId(), option.baseQuantity(), option.stockTaken(),
+                                            option.stockCostCents()))
+                                    .toList()))
                     .toList();
+            // Each menu's options leave the stock with the sale and add their cost to the menu's line, so Margins shows what it cost.
             var detail = selling.recordAgreed(context, order.branchId(), agreed, request.payment(), null, request.receipt());
-            var allowShortage = sales.settings(businessId).allowSaleWithoutStock();
-            for (var option : options) {
-                if (option.takesStock() && !option.stockTaken()) {
-                    stock.withdraw(businessId, new Withdrawal(
-                            detail.id(), option.productId(), option.variantId(), order.branchId(), option.baseQuantity(), List.of(), allowShortage, today(),
-                            context.personId(), SaleStock.Purpose.SALE));
-                }
-            }
             var optionIds = options.stream().map(TableOrderStore.StoredLine::id).toList();
             if (!optionIds.isEmpty() && store.charge(businessId, optionIds, detail.id()) != optionIds.size()) {
                 throw new DomainException(Kind.CONFLICT, "LINE_NOT_OPEN", "Uno de los platos ya se cobró o se anuló.");

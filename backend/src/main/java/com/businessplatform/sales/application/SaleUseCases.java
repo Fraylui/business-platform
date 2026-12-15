@@ -250,15 +250,27 @@ public class SaleUseCases {
      */
     public record AgreedLine(
             UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials, UUID attendedBy,
-            UUID stockOperationId, long stockCostCents) {
+            UUID stockOperationId, long stockCostCents, List<AgreedPart> parts) {
 
         /** {@code stockOperationId} names the operation that already took the goods, as a dish sent to the kitchen; null takes them now. */
+        public AgreedLine(
+                UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials,
+                UUID attendedBy, UUID stockOperationId, long stockCostCents) {
+            this(productId, variantId, presentationId, quantity, listPriceCents, unitPriceCents, serials, attendedBy, stockOperationId, stockCostCents, List.of());
+        }
+
         public AgreedLine(
                 UUID productId, UUID variantId, UUID presentationId, long quantity, long listPriceCents, long unitPriceCents, List<String> serials,
                 UUID attendedBy) {
             this(productId, variantId, presentationId, quantity, listPriceCents, unitPriceCents, serials, attendedBy, null, 0);
         }
     }
+
+    /**
+     * Goods that go out with a line without being lines of the sale, as the options of a menu: the line's cost adds theirs.
+     * {@code baseQuantity} is in thousandths of the base unit; {@code stockTaken} means the kitchen already took them, at {@code stockCostCents}.
+     */
+    public record AgreedPart(UUID productId, UUID variantId, long baseQuantity, boolean stockTaken, long stockCostCents) {}
 
     /** What a quote offers for one line: the same checks as a sale, without taking anything from stock. */
     public record QuotedLine(
@@ -360,7 +372,13 @@ public class SaleUseCases {
                 .findFirst()
                 .orElseThrow(DomainException::notFound);
         var baseQuantity = SaleRules.baseQuantity(line.quantity(), presentation.factor(), product.wholeUnitsOnly());
-        var withdrawn = product.service() ? new Withdrawn(0, 0)
+        var partsCost = 0L;
+        for (var part : line.parts()) {
+            partsCost += part.stockTaken() ? part.stockCostCents() : stock.withdraw(checkout.businessId(), new Withdrawal(
+                    checkout.saleId(), part.productId(), part.variantId(), checkout.branchId(), part.baseQuantity(), List.of(), checkout.allowShortage(),
+                    checkout.today(), checkout.context().personId(), SaleStock.Purpose.SALE)).costCents();
+        }
+        var withdrawn = product.service() ? new Withdrawn(partsCost, 0)
                 : line.stockOperationId() != null ? new Withdrawn(line.stockCostCents(), 0)
                 : stock.withdraw(checkout.businessId(), new Withdrawal(
                         checkout.saleId(), product.id(), variant.id(), checkout.branchId(), baseQuantity, line.serials(), checkout.allowShortage(), checkout.today(),
