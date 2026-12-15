@@ -6,7 +6,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
-## [0.25.0] - 2026-12-01
+## [0.25.0] - 2026-12-15
 
 Loop 23: Comida (mesas, cocina, menú del día y recetas). Cada pieza se enciende por separado y cada regla es un ajuste del negocio.
 
