@@ -109,6 +109,14 @@ await journey(async (browser) => {
   const sopa = await api(page, "GET", `${business}/products/${soup}`);
   check("the quarter took its chicken and the menu its soup", pollo.stock === 9750 && sopa.stock === 29000, `${pollo.stock}/${sopa.stock}`);
 
+  // 5b. Table 2 is opened by mistake and cancelled before any dish.
+  await page.getByRole("button", { name: /Mesa 2/ }).first().click();
+  const mistake = page.getByRole("dialog", { name: /Mesa 2/ });
+  await mistake.getByRole("button", { name: "Cancelar cuenta" }).click();
+  await page.getByText("Cuenta cancelada. Mesa 2 quedó libre.").waitFor();
+  await page.getByRole("button", { name: /Mesa 2.*Libre/ }).waitFor();
+  check("an order opened by mistake is cancelled and frees its table", true);
+
   // 6. The quarter runs out for the day.
   await api(page, "PUT", `${business}/branches/${branch}/sold-out/${quarter}`);
   const catalog = await api(page, "GET", `${business}/branches/${branch}/sale-catalog?search=cuarto`);
