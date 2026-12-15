@@ -1,6 +1,17 @@
 # Cómo continuar
 
-Actualizado el 2026-12-15, al cerrar `v0.25.0`.
+Actualizado el 2026-12-15, al cerrar `v0.26.0`.
+
+## Dónde quedó el trabajo (2026-12-15, `v0.26.0` cerrada)
+
+- **`v0.26.0`: pendientes del Loop 23**, en `main` y en GitHub:
+  - Cancelar una cuenta abierta por error, sin platos.
+  - Un plato anulado ya cocinado sale del stock como pérdida y aparece en Pérdidas.
+  - El costo del menú del día suma el de sus opciones (Márgenes).
+  - Un plato con receta no recibe stock.
+- **Pruebas:** GitHub en verde con 603 pruebas del servidor. Recorrido `food-journey.mjs`: 20 de 20.
+- **Queda del Loop 23:** el precio mayorista en las mesas (casi no pasa) y que devolver un menú reponga sus opciones.
+- **Siguiente:** comida segunda parte (delivery, carta con QR o WhatsApp, propinas, cuenta en partes iguales, reservas) o agenda segunda parte.
 
 ## Dónde quedó el trabajo (2026-12-15, `v0.25.0` cerrada)
 

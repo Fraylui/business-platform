@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+## [0.26.0] - 2026-12-15
+
+Pendientes del Loop 23 (Comida).
+
 ### Agregado
 
 - **Cancelar cuenta:** una mesa abierta por error, sin platos, se cancela y queda libre.
