@@ -38,7 +38,15 @@ class BusinessSchemaUpgradeTests extends PlatformIntegrationTest {
 
         tenancy.closePoolsUnusedSince(Instant.now().minusSeconds(3600));
         assertThat(tenancy.isOpen(owner.businessId())).isTrue();
-        tenancy.closePoolsUnusedSince(Instant.now().plusSeconds(1));
+        // A pool with a connection in use is left open on purpose; other background work in the suite
+        // may hold one for a moment, so keep sweeping briefly until the pool is free.
+        var deadline = Instant.now().plusSeconds(10);
+        while (tenancy.isOpen(owner.businessId()) && Instant.now().isBefore(deadline)) {
+            tenancy.closePoolsUnusedSince(Instant.now().plusSeconds(1));
+            if (tenancy.isOpen(owner.businessId())) {
+                Thread.sleep(100);
+            }
+        }
         assertThat(tenancy.isOpen(owner.businessId())).isFalse();
 
         var reopened = tenancy.open(owner.businessId()).jdbc().queryForObject("SELECT 1", Integer.class);
