@@ -1,6 +1,14 @@
 # Cómo continuar
 
-Actualizado el 2026-11-20, al pausar la sesión.
+Actualizado el 2026-12-15, al cerrar `v0.25.0`.
+
+## Dónde quedó el trabajo (2026-12-15, `v0.25.0` cerrada)
+
+- **`v0.25.0` (Loop 23, Comida) cerrada en `main` el 2026-12-15.** Pruebas en GitHub en verde: 601 del servidor y 191 del frontend, cobertura sobre los mínimos (90 % de líneas y 75 % de ramas), SpotBugs limpio y sin vulnerabilidades. Revisión de seguridad del loop sin hallazgos.
+- **El repositorio es público** en https://github.com/Fraylui/business-platform, sin firma de IA en los commits.
+- **Pruebas en GitHub:** `.github/workflows/quality.yml` corre lo mismo que `quality.cmd` en cada push. Ya no hace falta correr la suite completa en la laptop: basta subir la rama y mirar `gh run list`.
+- La prueba `BusinessSchemaUpgradeTests` fallaba a veces porque otra tarea en segundo plano tenía una conexión del negocio en uso; ahora reintenta el cierre unos segundos.
+- **Siguiente:** los pendientes del Loop 23 (abajo), comida segunda parte, o la segunda parte de la agenda.
 
 ## Dónde quedó el trabajo (2026-12-01, Loop 23 Comida)
 
