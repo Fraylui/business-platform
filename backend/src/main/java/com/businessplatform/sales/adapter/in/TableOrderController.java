@@ -129,6 +129,11 @@ class TableOrderController {
         return orders.move(access.enter(person, businessId), orderId, request);
     }
 
+    @PostMapping("/orders/{orderId}/cancel")
+    OrderView cancel(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID orderId) {
+        return orders.cancel(access.enter(person, businessId), orderId);
+    }
+
     @GetMapping("/orders/{orderId}")
     OrderView detail(@AuthenticationPrincipal AuthenticatedPerson person, @PathVariable UUID businessId, @PathVariable UUID orderId) {
         return orders.detail(access.enter(person, businessId), orderId);

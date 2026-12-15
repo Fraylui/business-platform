@@ -52,6 +52,7 @@ export function OrderSheet({ businessId, tradeName, branchId, access, abilities,
   const canCharge = access.owner || "SALES_SELL" in access.permissions;
   const printsTicket = abilities.includes("KITCHEN_TICKET");
   const usesMenus = abilities.includes("COMBOS");
+  const isEmpty = draft.length === 0 && order.lines.every((line) => line.status === "VOID");
 
   useEffect(() => {
     let active = true;
@@ -151,6 +152,12 @@ export function OrderSheet({ businessId, tradeName, branchId, access, abilities,
       const next = await api.voidOrderLine(businessId, order.id, voiding.lineId, voiding.reason, voiding.cooked);
       setVoiding(null);
       onChanged(next, "Plato anulado.");
+    });
+
+  const cancelOrder = () =>
+    run(async () => {
+      const next = await api.cancelOrder(businessId, order.id);
+      onChanged(next, order.tableName ? `Cuenta cancelada. ${order.tableName} quedó libre.` : "Pedido cancelado.");
     });
 
   const showBill = () =>
@@ -324,6 +331,11 @@ export function OrderSheet({ businessId, tradeName, branchId, access, abilities,
             <button type="button" disabled={busy || open.length === 0} onClick={() => void showBill()} className="h-11 rounded-lg border border-rule-strong px-4 font-semibold disabled:opacity-45">
               Precuenta
             </button>
+            {isEmpty && (
+              <button type="button" disabled={busy} onClick={() => void cancelOrder()} className="h-11 rounded-lg border border-rule-strong px-4 font-semibold disabled:opacity-45">
+                Cancelar cuenta
+              </button>
+            )}
             {canCharge && (
               <button type="button" disabled={open.length === 0} onClick={() => setMode("charge")} className="h-11 rounded-lg bg-ink px-4 font-semibold text-counter disabled:opacity-45">
                 Cobrar

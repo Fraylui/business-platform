@@ -13,7 +13,7 @@ import { useActiveBusiness } from "@/state/active-business";
 import { useLiveChanges } from "@/state/live-changes";
 import { OrderSheet } from "./order-sheet";
 
-const ORDER_CHANGES = ["order.opened", "order.round", "order.ready", "order.charged", "order.line-voided", "order.moved"];
+const ORDER_CHANGES = ["order.opened", "order.round", "order.ready", "order.charged", "order.line-voided", "order.moved", "order.cancelled"];
 
 const STATUS_STYLE: Record<DiningTable["status"], string> = {
   FREE: "border-rule-strong bg-counter",

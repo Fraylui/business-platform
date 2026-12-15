@@ -317,6 +317,20 @@ public class TableOrderUseCases {
         return store.order(businessId, orderId).orElseThrow();
     }
 
+    /** Cancels an order opened by mistake, so its table is free again. Only an order without dishes can go. */
+    public OrderView cancel(AccessContext context, UUID orderId) {
+        var businessId = context.businessId();
+        store.inTransaction(businessId, () -> {
+            var order = openOrderFor(context, orderId);
+            if (!store.cancelEmpty(businessId, orderId)) {
+                throw new DomainException(Kind.CONFLICT, "ORDER_NOT_EMPTY", "La cuenta tiene platos. Anúlalos o cóbralos antes de cancelarla.");
+            }
+            events.publish(businessId, new NewEvent("order.cancelled", "table_order", orderId, context.personId(), order.branchId(), Map.of()));
+            return null;
+        });
+        return store.order(businessId, orderId).orElseThrow();
+    }
+
     public OrderView detail(AccessContext context, UUID orderId) {
         var order = store.order(context.businessId(), orderId).orElseThrow(DomainException::notFound);
         if (!canServe(context, order.branchId()) && !context.allows(Permission.KITCHEN_VIEW, order.branchId(), context.personId())) {

@@ -5121,7 +5121,7 @@
     },
     "/api/v1/businesses/{businessId}/layaways/{layawayId}/cancellation" : {
       "post" : {
-        "operationId" : "cancel_2",
+        "operationId" : "cancel_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "businessId",
@@ -5397,6 +5397,41 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Bill"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "table-order-controller" ]
+      }
+    },
+    "/api/v1/businesses/{businessId}/orders/{orderId}/cancel" : {
+      "post" : {
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "businessId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
                 }
               }
             },

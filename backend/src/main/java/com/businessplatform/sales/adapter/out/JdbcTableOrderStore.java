@@ -317,6 +317,17 @@ class JdbcTableOrderStore implements TableOrderStore {
     }
 
     @Override
+    public boolean cancelEmpty(UUID businessId, UUID orderId) {
+        return jdbc(businessId).update(
+                """
+                UPDATE table_order o SET status = 'VOID', closed_at = now()
+                WHERE o.id = ? AND o.status = 'OPEN'
+                  AND NOT EXISTS (SELECT 1 FROM table_order_line l WHERE l.order_id = o.id AND l.status <> 'VOID')
+                """,
+                orderId) == 1;
+    }
+
+    @Override
     public void closeIfDone(UUID businessId, UUID orderId) {
         jdbc(businessId).update(
                 """

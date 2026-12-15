@@ -79,5 +79,8 @@ public interface TableOrderStore {
     /** Closes the order when it has no open lines left: CLOSED if something was charged, VOID if everything was voided. */
     void closeIfDone(UUID businessId, UUID orderId);
 
+    /** Voids an open order that has no dish on it, opened by mistake; false when it has dishes. */
+    boolean cancelEmpty(UUID businessId, UUID orderId);
+
     int openOrdersCount(UUID businessId, UUID branchId);
 }

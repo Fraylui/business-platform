@@ -224,6 +224,28 @@ class TableOrderApiTests extends PlatformIntegrationTest {
     }
 
     @Test
+    void anOrderOpenedByMistakeIsCancelledOnlyWhileItHasNoDishes() throws Exception {
+        var place = place();
+        var mistake = openTable(place);
+        var cancel = "/api/v1/businesses/{id}/orders/{o}/cancel";
+
+        mvc.perform(signed(post(cancel, place.owner().businessId(), mistake), place.owner().session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VOID"));
+        mvc.perform(signed(post(cancel, place.owner().businessId(), mistake), place.owner().session()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_CLOSED"));
+
+        var served = openTable(place);
+        round(place, place.owner().session(), served, dish(place.soda(), 1_000, null)).andExpect(status().isOk());
+        mvc.perform(signed(post(cancel, place.owner().businessId(), served), place.owner().session()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ORDER_NOT_EMPTY"));
+        mvc.perform(signed(post(cancel, place.owner().businessId(), served), worker(place.owner(), "WAREHOUSE")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void ordersOfAnotherBranchOrWithoutPermissionAreNotFound() throws Exception {
         var place = place();
         var orderId = openTable(place);

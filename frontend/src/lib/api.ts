@@ -363,6 +363,7 @@ export const api = {
   voidOrderLine: (businessId: string, orderId: string, lineId: string, reason: string, cooked: boolean) =>
     request<Order>("POST", `${business(businessId)}/orders/${orderId}/lines/${lineId}/void`, { reason, cooked }),
   moveOrder: (businessId: string, orderId: string, tableId: string) => request<Order>("POST", `${business(businessId)}/orders/${orderId}/move`, { tableId }),
+  cancelOrder: (businessId: string, orderId: string) => request<Order>("POST", `${business(businessId)}/orders/${orderId}/cancel`),
   orderBill: (businessId: string, orderId: string) => request<OrderBill>("GET", `${business(businessId)}/orders/${orderId}/bill`),
   chargeOrder: (businessId: string, orderId: string, input: OrderChargeInput, idempotencyKey: string) =>
     request<OrderCharge>("POST", `${business(businessId)}/orders/${orderId}/charge`, input, { "Idempotency-Key": idempotencyKey }),
