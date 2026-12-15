@@ -190,8 +190,7 @@ public class TableOrderUseCases {
         var businessId = context.businessId();
         store.inTransaction(businessId, () -> {
             var order = openOrderFor(context, orderId);
-            var lines = request == null ? null : request.lines();
-            TableOrderRules.checkRound(lines, order.lines());
+            var lines = TableOrderRules.checkRound(request == null ? null : request.lines(), order.lines());
             var round = order.rounds() + 1;
             var atKitchen = food.settings(businessId).stockMoment() == StockMoment.ON_KITCHEN;
             var allowShortage = sales.settings(businessId).allowSaleWithoutStock();

@@ -21,7 +21,7 @@ public final class TableOrderRules {
     }
 
     /** A round brings at least one dish, each with a positive quantity, and the order never passes 150 lines. */
-    public static void checkRound(List<RoundLineRequest> lines, int linesSoFar) {
+    public static List<RoundLineRequest> checkRound(List<RoundLineRequest> lines, int linesSoFar) {
         if (lines == null || lines.isEmpty()) {
             throw invalid("ROUND_EMPTY", "Agrega al menos un plato.");
         }
@@ -36,6 +36,7 @@ public final class TableOrderRules {
                 throw invalid("QUANTITY_INVALID", "Cada plato necesita una cantidad mayor que cero.");
             }
         }
+        return lines;
     }
 
     /** The kitchen note, trimmed; blank is no note. */
